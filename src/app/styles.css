@@ -1103,25 +1103,6 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   display: none;
 }
 
-/* Catalogue : la ligne d'atelier d'un véhicule peut être longue ; la puce reste à taille de pouce. */
-.chips-vehicles .chip {
-  max-width: 15rem;
-}
-.chips-vehicles .chip b,
-.chips-vehicles .chip small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Le nom du véhicule reste entier ; seule la description se coupe. */
-.chips-vehicles .chip b {
-  flex: none;
-  white-space: nowrap;
-}
-.chips-vehicles .chip small {
-  min-width: 0;
-  white-space: nowrap;
-}
-
 /* ───────────── Dock agrandi : poignée, options sur plusieurs lignes ───────────── */
 
 /* Onglets et poignée sur une ligne : la poignée n'ajoute aucune hauteur au dock compact. */

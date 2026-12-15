@@ -42,8 +42,8 @@ export function fitCamera(width: number, height: number, halfLength: number): Ca
  * Vue de départ : côté gauche (azimut négatif), trois quarts avant du véhicule posé nez à
  * gauche, légèrement au-dessus. Dans le même cadre : le mur du fond et ses halos, le mur rouge.
  */
-export const START_AZIMUTH = -0.5;
-export const START_POLAR = 1.42;
+export const START_AZIMUTH = -0.62;
+export const START_POLAR = 1.43;
 
 /** Position de la caméra sur son orbite (azimut 0 : face au mur du fond, depuis le canapé). */
 export function orbitPosition(
@@ -203,7 +203,7 @@ export function projectBox(size: BoxSize, turn: number, camera: LookCamera): Scr
 }
 
 /** Part de la largeur de l'écran occupée par le véhicule dans la vue de départ. */
-export const FRAME_SHARE = 0.8;
+export const FRAME_SHARE = 0.84;
 /** Hauteur au plus de la partie libre que le véhicule peut occuper (grand van, écran trapu). */
 const FRAME_SHARE_HEIGHT = 0.86;
 

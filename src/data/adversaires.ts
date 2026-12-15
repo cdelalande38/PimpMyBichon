@@ -42,9 +42,8 @@ export interface NiveauDuel {
   /** NOS : il l'envoie en sortie de virage, au début de chaque ligne droite d'au moins tant de mètres ; 0 : jamais. */
   nos: number;
   /**
-   * Combien il s'appuie sur le bord en virage, 1 à 100 : il vise √audace fois la vitesse que tiennent ses pneus, et
-   * le bord frotté fait le reste, comme le joueur qui ne freine pas (src/drive/pilote.ts). 1 : il freine pour ses
-   * pneus ; 100 : il ne freine pour aucun virage.
+   * Lecture de la trajectoire lissée : 0 suit l'axe brut, 1 exploite le rayon de la
+   * trajectoire et 1,2 accepte un léger glissement. 100 reste lisible pour les anciens réglages.
    */
   audace: number;
 }

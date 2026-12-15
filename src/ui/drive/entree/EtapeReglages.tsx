@@ -18,6 +18,7 @@ import { kilometres } from '../../jeu/libelles.ts';
 import { useRevealPressed } from '../../scroll.ts';
 import { DriveIcon } from '../icones.tsx';
 import { LIBELLE_DEBUT, niveauLieu, rappel } from './etapes.ts';
+import { PlanDepart } from './PlanDepart.tsx';
 import { useDeparts } from './useDeparts.ts';
 import { useDuel } from '../../../drive/adversaire/choix.ts';
 import { ChoixAdversaire, reditDuel, useDuelChoisi } from '../Duel.tsx';
@@ -42,7 +43,6 @@ export function EtapeReglages() {
   const boucle = starts?.loop === true;
   const couru = formatCouru(format, boucle);
   const formatRow = useRevealPressed<HTMLDivElement>(couru);
-  const departRow = useRevealPressed<HTMLDivElement>(start?.id ?? '');
   const [cielOuvert, setCielOuvert] = useState(false);
   const duel = useDuelChoisi();
   useDuel((state) => state.adversaire);
@@ -76,6 +76,7 @@ export function EtapeReglages() {
             Changer
           </button>
         </div>
+        {starts?.route && start && <PlanDepart route={starts.route} start={start} format={couru} meteo={weather} duel={duel} />}
         {mode === 'course' && (
           <div ref={formatRow} className="chips drive-formats" role="group" aria-label="Format" data-boucle={boucle ? 'oui' : 'non'}>
             {FORMATS.filter((item) => item.tours !== null && item.id !== 'drift').map((item) => {
@@ -83,7 +84,7 @@ export function EtapeReglages() {
               return (
                 <button key={item.id} type="button" className="chip" data-format={item.id} aria-pressed={item.id === couru} disabled={!possible} onClick={() => setFormat(item.id)}>
                   <b>{item.label}</b>
-                  <small>{possible || starts?.status === 'chargement' ? AIDES_FORMAT[item.id] : RAISON_SANS_BOUCLE}</small>
+                  {!possible && starts?.status !== 'chargement' && <small>{RAISON_SANS_BOUCLE}</small>}
                 </button>
               );
             })}
@@ -91,43 +92,46 @@ export function EtapeReglages() {
         )}
         <ChoixAdversaire />
         {departs.length > 0 && (
-          <div ref={departRow} className="chips entree-liste entree-departs" role="group" aria-label="Départ">
+          <div className="entree-departs" role="group" aria-label="Départ">
             {departs.map((item) => (
               <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} onClick={() => chooseStart(item.id)}>
                 <b>{item.label}</b>
                 {/* Longueur de course, pas la borne du départ : « km 0,0 » se lisait « 0 km ». */}
-                <small>{starts?.loop ? `${kilometres(starts.length)} le tour` : `${kilometres((starts?.length ?? 0) - item.at)} jusqu’à l’arrivée`}</small>
+                <small>{starts?.loop ? `${kilometres(starts.length)} le tour` : kilometres((starts?.length ?? 0) - item.at)}</small>
               </button>
             ))}
           </div>
         )}
-        <button type="button" className="chip entree-ciel-resume" aria-expanded={cielOuvert} aria-controls="entree-ciel" onClick={() => setCielOuvert(!cielOuvert)}>
-          <b>
-            {momentLabel} · {meteo}
-          </b>
-          <small>{cielOuvert ? 'Replier' : 'Moment et météo'}</small>
-        </button>
-        <div id="entree-ciel" className="entree-ciel" hidden={!cielOuvert}>
-          <div className="drive-weather" role="group" aria-label="Moment">
-            {MOMENTS.map((item) => (
-              <button key={item.id} type="button" className="btn drive-weather-btn" aria-pressed={moment === item.id} onClick={() => setMoment(item.id)}>
-                <span>{item.label}</span>
-              </button>
-            ))}
+        <div className="entree-options">
+          <button type="button" className="chip entree-ciel-resume" aria-expanded={cielOuvert} aria-controls="entree-ciel" onClick={() => setCielOuvert(!cielOuvert)}>
+            <DriveIcon name={weather === 'sec' && moment !== 'nuit' ? 'soleil' : weather} />
+            <b>
+              {momentLabel} · {meteo}
+            </b>
+            <span aria-hidden="true">{cielOuvert ? '−' : '+'}</span>
+          </button>
+          <div id="entree-ciel" className="entree-ciel" hidden={!cielOuvert}>
+            <div className="drive-weather" role="group" aria-label="Moment">
+              {MOMENTS.map((item) => (
+                <button key={item.id} type="button" className="btn drive-weather-btn" aria-pressed={moment === item.id} onClick={() => setMoment(item.id)}>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="drive-weather" role="group" aria-label="Météo">
+              {WEATHERS.map((item) => (
+                <button key={item.id} type="button" className="btn drive-weather-btn" aria-pressed={weather === item.id} aria-label={item.label} onClick={() => setWeather(item.id)}>
+                  <DriveIcon name={item.id === 'sec' && moment !== 'nuit' ? 'soleil' : item.id} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="drive-weather" role="group" aria-label="Météo">
-            {WEATHERS.map((item) => (
-              <button key={item.id} type="button" className="btn drive-weather-btn" aria-pressed={weather === item.id} aria-label={item.label} onClick={() => setWeather(item.id)}>
-                <DriveIcon name={item.id === 'sec' && moment === 'jour' ? 'soleil' : item.id} />
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
+          <details className="drive-credits" data-credits={map.id}>
+            <summary>Données de la carte</summary>
+            <p>{map.credits.map(creditLine).join(' ; ')}.</p>
+          </details>
         </div>
-        <details className="drive-credits" data-credits={map.id}>
-          <summary>Données de la carte</summary>
-          <p>{map.credits.map(creditLine).join(' ; ')}.</p>
-        </details>
       </div>
       <button type="button" className="btn cta drive-go" aria-label="Jouer" aria-describedby="sortie-go-format" data-format={duel ? 'duel' : couru} onClick={go}>
         <span>Jouer</span>

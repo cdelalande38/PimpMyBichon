@@ -13,7 +13,7 @@ export const TOLERANCE_COUVERTURE = 0.25;
  * @param {Array<{ role: string, positions: ArrayLike<number>, index: ArrayLike<number> | null }>} maillages positions dans le repère de la carte
  * @param {number} cellule
  */
-function indexTriangles(maillages, cellule) {
+export function indexTriangles(maillages, cellule) {
   /** @type {number[]} */
   const T = []; // x0 y0 z0 x1 y1 z1 x2 y2 z2 par triangle
   /** @type {string[]} */

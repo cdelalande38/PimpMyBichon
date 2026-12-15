@@ -28,7 +28,7 @@ interface VehicleModelModule {
   prepare: (source: Group, vehicle: VehicleManifest) => Prepared;
 }
 interface DriveModule {
-  prepareForDrive: (source: Group, vehicle: VehicleManifest) => { prepared: Prepared };
+  prepareForDrive: (source: Group, vehicle: VehicleManifest) => { prepared: Prepared; phares: Vector3[] };
   createRig: () => Rig;
   rollWheels: (rig: Rig, meters: number) => void;
 }
@@ -268,6 +268,20 @@ describe('le concept (vrai modèle)', () => {
     expect(Math.abs(gaps.rear - gapRear)).toBeLessThan(0.004);
     const floor = new Box3().setFromObject(prepared.wheels.body, true).min.y;
     expect(Math.abs(floor - conceptManifest.wheels!.floor)).toBeLessThan(0.004);
+  });
+
+  it('place les deux halos sur les optiques avant du modèle, à la hauteur des lentilles', async () => {
+    const { prepared, phares } = prepareForDrive(await loadConcept(), conceptManifest);
+    const optiques = prepared.root.getObjectByName('BodyHeadlights')!;
+    const b = new Box3().setFromObject(optiques,true);
+    expect(phares).toHaveLength(2);
+    expect(phares[0]!.z).toBeCloseTo(-phares[1]!.z,2);
+    for(const centre of phares) {
+      expect(centre.x).toBeGreaterThan(0);
+      expect(centre.y).toBeGreaterThanOrEqual(b.min.y);
+      expect(centre.y).toBeLessThanOrEqual(b.max.y);
+      expect(b.distanceToPoint(centre)).toBeLessThan(0.03);
+    }
   });
 
   it('phares, feux et plaque gardés (pièces d’un matériau unique sous le soubassement)', async () => {

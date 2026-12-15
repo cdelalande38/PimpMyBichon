@@ -128,7 +128,7 @@ export class SuiviCourse {
   }
 
   /** Après le pas du départ : `input` du joueur, `motion` et `contact` du pilote, NOS allumé. */
-  pas(etat: EtatDepart, dt: number, input: Pick<DriveInput, 'auto'>, motion: Pick<DriveMotion, 'speed' | 'slip' | 'drift'>, contact: number, nosAllume: boolean): void {
+  pas(etat: EtatDepart, dt: number, input: Pick<DriveInput, 'auto'>, motion: Pick<DriveMotion, 'speed' | 'slip' | 'drift' | 'reversing'>, contact: number, nosAllume: boolean): void {
     // Le suivi publié est celui de la scène qui roule (en mode strict de React, une scène écartée a pu le publier).
     driftEnDirect.current = this.drift;
     if (!enCourse(etat) || etat.phase !== 'parti') return;
@@ -137,6 +137,8 @@ export class SuiviCourse {
       etat.toursCourse = 0;
       return;
     }
+    // Une manœuvre ne rapporte ni mètres de course, ni glisse.
+    if (motion.reversing) return;
     pasMesures(this.mesures, dt, motion, contact, nosAllume);
     pasDrift(this.drift, dt, motion.drift ?? 0, motion.speed, contact);
   }

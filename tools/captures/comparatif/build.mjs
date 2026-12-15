@@ -1,0 +1,123 @@
+// Album cumulatif autonome. Une paire avant-X.png / apres-X.png suffit à ajouter un écran.
+// Suffixe facultatif par appareil, par exemple avant-lieux-portrait.png.
+import { readFileSync, readdirSync, writeFileSync, renameSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const dossier = resolve('captures/decembre');
+const noms = readdirSync(dossier);
+/** @type {Map<string, [string, string]>} */
+const sujets = new Map([
+  ['grille', ['Départ de nuit', 'Les feux arrière, les reflets sur la chaussée et les silhouettes des sapins se détachent sous la pluie.']],
+  ['palmiers', ['Miami · Coupé candy', 'Regarde le contour des palmes devant la lune, puis la ligne de lumière qui suit les ailes du coupé. Les halos se posent sur les phares.']],
+  ['riviera', ['Monaco · Cox métallisée', 'Les vitrines ont gagné de la profondeur. Les bandeaux colorés se reflètent sur la chaussée et la carrosserie turquoise.']],
+  ['lacets', ['Plateau · Lacets de nuit', 'Les sapins se détachent sur le versant. Le reflet des lampadaires se brise sur le bitume mouillé à l’entrée du virage.']],
+  ['van', ['Monaco · Circuit du port', 'Le soleil éclaire les flancs du van. Observe les ombres sur la chaussée et les façades vitrées au fond du virage.']],
+  ['bobber', ['Miami · Bobber', 'En plein jour, les palmiers laissent passer la lumière entre leurs feuilles. Les reflets sur la moto suivent la courbe du réservoir.']],
+  ['sportive', ['Plateau · Sportive', 'Le soleil découpe les reliefs du plateau. Les reflets dessinent les arêtes du carénage de la moto.']],
+  ['poursuite', ['Monaco · Caméra en virage', 'À 1 470 m, la caméra de poursuite rencontrait une façade. Compare la hauteur du regard et la portion de route visible derrière le coupé.']],
+  ['quai', ['Monaco · Les quais', 'Entre les bâtiments bas à gauche du van, la pelouse rejoint maintenant la rue voisine. Regarde aussi les plis de la glissière.']],
+  ['versants', ['Plateau · Les versants', 'Au-dessus des panneaux à chevrons, les deux versants se rejoignent. Le relief et les bois se détachent dans la vallée.']],
+  ['promenade', ['Miami · La promenade', 'Sous les palmiers, des massifs bordent la promenade. Au premier plan, repère les joints de la bordure et la grille près du caniveau.']],
+  ['avenue', ['Monaco · Les trottoirs', 'Suis la bordure au premier plan puis les abords de la chaussée derrière la Cox rouge.']],
+  ['lagune', ['Miami · Premiers rayons', 'Du jour à l’aurore, à cadrage identique. Regarde le disque solaire entre les palmes, le liseré du toit et la plage derrière le coupé.']],
+  ['ocean', ['Miami · Sur le front de mer', 'Le même coupé passe de Jour à Aurore. Les postes sur pilotis et les parasols longent le chemin vers la plage.']],
+  ['embruns', ['Miami · Sous la pluie', 'Même nuit pluvieuse. Les petits pavillons éclairés donnent de la profondeur à la promenade, à gauche.']],
+  ['sillage', ['Miami · Dans le sillage', 'Sous la pluie, les pneus soulèvent un voile d’eau. Les feux rouges éclairent les gouttes près des roues arrière.']],
+  ['terrasses', ['Monaco · Les terrasses', 'De jour, repère les stores du premier plan, les dalles en saillie et les garde-corps vitrés des étages.']],
+  ['boulevard', ['Monaco · Le boulevard', 'De nuit, les éclairages des façades se prolongent sur la chaussée mouillée. Regarde au-dessus des vitrines.']],
+  ['aurore', ['Choisir l’aurore', 'Dans le panneau de départ, ouvre le réglage de la météo. Aurore et Sec donnent la lumière des deux premières vues de Miami.']],
+  ['belvedere', ['Monaco · Vue sur le port', 'Derrière la Cox, suis la balustrade du jardin puis les mâts des voiliers sur le bassin. Les deux vues sont prises à l’aurore.']],
+  ['perles', ['Monaco · Les gouttes', 'Regarde le toit de la Cox, le verre et les ailes éclairées. Le film d’eau et les gouttes modifient la façon dont les surfaces renvoient la lumière.']],
+  ['vernis', ['Miami · Vernis sous la pluie', 'À la même heure et sous la même pluie, compare les reflets sur le capot et le pare-brise du coupé.']],
+  ['pilote', ['Miami · Le pilote', 'Regarde la visière, les tatouages des bras et les plis du jean. Les motifs suivent les articulations du pilote.']],
+  ['canopee', ['Miami · À l’ombre des palmes', 'Les jeunes palmes se dressent au cœur du bouquet. La lumière passe au travers des pointes.']],
+  ['phares', ['Cox · Projecteurs', 'Compare la lentille centrale, le reflet de la parabole et le cercle lumineux. Le jonc chromé suit la nervure du capot.']],
+  ['poupe', ['Cox · Capot moteur', 'Regarde le contour des feux, les cinq barrettes rouges, les ouïes du capot et le relief de la plaque fantaisie.']],
+  ['joncs', ['Cox · Baguettes', 'La moulure au-dessous des vitres suit le galbe de la caisse. Ses trois parties s’arrêtent aux joints de la porte.']],
+  ['atelier-cox', ['Cox · Au garage', 'La même finition de série dans le garage, avec ses jantes et ses pneus montés.']],
+  ['calandre', ['Van · Calandre', 'Regarde les anneaux autour des lentilles et le trait lumineux qui suit le bas du phare. Les lames de la calandre passent devant les montants verticaux.']],
+  ['hayon', ['Van · Hayon', 'Les barrettes rouges se prolongent sur les ailes. Sous la lunette, repère le bras de l’essuie-glace, la poignée et le cadre satiné de la plaque.']],
+  ['fourgon', ['Van · Flanc tôlé', 'Suis le reflet du ciel sur le bord du panneau embouti. La protection de porte se termine au joint de la carrosserie.']],
+  ['atelier-van', ['Van · Au garage', 'Le van blanc de série sous les éclairages du garage. Compare le flanc, le raccord du bouclier et le retour des clignotants.']],
+  ['deco', ['Miami · Ocean Drive', 'Regarde les entrées en retrait, les marquises arrondies et les éventails au sommet des portes. Les deux vues conservent le même soleil levant.']],
+  ['neons', ['Miami · Néons sous la pluie', 'Suis les tubes des façades et leurs reflets sur la route mouillée, derrière la Cox.']],
+  ['bitume', ['Miami · Au volant', 'Même trajectoire en poursuite. Compare le grain de la chaussée, les lignes de rive et les trottoirs au pied des hôtels.']],
+  ['dunes', ['Miami · La piste cyclable', 'Côté plage, observe la végétation basse puis la promenade derrière la clôture. Les cyclistes roulent dans les deux sens dans le jeu.']],
+  ['palmes', ['Miami · À contre-jour', 'À la même heure, la lumière du soleil traverse les feuilles et souligne les différentes hauteurs des palmes.']],
+  ['large', ['Garage en paysage', 'Les lumières de l’atelier se reflètent sur le capot et les ailes. Le sol diffuse davantage les reflets.']],
+  ['garage', ['Garage en portrait', 'Le nouveau cadrage rapproche la voiture. Les rampes du plafond se reflètent dans le carrelage.']],
+  ['vehicules', ['Les cinq véhicules', 'Les cinq silhouettes se voient ensemble. La fiche du modèle sélectionné indique sa masse et sa transmission.']],
+  ['modes', ['Choix du mode', 'Le prochain rendez-vous de carrière se lit sur son décor. Les quatre modes libres ont chacun leur couleur.']],
+  ['carriere', ['Carrière · Première course', 'Le décor et le tracé situent le départ. La fiche réunit les conditions, l’objectif et la prime avant de jouer.']],
+  ['carriere-moto', ['Carrière · À moto', 'En saison 2, le coupé ne peut pas valider cette épreuve. Choisis une des deux motos sur la fiche pour obtenir le temps à battre.']],
+  ['lieux', ['Les trois destinations', 'Le plateau, Monaco et Miami se choisissent sans balayage horizontal. Chaque décor est accompagné de son tracé.']],
+  ['circuits', ['Monaco', 'Le trajet en ville et le circuit du port ont chacun une vue du jeu et un plan.']],
+  [
+    'grille-course',
+    ['Départ sur le circuit', 'Le point vert marque le départ choisi. Sur une boucle, la distance et l’objectif or suivent le nombre de tours.'],
+  ],
+  ['miami', ['Miami · Ocean Drive', 'Depuis Ocean Drive, il reste 4,7 km jusqu’à l’arrivée. Le chrono à battre tient compte du véhicule et de la météo.']],
+  ['sprint', ['Miami · Sprint nord', 'En partant près de la 41ᵉ rue, il reste 1,2 km. Le tronçon en gris est écarté et le temps à battre change.']],
+  ['portrait', ['En course', 'Le relief et le bord de la chaussée restent visibles au-delà des phares. Les prises en mouvement ne sont pas synchronisées.']],
+  ['pause', ['Pause', 'Reprendre, recommencer, régler le jeu ou rentrer au garage. Les prises montrent deux endroits différents du parcours.']],
+  ['recul', ['Marche arrière', 'Maintiens le frein à l’arrêt pour reculer. La caméra se relève et le cadran affiche R. Vitesse limitée à 12 km/h.']],
+]);
+/** @type {Map<string, Array<{avant?:string, apres:string, appareil?:string | undefined}>>} */
+const images = new Map();
+for (const fichier of noms) {
+  const match = /^apres-([a-z0-9-]+?)(?:-(portrait|paysage|pc))?\.png$/.exec(fichier);
+  if (!match?.[1]) continue;
+  const [, cle, appareil] = match;
+  const avant = fichier.replace(/^apres-/, 'avant-');
+  if (!noms.includes(avant)) throw Error('Capture de référence manquante pour ' + fichier);
+  const vues = images.get(cle) ?? [];
+  vues.push({ avant, apres: fichier, appareil });
+  images.set(cle, vues);
+  if (!sujets.has(cle)) sujets.set(cle, [cle.replaceAll('-', ' '), '']);
+}
+if (!images.has('recul')) images.set('recul', [{ apres: 'recul.png' }]);
+const formats = ['portrait', 'paysage', 'pc'];
+/** @param {string} nom */
+const lire = (nom) => readFileSync(join(dossier, nom));
+/** @param {Buffer} data */
+const png = (data) => 'data:image/png;base64,' + data.toString('base64');
+/** @type {Array<{cle:string, titre:string, legende:string, prises:Array<{largeur:number, hauteur:number, appareil:string, avant:string | undefined, apres:string}>}>} */
+const album = [];
+/** @type {string[]} */
+const references = [];
+for (const [cle, [titre, legende]] of sujets) {
+  const vues = images.get(cle);
+  if (!vues) throw Error('Écran incomplet ou absent du comparatif : ' + cle);
+  const prises = vues.map(({ avant, apres, appareil }) => {
+    const b = lire(apres);
+    const a = avant && lire(avant);
+    const largeur = b.readUInt32BE(16);
+    const hauteur = b.readUInt32BE(20);
+    if (a && (a.readUInt32BE(16) !== largeur || a.readUInt32BE(20) !== hauteur)) throw Error('Tailles différentes : ' + apres);
+    references.push(apres);
+    return { largeur, hauteur, appareil: appareil || (largeur > hauteur ? 'paysage' : 'portrait'), avant: a && png(a), apres: png(b) };
+  });
+  prises.sort((a, b) => formats.indexOf(a.appareil) - formats.indexOf(b.appareil));
+  album.push({ cle, titre, legende, prises });
+}
+const modele = readFileSync(new URL('modele.html', import.meta.url), 'utf8');
+const cible = join(dossier, 'Comparatif.html');
+// Refuser de perdre une vue déjà présentée, même pour les prochains lots.
+if (existsSync(cible)) {
+  const index = lire('Comparatif.html')
+    .toString('utf8', 0, 16384)
+    .match(/<!--prises:(.*?)-->/);
+  if (index?.[1]) {
+    for (const nom of JSON.parse(index[1])) if (!references.includes(nom)) throw Error('Vue précédente manquante : ' + nom);
+  }
+}
+const police = readFileSync('node_modules/@fontsource/russo-one/files/russo-one-latin-400-normal.woff2');
+const licence = readFileSync('node_modules/@fontsource/russo-one/LICENSE', 'utf8');
+const html = modele
+  .replace('/*LICENCE*/', licence)
+  .replace('/*INDEX*/', JSON.stringify(references))
+  .replace('/*POLICE*/', police.toString('base64'))
+  .replace('/*ALBUM*/', () => JSON.stringify(album).replaceAll('<', '\\u003c'));
+writeFileSync(cible + '.tmp', html);
+renameSync(cible + '.tmp', cible);
+console.log(cible, album.length, 'chapitres,', references.length, 'vues,', (Buffer.byteLength(html) / 1e6).toFixed(1), 'Mo');

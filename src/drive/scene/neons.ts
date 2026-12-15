@@ -89,7 +89,7 @@ class LueurSortie {
   }
 
   frame(vehicle: Object3D, camera: Vector3, delta: number, moment: string, weather: string): void {
-    const dayGoal = moment === 'jour' ? 1 : 0;
+    const dayGoal = moment === 'jour' ? 1 : moment === 'aurore' ? 0.6 : 0;
     const wetGoal = MOUILLE[weather] ?? 0;
     const k = Math.min(1, Math.max(0, delta) * FONDU);
     this.day = this.day < 0 ? dayGoal : this.day + (dayGoal - this.day) * k;

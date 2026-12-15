@@ -71,7 +71,8 @@ async function shot(page: Page, name: string, dossier = 'vague-n-sonsortie'): Pr
 /** Part en sortie (première carte) ; `sec` : météo au sec, pour un parcours qui ne parle pas de météo. */
 async function goOut(page: Page, { sec = false }: { sec?: boolean } = {}): Promise<void> {
   await openEntry(page, ENTREE_SORTIE);
-  await pickMap(page);
+  // Le régime doit évoluer sans geste avant le départ manuel : seul l'aperçu de la balade roule.
+  await pickMap(page, 0, 'balade');
   if (sec) await auSec(page);
   await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
   await expect(page).toHaveURL(/#\/sortie$/);

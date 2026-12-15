@@ -13,6 +13,7 @@
     "prebuild": "npm run vehicles:build && npm run maps:build",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "comparatif": "node tools/captures/comparatif/build.mjs",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",

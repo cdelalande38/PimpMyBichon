@@ -109,6 +109,34 @@ describe('écran de fin : un seul jeu de boutons, « Course suivante » en carri
     expect(html).not.toContain('Course suivante');
   });
 
+  it.each([['moto', 'concept'], ['voiture', 'bobber']] as const)('le départ et l’enchaînement demandent la bonne famille pour une épreuve %s', async (contrainte, vehicule) => {
+    const { useDrive, sortirSurRendezVous, enchainerRendezVous, CARRIERE: suite } = await lancer();
+    const { useBuilds } = await import('../../src/state/builds.ts');
+    const { useDock } = await import('../../src/state/dock.ts');
+    const routes = await import('../../src/app/useRoute.ts');
+    const quitter = vi.spyOn(routes, 'closeSheet').mockImplementation(() => undefined);
+    const ouvrir = vi.spyOn(routes, 'openSheet').mockImplementation(() => undefined);
+    vi.stubGlobal('window', { location: { hash: '#/sortie' } });
+    try {
+      useBuilds.getState().select(vehicule);
+      const impose: RendezVous = { ...suite[1]!, contraintes: [contrainte] };
+      sortirSurRendezVous(impose, 2, suite.length);
+      expect(ouvrir).not.toHaveBeenCalled();
+      expect(useDrive.getState().rendezVous).toBeNull();
+      useDrive.getState().lancerRendezVous(suite[0]!, 1, suite.length);
+      useDrive.getState().enter();
+      const essai = useDrive.getState().attempt;
+      enchainerRendezVous(impose, 2, suite.length);
+      expect(quitter).toHaveBeenCalledTimes(1);
+      expect(useDrive.getState().attempt).toBe(essai);
+      expect(useDock.getState().levels[0]).toMatchObject({ kind: 'sortie', etape: 'carriere' });
+      expect(useBuilds.getState().current).toBe(vehicule);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
   it('« Course suivante » : le rendez-vous suivant, tout imposé, la scène remontée, les choix libres gardés pour le garage', async () => {
     const { useDrive, verdictDe, enchainerRendezVous, CARRIERE: suite } = await lancer();
     const [premier, second] = suite;

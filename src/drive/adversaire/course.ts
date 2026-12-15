@@ -13,8 +13,8 @@
 // la Comète avec la Cox, c'est choisir de perdre, et le menu le dit (« plus vif » ou « moins vif » que toi).
 //
 // La grille (`grilleDepart`) : sur la chaussée à la ligne, côte à côte quand elle a la place pour deux, chacun au
-// milieu de sa moitié (le joueur du côté de sa trajectoire, l'adversaire de l'autre, contre son bord, à la place
-// que sa direction assistée tient ; avants alignés), resserrés vers l'axe autant qu'il le faut ; sinon en quinconce : le joueur reste où il est, l'adversaire derrière lui, décalé de l'autre
+// milieu de sa moitié (le joueur du côté de sa trajectoire, l'adversaire de l'autre, avants alignés), resserrés
+// vers l'axe autant qu'il le faut. Sinon en quinconce, le joueur reste où il est, l'adversaire derrière lui, décalé de l'autre
 // côté. Toujours dans les limites de chacun (garde au bord comprise), à `garde` m de flanc à flanc au moins.
 
 import { ADVERSAIRES, adversaireParId, CONTACT_ADVERSAIRE, niveauDuel, PILOTAGE_ADVERSAIRE, type Adversaire, type NiveauDuel, type ReglageContact, type ReglagePilotage } from '../../data/adversaires.ts';
@@ -24,7 +24,7 @@ import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import { vehicleById } from '../../data/vehicles.ts';
 import type { Pilot, Rail, RailPose } from '../contrat.ts';
 import { tenuSurLaLigne, type EtatDepart } from '../depart.ts';
-import { createPilot, laneLimits, performanceDe, PILOT } from '../pilote.ts';
+import { createPilot, laneLimits, performanceDe, PILOT, sampleLine } from '../pilote.ts';
 import { createPose } from '../rail.ts';
 import { createContact, devant, laneDuCote, pasContact, reculer, remettreContact, type CorpsRoute, type Retenue } from './contact.ts';
 import { armerDuel, createDuel, pasDuel, type EtatDuel } from './duel.ts';
@@ -128,10 +128,9 @@ export function grilleDepart(rail: Rail, sJoueur: number, offsetJoueur: number, 
     const m = Math.min(Math.min(hiG, hiD + d) - d / 2, Math.max(Math.max(loD, loG - d) + d / 2, 0));
     out.mode = 'cote';
     out.offsetJoueur = joueurAGauche ? m + d / 2 : m - d / 2;
-    // L'adversaire à la place que sa direction assistée tient quand il serre son bord (src/drive/adversaire/contact.ts) :
-    // au vert, il part tout droit, sans crochet. Jamais plus près du joueur que le milieu de sa moitié.
-    const bord = joueurAGauche ? Math.min(m - d / 2, loD + PILOT.lane.request) : Math.max(m + d / 2, hiG - PILOT.lane.request);
-    out.offsetAdversaire = bord;
+    // Centres symétriques. Se coller au bord ici forçait un saut latéral au
+    // premier pas quand la trajectoire anticipait un rétrécissement.
+    out.offsetAdversaire = joueurAGauche ? m - d / 2 : m + d / 2;
     out.sAdversaire = sCote;
     return out;
   }
@@ -242,6 +241,17 @@ export class DuelEnCourse {
     remettreContact(this.contact);
     const rail = this.rail;
     const g = grilleDepart(rail, sJoueur, offsetJoueur, this.corpsGJ, this.corpsGA, this.reglage.garde, this.grille);
+    // Partir sur la voie que l'adversaire va suivre au vert, en tenant déjà
+    // compte des rétrécissements devant la grille. Ne jamais réduire la garde.
+    const line = this.pilote.pilot.line;
+    limitesSurLaLongueur(rail, g.sAdversaire, this.corpsGA, this.limites);
+    if (g.offsetAdversaire > g.offsetJoueur) {
+      const gauche = Math.min(this.limites[1], sampleLine(line.left, line, g.sAdversaire));
+      g.offsetAdversaire = Math.max(g.offsetAdversaire, gauche - PILOT.lane.request);
+    } else {
+      const droite = Math.max(this.limites[0], sampleLine(line.right, line, g.sAdversaire));
+      g.offsetAdversaire = Math.min(g.offsetAdversaire, droite + PILOT.lane.request);
+    }
     if (enPiste) joueur.motion.offset = g.offsetJoueur;
     remettreAdversaire(this.pilote, g.sAdversaire, g.offsetAdversaire);
     this.contact.cote = g.offsetAdversaire >= g.offsetJoueur ? 1 : -1;
@@ -278,6 +288,11 @@ export class DuelEnCourse {
     this.corpsGA.demiLargeur = this.corpsA.demiLargeur;
     this.corpsGA.demiLongueur = this.corpsA.demiLongueur;
     limitesSurLaLongueur(rail, motion.s, this.corpsGA, this.limites);
+    // L'évitement doit anticiper les mêmes rétrécissements que le pilote.
+    // Sinon une voie qui se termine repousse la caisse entière en une image.
+    const line = this.pilote.pilot.line;
+    this.limites[0] = Math.max(this.limites[0], sampleLine(line.right, line, motion.s));
+    this.limites[1] = Math.min(this.limites[1], sampleLine(line.left, line, motion.s));
     this.corpsGJ.demiLargeur = demiLargeurJoueur;
     this.corpsGJ.demiLongueur = demiLongueurJoueur;
     limitesSurLaLongueur(rail, joueur.motion.s, this.corpsGJ, this.limitesJ);
@@ -309,7 +324,14 @@ export class DuelEnCourse {
       joueur.motion.s = reculer(joueur.motion.s, c.recul, rail.length, rail.loop);
       joueur.motion.speed = Math.min(joueur.motion.speed, motion.speed);
     } else if (retenue === 'adversaire') {
-      motion.s = reculer(motion.s, c.recul, rail.length, rail.loop);
+      // Ne pas pousser l'adversaire vers l'arrière en reculant contre lui.
+      // Le joueur reprend au plus la distance qu'il vient de parcourir.
+      const retour = joueur.motion.reversing ? Math.min(c.recul, joueur.motion.speed * dt) : 0;
+      if (retour > 0) {
+        joueur.motion.s = reculer(joueur.motion.s, -retour, rail.length, rail.loop);
+        joueur.motion.speed = 0;
+      }
+      motion.s = reculer(motion.s, c.recul - retour, rail.length, rail.loop);
       motion.speed = Math.min(motion.speed, joueur.motion.speed);
     }
     this.pilote.vitesse = motion.speed;

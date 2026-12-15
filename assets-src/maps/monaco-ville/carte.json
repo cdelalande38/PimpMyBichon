@@ -2,6 +2,15 @@
   "id": "monaco-ville",
   "nom": "Monaco, la ville",
   "fournisseur": "ign",
+  "terrasses": true,
+  "promenade": {
+    "debut": 1160, "fin": 1268, "repere": 1220, "direction": [-0.164, -0.986],
+    "port": {
+      "niveau": -5.2,
+      "voiliers": [[1187, 94], [1205, 93], [1229, 94], [1248, 92], [1263, 92], [1196, 125], [1218, 137], [1238, 127], [1255, 132]],
+      "bancs": [1173, 1189, 1206, 1214, 1227, 1245, 1260]
+    }
+  },
   "osm": true,
   "note": "Traversée de la Principauté d'ouest en est : Fontvieille et son tunnel, la place d'Armes, le port par le boulevard Albert-Ier, la montée de l'avenue d'Ostende vers la place du Casino, la descente des Spélugues jusqu'au bord de mer, puis l'avenue Princesse-Grace jusqu'au Larvotto. Le parcours respecte les sens uniques (chaussées séparées comprises).",
   "emprise": {
@@ -84,6 +93,8 @@
   },
   "fabrication": {
     "rogner": { "fin": 223 },
+    "rayonMin": 20,
+    "largeurMin": { "uneVoie": 7.5, "plusieursVoies": 8, "virage": 9.5 },
     "pasRail": 2,
     "pasProfil": 2,
     "lissagePlan": 6,

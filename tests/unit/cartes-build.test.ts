@@ -112,6 +112,30 @@ describe('fabrication d’une carte', () => {
     expect(a.fichiers.has('lointain.glb')).toBe(true);
   });
 
+  it('soude le relief fin au relief large, sans arête ouverte à l’intérieur de la carte', () => {
+    const [relief] = maillagesTroncon(a.fichiers.get('lointain.glb')!, [0, 0, 0]);
+    const indices = relief!.index!;
+    const p = relief!.positions;
+    const aretes = new Map<string, number>();
+    for (let i = 0; i < indices.length; i++) {
+      const u = indices[i]!;
+      const v = indices[i % 3 === 2 ? i - 2 : i + 1]!;
+      const cle = [Math.min(u, v), Math.max(u, v)].join('/');
+      aretes.set(cle, (aretes.get(cle) ?? 0) + 1);
+    }
+    const libres = [...aretes].filter(([, n]) => n !== 2);
+    // Seules les quatre limites de la grille 20 × 20 sont ouvertes.
+    expect(libres).toHaveLength(4 * 19);
+    for (const [cle, n] of libres) {
+      expect(n).toBe(1);
+      const [u, v] = cle.split('/').map(Number);
+      expect([0, 2].some((axe) => {
+        const x = p[3 * u! + axe]!;
+        return x === p[3 * v! + axe] && [0, 19].includes((x - (axe === 0 ? -3000 : -2400)) / 300);
+      })).toBe(true);
+    }
+  });
+
   it('lisse l’altitude (plus de dent de scie) et raccorde le terrain à la chaussée', () => {
     expect(a.mesures.dentsDeScie).toBeLessThan(0.02);
     expect(a.mesures.ecartBord).toBeLessThan(0.01);

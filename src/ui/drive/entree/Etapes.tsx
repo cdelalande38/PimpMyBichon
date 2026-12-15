@@ -1,14 +1,13 @@
 // Étapes de choix de l'écran « Jouer » après le mode : le lieu et le circuit du lieu (le départ se choisit aux
 // réglages, src/ui/drive/entree/EtapeReglages.tsx). Une seule à l'écran ; chacune remplace la précédente
 // (src/ui/drive/entree/etapes.ts). En tête de chaque étape, une ligne relit ce qui est déjà choisi et dit ce
-// qu'on attend ; dessous, une rangée de choix (elle défile en dock compact, passe à la ligne en dock agrandi et
-// en paysage).
+// qu’on attend. Les lieux et leurs tracés restent visibles ensemble.
 
 import { circuitLabel, mapById, zoneById, zoneOf, zonesOf } from '../../../data/maps.ts';
 import { useDock } from '../../../state/dock.ts';
 import { useDrive } from '../../../state/drive.ts';
 import { PictoCarte } from '../../pictos/Pictos.tsx';
-import { useRevealPressed } from '../../scroll.ts';
+import { Apercu } from '../../catalogue/Apercu.tsx';
 import { apresCircuit, apresLieu } from './etapes.ts';
 
 /** Ligne de tête d'une étape : ce qui est déjà choisi (en clair), puis ce qu'on attend. */
@@ -32,18 +31,17 @@ export function EtapeLieu() {
   const push = useDock((state) => state.push);
   const current = mapById(chosen);
   const pressed = current ? zoneOf(current).id : null;
-  const row = useRevealPressed<HTMLDivElement>(pressed ?? '');
   return (
     <div className="entree-corps">
-      <Rappel choisi={mode} consigne="choisis le lieu" />
-      <div ref={row} className="chips entree-liste" role="group" aria-label="Lieu">
+      <Rappel choisi={mode} consigne={`${zones.length} lieux`} />
+      <div className="parcours-liste" role="group" aria-label="Lieu">
         {zones.map((zone) => {
-          const first = zone.maps[0];
+          const first = zone.maps.find((map) => map.kind === 'circuit') ?? zone.maps[0];
           return (
             <button
               key={zone.id}
               type="button"
-              className="chip chip-picto"
+              className="parcours-carte"
               data-zone={zone.id}
               aria-pressed={zone.id === pressed}
               onClick={() => {
@@ -52,10 +50,11 @@ export function EtapeLieu() {
                 push(niveau);
               }}
             >
+              <Apercu type="lieu" id={first?.id} />
               {first && <PictoCarte id={first.id} />}
-              <span className="chip-text">
+              <span className="parcours-texte">
                 <b>{zone.label}</b>
-                <small>{zone.maps.length > 1 ? `${zone.maps.length} circuits` : (first?.hint ?? first?.name)}</small>
+                <small>{zone.maps.length > 1 ? `${zone.maps.length} circuits` : (first && circuitLabel(first))}</small>
               </span>
             </button>
           );
@@ -71,17 +70,16 @@ export function EtapeCircuit({ lieu }: { lieu: string }) {
   const chosen = useDrive((state) => state.choice.map);
   const chooseMap = useDrive((state) => state.chooseMap);
   const push = useDock((state) => state.push);
-  const row = useRevealPressed<HTMLDivElement>(chosen ?? '');
   if (!zone) return <p className="drive-note">Ce lieu n’est plus au catalogue : reviens d’une étape.</p>;
   return (
     <div className="entree-corps">
-      <Rappel choisi={zone.label} consigne="choisis le circuit" />
-      <div ref={row} className="chips entree-liste" role="group" aria-label="Circuit">
+      <Rappel choisi={zone.label} consigne={`${zone.maps.length} circuits`} />
+      <div className="parcours-liste" role="group" aria-label="Circuit">
         {zone.maps.map((map) => (
           <button
             key={map.id}
             type="button"
-            className="chip chip-picto"
+            className="parcours-carte"
             data-carte={map.id}
             aria-pressed={map.id === chosen}
             onClick={() => {
@@ -89,8 +87,9 @@ export function EtapeCircuit({ lieu }: { lieu: string }) {
               push(apresCircuit(map));
             }}
           >
+            <Apercu type="lieu" id={map.id} />
             <PictoCarte id={map.id} />
-            <span className="chip-text">
+            <span className="parcours-texte">
               <b>{circuitLabel(map)}</b>
               {map.hint && <small>{map.hint}</small>}
             </span>

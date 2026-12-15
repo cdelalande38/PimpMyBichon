@@ -15,7 +15,10 @@ import { useState } from 'react';
 import { MEDAILLES } from '../../data/courses.ts';
 import { SAISONS, type RendezVous, type Saison } from '../../data/carriere.ts';
 import { formatChrono } from '../../drive/depart.ts';
-import { indexCourant, saisonBouclee, saisonOuverte, type ProgressionCarriere } from '../../jeu/carriere.ts';
+import { modelPresent, resolveVehicle, VEHICLES } from '../../data/vehicles.ts';
+import { useBuilds } from '../../state/builds.ts';
+import { Apercu } from '../catalogue/Apercu.tsx';
+import { familleRequise, indexCourant, saisonBouclee, saisonOuverte, type ProgressionCarriere } from '../../jeu/carriere.ts';
 import type { Medaille } from '../../jeu/contrat.ts';
 import { useDock } from '../../state/dock.ts';
 import { useJeu } from '../../state/jeu.ts';
@@ -32,7 +35,15 @@ function Jalons({ saison, progression, courant }: { saison: Saison; progression:
   const reussis = saison.rendezVous.filter((rdv) => progression.resultats[rdv.id]?.reussi).length;
   const total = saison.rendezVous.length;
   return (
-    <ol className="carriere-jalons" role="progressbar" aria-label="Rendez-vous réussis" aria-valuemin={0} aria-valuemax={total} aria-valuenow={reussis} aria-valuetext={`${reussis} sur ${total}`}>
+    <ol
+      className="carriere-jalons"
+      role="progressbar"
+      aria-label="Rendez-vous réussis"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={reussis}
+      aria-valuetext={`${reussis} sur ${total}`}
+    >
       {saison.rendezVous.map((rdv) => (
         <li key={rdv.id} data-etat={progression.resultats[rdv.id]?.reussi ? 'reussi' : rdv === courant ? 'courant' : 'a-venir'} />
       ))}
@@ -47,11 +58,38 @@ function nomSaison(index: number, saison: Saison): string {
 
 /** Bouton d'action collé en bas. */
 function Action({ rdv, numero, total, label, aide }: { rdv: RendezVous; numero: number; total: number; label: string; aide: string }) {
+  const famille = familleRequise(rdv);
+  const actuel = resolveVehicle(useBuilds((state) => state.current));
+  const select = useBuilds((state) => state.select);
+  if (famille && actuel.kind !== famille) {
+    const choix = VEHICLES.filter((v) => v.kind === famille && modelPresent(v) !== false);
+    return (
+      <div className="carriere-go carriere-choix" role="group" aria-label={famille === 'bike' ? 'Choisis une moto' : 'Choisis une voiture'}>
+        {choix.length === 0 && (
+          <p className="carriere-note" role="status">
+            Aucun véhicule compatible installé.
+          </p>
+        )}
+        {choix.map((v) => (
+          <button key={v.id} type="button" className="carriere-modele" data-vehicle={v.id} onClick={() => select(v.id)}>
+            <Apercu type="garage" id={v.id} />
+            <span>{v.name}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="carriere-go">
-      <button type="button" className="btn cta carriere-sortir" aria-label={label} aria-describedby="carriere-sortir-aide" onClick={() => sortirSurRendezVous(rdv, numero, total)}>
+      <button
+        type="button"
+        className="btn cta carriere-sortir"
+        aria-label={label}
+        aria-describedby="carriere-sortir-aide"
+        onClick={() => sortirSurRendezVous(rdv, numero, total)}
+      >
         <span>{label}</span>
-        <small id="carriere-sortir-aide">{aide}</small>
+        <small id="carriere-sortir-aide">{famille ? `${actuel.name} · ${rdv.titre}` : aide}</small>
       </button>
     </div>
   );
@@ -64,7 +102,13 @@ function ListeSaisons({ progression }: { progression: ProgressionCarriere }) {
     // Repliées (vague X, C8 de l'audit des menus) : la fiche du rendez-vous et « Jouer » tiennent à l'écran sans
     // une première ligne de la liste coupée dessous ; un appui sur « Les saisons » déplie la liste.
     <section className="carriere-saisons" aria-label="Les saisons">
-      <button type="button" className="carriere-sous-titre carriere-saisons-bouton" aria-expanded={ouvert} aria-controls="carriere-saisons-liste" onClick={() => setOuvert(!ouvert)}>
+      <button
+        type="button"
+        className="carriere-sous-titre carriere-saisons-bouton"
+        aria-expanded={ouvert}
+        aria-controls="carriere-saisons-liste"
+        onClick={() => setOuvert(!ouvert)}
+      >
         Les saisons
       </button>
       <ul id="carriere-saisons-liste" className="carriere-lignes" hidden={!ouvert}>
@@ -73,7 +117,11 @@ function ListeSaisons({ progression }: { progression: ProgressionCarriere }) {
           const bouclee = saisonBouclee(progression, saison);
           const reussis = saison.rendezVous.filter((rdv) => progression.resultats[rdv.id]?.reussi).length;
           const ors = saison.rendezVous.filter((rdv) => progression.resultats[rdv.id]?.medaille === 'or').length;
-          const etat = bouclee ? `Bouclée · ${ors} en or sur ${saison.rendezVous.length}` : ouverte ? `En cours · ${reussis} sur ${saison.rendezVous.length}` : `Fermée : boucle d’abord la saison ${i}`;
+          const etat = bouclee
+            ? `Bouclée · ${ors} en or sur ${saison.rendezVous.length}`
+            : ouverte
+              ? `En cours · ${reussis} sur ${saison.rendezVous.length}`
+              : `Fermée : boucle d’abord la saison ${i}`;
           return (
             <li key={saison.id}>
               <button
@@ -113,7 +161,11 @@ function VueSaison({ index, progression }: { index: number; progression: Progres
     <div className="carriere-corps">
       <header className="carriere-tete">
         <span className="carriere-surtitre">Saison {index + 1}</span>
-        <span className="carriere-compte">{saisonBouclee(progression, saison) ? 'Bouclée' : `${saison.rendezVous.filter((rdv) => progression.resultats[rdv.id]?.reussi).length} sur ${saison.rendezVous.length}`}</span>
+        <span className="carriere-compte">
+          {saisonBouclee(progression, saison)
+            ? 'Bouclée'
+            : `${saison.rendezVous.filter((rdv) => progression.resultats[rdv.id]?.reussi).length} sur ${saison.rendezVous.length}`}
+        </span>
       </header>
       <h3 className="carriere-saison-titre">{saison.titre}</h3>
       <p className="carriere-note">{saison.sousTitre}</p>
@@ -123,11 +175,23 @@ function VueSaison({ index, progression }: { index: number; progression: Progres
           const etat = r?.reussi ? 'reussi' : rdv === courant ? 'courant' : 'a-venir';
           return (
             <li key={rdv.id}>
-              <button type="button" className="carriere-ligne" data-rendez-vous={rdv.id} data-etat={etat} onClick={() => useDock.getState().push({ kind: 'element', element: rdv.id, libelle: `${i + 1}. ${rdv.titre}` })}>
+              <button
+                type="button"
+                className="carriere-ligne"
+                data-rendez-vous={rdv.id}
+                data-etat={etat}
+                onClick={() => useDock.getState().push({ kind: 'element', element: rdv.id, libelle: `${i + 1}. ${rdv.titre}` })}
+              >
                 <span className="carriere-ligne-numero">{i + 1}</span>
                 <span className="carriere-ligne-texte">
                   <b>{rdv.titre}</b>
-                  <small>{r?.reussi ? `Réussi${r.meilleurTemps !== null ? ` · record ${formatChrono(r.meilleurTemps * 1000)}` : ''}` : etat === 'courant' ? 'À faire maintenant' : 'Après le précédent'}</small>
+                  <small>
+                    {r?.reussi
+                      ? `Réussi${r.meilleurTemps !== null ? ` · record ${formatChrono(r.meilleurTemps * 1000)}` : ''}`
+                      : etat === 'courant'
+                        ? 'À faire maintenant'
+                        : 'Après le précédent'}
+                  </small>
                 </span>
                 {r?.medaille ? (
                   <span className="carriere-medaille" data-medaille={r.medaille}>
@@ -162,10 +226,18 @@ function VueRendezVous({ index, rdv, progression }: { index: number; rdv: Rendez
             {r.meilleurTemps !== null && ` · record ${formatChrono(r.meilleurTemps * 1000)}`} · prime déjà touchée
           </p>
         )}
-        <FicheRendezVous rdv={rdv} numero={numero} total={total} />
+        <FicheRendezVous panneau rdv={rdv} numero={numero} total={total} />
         {!ouvert && <p className="carriere-note">Réussis d’abord les rendez-vous d’avant : celui-ci t’attend.</p>}
       </div>
-      {ouvert && <Action rdv={rdv} numero={numero} total={total} label={r?.reussi ? 'Rejouer' : 'Y aller'} aide={r?.reussi ? 'Pour la médaille ou le temps · tout est imposé' : `Rendez-vous ${numero} · tout est imposé`} />}
+      {ouvert && (
+        <Action
+          rdv={rdv}
+          numero={numero}
+          total={total}
+          label={r?.reussi ? 'Rejouer' : 'Y aller'}
+          aide={r?.reussi ? 'Pour la médaille ou le temps · tout est imposé' : `Rendez-vous ${numero} · tout est imposé`}
+        />
+      )}
     </>
   );
 }
@@ -200,12 +272,10 @@ export function CarrierePanneau() {
             {reussis} sur {total} réussi{reussis > 1 ? 's' : ''}
           </span>
         </header>
-        <p className="carriere-saison-nom">
-          <b>{saison.titre}</b> {saison.sousTitre}
-        </p>
+        <p className="carriere-saison-nom">{saison.titre}</p>
         <Jalons saison={saison} progression={progression} courant={courant} />
         {courant ? (
-          <FicheRendezVous rdv={courant} numero={numero} total={total} />
+          <FicheRendezVous panneau rdv={courant} numero={numero} total={total} />
         ) : (
           <div className="carriere-bouclee">
             <h3>Carrière bouclée</h3>
@@ -214,7 +284,7 @@ export function CarrierePanneau() {
         )}
         <ListeSaisons progression={progression} />
       </div>
-      {courant && <Action rdv={courant} numero={numero} total={total} label="Jouer" aide={`${saisonNumero > 1 ? `Saison ${saisonNumero} · rendez-vous` : 'Rendez-vous'} ${numero} · tout est imposé`} />}
+      {courant && <Action rdv={courant} numero={numero} total={total} label="Jouer" aide={`Rendez-vous ${numero} · ${courant.titre}`} />}
     </section>
   );
 }

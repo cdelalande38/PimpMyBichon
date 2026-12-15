@@ -26,6 +26,7 @@ import { createCutUniforms, patchCutShader, type CutUniforms } from './cut.ts';
 
 export interface SurfaceUniforms extends CutUniforms {
   pmbHazeColor: { value: Color };
+  pmbRampes: { value: Color };
   /** Centre et demi-côtés de la pièce, au sol (x, z). */
   pmbRoomCenter: { value: Vector2 };
   pmbRoomHalf: { value: Vector2 };
@@ -55,6 +56,7 @@ export function createSurfaceUniforms(room: { width: number; depth: number }, fa
   return {
     ...createCutUniforms(),
     pmbHazeColor: { value: new Color('#170a28') },
+    pmbRampes: { value: new Color() },
     pmbRoomCenter: { value: new Vector2(0, 0) },
     pmbRoomHalf: { value: new Vector2(room.width / 2, room.depth / 2) },
     pmbHazeFalloff: { value: falloff },
@@ -84,6 +86,7 @@ vPmbReflCoord = pmbReflectionMatrix * vec4( vPmbWorld, 1.0 );
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec3 vPmbWorld;
 uniform vec3 pmbHazeColor;
+uniform vec3 pmbRampes;
 uniform vec2 pmbRoomCenter;
 uniform vec2 pmbRoomHalf;
 uniform float pmbHazeFalloff;
@@ -107,7 +110,11 @@ const FRAGMENT_BODY = /* glsl */ `
   vec3 pmbSoft = texture2D( pmbReflectionBlur, pmbUv ).rgb * 0.4
     + ( texture2D( pmbReflectionBlur, pmbUv + pmbStep ).rgb + texture2D( pmbReflectionBlur, pmbUv - pmbStep ).rgb ) * 0.3;
   // Carte de rugosité : net sur les carreaux, flou et éteint dans les joints.
-  vec3 pmbRefl = mix( pmbSharp, pmbSoft, smoothstep( 0.1, 0.45, roughnessFactor ) );
+  float pmbBlur = smoothstep( 0.055, 0.38, roughnessFactor );
+  // Une enseigne HDR en demi-résolution ne doit pas dessiner de gros pavés sur le sol.
+  float pmbBright = max( pmbSharp.r, max( pmbSharp.g, pmbSharp.b ) );
+  pmbBlur = max( pmbBlur, smoothstep( 0.5, 2.5, pmbBright ) * 0.84 );
+  vec3 pmbRefl = mix( pmbSharp, pmbSoft, pmbBlur );
   float pmbNdV = saturate( dot( normal, normalize( vViewPosition ) ) );
   float pmbFresnel = 0.04 + 0.96 * pow( 1.0 - pmbNdV, 5.0 );
   outgoingLight += pmbRefl * pmbReflectionStrength * ( 1.0 - roughnessFactor ) * mix( 0.3, 1.0, pmbFresnel );
@@ -117,6 +124,18 @@ const FRAGMENT_BODY = /* glsl */ `
   // Hors de la pièce : la surface se perd dans la brume.
   float pmbOut = length( max( abs( vPmbWorld.xz - pmbRoomCenter ) - pmbRoomHalf, 0.0 ) );
   outgoingLight = mix( outgoingLight, pmbHazeColor, 1.0 - exp( -pmbOut / pmbHazeFalloff ) );
+  // Rampes encastrées au plafond du studio. Le pas est en mètres et les arêtes
+  // filtrées à la taille du pixel pour ne pas scintiller en orbite.
+  if ( vPmbWorld.y > 1.0 ) {
+    vec2 q = abs( vPmbWorld.xz - pmbRoomCenter );
+    float r = max( max( q.x, q.y ), ( q.x + q.y ) * 0.71 );
+    float ecart = abs( mod( r, 2.8 ) - 1.4 );
+    float aa = clamp( fwidth( r ), 0.002, 0.12 );
+    float rail = 1.0 - smoothstep( 0.035 - aa, 0.035 + aa, ecart );
+    float halo = exp( -ecart * 6.0 );
+    float voile = 1.0 - smoothstep( 3.0, 10.0, pmbOut );
+    outgoingLight += pmbRampes * voile * ( 0.38 * rail + 0.035 * halo + 0.009 );
+  }
 }`;
 
 function inject(source: string, anchor: string, code: string, after = true): string {

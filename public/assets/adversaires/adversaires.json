@@ -40,8 +40,8 @@
   ],
   "niveaux": [
     { "id": "facile", "label": "Facile", "phrase": "Il court, sans forcer", "gains": "bronze", "allure": 0.7, "freinage": 0.45, "irregularite": 0.06, "nos": 0, "audace": 0 },
-    { "id": "normal", "label": "Normal", "phrase": "Rapide, quelques fautes", "gains": "argent", "allure": 0.87, "freinage": 0.62, "irregularite": 0.03, "nos": 300, "audace": 2 },
-    { "id": "difficile", "label": "Difficile", "phrase": "À fond, sans lever le pied", "gains": "or", "allure": 1, "freinage": 0.8, "irregularite": 0, "nos": 180, "audace": 100 }
+    { "id": "normal", "label": "Normal", "phrase": "Rapide, quelques fautes", "gains": "argent", "allure": 0.87, "freinage": 0.62, "irregularite": 0.03, "nos": 300, "audace": 1 },
+    { "id": "difficile", "label": "Difficile", "phrase": "Freinage tardif, relances au NOS", "gains": "or", "allure": 1, "freinage": 0.8, "irregularite": 0, "nos": 180, "audace": 1.2 }
   ],
   "niveauParDefaut": "normal",
   "pilotage": {

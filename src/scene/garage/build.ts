@@ -1082,6 +1082,7 @@ export function createGarage(layout: GarageLayout, options: GarageOptions = {}):
       atmosphere.add(mesh);
     }
     surfaceUniforms.pmbHazeColor.value.set(ambiance.night);
+    surfaceUniforms.pmbRampes.value.set(ambiance.left).lerp(new Color(ambiance.key), 0.4);
 
     if (neonMesh) {
       const colors = neonMesh.geometry.getAttribute('color') as Float32BufferAttribute;

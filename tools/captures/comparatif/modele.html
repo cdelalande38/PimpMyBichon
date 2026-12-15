@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pimp My Bichon · Avant / Après</title>
+<!--prises:/*INDEX*/-->
+<style>
+@font-face{font-family:Russo;src:url(data:font/woff2;base64,/*POLICE*/) format("woff2")}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--or:#ffb528;--bord:#393649;--muet:#c9c6d9;background:#0b0a12;color:#f7f6ff;font:16px/1.35 system-ui,sans-serif}
+body{margin:0 auto;width:min(100%,1800px);height:100vh;height:100dvh;padding:0 clamp(10px,2.4vw,48px);display:grid;grid-template-rows:auto minmax(160px,1fr) auto}
+header,footer,.choix,.commandes,nav,.format{display:flex;align-items:center;gap:8px}
+header{padding:12px 0;border-bottom:1px solid var(--bord);gap:clamp(6px,1vw,16px)}
+.marque{font:italic 22px/.95 Russo,sans-serif;text-transform:uppercase;white-space:nowrap;letter-spacing:1px;margin-right:10px}
+.marque em{display:block;color:var(--or);font-size:13px;letter-spacing:3.3px}
+nav{flex:1;min-width:0}
+button,select{line-height:1.1;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;background:#191723;color:inherit;border:1px solid var(--bord);border-radius:6px;min-height:44px;padding:0 15px}
+button{touch-action:manipulation;white-space:nowrap}
+select{max-width:100%;min-width:0;text-overflow:ellipsis}
+#sujets{font:clamp(14px,1.3vw,20px) Russo,sans-serif;width:min(100%,370px);padding-left:12px;background:transparent}
+#format{width:128px}
+button:hover,select:hover{border-color:var(--or)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+[aria-pressed=true]{color:#100c0a;background:var(--or);border-color:var(--or)}
+#plein,.fleche{font-size:23px;min-width:44px;padding:0}
+#plein svg{width:20px;vertical-align:middle}
+#compte{color:var(--or);white-space:nowrap;font:14px Russo,sans-serif}
+#ecran{min-height:0;min-width:0;position:relative;background:radial-gradient(ellipse at center,#241f36,transparent 71%);margin:12px 0;display:grid;place-items:center}
+#cadre{position:absolute;isolation:isolate;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px #494558;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#cadre img{display:block;position:absolute;inset:auto 0 0;width:100%;height:auto;pointer-events:none}
+#avant{z-index:1;clip-path:inset(0 calc(100% - var(--part)) 0 0)}
+#separateur{position:absolute;inset:0 auto 0 var(--part);width:3px;transform:translateX(-50%);background:#fff;box-shadow:0 0 7px #000;z-index:2;pointer-events:none}
+#separateur::after{content:"↔";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b0917;width:34px;height:34px;text-align:center;border-radius:50%;font:bold 23px/32px system-ui;box-shadow:0 0 8px #0008}
+#cadre.duo{box-shadow:none;border-radius:0}
+#cadre.duo img{width:calc(50% - 6px);border-radius:5px;clip-path:none}
+#cadre.duo #apres{left:auto}
+#cadre:not(.duo,.seul){cursor:ew-resize}
+#cadre.seul #avant{display:none}
+#etiquettes{position:absolute;left:0;right:0;bottom:0;margin-inline:auto;display:flex;justify-content:space-between;font:12px Russo,sans-serif;pointer-events:none;z-index:3;letter-spacing:1px}
+#etiquettes b{background:#12101ded;padding:3px 8px;border-radius:4px}
+#etiquettes b:last-child{color:var(--or)}
+footer{flex-direction:column;padding:0 0 12px;gap:9px}
+.commandes{justify-content:center;flex-wrap:wrap;width:100%;gap:16px}
+#curseur{width:clamp(120px,24vw,510px);height:34px;accent-color:var(--or);cursor:ew-resize}
+#legende{margin:0;text-align:center;font-size:clamp(14px,1.1vw,18px);max-width:95ch;color:#edeaf5}
+#touches{font-size:12px;color:var(--muet);text-align:center;word-spacing:2px}
+kbd{font:600 12px system-ui;color:#fff}
+[hidden]{display:none!important}
+:fullscreen #touches,.immersif #touches{display:none}
+@media (max-width:780px){
+  .marque,#touches,#compte{display:none}
+  header{gap:6px;padding:6px 0}
+  nav,.choix{gap:4px}
+  button,select{padding:0 9px;font-size:13px}
+  #sujets{padding:0 4px;flex:1}
+  #format{width:94px;padding:0 4px}
+  .commandes{gap:4px}
+  #ecran{margin:7px 0}
+  footer{padding-bottom:6px;gap:4px}
+}
+@media (max-width:530px) and (orientation:portrait){
+  header{flex-wrap:wrap}
+  nav{flex-basis:100%}
+  #compte{display:block;margin-right:auto}
+  #zoom{padding-inline:6px}
+  #curseur{width:min(90%,310px)}
+  .choix{justify-content:center;width:100%}
+  .choix button{flex:1;padding:0 5px}
+  #legende{font-size:13px}
+}
+@media (max-height:550px){
+  .marque,#touches,#legende{display:none}
+  header{padding:3px 0}
+  footer{padding:0 0 4px}
+  #ecran{margin:4px 0}
+  #curseur{width:19vw}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="marque"><em>Pimp my</em>Bichon</div>
+  <nav aria-label="Écrans">
+    <button class="fleche" id="precedent" title="Écran précédent (←)" aria-label="Écran précédent">←</button>
+    <select id="sujets" aria-label="Choisir un écran"></select>
+    <button class="fleche" id="suivant" title="Écran suivant (→)" aria-label="Écran suivant">→</button>
+  </nav>
+  <span id="compte" aria-live="polite"></span>
+  <button id="zoom" hidden title="Agrandir les menus (Z)" aria-label="Agrandir les menus" aria-pressed="false">Zoom</button>
+  <select id="format" aria-label="Format de la capture"></select>
+  <button id="plein" title="Plein écran (F)" aria-label="Plein écran">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+  </button>
+</header>
+<main id="ecran" aria-label="Avant / Après">
+  <div id="cadre">
+    <img id="apres" draggable="false" alt="">
+    <img id="avant" draggable="false" alt="">
+    <i id="separateur" aria-hidden="true"></i>
+  </div>
+  <div id="etiquettes" aria-hidden="true"><b>AVANT</b><b>APRÈS</b></div>
+</main>
+<footer>
+  <div id="outils" class="commandes">
+    <div class="choix" role="group" aria-label="Affichage">
+      <button data-mode="avant" title="Avant (A)">Avant</button>
+      <button data-mode="comparer" title="Faire glisser la séparation (C)">Comparer</button>
+      <button data-mode="apres" title="Après (B)">Après</button>
+      <button data-mode="duo" title="Côte à côte (D)">Côte à côte</button>
+    </div>
+    <input id="curseur" type="range" min="0" max="100" step="1" value="50" aria-label="Part de l’image avant">
+  </div>
+  <p id="legende" aria-live="polite"></p>
+  <div id="touches"><kbd>← →</kbd> Écrans　 <kbd>3</kbd> 3D　 <kbd>4</kbd> Circuits　 <kbd>5</kbd> Lumière　 <kbd>6</kbd> Détails　 <kbd>7</kbd> Miami　 <kbd>8</kbd> Cox　 <kbd>9</kbd> Van　 <kbd>A / B</kbd> Avant / Après　 <kbd>C</kbd> Comparer　 <kbd>D</kbd> Côte à côte　 <kbd>Z</kbd> Zoom menus　 <kbd>F</kbd> Plein écran</div>
+</footer>
+<script>
+'use strict';
+const album = /*ALBUM*/;
+const el = id => document.getElementById(id);
+const cadre = el('cadre'), ecran = el('ecran'), curseur = el('curseur');
+const boutons = [...document.querySelectorAll('[data-mode]')];
+const noms = { portrait:'Portrait', paysage:'Paysage', pc:'Ordinateur' };
+let zoom = false, position = 0, appareil = 'portrait', prise, mode, choix, partage = 50;
+function ajuster(){
+  if (!prise) return;
+  const duo = mode === 'duo';
+  const largeur = duo ? (ecran.clientWidth - 12) / 2 : ecran.clientWidth;
+  const hauteur = zoom && !el('zoom').hidden ? Math.ceil(prise.hauteur * 0.61) : prise.hauteur;
+  const ratio = Math.min(largeur / prise.largeur, ecran.clientHeight / hauteur);
+  const w = Math.round(ratio * prise.largeur);
+  cadre.style.width = (duo ? w * 2 + 12 : w) + 'px';
+  cadre.style.height = Math.round(ratio * hauteur) + 'px';
+  el('etiquettes').style.width = 'min(100%,' + (cadre.offsetWidth + 152) + 'px)';
+  el('etiquettes').style.bottom = Math.max(0, (ecran.clientHeight - cadre.offsetHeight) / 2) + 'px';
+}
+function afficher(action, part, manuel = true){
+  mode = prise.avant ? action : 'apres';
+  if (manuel && prise.avant) choix = mode;
+  if (mode === 'comparer') partage = Math.min(99, Math.max(1, part ?? partage));
+  const valeur = mode === 'avant' ? 100 : mode === 'apres' ? 0 : partage;
+  curseur.value = valeur;
+  cadre.style.setProperty('--part', valeur + '%');
+  cadre.classList.toggle('duo', mode === 'duo');
+  cadre.classList.toggle('seul', !prise.avant);
+  el('separateur').hidden = mode !== 'comparer';
+  el('etiquettes').hidden = !prise.avant || (mode !== 'duo' && mode !== 'comparer');
+  el('outils').hidden = !prise.avant;
+  curseur.hidden = mode === 'duo';
+  boutons.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  ajuster();
+}
+function ouvrir(i){
+  position = (i + album.length) % album.length;
+  const page = album[position];
+  prise = page.prises.find(p => p.appareil === appareil) || page.prises[0];
+  el('sujets').value = position;
+  el('format').replaceChildren(...page.prises.map(p => new Option(noms[p.appareil],p.appareil)));
+  el('format').value = prise.appareil;
+  el('format').hidden = page.prises.length < 2;
+  el('zoom').hidden = prise.appareil !== 'portrait' || page.prises.length < 2;
+  el('compte').textContent = String(position + 1).padStart(2,'0') + ' / ' + album.length;
+  el('legende').textContent = page.legende;
+  el('avant').src = prise.avant || prise.apres;
+  el('avant').alt = prise.avant ? page.titre + ' avant' : '';
+  el('apres').src = prise.apres;
+  el('apres').alt = page.titre + ' après';
+  const defaut = prise.hauteur > prise.largeur && innerWidth >= 700 ? 'duo' : 'comparer';
+  afficher(choix || defaut, undefined, false);
+}
+function separer(v){
+  afficher(v <= 0 ? 'apres' : v >= 100 ? 'avant' : 'comparer', v);
+}
+function ouvrirChapitre(cle) {
+  const index = album.findIndex(page => page.cle === cle);
+  ouvrir(index < 0 ? 0 : index);
+}
+function glisser(e){
+  const r = cadre.getBoundingClientRect();
+  separer(Math.round(100 * (e.clientX - r.left) / r.width));
+}
+cadre.onpointerdown = e => {
+  if (mode === 'duo' || !prise.avant || e.button !== 0) return;
+  cadre.setPointerCapture(e.pointerId);
+  glisser(e);
+};
+cadre.onpointermove = e => { if (cadre.hasPointerCapture(e.pointerId)) glisser(e); };
+curseur.oninput = () => separer(Number(curseur.value));
+boutons.forEach(b => b.onclick = () => afficher(b.dataset.mode,50));
+album.forEach((s,i) => el('sujets').add(new Option(s.titre,i)));
+el('sujets').onchange = e => { ouvrir(Number(e.target.value)); e.target.blur(); };
+el('format').onchange = e => { appareil = e.target.value; ouvrir(position); e.target.blur(); };
+el('zoom').onclick = () => {
+  zoom = !zoom;
+  el('zoom').setAttribute('aria-pressed',zoom);
+  ajuster();
+};
+el('precedent').onclick = () => ouvrir(position - 1);
+el('suivant').onclick = () => ouvrir(position + 1);
+async function plein(){
+  if (!document.fullscreenEnabled) {
+    document.body.classList.toggle('immersif');
+    return;
+  }
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+}
+el('plein').onclick = () => plein().catch(() => document.body.classList.toggle('immersif'));
+document.onkeydown = e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.tagName === 'SELECT') return;
+  const key = e.key.toLowerCase();
+  if (e.target === curseur && key.startsWith('arrow')) return;
+  if (key === 'arrowleft' || key === 'arrowright') ouvrir(position + (key === 'arrowleft' ? -1 : 1));
+  else if (key === '3') ouvrirChapitre('palmiers');
+  else if (key === '4') ouvrirChapitre('poursuite');
+  else if (key === '5') ouvrirChapitre('lagune');
+  else if (key === '6') ouvrirChapitre('belvedere');
+  else if (key === '7') ouvrirChapitre('deco');
+  else if (key === '8') ouvrirChapitre('phares');
+  else if (key === '9') ouvrirChapitre('calandre');
+  else if (key === 'z' && !el('zoom').hidden) el('zoom').click();
+  else if (key === 'f') el('plein').click();
+  else if (key === 'escape') document.body.classList.remove('immersif');
+  else if (['a','b','c','d'].includes(key)) afficher({a:'avant',b:'apres',c:'comparer',d:'duo'}[key],50);
+  else return;
+  e.preventDefault();
+};
+new ResizeObserver(ajuster).observe(ecran);
+window.onhashchange = () => ouvrirChapitre(location.hash.slice(1));
+ouvrirChapitre(location.hash.slice(1));
+</script>
+<!-- /*LICENCE*/ -->
+</body>
+</html>

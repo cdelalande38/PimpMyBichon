@@ -48,7 +48,7 @@ export function mancheVersAxe(pilot: PilotWithProfile, kRoute: number): number {
   const v = m.speed;
   const kind = pilot.performance.kind;
   const L = Math.max(SIMULATION_DRIFT.visee, v * SIMULATION_DRIFT.viseeTemps);
-  const cap = (m.yaw ?? 0) - (m.drift ?? 0);
+  const cap = m.travelYaw ?? ((m.yaw ?? 0) - (m.drift ?? 0));
   const voulue = Math.max(-courbureBraquage(kind), Math.min(courbureBraquage(kind), kRoute + (2 * (-m.offset - cap * L)) / (L * L)));
   const F = PILOT.free;
   const plein = Math.min(courbureBraquage(kind), (F.fullGrip * Math.max(1, pilot.performance.grip)) / Math.max(F.slowSpeed, v) ** 2);

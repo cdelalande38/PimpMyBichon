@@ -22,6 +22,8 @@
 //   d'un jonc là où elles entrent dans la caisse ; marchepieds entre elles ; phares ronds dressés
 //   dans le nez des ailes avant, feux dressés sur le dos des ailes arrière.
 
+import { lanterne, plaque } from './finitions.mjs';
+import { projecteur } from '../finitions.mjs';
 import interieur, { ancres } from './interieur.mjs';
 import { fenderSkin, beadAlong } from './ailes.mjs';
 
@@ -430,7 +432,7 @@ export default function cox(k) {
   const headlight = [
     ...k.orient(k.lathe([[HEAD_R + 0.006, -0.05], [HEAD_R + 0.016, -0.022], [HEAD_R + 0.016, -0.004], [HEAD_R + 0.004, 0.004]], { material: 'paint_ailes', segments: 40, crease: 60 }), headPose),
     ...k.orient(k.tube(k.circle(0, 0, HEAD_R + 0.008, 28).map(([a, b]) => /** @type {P3} */ ([a, b, 0.004])), { material: 'chrome', radius: 0.009, closed: true, segments: 40, radial: 8 }), headPose),
-    ...k.orient(k.lamp(k.circle(0, 0, HEAD_R, 32), { material: 'lamp', bulge: 0.026, depth: 0.004 }), headPose),
+    ...k.orient(projecteur(k, HEAD_R), headPose),
   ];
   // Clignotant en obus chromé sur le dessus de l'aile avant.
   /** @type {Parts} */
@@ -447,7 +449,7 @@ export default function cox(k) {
   const taillight = [
     ...k.orient(k.roundedExtrude(k.roundedRect(0.125, 0.21, 0.056, 8), { material: 'paint_ailes', depth: 0.05, bevel: 0.012 }), tailPose),
     ...k.orient(k.roundedExtrude(k.roundedRect(0.115, 0.2, 0.052, 8), { material: 'chrome', depth: 0.012, bevel: 0.004 }), { ...tailPose, position: /** @type {P3} */ ([tailAt[0] - 0.86 * 0.025, tailAt[1] + 0.5 * 0.025, tailAt[2]]) }),
-    ...k.orient(k.lamp(tailShape, { material: 'tail', bulge: 0.014, depth: 0.004 }), { ...tailPose, position: /** @type {P3} */ ([tailAt[0] - 0.86 * 0.031, tailAt[1] + 0.5 * 0.031, tailAt[2]]) }),
+    ...k.orient(lanterne(k, tailShape), { ...tailPose, position: /** @type {P3} */ ([tailAt[0] - 0.86 * 0.031, tailAt[1] + 0.5 * 0.031, tailAt[2]]) }),
   ];
 
   /** Point 3D du dôme (côté droit) en x, sur la fraction f du tronçon bas (0 : ceinture, 1 : E), un peu en dehors. @param {number} x @param {number} f @returns {P3} */
@@ -497,6 +499,7 @@ export default function cox(k) {
       rib.push([x, ytop(x) + 0.001, 0]);
     }
     hood.push(...k.tube(rib, { material: 'paint_capot', radius: 0.012, segments: 40, radial: 8 }));
+    hood.push(...k.tube(rib.map(([x,y])=>/** @type {P3} */([x+0.005,y+0.011,0])), { material: 'chrome', radius: 0.005, segments: 28, radial: 5 }));
   }
   // Deux sorties d'échappement fines sous le tablier arrière.
   /** @type {Parts} */
@@ -505,7 +508,7 @@ export default function cox(k) {
     const pipe = k.lathe([[0.016, 0.16], [0.016, 0.0], [0.02, 0.0], [0.02, 0.14], [0.018, 0.16]], { material: 'chrome', segments: 20, axis: 'x', crease: 60 });
     exhaust.push(...k.place(pipe, { position: [X_REAR - 0.035, 0.22, z] }));
   }
-  // Plaques unies (aucun texte) : à l'avant sur le tablier, à l'arrière sur le capot moteur, sous
+  // Plaques fantaisie : à l'avant sur le tablier, à l'arrière sur le capot moteur, sous
   // le bossage chromé de l'éclaireur.
   /** @type {Parts} */
   const plates = [];
@@ -515,14 +518,16 @@ export default function cox(k) {
   const plateLamp = [];
   {
     const front = /** @type {P3} */ ([X_FRONT + 0.012, 0.37, 0]);
-    plates.push(...k.orient(k.roundedExtrude(k.roundedRect(0.46, 0.11, 0.01), { material: 'black', depth: 0.012, bevel: 0.003 }), { position: front, normal: [1, 0.12, 0], up: [0, 1, 0] }));
-    plates.push(...k.orient(k.roundedExtrude(k.roundedRect(0.44, 0.095, 0.006), { material: 'alu', depth: 0.004, bevel: 0.0015 }), { position: [front[0] + 0.007, front[1], 0], normal: [1, 0.12, 0], up: [0, 1, 0] }));
+    plates.push(...k.orient(k.roundedExtrude(k.roundedRect(0.46, 0.11, 0.01), { material: 'black', depth: 0.012, bevel: 0.003, bevelSegments: 1 }), { position: front, normal: [1, 0.12, 0], up: [0, 1, 0] }));
+    plates.push(...k.orient(k.roundedExtrude(k.roundedRect(0.44, 0.095, 0.006), { material: 'alu', depth: 0.004, bevel: 0.0015, bevelSegments: 1 }), { position: [front[0] + 0.007, front[1], 0], normal: [1, 0.12, 0], up: [0, 1, 0] }));
+    plates.push(...k.orient(plaque(k,0.44,0.095),{ position: [front[0]+0.007,front[1],0], normal: [1,0.12,0] }));
     const rx = -1.895;
     const ry = ytop(rx) - 0.005;
     const rn = /** @type {P3} */ ([-0.9, 0.42, 0]);
     const rup = /** @type {P3} */ ([0.42, 0.9, 0]);
-    rearPlate.push(...k.orient(k.roundedExtrude(k.roundedRect(0.34, 0.15, 0.012), { material: 'black', depth: 0.012, bevel: 0.003 }), { position: [rx - 0.004, ry, 0], normal: rn, up: rup }));
-    rearPlate.push(...k.orient(k.roundedExtrude(k.roundedRect(0.32, 0.135, 0.008), { material: 'alu', depth: 0.004, bevel: 0.0015 }), { position: [rx - 0.011, ry + 0.003, 0], normal: rn, up: rup }));
+    rearPlate.push(...k.orient(k.roundedExtrude(k.roundedRect(0.34, 0.15, 0.012), { material: 'black', depth: 0.012, bevel: 0.003, bevelSegments: 1 }), { position: [rx - 0.004, ry, 0], normal: rn, up: rup }));
+    rearPlate.push(...k.orient(k.roundedExtrude(k.roundedRect(0.32, 0.135, 0.008), { material: 'alu', depth: 0.004, bevel: 0.0015, bevelSegments: 1 }), { position: [rx - 0.011, ry + 0.003, 0], normal: rn, up: rup }));
+    rearPlate.push(...k.orient(plaque(k,0.32,0.135),{position:[rx-0.011,ry+0.003,0],normal:rn,up:rup}));
     // Éclaireur de plaque : bossage chromé au-dessus de la plaque.
     const lx = -1.835;
     plateLamp.push(...k.ellipsoid([lx, ytop(lx) + 0.004, 0], [0.05, 0.03, 0.09], { material: 'chrome', segments: 18 }));
@@ -563,6 +568,15 @@ export default function cox(k) {
     // Jonc chromé de ceinture, sous les vitres, le long de la caisse.
     ...k.tube(Array.from({ length: 20 }, (_, i) => onLower(lerp(0.55, -1.15, i / 19), 0)), { material: 'chrome', radius: 0.004, segments: 50, radial: 6 }),
   ];
+  // Moulure interrompue aux deux joints de porte, sur semelle noire.
+  for (const [debut,fin] of /** @type {P2[]} */ ([[-1.42,-0.356],[-0.332,0.579],[0.597,0.834]])) {
+    const ligne = (/** @type {number} */ saillie) => Array.from({length:18},(_,i)=>{
+      const x = lerp(debut,fin,i/17);
+      return onFlank(x,dims(x).yB-0.034,saillie);
+    });
+    trims.push(...k.tube(ligne(0.003),{material:'black',radius:0.012,segments:18,radial:5}),
+      ...k.tube(ligne(0.012),{material:'chrome',radius:0.009,segments:18,radial:5}));
+  }
   // Jonc du pare-brise : bas, côtés le long de E, haut.
   /** @type {P3[]} */
   const wsLoop = [];
@@ -728,6 +742,24 @@ export default function cox(k) {
   const toHinge = { position: /** @type {P3} */ ([-HINGE[0], -HINGE[1], -HINGE[2]]) };
   const bodyParts = body.filter((part) => !part.material.startsWith(LID));
   const lidShut = body.filter((part) => part.material.startsWith(LID)).map((part) => ({ material: part.material.slice(LID.length), geometry: part.geometry }));
+  // Lèvres de tôle en relief, solidaires du capot plein uniquement.
+  for (const x of VENTS) for (const signe of [-1,1]) {
+    // Révolution fermée aux deux bouts. On cintre ensuite la pièce sur le
+    // dôme, en conservant une enveloppe étanche pour le contrôle du moteur.
+    const profil = /** @type {P2[]} */ ([[0,0.032],[0.0055,0.036],[0.0055,0.087],
+      [0.0055,0.139],[0.0055,0.19],[0.0055,0.232],[0,0.236]]);
+    for (const piece of k.lathe(profil,{material:'paint_capot_moteur',segments:6})) {
+      const p = piece.geometry.getAttribute('position');
+      for (let i=0;i<p.count;i++) {
+        const z = signe*0.134+p.getZ(i)-0.134;
+        // Seule la lèvre dépasse de la tôle, sous la semelle du becquet.
+        const [u,v] = onDome(x+0.001,z,0.0007);
+        p.setXYZ(i,u+p.getX(i),v+p.getY(i),z);
+      }
+      piece.geometry.computeVertexNormals();
+      lidShut.push(piece);
+    }
+  }
   // Le capot vitré : un loft à lui sur la même étendue (mêmes bords, mêmes sections), plus serré là où
   // passe le bord de la vitre ; un jonc chromé cache le bord en escalier, comme sur la lunette.
   /** @param {Face} f */

@@ -92,6 +92,40 @@ describe('garde au sol : plus de saut de caméra d’une image à l’autre', ()
     expect(worst).toBeLessThan(0.12);
   });
 
+  for (const [id, mode, point] of [
+    ['monaco-circuit', 'auto', 1470],
+    ['monaco-circuit', 'assiste', 1470],
+    ['monaco-circuit', 'manche', 1470],
+    ['monaco-ville', 'libre', 237],
+  ] as const) {
+    it.skipIf(!carteFabriquee(id))(`${id} en poursuite sous la pluie, ${mode} à ${point} m`, () => {
+      const route = chargerRoute(id);
+      const tr = rejouer({
+        rail: createRail(route), relief: chargerRelief(id, route), vehicle: vehicleById('concept')!,
+        camera: 'poursuite', cadence: 'irreguliere', joueur: 'auto', meteo: 'pluie',
+        from: 120, seconds: mode === 'libre' ? 20 : 160, shake: true,
+        commande(input, t) {
+          input.auto = mode === 'auto';
+          input.assist = mode !== 'libre';
+          input.throttle = 1;
+          input.brake = 0;
+          input.steer = mode === 'manche' || mode === 'libre' ? (t % 6 < 1.6 ? 0.46 : t % 6 < 3.8 ? -0.37 : 0) : 0;
+        },
+      });
+      // Vérifier qu’on traverse effectivement le virage qui déclenchait le
+      // survol d’un toit. Vision portrait 390 × 844, de 16 à 50 ms par image.
+      let passe = false;
+      let saut = 0;
+      for (let i = 1; i < tr.count; i++) {
+        if (tr.s[i - 1]! <= point && tr.s[i]! > point) passe = true;
+        saut = Math.max(saut, Math.abs(tr.screenY[i]! - tr.screenY[i - 1]!));
+      }
+      expect(passe).toBe(true);
+      expect(saut).toBeLessThan(10);
+      expect(tremblement(tr, tr.screenX).saut).toBeLessThan(mode === 'auto' ? 0.12 : 0.6);
+    }, 60_000);
+  }
+
   it.skipIf(!carteFabriquee('monaco-ville'))('monaco-ville, s 330 à 380 : le véhicule ne bondit plus à l’écran en poursuite', () => {
     const route = chargerRoute('monaco-ville');
     const rail = createRail(route);

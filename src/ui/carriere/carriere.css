@@ -612,3 +612,238 @@
 .drive-reglages .drive-puce:disabled[aria-pressed='true'] {
   opacity: 0.9;
 }
+
+/* Fiche de départ au garage. La fiche du bilan garde son format compact. */
+.carriere-fin .carriere-affiche {
+  display: contents;
+}
+
+.carriere .carriere-corps {
+  gap: 6px;
+}
+
+.carriere .carriere-fiche {
+  border: none;
+  padding: 0;
+  background: none;
+  gap: 8px;
+}
+
+.carriere .carriere-affiche {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ambre);
+  background: var(--sheet);
+  text-shadow: 0 1px 5px var(--night);
+}
+
+.carriere-affiche .apercu,
+.carriere .carriere-affiche::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.carriere .carriere-affiche::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #090715f5, #090715c9 47%, #09071518 85%), linear-gradient(0deg,#09071599,transparent 65%);
+}
+
+.carriere .carriere-fiche-numero {
+  color: var(--ambre);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.carriere .carriere-fiche-titre {
+  margin-block: 2px 6px;
+  max-width: 77%;
+  overflow-wrap: anywhere;
+}
+
+.carriere .carriere-fiche-lieu {
+  max-width: 74%;
+}
+
+.carriere .carriere-fiche-lieu-texte small {
+  color: #e3deef;
+  line-height: 1.25;
+}
+
+.carriere .carriere-fiche-conditions li {
+  border-radius: 4px;
+  background: var(--sheet);
+  line-height: 1.15;
+}
+
+.carriere .carriere-fiche-enjeu {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 2px 7px;
+}
+
+.carriere .carriere-fiche-enjeu div {
+  display: block;
+}
+
+.carriere .carriere-fiche-enjeu dt {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.carriere .carriere-fiche-enjeu dd {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.carriere .carriere-fiche-enjeu div:last-child dd {
+  color: var(--ok);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.carriere .carriere-fiche-alerte {
+  color: var(--ambre);
+  font-size: 0.875rem;
+}
+
+.carriere-choix {
+  gap: 6px;
+}
+
+.carriere-modele {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--tap-chip);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 5px;
+  border: 1px solid var(--ambre);
+  padding-right: 4px;
+  background: #30221d;
+  font: 400 0.875rem/1.15 var(--display);
+  color: var(--chrome);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+.carriere-modele:hover,
+.carriere-modele:active {
+  background: var(--ambre);
+  color: var(--night);
+}
+
+.carriere-modele .apercu {
+  width: min(45%, 110px);
+  border-radius: 4px 0 0 4px;
+}
+
+@media (min-width: 700px) and (min-height: 541px) {
+  .carriere .carriere-fiche {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    column-gap: 18px;
+    align-items: center;
+  }
+
+  .carriere .carriere-affiche {
+    grid-row: 1 / 4;
+    align-self: stretch;
+    min-height: clamp(150px, 22dvh, 220px);
+    padding: 18px;
+  }
+
+  .carriere .carriere-fiche-titre {
+    font-size: 1.375rem;
+  }
+}
+
+@media (max-width: 360px), (orientation: landscape) and (max-height: 540px) {
+  .carriere .carriere-affiche {
+    min-height: 86px;
+    padding: 6px;
+  }
+  .carriere .carriere-fiche-conditions li {
+    padding: 3px 6px;
+  }
+  .carriere .carriere-fiche-titre {
+    font-size: 0.9375rem;
+    max-width: 90%;
+  }
+  .carriere .carriere-fiche-lieu {
+    max-width: 94%;
+  }
+  .carriere-modele {
+    flex-direction: column;
+    padding: 4px;
+    justify-content: center;
+    font-size: 0.8125rem;
+    gap: 2px;
+  }
+  .carriere-modele .apercu {
+    width: 54px;
+    border-radius: 4px;
+  }
+}
+
+/* Sur un téléphone à l'horizontale, le numéro figure déjà au-dessus des jalons.
+   Garder le lieu, les contraintes et la récompense visibles au premier regard. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .carriere[data-vue='accueil'] .carriere-fiche-numero {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .carriere .carriere-fiche {
+    gap: 5px;
+  }
+
+  .carriere .carriere-fiche-titre {
+    margin: 0 0 4px;
+  }
+
+  .carriere .carriere-fiche-conditions {
+    gap: 3px;
+  }
+
+  .carriere .carriere-fiche-conditions li {
+    padding: 2px 3px;
+    gap: 2px;
+    min-height: 24px;
+    letter-spacing: 0;
+  }
+
+  .carriere .carriere-fiche-enjeu {
+    padding-bottom: 4px;
+  }
+
+  .carriere .carriere-fiche-lieu-texte b {
+    font-size: 0.8125rem;
+  }
+
+  .carriere .carriere-fiche-conseil {
+    font-size: 0.75rem;
+    line-height: 1.24;
+  }
+}

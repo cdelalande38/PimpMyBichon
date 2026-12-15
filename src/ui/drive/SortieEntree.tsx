@@ -7,7 +7,7 @@
 // 3. le circuit du lieu, avec sa miniature ;
 // 4. les réglages de ce mode : format, adversaire, départ, moment et météo (repliés), crédits (repliés), puis
 //    « Jouer », entier, sur toute la largeur du menu, collé en bas. En portrait, le dock monte de lui-même à
-//    cette étape (dock agrandi, `data-agrandir="d-office"`, src/ui/Dock.tsx) : tout se lit sans défiler, et la
+//    chaque étape (dock agrandi, `data-agrandir="d-office"`, src/ui/Dock.tsx) : tout se lit sans défiler, et la
 //    scène recadre le véhicule au-dessus.
 // Les étapes sont des niveaux du dock (src/state/dock.ts) : « Retour » et Échap remontent d'une étape ; l'en-tête
 // du dock dit le titre de l'étape (src/ui/drive/entree/etapes.ts). Aucun lieu ni aucune carte n'est écrit ici.
@@ -34,6 +34,12 @@ function useEntreeLance(): void {
       const cible = event.target instanceof HTMLElement ? event.target : null;
       const actif = cible?.closest('button, a, summary, input, select, textarea');
       if (actif && actif.getAttribute('aria-pressed') !== 'true') return;
+      const modele = document.querySelector<HTMLButtonElement>('footer.dock .carriere-choix button');
+      if (modele) {
+        event.preventDefault();
+        modele.focus();
+        return;
+      }
       const lancer = document.querySelector<HTMLButtonElement>('footer.dock .drive-entry .drive-go, footer.dock .drive-entry .carriere-sortir, footer.dock .drive-entry .jouer-continuer');
       if (!lancer || lancer.disabled) return;
       event.preventDefault();
@@ -55,7 +61,7 @@ export function SortieEntree() {
   }
 
   return (
-    <div className="drive-entry" data-etape={etape} data-agrandir={etape === 'mode' || etape === 'reglages' || etape === 'carriere' ? 'd-office' : undefined}>
+    <div className="drive-entry" data-etape={etape} data-agrandir="d-office">
       {etape === 'mode' && <EtapeMode />}
       {/* La carrière : la fiche défile dans le panneau, « Jouer » reste dessous, hors de ce qui défile
           (retour du 18 novembre 2026 : la fiche passait derrière le bouton, et le menu était trop bas). */}

@@ -217,6 +217,30 @@ describe('le van ressemble au fourgon réel', () => {
     expect(Math.abs(tails.yMax - lignes.feuxArriere[1])).toBeLessThan(0.03);
   });
 
+  it('sépare les feux à gauche et à droite du hayon, jusque sur les retours des ailes', () => {
+    for (const sens of [-1, 1]) {
+      const facade = span('tail', (x, y, z) => x < -2.502 && y > 0.7 && z * sens > 0.78, 'accessoires');
+      const retour = span('tail', (x, y, z) => x < -2.4 && y > 0.7 && z * sens > 0.93, 'accessoires');
+      const clignotant = span('signal', (x, _y, z) => x < -2.502 && z * sens > 0.78, 'accessoires');
+      expect(facade.yMax - facade.yMin).toBeGreaterThan(0.39);
+      expect(retour.yMin).toBeCloseTo(facade.yMin, 2);
+      expect(retour.yMax).toBeCloseTo(facade.yMax, 2);
+      expect(clignotant.yMin).toBeGreaterThan(facade.yMin);
+      expect(clignotant.yMax).toBeLessThan(facade.yMax);
+      expect(clignotant.yMax - clignotant.yMin).toBeGreaterThan(0.04);
+    }
+  });
+
+  it('pose la plaque avant au-dessus de la prise d’air et celle du hayon sous sa poignée', () => {
+    const avant = span('alu', (x, _y, z) => x > 2.416 && Math.abs(z) < 0.26, 'accessoires');
+    const arriere = span('alu', (x, y, z) => x < -2.497 && y > 0.65 && y < 0.93 && Math.abs(z) < 0.26, 'accessoires');
+    expect(avant.yMin).toBeGreaterThan(0.46);
+    expect(avant.yMax).toBeLessThan(0.76);
+    expect(arriere.yMin).toBeGreaterThan(0.55);
+    expect(arriere.yMax).toBeLessThan(0.93);
+    for (const plaque of [avant, arriere]) expect(plaque.yMax - plaque.yMin).toBeGreaterThan(0.06);
+  });
+
   it('porte une porte coulissante vitrée à droite seulement : flanc gauche tôlé, rail à droite', () => {
     const right = span('glass', (x, _y, z) => z > 0.8 && x > -1.1 && x < 0.05);
     const left = span('glass', (x, _y, z) => z < -0.8 && x > -1.1 && x < 0.05);

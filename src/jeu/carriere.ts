@@ -121,6 +121,13 @@ export type EcartRendezVous = 'carte' | 'depart' | 'format' | 'meteo' | 'moment'
 /** Famille d'un véhicule : `kind` de son manifeste (`null` : inconnu, la contrainte de famille n'est pas tenue). */
 export type FamilleVehicule = 'car' | 'bike' | null;
 
+/** Même règle de famille sur la fiche, au départ, en enchaînant et au bilan. */
+export function familleRequise(rdv: Pick<RendezVous, 'contraintes'>): FamilleVehicule {
+  if (rdv.contraintes.includes('moto')) return 'bike';
+  if (rdv.contraintes.includes('voiture')) return 'car';
+  return null;
+}
+
 /** Ce qui, dans la course courue, ne correspond pas au rendez-vous (vide : conforme). */
 export function ecartsAuRendezVous(rdv: RendezVous, resultat: Pick<ResultatCourse, 'carte' | 'depart' | 'format' | 'meteo' | 'moment'>, famille: FamilleVehicule = null): EcartRendezVous[] {
   const ecarts: EcartRendezVous[] = [];
@@ -129,7 +136,8 @@ export function ecartsAuRendezVous(rdv: RendezVous, resultat: Pick<ResultatCours
   if (resultat.format !== rdv.format) ecarts.push('format');
   if (resultat.meteo !== rdv.meteo) ecarts.push('meteo');
   if (resultat.moment !== rdv.moment) ecarts.push('moment');
-  if ((rdv.contraintes.includes('moto') && famille !== 'bike') || (rdv.contraintes.includes('voiture') && famille !== 'car')) ecarts.push('vehicule');
+  const requise = familleRequise(rdv);
+  if (requise && famille !== requise) ecarts.push('vehicule');
   return ecarts;
 }
 

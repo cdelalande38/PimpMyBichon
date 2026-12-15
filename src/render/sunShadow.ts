@@ -39,8 +39,8 @@ export const SUN_SHADOW = {
   pad: 0.08,
   /** Pas de la marche vers le soleil. */
   steps: 20,
-  /** Marge du plan d'ombre autour de l'empreinte (m) : la portée de l'ombre au plus. */
-  reach: 2.6,
+  /** Enveloppe maximale du plan (m). À 10,7°, un van de 2,60 m projette 13,82 m d'ombre. */
+  reach: 14,
   /** Pente du rayon vers le soleil au plus (tangente de sa hauteur) : soleil au zénith, ombre courte mais présente. */
   maxSlope: 8,
   /** Ciel couvert : part de la direction du soleil gardée (le reste vient du zénith). */
@@ -133,12 +133,21 @@ void main() {
 }`;
 
 const SHADOW_VERTEX = /* glsl */ `
+uniform vec2 uRectMax;
+uniform vec2 uPlane;
+uniform vec3 uSun;
+uniform float uHeight;
 varying vec2 vPos;
 void main() {
-  vPos = position.xz;
+  // L'enveloppe sert au test de visibilité. Ne couvrir à l'écran que l'union
+  // de l'empreinte au sol et de sa projection depuis le toit, côté ombre.
+  vec2 coin = sign( position.xz );
+  vec2 portee = -uSun.xz * ( uHeight / max( 0.001, uSun.y ) );
+  vec2 marge = clamp( coin * portee, vec2( 0.0 ), uPlane - uRectMax );
+  vPos = coin * ( uRectMax + marge );
   // La chaussée passe un peu au-dessus du rail (bombé, dévers) : le plan est tiré de 0,25 m vers la
   // caméra le long de la vue (même place à l'écran), pour ne jamais passer sous l'enrobé.
-  vec4 mv = modelViewMatrix * vec4( position, 1.0 );
+  vec4 mv = modelViewMatrix * vec4( vPos.x, position.y, vPos.y, 1.0 );
   mv.xyz *= max( 0.0, 1.0 - 0.25 / max( length( mv.xyz ), 0.5 ) );
   gl_Position = projectionMatrix * mv;
 }`;
@@ -178,7 +187,10 @@ void main() {
   if ( t1 <= t0 ) discard;
   float dt = ( t1 - t0 ) / ${SUN_SHADOW.steps}.0;
   // Ciel couvert : cartes lues floues (niveaux réduits), l'ombre s'adoucit.
-  float bias = uSoft * 2.5;
+  // Le disque solaire couvre plusieurs texels à mesure que l’ombre s’allonge.
+  // Les mipmaps filtrent aussi le bord latéral de la silhouette, pas seulement la hauteur.
+  float lowSun = 1.0 - smoothstep(0.18, 0.46, slope);
+  float bias = uSoft * 2.5 + lowSun * smoothstep(0.0, 4.0, t0) * 2.1;
   float occ = 0.0;
   for ( int i = 0; i < ${SUN_SHADOW.steps}; i ++ ) {
     float t = t0 + ( float( i ) + 0.5 ) * dt;
@@ -186,9 +198,12 @@ void main() {
     float e = 0.025 + 0.012 * t + uSoft * ( 0.06 + 0.2 * t );
     occ = max( occ, pmbShadowAt( vPos + dir * t, uLift + t * slope, e, bias ) );
   }
+  // À incidence rasante, le bord s'élargit et perd du contraste avec la distance.
+  float penumbra = 0.025 + t0 * 0.055;
+  occ *= smoothstep(0.0, penumbra, t1-t0) * (1.0 - 0.48 * lowSun * smoothstep(0.0, 7.0, t0));
   // Bord du plan : jamais de coupure nette.
   vec2 edge = abs( vPos ) / uPlane;
-  occ *= 1.0 - smoothstep( 0.86, 1.0, max( edge.x, edge.y ) );
+  occ *= 1.0 - smoothstep( 0.95, 1.0, max( edge.x, edge.y ) );
   if ( occ < 0.004 ) discard;
   gl_FragColor = vec4( 0.0, 0.0, 0.0, occ * opacity );
 }`;
@@ -247,7 +262,7 @@ export class SunShadow {
     });
     this.heights.name = 'jour_ombre_hauteurs';
     this.camera.layers.enableAll();
-    const half = new Vector2(measure.halfLength + SUN_SHADOW.reach, measure.halfWidth + SUN_SHADOW.reach);
+    const half = new Vector2(layout.x1 + SUN_SHADOW.reach, layout.z1 + SUN_SHADOW.reach);
     const geometry = new PlaneGeometry(2 * half.x, 2 * half.y).rotateX(-Math.PI / 2);
     this.material = new ShaderMaterial({
       uniforms: {

@@ -287,6 +287,7 @@ describe('aucun frein posé par l’app, à la main', () => {
       let slip = 0;
       let lost = 0;
       let rubbing = 0;
+      let depuisContact = Infinity;
       let lastS = pilot.motion.s;
       // En braquant à fond vers l'intérieur (libre) ou laissé à l'aide (assistée), gaz à fond, jamais de frein.
       for (let i = 0; i < 60 * 30 && pilot.motion.s < 300 + 25 * Math.PI; i += 1) {
@@ -297,10 +298,11 @@ describe('aucun frein posé par l’app, à la main', () => {
         expect(m.s).toBeGreaterThanOrEqual(lastS - 1e-9);
         lastS = m.s;
         slip = Math.max(slip, m.slip ?? 0);
-        // Toute baisse de vitesse sensible se fait au contact du bord.
+        // Seul le choc peut ralentir la voiture, pendant le contact puis sa récupération.
+        depuisContact = pilot.contact ? 0 : depuisContact + DT;
         if (m.speed < before - 0.02) {
           lost += before - m.speed;
-          expect(pilot.contact, `à ${m.s.toFixed(1)} m`).not.toBe(0);
+          expect(depuisContact, `à ${m.s.toFixed(1)} m`).toBeLessThanOrEqual(PILOT.free.edge.reprise);
         }
         if (pilot.contact !== 0) rubbing += 1;
         // Accélération latérale prise : jamais au-delà de l'adhérence.
@@ -330,6 +332,24 @@ describe('aucun frein posé par l’app, à la main', () => {
 });
 
 describe('passage de relais avec le pilote automatique', () => {
+  it('ne convertit pas l’angle de la caisse en commande latérale après une glisse', () => {
+    const rail = createRail(makeRoute([{ line: 3000 }], 14));
+    const pilot = createPilot(rail);
+    const auto: DriveInput = { auto: true, throttle: 0, brake: 0, lane: 0 };
+    for (let i = 0; i < 480; i++) pilot.step(DT, auto, 'car');
+    pilot.step(DT, main(0.5, 0), 'car');
+    // La caisse est encore en travers, le véhicule se déplace droit.
+    pilot.motion.yaw = 0.48;
+    pilot.motion.drift = 0.48;
+    pilot.motion.travelYaw = 0;
+    const pos = pilot.motion.offset;
+    pilot.step(DT, auto, 'car');
+    expect(pilot.motion.yaw).toBeGreaterThan(0.35);
+    expect(Math.abs(pilot.motion.travelYaw!)).toBeLessThan(0.01);
+    expect(Math.abs(pilot.motion.offset - pos)).toBeLessThan(0.01);
+  });
+
+
   it('à la main puis en automatique : écart et cap continus, le cap s’efface doucement', () => {
     const rail = createRail(makeRoute([{ line: 3000 }], 14));
     const pilot = createPilot(rail);

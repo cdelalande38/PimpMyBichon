@@ -1,0 +1,157 @@
+/* global document, innerWidth, innerHeight */
+// Exercer le fichier autonome sans serveur ni réseau, y compris les raccourcis du direct.
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const dossier = resolve('captures/decembre');
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, offline: true });
+  /** @type {string[]} */
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url());
+  });
+  await page.goto(pathToFileURL(resolve(dossier, 'Comparatif.html')).href);
+  const chapitres = page.locator('#sujets option');
+  const nombre = await chapitres.count();
+  assert.ok(nombre >= 26);
+  const mesurer = async () => {
+    const etat = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((img) => img.decode()));
+      const cadre = document.getElementById('cadre')?.getBoundingClientRect();
+      if (!cadre) throw Error('Comparatif absent');
+      const vues = [...document.images].filter((el) => el.offsetWidth);
+      return {
+        largeur: document.body.scrollWidth - innerWidth,
+        hauteur: document.body.scrollHeight - innerHeight,
+        debord: Math.max(cadre.right - innerWidth, cadre.bottom - innerHeight, -cadre.x, -cadre.y),
+        defaut: vues.some((img) => Math.abs(img.offsetWidth - (img.offsetHeight * img.naturalWidth) / img.naturalHeight) > 2),
+      };
+    });
+    assert.ok(etat.largeur <= 1 && etat.hauteur <= 1 && etat.debord <= 1 && !etat.defaut, JSON.stringify(etat));
+  };
+  /** @param {string} cle */
+  const choisir = (cle) => page.locator('#sujets').selectOption({ label: cle });
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation.png') });
+  await page.keyboard.press('3');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Miami · Coupé candy');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-3d.png') });
+  await page.goto(pathToFileURL(resolve(dossier, 'Comparatif.html')).href + '#sportive');
+  await page.waitForFunction(() => document.querySelector('#sujets option:checked')?.textContent === 'Plateau · Sportive');
+  await mesurer();
+  await page.keyboard.press('4');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Monaco · Caméra en virage');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-poursuite.png') });
+  await page.keyboard.press('c');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Monaco · Les quais');
+  await page.keyboard.press('5');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Miami · Premiers rayons');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-lumiere.png') });
+  await page.keyboard.press('c');
+  await page.keyboard.press('6');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Monaco · Vue sur le port');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-port.png') });
+  await page.keyboard.press('c');
+  await choisir('Miami · Le pilote');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-pilote.png') });
+  await page.keyboard.press('c');
+  await page.keyboard.press('7');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Miami · Ocean Drive');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-ocean-drive.png') });
+  await choisir('Miami · Au volant');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-bitume.png') });
+  await page.keyboard.press('c');
+  await page.keyboard.press('8');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Cox · Projecteurs');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-cox.png') });
+  await page.keyboard.press('c');
+  await page.keyboard.press('9');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Van · Calandre');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-van.png') });
+  await page.keyboard.press('c');
+  let total = 0;
+  for (let i = 0; i < nombre; i++) {
+    await page.locator('#sujets').selectOption(String(i));
+    for (const appareil of await page.locator('#format option').evaluateAll((options) => options.map((o) => o.getAttribute('value') ?? ''))) {
+      if (await page.locator('#format').isVisible()) await page.locator('#format').selectOption(appareil);
+      await mesurer();
+      total++;
+    }
+  }
+  await choisir('Les trois destinations');
+  await page.locator('#format').selectOption('portrait');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-duo.png') });
+  await page.keyboard.press('z');
+  await mesurer();
+  assert.ok(await page.locator('#apres').evaluate((img) => img.parentElement && img.getBoundingClientRect().height > img.parentElement.offsetHeight * 1.5));
+  await page.screenshot({ path: resolve(dossier, 'presentation-zoom.png') });
+  await page.keyboard.press('z');
+  await page.keyboard.press('a');
+  assert.equal(await page.locator('#curseur').inputValue(), '100');
+  await page.keyboard.press('b');
+  assert.equal(await page.locator('#curseur').inputValue(), '0');
+  await page.keyboard.press('c');
+  const box = await page.locator('#cadre').boundingBox();
+  assert.ok(box);
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.25, box.y + 100);
+  await page.mouse.up();
+  assert.ok(Math.abs(Number(await page.locator('#curseur').inputValue()) - 25) <= 1);
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Monaco');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => !!document.fullscreenElement);
+  await mesurer();
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => !document.fullscreenElement);
+  /** @type {Array<[number,number]>} */
+  const tailles = [
+    [390, 844],
+    [844, 390],
+    [320, 568],
+    [667, 375],
+    [1920, 1080],
+  ];
+  for (const [width, height] of tailles) {
+    await page.setViewportSize({ width, height });
+    for (const appareil of ['pc', 'portrait', 'paysage']) {
+      await page.locator('#format').selectOption(appareil);
+      for (const key of ['d', 'c']) {
+        await page.keyboard.press(key);
+        await mesurer();
+      }
+    }
+  }
+  assert.deepEqual(errors, []);
+  console.log(nombre, 'chapitres et', total, 'vues hors ligne. Navigation, écran entier, curseur et cadrages vérifiés.');
+} finally {
+  await browser.close();
+}

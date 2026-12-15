@@ -46,7 +46,7 @@ import { disposePrepared, paintZones, prepare, useVehicleWheels, WHEEL_NODE, typ
 import { resolvePaints, useBuilds } from '../../state/builds.ts';
 import { createBeam, createGlare } from './ciel.ts';
 import { HEADLIGHT } from './materiaux.ts';
-import { routeLight } from '../../data/phares.ts';
+import { lightsOf, lightNamed, routeLight } from '../../data/phares.ts';
 import { isVoyant, tintAdditive, useVehicleLights } from '../../scene/vehicle/phares.ts';
 import { useEchappementSortie } from './flammes.ts';
 import { useNeonsSortie } from './neons.ts';
@@ -77,6 +77,30 @@ export type { Wheel };
  */
 class DriveGLTFLoader extends GLTFLoader {}
 
+// Une scène peut être remontée immédiatement (mode strict ou changement de
+// qualité). Vider alors le cache de son GLB encore utilisé relance le chargement
+// au prochain rendu et laisse la caisse sans ses pièces pendant la transition.
+const liberations = new WeakMap<Group, number>();
+export function useLiberationModele(source: Group, chargeur: typeof GLTFLoader, url: string): void {
+  useEffect(() => {
+    const attente = liberations.get(source);
+    if (attente !== undefined) {
+      window.clearTimeout(attente);
+      liberations.delete(source);
+    }
+    return () => {
+      const id = window.setTimeout(() => {
+        liberations.delete(source);
+        source.traverse((o) => {
+          if (o instanceof Mesh) o.geometry.dispose();
+        });
+        useLoader.clear(chargeur, url);
+      }, 0);
+      liberations.set(source, id);
+    };
+  }, [source, chargeur, url]);
+}
+
 let ktx2: KTX2Loader | null = null;
 function ktx2Loader(gl: WebGLRenderer): KTX2Loader {
   ktx2 ??= new KTX2Loader().setTranscoderPath(`${import.meta.env.BASE_URL}${BASIS_TRANSCODER_DIR}`).detectSupport(gl);
@@ -85,6 +109,7 @@ function ktx2Loader(gl: WebGLRenderer): KTX2Loader {
 
 /** Ce que la boucle de la scène pilote, image par image. */
 export interface DriveRig {
+  readonly pluie?: { value: number };
   /** Posé sur le rail : position, cap et pente. */
   readonly group: Group;
   /** Dans `group` : roulis et plongée de caisse (l'ombre de contact reste au sol). */
@@ -108,6 +133,7 @@ export interface DriveRig {
   beamGain: { value: number };
   /** Éblouissement des phares vus de face. */
   glareGain: { value: number };
+  tailGain: { value: number };
   /** Ombre portée par l'astre (le jour) : la silhouette du véhicule (src/render/sunShadow.ts), tournée vers le soleil par le moteur de la scène. */
   cast: { mesh: Mesh; material: ShaderMaterial } | null;
 }
@@ -121,7 +147,7 @@ export interface DriveRig {
  * lui, hors du cône : elle n'en reçoit plus rien. La lumière ponctuelle l'éclairait de face à 0,35 m
  * (caisse claire « brûlée » de dos, rose : 63 % de pixels saturés pour une Cox blanche en poursuite).
  */
-export const TAIL_LIGHT = { back: 0.35, height: 0.7, heightShare: 0.4, aim: 1.5, angle: Math.PI / 3, penumbra: 0.5, candela: { rest: 5, brake: 18, nos: 40 }, glow: { substitut: 10, modele: 24 } } as const;
+export const TAIL_LIGHT = { back: 0.35, height: 0.7, heightShare: 0.4, aim: 1.5, angle: Math.PI / 3, penumbra: 0.5, candela: { rest: 5, brake: 18, nos: 40 }, glow: { substitut: 0.65, modele: 0.85 } } as const;
 
 /**
  * Feu arrière d'un modèle : la matière du rôle « tail » des substituts, ou, sur un vrai modèle, toute
@@ -138,18 +164,17 @@ export function isTailMaterial(m: Material): m is MeshStandardMaterial {
 }
 
 /**
- * Lueur minimale d'un feu arrière en sortie (`TAIL_LIGHT.glow` : composante la plus forte de
- * l'émission × intensité). Les substituts gardent la leur (blocs de feux larges) ; un vrai modèle aux
- * feux en bandeaux fins (le concept : 1 × 10, comme les substituts, sur quelques pixels de haut) se
- * voyait à peine de dos, la nuit : sa lueur est portée à `modele` (vague S).
+ * Calage avant la finition fumée et le multiplicateur de freinage. Une émission à 24
+ * écrase le rouge en blanc après la courbe filmique, même hors freinage. Les bandeaux
+ * fins gardent plus de réserve que les blocs larges.
  */
 export function tailIntensity(m: MeshStandardMaterial): number {
   const glow = m.name === 'tail' ? TAIL_LIGHT.glow.substitut : TAIL_LIGHT.glow.modele;
   const peak = Math.max(m.emissive.r, m.emissive.g, m.emissive.b);
-  return peak > 0 && peak * m.emissiveIntensity < glow ? glow / peak : m.emissiveIntensity;
+  return peak > 0 ? glow / peak : m.emissiveIntensity;
 }
 
-export function createRig(): DriveRig {
+export function createRig(pluie?: { value: number }): DriveRig {
   const group = new Group();
   group.name = 'sortie_vehicule';
   group.rotation.order = 'YZX';
@@ -159,6 +184,7 @@ export function createRig(): DriveRig {
   return {
     group,
     body,
+    pluie,
     wheels: [],
     steering: [],
     distance: 0,
@@ -173,6 +199,7 @@ export function createRig(): DriveRig {
     headSpread: 0.65,
     beamGain: { value: 0.05 },
     glareGain: { value: 1 },
+    tailGain: { value: 1 },
     cast: null,
   };
 }
@@ -202,22 +229,64 @@ export function rollWheels(rig: DriveRig, meters: number, steer = 0, spun = 0): 
 }
 
 interface DrivePrepared {
+  centres: Vector3[];
+  phares: Vector3[];
   prepared: Prepared;
   tails: MeshStandardMaterial[];
   owned: { geometries: BufferGeometry[]; materials: Material[] };
 }
 
+/** Centre des optiques hautes dans le repère du véhicule. Les antibrouillards
+ * sous le pare-chocs et les voyants ne doivent pas déplacer les halos. */
+export function centresPhares(root: Object3D, vehicle: Pick<VehicleManifest, 'kind' | 'lights'>): Vector3[] {
+  const bike = vehicle.kind === 'bike';
+  const names = lightsOf(vehicle).front;
+  const boxes = bike ? [new Box3()] : [new Box3(), new Box3()];
+  const point = new Vector3();
+  const sources: Mesh[] = [];
+  root.traverse((o) => {
+    if (o instanceof Mesh && !Array.isArray(o.material) && !isVoyant(o.material) && lightNamed(o.material.name, names)) sources.push(o);
+  });
+  const haut = boxes.map(() => -Infinity);
+  for (const passe of [0, 1]) {
+    for (const o of sources) {
+      const pos = o.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        point.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        if (point.x <= 0) continue;
+        const k = bike || point.z < 0 ? 0 : 1;
+        if (passe === 0) haut[k] = Math.max(haut[k]!, point.y);
+        else if (point.y >= haut[k]! - 0.21) boxes[k]!.expandByPoint(point);
+      }
+    }
+  }
+  return boxes.filter((b) => !b.isEmpty()).map((b) => {
+    const centre = b.getCenter(new Vector3());
+    centre.x = b.max.x + 0.022;
+    return centre;
+  });
+}
+
 /** `prepare` du garage (roues rangées à part), feux à nous. */
-export function prepareForDrive(source: Group, vehicle: VehicleManifest): DrivePrepared {
-  const prepared = prepare(source, vehicle);
+export function prepareForDrive(source: Group, vehicle: VehicleManifest, pluie?: { value: number }): DrivePrepared {
+  const prepared = prepare(source, vehicle, pluie);
   prepared.root.updateMatrixWorld(true);
   // Feux arrière : une copie de la matière par modèle, pour les allumer au freinage sans toucher au
   // garage (les matières des rôles sont partagées par le cache de chargement).
+  // Le modèle peut grouper les deux optiques dans le même maillage. Séparer
+  // les sommets dans le repère du véhicule, avant la pose sur la route.
+  const lentilles = vehicle.kind === 'bike' ? [new Box3()] : [new Box3(), new Box3()];
+  const point = new Vector3();
   const tailClones = new Map<Material, MeshStandardMaterial>();
   prepared.root.traverse((o) => {
     if (!(o instanceof Mesh) || Array.isArray(o.material)) return;
     const m = o.material as Material;
     if (!isTailMaterial(m)) return;
+    const positions = o.geometry.getAttribute('position');
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(o.matrixWorld);
+      if (point.x < 0) lentilles[point.z < 0 || vehicle.kind === 'bike' ? 0 : 1]!.expandByPoint(point);
+    }
     let clone = tailClones.get(m);
     if (!clone) {
       clone = m.clone();
@@ -227,7 +296,12 @@ export function prepareForDrive(source: Group, vehicle: VehicleManifest): DriveP
     o.material = clone;
   });
   const tails = [...tailClones.values()];
-  return { prepared, tails, owned: { geometries: [], materials: tails } };
+  const centres = lentilles.filter((b) => !b.isEmpty()).map((b) => {
+    const centre = b.getCenter(new Vector3());
+    centre.x = b.min.x - 0.04;
+    return centre;
+  });
+  return { prepared, centres, phares: centresPhares(prepared.root, vehicle), tails, owned: { geometries: [], materials: tails } };
 }
 
 function disposeDrive(p: DrivePrepared): void {
@@ -388,20 +462,9 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
   const gltf = useLoader(DriveGLTFLoader, modelUrl(vehicle), (loader) => {
     loader.setKTX2Loader(ktx2Loader(gl));
   });
-  const drive = useMemo(() => prepareForDrive(gltf.scene, vehicle), [gltf, vehicle]);
+  const drive = useMemo(() => prepareForDrive(gltf.scene, vehicle, rig.pluie), [gltf, vehicle, rig.pluie]);
   useEffect(() => () => disposeDrive(drive), [drive]);
-  // Libère le modèle chargé quand la sortie se termine (cache propre à la sortie).
-  useEffect(
-    () => () => {
-      window.setTimeout(() => {
-        gltf.scene.traverse((o) => {
-          if (o instanceof Mesh) o.geometry.dispose();
-        });
-        useLoader.clear(DriveGLTFLoader, modelUrl(vehicle));
-      }, 0);
-    },
-    [gltf, vehicle],
-  );
+  useLiberationModele(gltf.scene, DriveGLTFLoader, modelUrl(vehicle));
   // La béquille d'atelier (pièce posée au sol du manifeste) est retirée pour toute la sortie : la moto
   // roule dès le départ, et revient sur sa béquille au garage.
   useLayoutEffect(() => {
@@ -509,6 +572,7 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
 
   const { halfLength, halfWidth, height } = drive.prepared;
   const isBike = vehicle.kind === 'bike';
+  const assiette = useBodyPose((state) => state.poses[vehicle.id]) ?? STILL_BODY;
   // Phares : un ou deux feux aux coins avant. Leur lumière sur le décor est calculée par les matières
   // de nuit (forme d'un feu de croisement) ; ici, leurs cônes dans l'air et leur éblouissement.
   const lights = useMemo(() => {
@@ -517,31 +581,42 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
     const y = isBike ? Math.min(1.05, height * 0.72) : Math.min(0.75, height * 0.42);
     const x = halfLength - 0.08;
     const spread = isBike ? 0 : Math.max(0.3, halfWidth - 0.28);
-    const sides = isBike ? [0] : [-spread, spread];
-    const beamMeshes = sides.map((z) => {
+    const points = drive.phares.length ? drive.phares : (isBike ? [0] : [-spread, spread]).map((z) => new Vector3(x, y, z));
+    const optiques = points.map((p) => new Vector3(...bodyPoint([p.x, p.y, p.z], assiette)));
+    const beamMeshes = optiques.map((p) => {
       const beam = createBeam(rig.beamGain);
-      beam.position.set(x + 0.05, y, z);
+      beam.position.copy(p);
       beam.rotation.z = -0.03;
       beam.layers.set(ATMOSPHERE_LAYER);
       return beam;
     });
-    const glares = sides.map((z) => {
+    const glares = optiques.map((p) => {
       const glare = createGlare(rig.glareGain);
-      glare.position.set(x + 0.12, y, z);
+      glare.position.copy(p);
       glare.layers.set(ATMOSPHERE_LAYER);
       g.add(glare);
       return glare;
+    });
+    const halos = drive.centres.map((centre) => {
+      const halo = createGlare(rig.tailGain, true);
+      halo.position.set(...bodyPoint([centre.x, centre.y, centre.z], assiette));
+      halo.rotation.y = Math.PI;
+      halo.layers.set(ATMOSPHERE_LAYER);
+      g.add(halo);
+      return halo;
     });
     // Lueur rouge des feux arrière sur la chaussée (plus forte au freinage), la caisse hors du cône (TAIL_LIGHT).
     const tail = new SpotLight('#ff1a08', TAIL_LIGHT.candela.rest, 15, TAIL_LIGHT.angle, TAIL_LIGHT.penumbra, 2);
     tail.position.set(-halfLength - TAIL_LIGHT.back, Math.min(TAIL_LIGHT.height, height * TAIL_LIGHT.heightShare), 0);
     tail.target.position.set(-halfLength - TAIL_LIGHT.aim, 0, 0);
     g.add(tail, tail.target);
-    return { group: g, beamMeshes, glares, tail, y, x, spread };
-  }, [halfLength, halfWidth, height, isBike, rig.beamGain, rig.glareGain]);
+    // L’origine longitudinale reste devant la caisse pour éclairer la route.
+    const phare = optiques[0]!;
+    return { group: g, beamMeshes, glares, halos, tail, y: phare.y, x, spread: Math.abs(phare.z) };
+  }, [halfLength, halfWidth, height, isBike, rig.beamGain, rig.glareGain, drive.centres, drive.phares, assiette, rig.tailGain]);
   useEffect(
     () => () => {
-      for (const b of [...lights.beamMeshes, ...lights.glares]) {
+      for (const b of [...lights.beamMeshes, ...lights.glares, ...lights.halos]) {
         b.geometry.dispose();
         b.material.dispose();
       }

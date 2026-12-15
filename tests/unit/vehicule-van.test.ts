@@ -111,6 +111,11 @@ describe('modèle du van', () => {
     return { min, max };
   };
 
+  it('conserve le centre de pose des rails et des néons à un millimètre près, accessoires compris', () => {
+    const centreX = (summary.min[0] + summary.max[0]) / 2;
+    expect(Math.abs(centreX - (-0.043))).toBeLessThanOrEqual(0.001);
+  });
+
   it('nomme ses matériaux par rôle, et chaque peinture est une zone du manifeste', () => {
     const zoneMaterials = manifest.zones.flatMap((z) => z.materials);
     for (const name of summary.materials) {

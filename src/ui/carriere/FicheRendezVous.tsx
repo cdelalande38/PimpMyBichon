@@ -10,6 +10,8 @@
 
 import { useMemo } from 'react';
 import { conseilDe, CONSEILS, CONTRAINTE_LABEL, METEO_LABEL, MOMENT_LABEL, OBJECTIF_LABEL, placeDe, type RendezVous } from '../../data/carriere.ts';
+import { Apercu } from '../catalogue/Apercu.tsx';
+import { familleRequise } from '../../jeu/carriere.ts';
 import { formatSpec } from '../../data/courses.ts';
 import { mapById } from '../../data/maps.ts';
 import { resolveVehicle, vehicleById } from '../../data/vehicles.ts';
@@ -62,24 +64,37 @@ export function numeroRendezVous(id: string, numero: number, total: number): str
 
 /** La phrase d'avertissement quand le véhicule à l'écran n'est pas de la famille imposée ; `null` sinon. */
 export function avertissementFamille(rdv: Pick<RendezVous, 'contraintes'>, vehicule: string): string | null {
-  const kind = vehicleById(vehicule)?.kind;
-  if (rdv.contraintes.includes('moto') && kind !== 'bike') return 'Il faut une moto : choisis-en une au garage avant de partir.';
-  if (rdv.contraintes.includes('voiture') && kind !== 'car') return 'Il faut une voiture : choisis-en une au garage avant de partir.';
-  return null;
+  const requise = familleRequise(rdv);
+  if (!requise || vehicleById(vehicule)?.kind === requise) return null;
+  return requise === 'bike' ? 'Choisis une moto pour cette épreuve.' : 'Choisis une voiture pour cette épreuve.';
 }
 
-export function FicheRendezVous({ rdv, numero, total }: { rdv: RendezVous; numero: number; total: number }) {
+export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: RendezVous; numero: number; total: number; panneau?: boolean }) {
   const conseil = useConseil(rdv);
   const map = mapById(rdv.carte);
   const zone = zoneDe(map);
   const depart = useLibelleDepart(rdv.carte, rdv.depart);
   const vehicule = useVehiculeCourant();
-  const seuil = seuilObjectif(rdv.objectif, { ...rdv, vehicule });
   const famille = avertissementFamille(rdv, vehicule);
+  const seuil = famille ? null : seuilObjectif(rdv.objectif, { ...rdv, vehicule });
+  const lieu = (
+    <div className="carriere-fiche-lieu">
+      <PictoCarte id={rdv.carte} />
+      <span className="carriere-fiche-lieu-texte">
+        <b>{zone ?? map?.name ?? rdv.carte}</b>
+        {zone && map && <small>{map.name}</small>}
+        <small className="carriere-fiche-depart">Départ · {depart === null ? '…' : depart === false ? 'indisponible hors ligne' : depart}</small>
+      </span>
+    </div>
+  );
   return (
     <div className="carriere-fiche" data-rendez-vous={rdv.id}>
-      <p className="carriere-fiche-numero">{numeroRendezVous(rdv.id, numero, total)}</p>
-      <h3 className="carriere-fiche-titre">{rdv.titre}</h3>
+      <div className="carriere-affiche">
+        {panneau && <Apercu type="lieu" id={rdv.carte} />}
+        <p className="carriere-fiche-numero">{numeroRendezVous(rdv.id, numero, total)}</p>
+        <h3 className="carriere-fiche-titre">{rdv.titre}</h3>
+        {panneau && lieu}
+      </div>
       <ul className="carriere-fiche-conditions" aria-label="Imposé par le rendez-vous">
         <li data-meteo={rdv.meteo}>
           <DriveIcon name={iconeMeteo(rdv)} />
@@ -93,19 +108,12 @@ export function FicheRendezVous({ rdv, numero, total }: { rdv: RendezVous; numer
           </li>
         ))}
       </ul>
-      {famille && (
+      {famille && !panneau && (
         <p className="carriere-fiche-alerte" role="note">
           {famille}
         </p>
       )}
-      <div className="carriere-fiche-lieu">
-        <PictoCarte id={rdv.carte} />
-        <span className="carriere-fiche-lieu-texte">
-          <b>{zone ?? map?.name ?? rdv.carte}</b>
-          {zone && map && <small>{map.name}</small>}
-          <small className="carriere-fiche-depart">Départ : {depart === null ? '…' : depart === false ? 'indisponible hors ligne' : depart}</small>
-        </span>
-      </div>
+      {!panneau && lieu}
       <dl className="carriere-fiche-enjeu">
         <div>
           <dt>Objectif</dt>
@@ -119,9 +127,17 @@ export function FicheRendezVous({ rdv, numero, total }: { rdv: RendezVous; numer
           <dd>{dollars(rdv.prime)}</dd>
         </div>
       </dl>
-      <p className="carriere-fiche-conseil">
-        <b>À préparer</b> {conseil}
-      </p>
+      {famille && panneau ? (
+        <p className="carriere-fiche-alerte" role="status">
+          {famille}
+        </p>
+      ) : (
+        !famille && (
+          <p className="carriere-fiche-conseil">
+            <b>À préparer</b> {conseil}
+          </p>
+        )
+      )}
     </div>
   );
 }

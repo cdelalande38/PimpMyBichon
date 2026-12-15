@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { MapRoute, RailSection } from '../../src/data/mapTypes.ts';
 import type { DriveInput, DriveMotion, Pilot, Rail } from '../../src/drive/contrat.ts';
 import { createPilot, createPlacementManche, cruiseSpeed, laneBound, laneCenter, laneLimits, pasPlacement, PILOT, sampleLine } from '../../src/drive/pilote.ts';
+import { armerDepart, createDepart, pasDepart, progressionSortie } from '../../src/drive/depart.ts';
+import { conseilFreinage } from '../../src/drive/simulationCourse.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 
 type Segment = { line: number } | { arc: number; turn: number };
@@ -186,7 +188,7 @@ describe('croisière et courbes', () => {
 });
 
 describe('à la main', () => {
-  it('distance d’arrêt : plein frein depuis 90 km/h entre 40 et 55 m', () => {
+  it('distance d’arrêt : plein frein depuis 90 km/h entre 32 et 39 m', () => {
     const rail = createRail(makeRoute([{ line: 3000 }]));
     const pilot = createPilot(rail);
     drive(pilot, rail, 40, () => AUTO);
@@ -194,8 +196,8 @@ describe('à la main', () => {
     const from = pilot.motion.s;
     drive(pilot, rail, 10, () => ({ auto: false, throttle: 0, brake: 1, lane: 0 }));
     expect(pilot.motion.speed).toBe(0);
-    expect(pilot.motion.s - from).toBeLessThan(55);
-    expect(pilot.motion.s - from).toBeGreaterThan(40);
+    expect(pilot.motion.s - from).toBeLessThan(39);
+    expect(pilot.motion.s - from).toBeGreaterThan(32);
   });
 
   it('accélérateur : la vitesse monte, plafonnée ; roue libre : elle redescend sans jamais reculer', () => {
@@ -219,12 +221,15 @@ describe('à la main', () => {
       const lim: [number, number] = [0, 0];
       let worst = 0;
       let rubbed = 0;
+      let depuisContact = Infinity;
       for (let i = 0; i < 60 * 60 && !pilot.motion.finished; i += 1) {
         const before = pilot.motion.speed;
         // Assistée : l'aide suit la route ; libre : manche à gauche, vers l'intérieur du rond-point.
         const m = pilot.step(1 / 60, { auto: false, throttle: 1, brake: 0, lane: 1, assist, ...(assist ? {} : { steer: -0.6 }) }, 'car');
         if (!m.finished) expect(m.braking, assist ? 'assistée' : 'libre').toBe(false);
-        if (m.speed < before - 0.02 && !m.finished) expect(pilot.contact, `${assist ? "assistée" : "libre"} : ralenti hors du bord à ${m.s.toFixed(1)} m, ${before.toFixed(3)} → ${m.speed.toFixed(3)}`).not.toBe(0);
+        depuisContact = pilot.contact ? 0 : depuisContact + 1 / 60;
+        if (m.speed < before - 0.02 && !m.finished) expect(depuisContact).toBeLessThanOrEqual(PILOT.free.edge.reprise);
+        if (!m.finished) expect(before - m.speed).toBeLessThan(1);
         if (pilot.contact !== 0) rubbed += 1;
         worst = Math.max(worst, Math.abs(pilot.lateral));
         rail.poseAt(m.s, pose);
@@ -440,5 +445,76 @@ describe('placement au manche (progressif)', () => {
     expect(Math.abs(pilot.motion.offset - held)).toBeLessThan(0.1);
     drive(pilot, rail, 15, () => ({ auto: false, throttle: 0.7, brake: 0, lane: 0, assist: true, steer: 0 }));
     expect(Math.abs(pilot.motion.offset)).toBeLessThan(0.3);
+  });
+});
+
+describe('manette et recul', () => {
+  const frein: DriveInput = { auto: false, throttle: 0, brake: 1, reverse: true, lane: 0 };
+  const gaz: DriveInput = { auto: false, throttle: 1, brake: 0, lane: 0 };
+  it.each([true, false])('départ, délai, direction, vitesse bornée et retour en avant (assistance %s)', (assist) => {
+    const pilot = createPilot(createRail(makeRoute([{ line: 250 }])));
+    pilot.reset(100);
+    pilot.setHold(true);
+    for (let i = 0; i < 10; i++) pilot.step(0.1, frein, 'car');
+    expect(pilot.motion.s).toBe(100);
+    pilot.setHold(false);
+    for (let i = 0; i < 4; i++) pilot.step(0.1, frein, 'car');
+    expect(pilot.motion.reversing).toBe(false);
+    for (let i = 0; i < 24; i++) pilot.step(0.1, { ...frein, assist, steer: 0.6, nos: i }, 'car');
+    expect(pilot.motion.reversing).toBe(true);
+    expect(pilot.motion.s).toBeLessThan(98);
+    expect(pilot.motion.offset).toBeLessThan(0);
+    expect(pilot.motion.speed).toBeLessThanOrEqual(12 / 3.6);
+    expect(pilot.train.nos).toBe(false);
+    const avant = pilot.motion.s;
+    for (let i = 0; i < 30; i++) pilot.step(0.1, { ...gaz, assist }, 'car');
+    expect(pilot.motion.reversing).toBe(false);
+    expect(pilot.motion.s).toBeGreaterThan(avant);
+  });
+
+  it('ne dépasse pas le début de la route et relâche le recul au redémarrage', () => {
+    const pilot = createPilot(createRail(makeRoute([{ line: 200 }])));
+    pilot.reset(2);
+    for (let i = 0; i < 40; i++) pilot.step(0.1, frein, 'car');
+    expect(pilot.motion.s).toBe(0);
+    expect(pilot.motion.speed).toBe(0);
+    pilot.reset(70);
+    for (let i = 0; i < 20; i++) pilot.step(0.1, frein, 'car');
+    expect(pilot.motion.reversing).toBe(true);
+    pilot.reset(70);
+    for (let i = 0; i < 10; i++) pilot.step(0.1, { ...frein, reverse: false }, 'car');
+    expect(pilot.motion.reversing).toBe(false);
+    expect(pilot.motion.s).toBe(70);
+  });
+
+  it('repasser la grille en arrière puis en avant ne donne ni tour ni progression fictive', () => {
+    const rail = { length: 100, loop: true };
+    const depart = armerDepart(createDepart(), 0, true, false, 3);
+    depart.phase = 'parti';
+    const avancer = (s: number) => pasDepart(depart, 0.1, true, s, rail, false);
+    avancer(97);
+    expect(progressionSortie(depart, rail)).toBe(0);
+    avancer(0);
+    expect(depart.tours).toBe(0);
+    expect(depart.chrono).toBe(200);
+    [35, 75, 0, 98, 0].forEach(avancer);
+    expect(depart.tours).toBe(1);
+    expect(progressionSortie(depart, rail)).toBeCloseTo(1 / 3);
+    expect(depart.phase).toBe('parti');
+  });
+
+  it('annonce la vitesse du virage seulement si la marge de freinage est entamée', () => {
+    const pilot = createPilot(createRail(makeRoute([{ line: 500 }, { arc: 22, turn: Math.PI / 2 }, { line: 300 }])));
+    const pose = createPose();
+    const cible = { cible: 0 };
+    const conseil = () => conseilFreinage(pilot, pose, cible, 0, 300);
+    pilot.motion.speed = 27;
+    expect(conseil()).toBe(0);
+    pilot.motion.s = 470;
+    expect(conseil()).toBeGreaterThan(0);
+    expect(conseil()).toBeLessThan(60);
+    expect(conseilFreinage(pilot, pose, cible, 0, 4)).toBe(0);
+    pilot.motion.speed = 5;
+    expect(conseil()).toBe(0);
   });
 });

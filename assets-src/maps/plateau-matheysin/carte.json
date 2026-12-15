@@ -48,6 +48,8 @@
     }
   },
   "fabrication": {
+    "rayonMin": 25,
+    "largeurMin": { "uneVoie": 7.5, "plusieursVoies": 8, "virage": 9 },
     "pasRail": 2,
     "lissagePlan": 6,
     "lissageAltitude": 30,

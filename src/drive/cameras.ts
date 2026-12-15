@@ -69,9 +69,9 @@ export const CAMERA_FEEL = {
   lower: 0.05,
   lowerMax: 0.3,
   /** Tremblement : vitesse où il commence et où il plafonne (m/s), amplitude au plafond (m). */
-  shakeFrom: 22,
+  shakeFrom: 34,
   shakeFull: 75,
-  shakeMax: 0.03,
+  shakeMax: 0.005,
 } as const;
 
 /** Retard des caméras sur le véhicule en courbe, et inclinaison de l'embarquée : réglages et bornes. */
@@ -108,7 +108,7 @@ export const CHASE = {
  * Mémoire du retard (une seule scène à la fois) : cap et écart latéral de la caméra, temps et abscisse
  * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés.
  */
-export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0 };
+export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0 };
 
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -117,29 +117,30 @@ const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
  * CHASE.gap, ou un saut d'abscisse (départ choisi, retour au début) remettent la caméra dans l'axe ;
  * un même temps ne change rien (plusieurs plans d'une même image). Aucune allocation.
  */
-export function followChase(frame: VehicleFrame, motion: DriveMotion, rail: Rail, time: number): void {
+export function followChase(frame: VehicleFrame, motion: DriveMotion, rail: Rail, time: number, heading = frame.heading): number {
   const C = CHASE;
   const dt = time - chase.time;
   let ds = motion.s - chase.s;
   if (rail.loop) ds -= rail.length * Math.round(ds / rail.length);
-  if (!(dt >= 0) || dt > C.gap || !(Math.abs(ds) <= C.jump) || !Number.isFinite(frame.heading)) {
+  if (!(dt >= 0) || dt > C.gap || !(Math.abs(ds) <= C.jump) || !Number.isFinite(heading)) {
     chase.time = time;
     chase.s = motion.s;
-    chase.heading = Number.isFinite(frame.heading) ? frame.heading : 0;
+    chase.heading = Number.isFinite(heading) ? heading : 0;
     chase.offset = motion.offset;
     chase.lag = 0;
     chase.slide = 0;
-    return;
+    return Number.NaN;
   }
-  if (dt === 0) return;
+  if (dt === 0) return 0;
   chase.time = time;
   chase.s = motion.s;
-  chase.heading += wrap(frame.heading - chase.heading) * (1 - Math.exp(-dt / C.tau));
-  chase.lag = Math.max(-C.max, Math.min(C.max, wrap(chase.heading - frame.heading)));
-  chase.heading = frame.heading + chase.lag;
+  chase.heading += wrap(heading - chase.heading) * (1 - Math.exp(-dt / C.tau));
+  chase.lag = Math.max(-C.max, Math.min(C.max, wrap(chase.heading - heading)));
+  chase.heading = heading + chase.lag;
   chase.offset += (motion.offset - chase.offset) * (1 - Math.exp(-dt / C.lateralTau));
   chase.slide = Math.max(-C.lateralMax, Math.min(C.lateralMax, chase.offset - motion.offset));
   chase.offset = motion.offset + chase.slide;
+  return dt;
 }
 
 /** Cap du véhicule relatif à la route (rad), borné comme le pilote le borne. */
@@ -150,7 +151,7 @@ const relativeYaw = (motion: DriveMotion) => {
 
 /** Cap de la marche relatif à la route (rad) : celui de la caisse moins sa dérive (survirage), borné. */
 const marchYaw = (motion: DriveMotion) => {
-  const yaw = (motion.yaw ?? 0) - (motion.drift ?? 0);
+  const yaw = motion.travelYaw ?? ((motion.yaw ?? 0) - (motion.drift ?? 0));
   return Number.isFinite(yaw) ? Math.max(-0.6, Math.min(0.6, yaw)) : 0;
 };
 
@@ -391,7 +392,9 @@ export function cameraShot(
   const shake = shakeAmplitude(motion.speed) + liveNos.tremble;
   const shakeY = shake * (0.6 * Math.sin(time * 31.3) + 0.4 * Math.sin(time * 17.9));
   const shakeX = shake * 0.5 * Math.sin(time * 23.7);
-  followChase(frame, motion, rail, time);
+  const marche = marchYaw(motion);
+  const capMarche = frame.heading - (motion.yaw ?? 0) + marche;
+  const dt = followChase(frame, motion, rail, time, id === 'poursuite' ? capMarche : frame.heading);
   out.roll = 0;
   // Pour la garde au sol (guardShot) : ce plan, et l'emprise du véhicule à ignorer sur la ligne de visée.
   guard.id = id;
@@ -403,17 +406,39 @@ export function cameraShot(
   switch (id) {
     case 'poursuite': {
       // Recul à l'accélération, rapprochement au freinage ; plus bas avec la vitesse et la poussée.
+      // Lisser la course de la caméra après limitation : un contact de roue
+      // ou un changement de rapport ne doit pas faire pomper le cadrage.
       const swing = Math.max(-F.pullFwdMax, Math.min(F.pullBackMax, pull * F.pullBack));
-      const back = frame.halfLength * 2 + 4 + swing + liveNos.recul;
-      const lower = F.speedLower * Math.min(1, motion.speed / F.fovFull) + Math.min(F.lowerMax, Math.max(0, pull) * F.lower);
+      // En pause ou en seconde passe de rendu, conserver exactement le cadrage.
+      const suivi = dt > 0 || (dt === 0 && pull === chase.pull);
+      chase.pull = pull;
+      chase.swing += (swing - chase.swing) * (suivi ? 1 - Math.exp(-dt / 0.16) : 1);
+      const back = frame.halfLength * 2 + 4 + chase.swing + liveNos.recul;
+      // Au recul, dégager la chaussée derrière le pare-chocs sans retourner la vue.
+      const manoeuvre = motion.reversing ? Math.min(1, motion.speed / 2) : 0;
+      const lower = F.speedLower * Math.min(1, motion.speed / F.fovFull) + Math.min(F.lowerMax, Math.max(0, chase.swing / F.pullBack) * F.lower) - manoeuvre * 1.15;
       extendedPose(rail, motion.s - back, scratch);
       // En retard sur la place, puis sur le cap : le point tourne autour du véhicule de l'écart de cap.
       lateralPoint(scratch, motion.offset + chase.slide, frame.height + 1.1 - lower + shakeY, out.position);
       // Derrière la marche, pas derrière la caisse : en survirage, on voit la caisse se mettre en travers.
-      turnAround(out.position, px, pz, marchYaw(motion) + chase.lag);
+      turnAround(out.position, px, pz, marche + chase.lag);
+      // Le bras de poursuite peut balayer une façade bien avant que le
+      // véhicule ne touche la bordure. Le ramener progressivement dans la
+      // rue, dans le repère du rail derrière le véhicule, avant la garde 3D.
+      const rue = scratch.urban ? 1 : 0;
+      chase.street += (rue - chase.street) * (suivi ? 1 - Math.exp(-dt / 0.3) : 1);
+      if (chase.street > 0.001) {
+        const [tx, , tz] = scratch.tangent;
+        const norm = Math.hypot(tx, tz) || 1;
+        const lateral = ((out.position[0] - scratch.position[0]) * tz - (out.position[2] - scratch.position[2]) * tx) / norm;
+        const correction = (2.65 * Math.tanh(lateral / 2.65) - lateral) * chase.street;
+        out.position[0] += (tz / norm) * correction;
+        out.position[2] -= (tx / norm) * correction;
+      }
       out.position[0] += lx * shakeX;
       out.position[2] += lz * shakeX;
-      set(out.target, px + fx * frame.halfLength * 0.6, py + frame.height * 0.75, pz + fz * frame.halfLength * 0.6);
+      const visée = frame.halfLength * (0.6 - 1.25 * manoeuvre);
+      set(out.target, px + Math.cos(capMarche) * visée, py + frame.height * (0.93 - 0.57 * manoeuvre), pz - Math.sin(capMarche) * visée);
       out.fov = 50 + extraFov;
       return out;
     }
@@ -700,6 +725,24 @@ export function guardShot(shot: CameraShot, sampler: GroundSampler): CameraShot 
   // Toujours au-dessus du sol ; et du toit après un rapprochement (toit débordant sur la chaussée dans les données).
   need = blockedAt(sampler, p[0], p[1], p[2], G.clearance, wantApproach > 0);
   if (need > 0) p[1] += need;
+  // Un poste fixe peut viser à travers deux niveaux de terrain. En relevant
+  // la visée ou en la raccourcissant, on peut rencontrer le sol supérieur.
+  // Une passe par niveau, arrêt immédiat dès que la vue est dégagée.
+  if (M.id === 'travelling') {
+    for (let niveau = 0; niveau < 2; niveau++) {
+      let extra = 0;
+      for (let i = 1; i <= G.steps; i++) {
+        const k = i / G.steps;
+        const x = t[0] + (p[0] - t[0]) * k;
+        const z = t[2] + (p[2] - t[2]) * k;
+        if ((x - M.x) ** 2 + (z - M.z) ** 2 < M.reach ** 2) continue;
+        const n = blockedAt(sampler, x, t[1] + (p[1] - t[1]) * k, z, i === G.steps ? G.clearance : G.sight, false);
+        if (n > 1e-4) extra = Math.max(extra, n / k);
+      }
+      if (!extra) break;
+      p[1] += extra;
+    }
+  }
   return shot;
 }
 

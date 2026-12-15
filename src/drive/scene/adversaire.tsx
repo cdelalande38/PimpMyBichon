@@ -21,7 +21,7 @@
 
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Group, Mesh, Vector3, type MeshStandardMaterial, type Scene, type WebGLRenderer } from 'three';
+import { Group, Vector3, type MeshStandardMaterial, type Scene, type WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { BASIS_TRANSCODER_DIR } from '../../data/bench.ts';
@@ -39,7 +39,7 @@ import type { RailPose } from '../contrat.ts';
 import { createGlare } from './ciel.ts';
 import { AU_DESSUS_DU_RAIL, creerDard, creerLueur } from './nos.ts';
 import { rollingWheels, wheelSteer, type Wheel } from './roues.ts';
-import { prepareForDrive, rollWheels, type DriveRig } from './vehicule.tsx';
+import { prepareForDrive, rollWheels, useLiberationModele, type DriveRig } from './vehicule.tsx';
 
 /** Chargeur propre à l'adversaire : son cache est distinct de celui du joueur (même véhicule : deux copies). */
 class AdversaireGLTFLoader extends GLTFLoader {}
@@ -150,13 +150,13 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
     loader.setKTX2Loader(ktx2Loader(gl));
   });
   const drive = useMemo(() => {
-    const prepared = prepareForDrive(gltf.scene, vehicle);
+    const prepared = prepareForDrive(gltf.scene, vehicle, rig.pluie);
     // Pas d'habitacle : sièges, volant et planche du modèle restent dans le garage.
     prepared.prepared.root.traverse((o) => {
       if (HABITACLE.test(o.name)) o.visible = false;
     });
     return prepared;
-  }, [gltf, vehicle]);
+  }, [gltf, vehicle, rig.pluie]);
   useEffect(
     () => () => {
       disposePrepared(drive.prepared);
@@ -164,18 +164,7 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
     },
     [drive],
   );
-  // Libère le modèle chargé quand la sortie se termine (cache propre à l'adversaire).
-  useEffect(
-    () => () => {
-      window.setTimeout(() => {
-        gltf.scene.traverse((o) => {
-          if (o instanceof Mesh) o.geometry.dispose();
-        });
-        useLoader.clear(AdversaireGLTFLoader, modelUrl(vehicle));
-      }, 0);
-    },
-    [gltf, vehicle],
-  );
+  useLiberationModele(gltf.scene, AdversaireGLTFLoader, modelUrl(vehicle));
   const peintures = useMemo(() => peinturesAdversaire(vehicle, duel.adversaire.couleur), [vehicle, duel.adversaire.couleur]);
   usePiloteAdversaire(drive.prepared, vehicle, duel.adversaire.couleur);
   useLayoutEffect(() => paintZones(drive.prepared.zones, peintures, bodyEnv), [drive, peintures, bodyEnv]);
@@ -190,15 +179,16 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
     g.name = 'adversaire_phares';
     const y = isBike ? Math.min(1.05, height * 0.72) : Math.min(0.75, height * 0.42);
     const spread = isBike ? 0 : Math.max(0.3, halfWidth - 0.28);
-    const meshes = (isBike ? [0] : [-spread, spread]).map((z) => {
+    const points = drive.phares.length ? drive.phares : (isBike ? [0] : [-spread, spread]).map((z) => new Vector3(halfLength + 0.04, y, z));
+    const meshes = points.map((p) => {
       const glare = createGlare(rig.glareGain);
-      glare.position.set(halfLength + 0.04, y, z);
+      glare.position.copy(p);
       glare.layers.set(ATMOSPHERE_LAYER);
       g.add(glare);
       return glare;
     });
     return { group: g, meshes };
-  }, [halfLength, halfWidth, height, isBike, rig.glareGain]);
+  }, [halfLength, halfWidth, height, isBike, drive.phares, rig.glareGain]);
   useEffect(
     () => () => {
       for (const m of glares.meshes) {

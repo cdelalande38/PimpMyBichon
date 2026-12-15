@@ -36,8 +36,8 @@ describe('ombre portée par le soleil : cartes de hauteur', () => {
     }
   });
 
-  it('le plan d’ombre garde l’ombre entière d’un van sous le soleil de jour', () => {
-    const [x, y, z] = LOOKS.jour.sec.astre.direction;
+  it.each(['jour', 'aurore'] as const)('le plan garde l’ombre entière d’un van au soleil (%s)', (moment) => {
+    const [x, y, z] = LOOKS[moment].sec.astre.direction;
     const sun = shadowSun(x, y, z, 1, new Vector3());
     expect(shadowReach(VAN.height, sun)).toBeLessThan(SUN_SHADOW.reach);
   });

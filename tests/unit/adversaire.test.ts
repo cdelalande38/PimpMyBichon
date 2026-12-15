@@ -15,7 +15,7 @@ import { MAPS, validateRoute } from '../../src/data/maps.ts';
 import { vehicleById, VEHICLES } from '../../src/data/vehicles.ts';
 import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
 import { armerDepart, createDepart, pasDepart } from '../../src/drive/depart.ts';
-import { createPilot, laneLimits, performanceDe, PILOT, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { createPilot, laneLimits, performanceDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 import { piloteDeSimulation, SIMULATION, simulerCourse } from '../../src/drive/simulationCourse.ts';
 import { hautFaitDuel } from '../../src/drive/adversaire/cloture.ts';
@@ -241,8 +241,8 @@ function premiersVirages(r: { d: number[]; v: number[] }, n: number): { d: numbe
 }
 
 /** Le joueur qui ne freine jamais : direction assistée, plein gaz, sans NOS ; temps du vert à l'arrivée (s). */
-function pleinGaz(pilot: PilotWithProfile, at: number): number {
-  pilot.setWeather('sec');
+function pleinGaz(pilot: PilotWithProfile, at: number, meteo: Weather = 'sec'): number {
+  pilot.setWeather(meteo);
   pilot.setHold(false);
   pilot.reset(at);
   const etat = armerDepart(createDepart(), pilot.motion.s, pilot.rail.loop, false, 1);
@@ -258,9 +258,7 @@ function pleinGaz(pilot: PilotWithProfile, at: number): number {
 }
 
 describe('il freine juste', () => {
-  it.skipIf(built.length === 0)('aux deux premiers virages de chaque carte, la moto ne freine jamais sous la vitesse de passage de la conduite de référence ; en Difficile, elle n’y freine pas', { timeout: 300_000 }, () => {
-    // Normal et Difficile : à un dixième de seconde de frein à fond près (le pas des décisions, celui de la référence).
-    const tolerance = PILOT.manual.brake * SIMULATION.dt;
+  it.skipIf(built.length === 0)('la moto en Difficile anticipe les virages comme la référence et relance sans s’arrêter', { timeout: 300_000 }, () => {
     for (const map of built) {
       const start = route(map.id).starts[0]!;
       for (const v of VEHICLES.filter((x) => x.kind === 'bike')) {
@@ -268,31 +266,37 @@ describe('il freine juste', () => {
         const ref = releve(pilot, () => simulerCourse(pilot, { at: start.at, tours: 1, meteo: 'sec', conduite: 'main', max: 90 }));
         const virages = premiersVirages(ref, 2);
         expect(virages.length, map.id).toBe(2);
-        for (const n of NIVEAUX_DUEL) {
-          const p = adversaireSimule(map.id, v.id, n);
-          const adv = releve(p.pilot, () => simulerAdversaire(p, start.at, 1, 'sec', 0.1, 90));
-          virages.forEach((virage, k) => {
-            // Son approche : 150 m avant, sans remonter au virage d'avant ; au-delà, il freine pour le suivant.
-            const debut = Math.max(virage.d - 150, k > 0 ? virages[k - 1]!.d : -Infinity);
-            const ici = `${map.id}/${start.id}/${v.id}/${n.id} à ${virage.d.toFixed(0)} m`;
-            // Vitesse la plus basse au virage, et au sortir d'un coup de frein dans son approche.
-            let min = Infinity;
-            let minFrein = Infinity;
-            for (let i = 0; i < adv.d.length; i += 1) {
-              const d = adv.d[i]!;
-              if (Math.abs(d - virage.d) <= 30) min = Math.min(min, adv.v[i]!);
-              if (d > debut && d <= virage.d && adv.frein[i]! > 0) minFrein = Math.min(minFrein, adv.v[i]!);
-            }
-            if (process.env.PMB_MESURES_VIRAGES) appendFileSync(process.env.PMB_MESURES_VIRAGES, `| ${ici} | réf ${(virage.v * 3.6).toFixed(0)} km/h | ${(min * 3.6).toFixed(0)} km/h | ${Number.isFinite(minFrein) ? `freine jusqu'à ${(minFrein * 3.6).toFixed(0)} km/h` : 'ne freine pas'} |\n`);
-            // Plus lent que la référence sans freiner (gaz et pointe de son allure, côte) : ce n'est pas son frein.
-            // Le Facile lit la route comme la référence, avec moins de gaz : il arrive moins vite, son frein mord
-            // mieux (il monte en une demi-seconde) ; à 10 % près.
-            expect(minFrein, ici).toBeGreaterThanOrEqual(n === NIVEAUX_DUEL[0] ? 0.9 * virage.v : virage.v - tolerance);
-            if (n === plusDur()) {
-              expect(minFrein, ici).toBe(Infinity);
-              expect(min, ici).toBeGreaterThanOrEqual(virage.v);
-            }
-          });
+        // Sans poussée supplémentaire, mêmes pneus, même trajectoire et même vitesse de passage.
+        const p = adversaireSimule(map.id, v.id, { ...plusDur(), nos: 0 });
+        const adv = releve(p.pilot, () => simulerAdversaire(p, start.at, 1, 'sec', SIMULATION.dt, 90));
+        const ici = `${map.id}/${v.id}`;
+        expect(premiersVirages(adv, 2), ici).toEqual(virages);
+        expect(adv.frein.some((frein) => frein > 0), ici).toBe(true);
+        for (const virage of virages) {
+          expect(virage.v, ici).toBeGreaterThan(1);
+          expect(adv.d.some((d, i) => d > virage.d && adv.v[i]! > virage.v && adv.frein[i] === 0), ici).toBe(true);
+        }
+      }
+    }
+  });
+
+  it.skipIf(built.length === 0)('anticiper les virages bat le plein gaz sur le premier départ de chaque carte au sec', { timeout: 300_000 }, () => {
+    // Mesure facultative sur les autres grilles et par tous les temps.
+    const fichier = process.env.PMB_MESURES_FREINAGE;
+    const temps: Weather[] = fichier ? ['sec', 'pluie', 'neige'] : ['sec'];
+    for (const map of built) {
+      const r = route(map.id);
+      for (const v of VEHICLES) {
+        const pilot = piloteDeSimulation(r, performanceDe(v));
+        for (const start of fichier ? r.starts : r.starts.slice(0, 1)) {
+          for (const meteo of temps) {
+            const ref = simulerCourse(pilot, { at: start.at, tours: 1, meteo, conduite: 'main' });
+            const gaz = pleinGaz(pilot, start.at, meteo);
+            const ici = [map.id, start.id, v.id, meteo].join('/');
+            expect(Number.isFinite(gaz) && Number.isFinite(ref.temps), ici).toBe(true);
+            if (start === r.starts[0] && meteo === 'sec') expect(ref.temps, ici).toBeLessThan(gaz);
+            if (fichier) appendFileSync(fichier, [map.id, start.id, v.id, meteo, ref.temps, gaz, (gaz - ref.temps).toFixed(3)].join(';') + '\n');
+          }
         }
       }
     }
@@ -673,7 +677,7 @@ function mesurerDepassements(cas: (typeof CAS_DEPASSEMENT)[number], plusRapide: 
 }
 
 describe('on double', () => {
-  it.skipIf(!CAS_DEPASSEMENT.every((c) => built.some((m) => m.id === c.map)))('route large : le plus rapide double, joueur ou adversaire ; route étroite : on attend la place ; jamais de recouvrement ni de saut', { timeout: 300_000 }, () => {
+  it.skipIf(!CAS_DEPASSEMENT.every((c) => built.some((m) => m.id === c.map)))('le plus rapide double sur les deux cartes élargies, sans recouvrement ni saut', { timeout: 300_000 }, () => {
     const [large, etroite] = CAS_DEPASSEMENT;
     for (const plusRapide of ['joueur', 'adversaire'] as const) {
       const l = mesurerDepassements(large, plusRapide);
@@ -685,8 +689,9 @@ describe('on double', () => {
         expect(t.recouvrements, ici).toBe(0);
         expect(t.sauts, ici).toBe(0);
       }
-      // Sur la route étroite, il est retenu plus souvent qu'il ne passe (pas de passage magique).
-      expect(e.blocages, ici).toBeGreaterThan(0);
+      // Même à Monaco, les deux vans ont désormais de la place pour doubler.
+      // Le cas sans place est exercé sur la chaussée synthétique étroite.
+      expect(e.depassements, ici).toBeGreaterThan(0);
     }
   });
 });

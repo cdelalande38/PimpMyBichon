@@ -80,7 +80,7 @@ export function PostChain({ ambiance, profile, accumulate, vignette, floatTarget
     <LUT key="lut" lut={lut} tetrahedralInterpolation />,
     <Vignette key="vignette" ref={vignette} offset={0.32} darkness={0.42} />,
   ].filter((effect): effect is ReactElement => effect !== false);
-  const grain = <Noise key="grain" premultiply blendFunction={BlendFunction.SCREEN} opacity={0.22} />;
+  const grain = <Noise key="grain" premultiply blendFunction={BlendFunction.SCREEN} opacity={0.075} />;
 
   return (
     // Un composeur neuf à chaque niveau : le MSAA de sa cible ne se change pas en route.

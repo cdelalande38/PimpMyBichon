@@ -1,7 +1,7 @@
 // @ts-check
 // Textures des matières du sol et du bâti de la sortie (chaussée, trottoirs, terrain, façades),
-// fabriquées par le code : procédurales, déterministes (même graine, mêmes octets) et raccordables
-// sans couture (chaque bruit est périodique sur la tuile). Aucune image téléchargée, aucun texte.
+// Les surfaces de rue partent des relevés Poly Haven CC0 conservés sous assets-src/maps/surfaces.
+// Le terrain et les enduits utilisent des bruits périodiques. Aucun accès réseau à la fabrication.
 //
 // Une texture RGBA par matière, lue par les nuanceurs de la sortie (src/drive/scene/sol.ts) en
 // coordonnées du monde ou de la route, à deux échelles mêlées contre la répétition :
@@ -15,6 +15,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 /** Dossier des matières sous public/assets/maps/ (lu par src/drive/scene/sol.ts : SOL_DIR). */
@@ -29,8 +30,8 @@ export const TAILLE = 256;
  * (long du mur, hauteur).
  */
 export const MATIERES = [
-  { id: 'enrobe', fichier: 'enrobe.webp', tuile: 1.5, repere: 'monde', graine: 11, quoi: 'enrobé : granulats, liant, fissures fines' },
-  { id: 'dalles', fichier: 'dalles.webp', tuile: 1, repere: 'route', graine: 23, quoi: 'trottoir : dalles de béton de 50 cm, joints, taches' },
+  { id: 'enrobe', fichier: 'enrobe.webp', tuile: 3, repere: 'monde', graine: 11, quoi: 'enrobé : granulats, liant, fissures fines' },
+  { id: 'dalles', fichier: 'dalles.webp', tuile: 3.2, repere: 'route', graine: 23, quoi: 'trottoir : dalles de béton de 50 cm, joints, taches' },
   { id: 'terrain', fichier: 'terrain.webp', tuile: 4, repere: 'monde', graine: 37, quoi: 'terrain : relief de terre et de roche, herbe (B), terre et roche (A)' },
   { id: 'enduit', fichier: 'enduit.webp', tuile: 2, repere: 'facade', graine: 51, quoi: 'façades : enduit gratté, reprises, salissures' },
 ];
@@ -335,17 +336,43 @@ export function rapportDeBord(rgba, n) {
 }
 
 /**
+ * Ramène les trois relevés à une seule tuile RGBA. La teinte dépend de la
+ * météo dans le jeu, on conserve le contraste local et la rugosité relative.
+ * @param {string} nom
+ * @param {number} n
+ */
+async function surface(nom, n) {
+  /** @param {string} canal */
+  const carte = (canal) => sharp(fileURLToPath(new URL(`../../assets-src/maps/surfaces/${nom}_${canal}_1k.jpg`, import.meta.url))).resize(n, n);
+  const [grain, normale, rugosite] = await Promise.all([
+    carte('diff').greyscale().raw().toBuffer(), carte('nor_gl').raw().toBuffer(), carte('rough').greyscale().raw().toBuffer(),
+  ]);
+  const gris = grain.reduce((s, v) => s+v, 0) / grain.length;
+  const rug = rugosite.reduce((s, v) => s+v, 0) / rugosite.length;
+  const rgba = new Uint8ClampedArray(n*n*4);
+  for (let k=0; k<n*n; k++) {
+    rgba[4*k] = 128 + (at(normale,3*k)-128)*1.6;
+    rgba[4*k+1] = 128 + (at(normale,3*k+1)-128)*1.6;
+    rgba[4*k+2] = 128 + (at(grain,k)-gris)*(nom === 'asphalt_02' ? 3.6 : 1.9);
+    rgba[4*k+3] = Math.max(8,128 + (at(rugosite,k)-rug)*1.8);
+  }
+  return rgba;
+}
+
+/**
  * Fabrique toutes les matières dans `dossier` (public/assets/maps/_matieres/) : les WebP et
  * matieres.json, que l'app lit à la construction. Rend le poids écrit et la mémoire des textures.
  * @param {string} dossier
- * @param {number} [taille]
+ * @param {number} [resolution]
  */
-export async function ecrireMatieres(dossier, taille = TAILLE) {
+export async function ecrireMatieres(dossier, resolution) {
   mkdirSync(dossier, { recursive: true });
   let poids = 0;
   const liste = [];
   for (const m of MATIERES) {
-    const rgba = genererMatiere(m.id, taille);
+    const taille = resolution ?? (m.id === 'enrobe' ? 512 : TAILLE);
+    const nom = m.id === 'enrobe' ? 'asphalt_02' : m.id === 'dalles' ? 'concrete_pavement_02' : null;
+    const rgba = nom ? await surface(nom, taille) : genererMatiere(m.id, taille);
     const bytes = await sharp(Buffer.from(rgba), { raw: { width: taille, height: taille, channels: 4 } })
       .webp({ lossless: true, effort: 6, exact: true })
       .toBuffer();
@@ -357,6 +384,6 @@ export async function ecrireMatieres(dossier, taille = TAILLE) {
   const texte = `${JSON.stringify(manifeste, null, 2)}\n`;
   writeFileSync(join(dossier, 'matieres.json'), texte);
   // RGBA 8 bits et mipmaps (× 4/3) une fois chargées par le processeur graphique.
-  const memoire = Math.round(MATIERES.length * taille * taille * 4 * (4 / 3));
+  const memoire = Math.round(liste.reduce((s, m) => s + m.taille ** 2, 0) * 4 * (4 / 3));
   return { poids: poids + texte.length, memoire, fichiers: liste.length };
 }

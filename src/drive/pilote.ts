@@ -112,6 +112,8 @@ export const PILOT = {
   lateral: 3.2,
   /** Freinage prévu par le profil, m/s² : doux. */
   plannedBrake: 2,
+  /** Freinage de confort du pilote de balade, avant correction météo (m/s²). */
+  autoBrake: 7,
   /** Freinage le plus fort du pilote automatique, m/s². */
   maxBrake: 4.5,
   /** Reprise la plus franche, m/s² ; en deçà, la part du moteur que le pilote prend (il ne roule jamais à fond). */
@@ -127,7 +129,9 @@ export const PILOT = {
    * Conduite à la main : frein (m/s²), roue libre (frein moteur, m/s²), vitesse de pointe et
    * adhérence d'un véhicule sans performances déclarées, freinage prévu par l'enveloppe, à-coups.
    */
-  manual: { brake: 7, coast: 0.45, topKmh: 120, lateral: 4.5, jerk: 14 },
+  manual: { brake: 10, coast: 0.45, topKmh: 120, lateral: 4.5, jerk: 24 },
+  // Délai à l'arrêt (s), vitesse de recul (m/s), accélération et arrêt (m/s²).
+  reverse: { delay: 0.42, maxSpeed: 3.3, accel: 2.4, stop: 5.5 },
   /**
    * Direction à la main. Manche à fond : `fullGrip` fois l'adhérence en accélération latérale (au plus
    * le braquage le plus fort du véhicule ; sous `slowSpeed` m/s, la sensibilité ne monte plus), courbe
@@ -145,7 +149,7 @@ export const PILOT = {
     tauIn: 0.08,
     tauOut: 0.22,
     yawMax: 0.6,
-    edge: { tau: 0.15, face: 0.7, rub: 1, touch: 0.01 },
+    edge: { tau: 0.15, face: 0.7, rub: 1, touch: 0.01, choc: 1.5, plein: 3.5, reprise: 4, perte: 5 },
     slip: { over: 0.6, tau: 0.08, edge: 0.35, edgeGain: 4, edgeSpeed: 8 },
     assist: { lateralTime: 0.6, headingTime: 0.15, yawMax: 0.35 },
     handover: 0.5,
@@ -478,7 +482,7 @@ export function createRacingLine(rail: Rail, kind: 'car' | 'bike', halfWidth: nu
   const pose = createPose();
   const lim: [number, number] = [0, 0];
   for (let i = 0; i < n; i += 1) {
-    rail.poseAt(Math.min(rail.length, i * step), pose);
+    rail.poseAt(Math.min(rail.length, i * step), pose, 'trace');
     const [tx, , tz] = pose.tangent;
     const flat = Math.hypot(tx, tz) || 1;
     cx[i] = pose.position[0];
@@ -595,11 +599,13 @@ export function createSpeedProfile(rail: Rail, performance: PerformanceRoute = D
   // Pneus moins bons que ceux d'origine sous cette météo : il lève le pied d'autant ; meilleurs : rien de plus.
   const prudence = Math.min(1, adherenceDe(performance, weather) / meteo.adherence);
   // Au sec, le plafond d'avant (PILOT.lateral) ; sous la pluie et sur la neige, une part de celui-ci.
+  // Sur chaussée glissante, il garde une marge pour le cas où il n’arrondit pas tout le virage.
+  const margeAxe = Math.sqrt(1 - meteo.adherence);
   const autoLateral = Math.min(PILOT.lateral, performance.grip) * meteo.lateraleAuto * prudence;
   for (let i = 0; i < n; i += 1) {
     rail.poseAt(Math.min(rail.length, i * step), pose);
     // Courbure de la trajectoire suivie quand on la connaît (plus douce que celle de la route).
-    const k = Math.max(Math.abs(line ? sampleLine(line.curvature, line, i * step) : pose.curvature), 1e-6);
+    const k = Math.max(Math.abs(line ? sampleLine(line.curvature, line, i * step) : pose.curvature), Math.abs(pose.curvature) * margeAxe, 1e-6);
     auto[i] = Math.min(cruiseSpeed(pose, performance.topKmh) * meteo.croisiere, Math.sqrt(autoLateral / k));
   }
   const backward = (values: Float64Array, brake: number) => {
@@ -614,7 +620,7 @@ export function createSpeedProfile(rail: Rail, performance: PerformanceRoute = D
       if (rail.loop) values[n - 1] = values[0]!;
     }
   };
-  backward(auto, Math.min(PILOT.plannedBrake, freinDe(weather) * prudence * PRUDENCE_AUTO.freinPrevu));
+  backward(auto, Math.min(PILOT.plannedBrake, PILOT.autoBrake * meteo.adherence * prudence * PRUDENCE_AUTO.freinPrevu));
   return { step, auto };
 }
 
@@ -814,16 +820,17 @@ export function createEtatLibre(): EtatLibre {
 /**
  * Un sous-pas du mouvement libre : la courbure demandée, bornée par l'adhérence, fait tourner le
  * véhicule ; son cap relatif suit la différence avec la courbure de la route ici (`kRoad`), son écart
- * suit son cap. Rend le chemin fait le long de l'axe (m, jamais négatif : le cap reste borné).
+ * suit son cap. Rend le chemin signé le long de l’axe (m).
  */
-export function avanceLibre(state: EtatLibre, demandee: number, kRoad: number, speed: number, grip: number, h: number): number {
+export function avanceLibre(state: EtatLibre, demandee: number, kRoad: number, speed: number, grip: number, h: number, reversing = false): number {
   const F = PILOT.free;
   const v = Number.isFinite(speed) ? Math.max(0, speed) : 0;
   const kr = Number.isFinite(kRoad) ? kRoad : 0;
   const k = courbureTenue(demandee, v, grip);
-  const ds = ((v * Math.cos(state.psi)) / Math.max(0.2, 1 - kr * state.offset)) * h;
-  state.offset += v * Math.sin(state.psi) * h;
-  state.psi = clampTo(state.psi + v * k * h - kr * ds, F.yawMax);
+  const d = (reversing ? -v : v) * h;
+  const ds = (d * Math.cos(state.psi)) / Math.max(0.2, 1 - kr * state.offset);
+  state.offset += d * Math.sin(state.psi);
+  state.psi = clampTo(state.psi + d * k - kr * ds, F.yawMax);
   state.curvature = k;
   return ds;
 }
@@ -833,7 +840,7 @@ export function avanceLibre(state: EtatLibre, demandee: number, kRoad: number, s
  * (`body`, par défaut celui de la marche) fait déborder les coins. Au contact, le cap vers le bord revient le long du bord en `edge.tau` s et le
  * véhicule perd de la vitesse : d'autant plus qu'il arrive de face. Rend la décélération (m/s²).
  */
-export function bordLibre(state: EtatLibre, lo: number, hi: number, halfWidth: number, halfLength: number, speed: number, h: number, body: number = state.psi): number {
+export function bordLibre(state: EtatLibre, lo: number, hi: number, halfWidth: number, halfLength: number, speed: number, h: number, body: number = state.psi, reversing = false): number {
   const E = PILOT.free.edge;
   // Les coins débordent selon le cap de la caisse (`body` : la marche plus la dérive, en survirage).
   const extra = debordCap(body, halfWidth, halfLength);
@@ -853,10 +860,11 @@ export function bordLibre(state: EtatLibre, lo: number, hi: number, halfWidth: n
     state.push = 0;
     return 0;
   }
-  const push = Math.max(0, side * state.psi);
+  const inward = reversing ? -side : side;
+  const push = Math.max(0, inward * state.psi);
   state.push = push;
   const v = Number.isFinite(speed) ? Math.max(0, speed) : 0;
-  state.psi -= side * push * (1 - Math.exp(-h / E.tau));
+  state.psi -= inward * push * (1 - Math.exp(-h / E.tau));
   return (E.face * v * Math.sin(push)) / E.tau + (push > E.touch && v > 0 ? E.rub : 0);
 }
 
@@ -952,11 +960,20 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   let gazMain = 0;
   /** Temps (s) pendant lequel la dérive se referme encore après un contact avec le bord (`SURVIRAGE.bordTenu`). */
   let bordTenu = 0;
+  // Vitesse de rotation visuelle après un contact (rad/s).
+  let vitesseCaisse = 0;
+  // Après un choc, les roues reprennent progressivement de la motricité.
+  let choc = 0;
+  // Au-delà de 40 % de la pointe, l'énergie du choc augmente aussi avec la vitesse d'approche.
+  const vitesseChoc = Math.max(20, (performance.topKmh / 3.6) * 0.4);
+  let arretFreine = 0;
 
   function reset(s: number): void {
     const start = rail.loop ? s : Math.min(rail.length, Math.max(0, Number.isFinite(s) ? s : 0));
     rail.poseAt(start, pose);
     motion.s = pose.s;
+    motion.reversing = false;
+    arretFreine = 0;
     motion.speed = 0;
     motion.accel = 0;
     laneLimits(pose, kind0, halfWidth, halfLength, here);
@@ -965,6 +982,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     motion.dive = 0;
     motion.steer = 0;
     motion.yaw = 0;
+    motion.travelYaw = 0;
     motion.slip = 0;
     motion.drift = 0;
     motion.spin = 0;
@@ -977,7 +995,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     glisseCote = 0;
     amorce = 0;
     cibleGlisse = 0;
-    bordTenu = 0;
+    bordTenu = vitesseCaisse = choc = 0;
     free.offset = motion.offset;
     free.psi = 0;
     free.curvature = 0;
@@ -1044,7 +1062,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     if (nosSeen === null) nosSeen = count;
     const pressed = count !== nosSeen;
     nosSeen = count;
-    if (input.auto || input.brake > 0.05) nosLeft = 0;
+    if (input.auto || motion.reversing || input.brake > 0.05) nosLeft = 0;
     else if (pressed && nosLeft <= 0 && train.nosReserve >= N.minReserve) nosLeft = N.duration;
     const on = nosLeft > 0 && train.nosReserve > 0;
     if (on) {
@@ -1180,6 +1198,13 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   function substep(h: number, input: DriveInput, kind: 'car' | 'bike'): void {
     const v = motion.speed;
     rail.poseAt(motion.s, pose);
+    const E = PILOT.free.edge;
+    choc = Math.max(0, choc - h / E.reprise);
+    const R = PILOT.reverse;
+    const reculDemande = !input.auto && input.reverse && input.brake > 0.1 && input.throttle < 0.05;
+    arretFreine = reculDemande && v === 0 ? arretFreine + h : 0;
+    if (arretFreine >= R.delay && (rail.loop || motion.s > 0)) motion.reversing = true;
+    const recul = motion.reversing === true;
     const nos = stepNos(h, input);
     // Pendant un passage de rapport, la poussée est presque coupée.
     const cut = train.shifting ? PILOT.engine.cut : 1;
@@ -1190,11 +1215,19 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     // Parts de l'adhérence prises en long par la poussée (rapportée à la motricité) et par le frein.
     let driveUse = 0;
     let brakeUse = 0;
-    if (input.auto) {
+    if (recul) {
+      // Gaz, lâcher ou passage en automatique : finir de s’arrêter avant de repartir.
+      wanted = reculDemande ? input.brake * R.accel : -R.stop;
+      jerk = Infinity;
+      braking = !reculDemande;
+      load = reculDemande ? input.brake * 0.32 : 0;
+      spin = exces = 0;
+      gazMain = 0;
+    } else if (input.auto) {
       const thrust = engine.thrust(v, false, train.rpm);
       const resist = engine.resist(v);
       // Freinage et reprise bornés par ce que les pneus tiennent sous la météo (au sec, les plafonds d'avant).
-      const target = Math.max(-Math.min(PILOT.maxBrake, PILOT.manual.brake * wetGrip * PRUDENCE_AUTO.frein), track(profile.auto, motion.s, v));
+      const target = Math.max(-Math.min(PILOT.maxBrake, PILOT.autoBrake * wetGrip * PRUDENCE_AUTO.frein), track(profile.auto, motion.s, v));
       // Reprise : une part de ce que le moteur donne (une Cox reprend en douceur, une voiture de course franchement).
       wanted = Math.min(PILOT.accel, PILOT.autoShare * (thrust * cut - resist), traction * PRUDENCE_AUTO.reprise, target);
       jerk = PILOT.jerk;
@@ -1208,7 +1241,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       gazMain = throttle;
       // Motricité : ce que les roues motrices transmettent, moins ce que la courbe leur prend déjà ; au-delà,
       // elles patinent et transmettent un peu moins.
-      const push = throttle * engine.thrust(v, nos, train.rpm) * cut;
+      const push = throttle * engine.thrust(v, nos, train.rpm) * cut * (1 - 0.9 * choc) ** 2;
       const mu = Math.max(0.5, performance.grip * wetGrip);
       const latUse = Math.min(0.95, Math.abs(lateralNow) / mu);
       const tenue = traction * Math.sqrt(1 - latUse * latUse);
@@ -1235,8 +1268,8 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     const limit = jerk * h;
     accel += Math.max(-limit, Math.min(limit, delta));
     axLisse += (accel - axLisse) * Math.min(1, h / SURVIRAGE.reportTau);
-    // Jamais de recul : à l'arrêt, une décélération ne fait que tenir le véhicule.
     let speed = v + accel * h;
+    if (recul) speed = Math.min(R.maxSpeed, speed);
     if (speed <= 0) {
       speed = 0;
       if (accel < 0) accel = 0;
@@ -1245,10 +1278,10 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     const kRoad = pose.curvature;
     let kCmd = 0;
     let advance = speed * h;
-    if (!input.auto) {
+    if (!input.auto || recul) {
       if (mode !== 'main') {
         free.offset = motion.offset;
-        free.psi = clampTo(motion.yaw ?? 0, PILOT.free.yawMax);
+        free.psi = clampTo(motion.travelYaw ?? motion.yaw ?? 0, PILOT.free.yawMax);
         free.curvature = pathCurvature;
         volant = 0;
         drift = 0;
@@ -1257,7 +1290,16 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         glisseCote = 0;
         mode = 'main';
       }
-      if (input.assist === true) {
+      if (recul) {
+        // La stabilité de l'asservissement s'inverse en reculant : raisonner
+        // sur le cap opposé pour ramener le véhicule vers la place visée.
+        const steer = input.steer ?? 0;
+        laneLimits(pose, kind, halfWidth, halfLength, here);
+        const cible = -steer * (steer < 0 ? here[1] : -here[0]);
+        kCmd = input.assist
+          ? courbureAssistee(cible - free.offset, -free.psi, kRoad, free.offset, speed, kind)
+          : courbureVolant(steer, speed, performance.grip, kind);
+      } else if (input.assist === true) {
         volant = 0;
         const lead = motion.s + (rail.loop ? 1 : Math.sign(rail.length - motion.s) || 1) * speed * PILOT.lane.lead;
         laneLimits(pose, kind, halfWidth, halfLength, here);
@@ -1278,11 +1320,12 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         if (Math.abs(volant) < 1e-4 && want === 0) volant = 0;
         kCmd = courbureVolant(volant, speed, performance.grip, kind);
       }
-      pasCoupDeFrein(h, input, speed, kRoad, input.assist === true, kind === 'bike');
+      if (!recul) pasCoupDeFrein(h, input, speed, kRoad, input.assist === true, kind === 'bike');
+      else appui = -1;
       // Direction assistée : l'aide tient la caisse (pas de dérive, sauf la glisse lancée au frein, dont elle
       // tient l'angle), la météo borne quand même la courbe.
-      const kPath = input.assist === true ? kCmd : courbeTenue(kCmd, speed, kind, driveUse, brakeUse, h);
-      if (input.assist === true) {
+      const kPath = recul || input.assist === true ? kCmd : courbeTenue(kCmd, speed, kind, driveUse, brakeUse, h);
+      if (recul || input.assist === true) {
         if (glisseCote !== 0) tenirGlisse(h, kind === 'bike');
         else {
           drift = 0;
@@ -1291,14 +1334,18 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         }
         capFront = Math.max(0.5, performance.grip * wetGrip);
       }
-      advance = avanceLibre(free, kPath, kRoad, speed, input.assist === true ? capFront : performance.grip * 2, h);
+      advance = avanceLibre(free, kPath, kRoad, speed, input.assist === true ? capFront : performance.grip * 2, h, recul);
     }
-    motion.accel = (speed - v) / h;
+    motion.accel = (recul ? v - speed : speed - v) / h;
     motion.speed = speed;
     stepGearbox(h, speed, load, braking);
     let s = motion.s + advance;
     if (rail.loop) {
       s = ((s % rail.length) + rail.length) % rail.length;
+    } else if (s <= 0 && recul) {
+      s = 0;
+      motion.reversing = false;
+      motion.speed = motion.accel = accel = 0;
     } else if (s >= rail.length || (rail.length - s < 0.25 && speed < 0.6 && input.auto)) {
       s = rail.length;
       motion.speed = 0;
@@ -1311,23 +1358,39 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     rail.poseAt(s, pose);
     laneLimits(pose, kind, halfWidth, halfLength, here);
     const S = PILOT.steer;
-    if (!input.auto) {
+    if (!input.auto || recul) {
       // À la main : le bord (frottement, cap ramené le long du bord, vitesse perdue), puis la caisse.
       // Les bornes d'ici, resserrées comme celles de la trajectoire un peu avant et après les
       // rétrécissements (les coins du véhicule y arrivent avant son centre).
       let lo = Math.max(here[0], sampleLine(line.right, line, s));
       let hi = Math.min(here[1], sampleLine(line.left, line, s));
       if (lo > hi) lo = hi = (lo + hi) / 2;
-      const scrub = bordLibre(free, lo, hi, halfWidth, halfLength, motion.speed, h, free.psi + drift);
-      if (free.contact !== 0) touched = free.contact;
+      const scrub = bordLibre(free, lo, hi, halfWidth, halfLength, motion.speed, h, free.psi + drift, recul);
+      if (free.contact !== 0) {
+        touched = free.contact;
+        // La composante normale à la glissière (m/s) distingue le choc du frôlement.
+        // Taper fort dissipe aussi de la vitesse après avoir quitté le bord, sans
+        // donner un freinage instantané ni immobiliser la voiture contre le rail.
+        const lateral = motion.speed * Math.sin(free.push);
+        // Les pneus reprennent moins vite sur sol mouillé. Sur la neige,
+        // le seuil usuel de 15 à 25 m/s descend aussi avec la vitesse de
+        // passage en courbe, proportionnelle à la racine de l'adhérence.
+        const prise = Math.sqrt(Math.min(1, wetGrip));
+        const allure = weather === 'neige' ? motion.speed / prise : motion.speed;
+        const facteur = Math.max(0, Math.min(1, (allure - 15) / 10));
+        const severite = lateral * Math.max(1, motion.speed / vitesseChoc) * facteur / prise;
+        choc = Math.max(choc, Math.min(1, (severite - E.choc) / (E.plein - E.choc)));
+      }
+      // Conserver l'élan d'une brève reprise (0,3 s) selon l'adhérence.
+      const perte = Math.max(0, motion.speed - performance.grip * 0.3) * E.perte * choc * choc;
       // La caisse en travers frotte : elle perd de la vitesse (ce n'est pas un frein posé par l'app).
       const sideways = SURVIRAGE.frottement * Math.max(0.5, performance.grip * wetGrip) * Math.abs(Math.sin(drift));
-      if ((scrub > 0 || sideways > 0) && !motion.finished) {
-        motion.speed = Math.max(0, motion.speed - (scrub + sideways) * h);
-        motion.accel = (motion.speed - v) / h;
+      if ((scrub > 0 || sideways > 0 || perte > 0) && !motion.finished) {
+        motion.speed = Math.max(0, motion.speed - (Math.min(48, scrub + perte) + sideways) * h);
+        motion.accel = (recul ? v - motion.speed : motion.speed - v) / h;
       }
       // Au bord, la dérive se referme, un peu au-delà du contact (la glisse lancée au frein s'arrête) ; au pas, la
-      // caisse se remet dans l'axe (pas de marche arrière).
+      // caisse se remet dans l’axe.
       if (free.contact !== 0) bordTenu = SURVIRAGE.bordTenu;
       if (bordTenu > 0) {
         bordTenu -= h;
@@ -1348,7 +1411,24 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       motion.offset = free.offset;
       motion.drift = drift;
       motion.spin = spin;
-      motion.yaw = free.psi + drift;
+      // En tête-à-queue le contact referme la dérive. Un amortisseur
+      // critique freine la rotation avant de l’inverser, sans agir sur les
+      // roues ni sur la trajectoire. Solution exacte à cible fixe sur h.
+      const cap = free.psi + drift;
+      if (bordTenu > 1e-4) {
+        const omega = 2.5 / bordTenu; // 60 ms pendant le contact, de plus en plus court à la sortie.
+        const ecart = (motion.yaw ?? 0) - cap;
+        const pente = vitesseCaisse + omega * ecart;
+        const attenuation = Math.exp(-omega * h);
+        motion.yaw = cap + (ecart + pente * h) * attenuation;
+        vitesseCaisse = (vitesseCaisse - omega * pente * h) * attenuation;
+      } else {
+        vitesseCaisse = 0;
+        motion.yaw = cap;
+      }
+      // La caméra suit la marche même lorsque le choc amortit la rotation
+      // de la caisse différemment de la dérive.
+      motion.travelYaw = free.psi;
       // Pour rendre la main au pilote automatique sans à-coup.
       lateralRate = motion.speed * Math.sin(free.psi);
       lastOffset = motion.offset;
@@ -1371,8 +1451,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       // des bornes d'ici.
       const lead = s + (rail.loop ? 1 : Math.sign(rail.length - s) || 1) * speed * PILOT.lane.lead;
       if (mode !== 'auto') {
+        bordTenu = vitesseCaisse = 0;
         // On reprend d'où en est le véhicule : sa vitesse latérale, et son cap qui s'efface doucement.
-        const rate = speed * Math.sin(motion.yaw ?? 0);
+        const rate = speed * Math.sin(motion.travelYaw ?? motion.yaw ?? 0);
         offsetRate = rate;
         lateralRate = rate;
         lastOffset = motion.offset;
@@ -1394,11 +1475,14 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       if (pose.s !== s) rail.poseAt(s, pose);
       lateralRate += ((motion.offset - lastOffset) / h - lateralRate) * Math.min(1, h / S.lateralTau);
       lastOffset = motion.offset;
-      const yawBefore = motion.yaw ?? 0;
+      const yawBefore = motion.travelYaw ?? motion.yaw ?? 0;
       yawCarry *= Math.exp(-h / PILOT.free.handover);
       if (Math.abs(yawCarry) < 1e-5) yawCarry = 0;
-      motion.yaw = yawOf(lateralRate, speed) + yawCarry;
-      const followed = pose.curvature + (motion.yaw - yawBefore) / (h * Math.max(speed, S.fade));
+      // Le dérapage résiduel s’efface sur la caisse. La reprise du pilote
+      // ne le transforme ni en braquage des roues, ni en coup de caméra.
+      motion.travelYaw = yawOf(lateralRate, speed);
+      motion.yaw = motion.travelYaw + yawCarry;
+      const followed = pose.curvature + (motion.travelYaw - yawBefore) / (h * Math.max(speed, S.fade));
       pathCurvature += (followed - pathCurvature) * Math.min(1, h / S.curveTau);
       const wheelAngle = motion.steer ?? 0;
       motion.steer = wheelAngle + (steerOf(pathCurvature, speed, kind) - wheelAngle) * Math.min(1, h / S.tau);
@@ -1424,6 +1508,10 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         motion.roll += rollRate * h;
       }
     }
+    if (recul && motion.speed === 0 && !reculDemande) {
+      motion.reversing = false;
+      accel = 0;
+    }
     motion.pull = (motion.pull ?? 0) + (motion.accel - (motion.pull ?? 0)) * Math.min(1, h / PILOT.pullTau);
     const gain = kind === 'bike' ? PILOT.dive.gainBike : PILOT.dive.gainCar;
     const dive = Math.max(-PILOT.dive.max, Math.min(PILOT.dive.max, gain * motion.accel));
@@ -1445,6 +1533,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       motion.dive *= Math.max(0, 1 - span * 4);
       motion.steer = (motion.steer ?? 0) * Math.max(0, 1 - span * 4);
       motion.yaw = (motion.yaw ?? 0) * Math.max(0, 1 - span * 4);
+      motion.travelYaw = (motion.travelYaw ?? 0) * Math.max(0, 1 - span * 4);
       motion.pull = (motion.pull ?? 0) * Math.max(0, 1 - span * 4);
       motion.slip = (motion.slip ?? 0) * Math.max(0, 1 - span * 8);
       spin *= Math.max(0, 1 - span * 8);
@@ -1467,7 +1556,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     // À la main, les feux stop sont ceux du joueur : un bord qui ralentit n'est pas un freinage.
     motion.braking = input.auto
       ? motion.finished || motion.speed < 0.05 || motion.accel < -0.6
-      : motion.finished || input.brake > 0.05 || (motion.speed < 0.05 && !(input.throttle > 0));
+      : motion.finished || (motion.reversing ? input.throttle > 0 : input.brake > 0.05 || (motion.speed < 0.05 && !(input.throttle > 0)));
     return motion;
   }
 

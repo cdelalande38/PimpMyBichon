@@ -13,7 +13,7 @@
 import type { MapRoute } from '../data/mapTypes.ts';
 import type { DriveInput, DrivePerformance, Weather } from './contrat.ts';
 import { armerDepart, createDepart, pasDepart } from './depart.ts';
-import { createPilot, PILOT, type PilotWithProfile } from './pilote.ts';
+import { createPilot, PILOT, sampleLine, type PilotWithProfile } from './pilote.ts';
 import { createPose, createRail } from './rail.ts';
 
 export type Conduite = 'auto' | 'main';
@@ -23,10 +23,12 @@ export const SIMULATION = {
   dt: 0.1,
   /** Conduite à la main : part de l'adhérence visée en courbe, part du freinage le plus fort. */
   marge: 0.92,
+  /** Sur la trajectoire arrondie, accepter un léger glissement. */
+  audace: 1.2,
   frein: 0.8,
   /** Regard devant : pas d'échantillonnage (m), et un temps de réaction (s). */
   regard: 4,
-  reaction: 0.3,
+  reaction: 0.25,
 } as const;
 
 export interface SimulationCourse {
@@ -54,22 +56,58 @@ export function piloteDeSimulation(route: MapRoute, performance: DrivePerformanc
   return createPilot(createRail(route), performance);
 }
 
-/** Vitesse (m/s) au-delà de laquelle la conduite à la main freine : le prochain virage la limite. */
-export function vitesseTenable(pilot: PilotWithProfile, s: number, v: number, grip: number, frein: number, pose: ReturnType<typeof createPose>): number {
-  const rail = pilot.rail;
-  const portee = (v * v) / (2 * frein) + v * SIMULATION.reaction + 10;
-  let tenable = Infinity;
+/** Sortie facultative, en m/s, réutilisée par le tableau de bord. */
+export interface ConseilVirage {
+  cible: number;
+}
+
+/**
+ * Vitesse admissible ici pour atteindre le virage avec le freinage disponible.
+ * Le pilote peut élargir sa trajectoire pour arrondir un angle du rail, ou suivre
+ * l'axe sans couper. Retenir la moins contraignante des deux trajectoires complètes.
+ */
+export function vitesseTenable(
+  pilot: PilotWithProfile, s: number, v: number, grip: number, frein: number, pose: ReturnType<typeof createPose>,
+  audace: number = SIMULATION.audace, freinLigne = frein, conseil?: ConseilVirage, restant = Infinity,
+): number {
+  const { rail, line } = pilot;
+  const reaction = v * (SIMULATION.reaction + (conseil ? 0.45 : 0));
+  const portee = Math.min(restant, (v * v) / (2 * Math.min(frein, freinLigne)) + reaction + 10);
+  let axe = Infinity;
+  let trajectoire = Infinity;
+  let cibleAxe = Infinity;
+  let cibleLigne = Infinity;
   for (let d = 0; d <= portee; d += SIMULATION.regard) {
     let at = s + d;
     if (rail.loop) at = ((at % rail.length) + rail.length) % rail.length;
     else if (at > rail.length) break;
+    const distance = Math.max(0, d - reaction);
     const k = Math.abs(rail.poseAt(at, pose).curvature);
-    if (k < 1e-5) continue;
-    const vVirage = Math.sqrt(grip / k);
-    const vIci = Math.sqrt(vVirage * vVirage + 2 * frein * Math.max(0, d - v * SIMULATION.reaction));
-    if (vIci < tenable) tenable = vIci;
+    if (k > 1e-5 && grip / k + 2 * frein * distance < axe) {
+      cibleAxe = grip / k;
+      axe = cibleAxe + 2 * frein * distance;
+    }
+    if (audace <= 0) continue;
+    const courbe = Math.abs(sampleLine(line.curvature, line, at));
+    if (courbe > 1e-5 && grip * audace / courbe + 2 * freinLigne * distance < trajectoire) {
+      cibleLigne = grip * audace / courbe;
+      trajectoire = cibleLigne + 2 * freinLigne * distance;
+    }
   }
-  return tenable;
+  const arrondir = audace > 0 && trajectoire > axe;
+  if (conseil) conseil.cible = Math.sqrt(arrondir ? cibleLigne : cibleAxe);
+  return Math.sqrt(arrondir ? trajectoire : axe);
+}
+
+/** Conseil seulement : un peu d'avance pour le pouce, hystérésis à la sortie du virage. */
+export function conseilFreinage(pilot: PilotWithProfile, pose: ReturnType<typeof createPose>, conseil: ConseilVirage, precedent: number, restant: number): number {
+  const { s, speed, reversing } = pilot.motion;
+  if (reversing || speed < 9 || restant < 8) return 0;
+  const grip = pilot.performance.grip * pilot.adherence * SIMULATION.marge;
+  const frein = PILOT.manual.brake * pilot.adherence * SIMULATION.frein;
+  const limite = vitesseTenable(pilot, s, speed, grip, frein, pose, SIMULATION.audace, frein, conseil, restant);
+  if (speed < limite - (precedent ? 1.6 : 0) || speed - conseil.cible < (precedent ? 0.4 : 2)) return 0;
+  return Math.max(5, Math.round(conseil.cible * 3.6 / 5) * 5);
 }
 
 /** Une course simulée, du vert à l'arrivée. */

@@ -10,6 +10,7 @@ import { CUT_ATTRIBUTE } from '../../src/render/cut.ts';
 import { patchGarageShader, patchSurfaceShader } from '../../src/render/floor.ts';
 import { CAMERA_LAYERS, PROBE_LAYERS, PROBE_ONLY_LAYER } from '../../src/render/layers.ts';
 import { gradeColor, gradeLutData } from '../../src/render/lut.ts';
+import { gouttes } from '../../src/render/gouttes.ts';
 import { applyPaint, createPaintMaterial, paintUniforms, patchPaintShader } from '../../src/render/paint.ts';
 import { QUALITY_PROFILES } from '../../src/render/quality.ts';
 
@@ -21,7 +22,37 @@ describe('peinture multicouche', () => {
     expect(() => patchPaintShader(shader)).not.toThrow();
     expect(shader.fragmentShader).toContain('pmbFlake');
     expect(shader.fragmentShader).toContain('pmbCandyColor');
-    expect(shader.vertexShader).toContain('vPmbWorld');
+    expect(shader.vertexShader).toContain('vPmbWorldScaleLocal = transformed *');
+    expect(shader.fragmentShader).toContain('vPmbWorldScaleLocal / max( pmbFlakeSize');
+  });
+
+  it('superpose les gouttes au vernis et partage seulement la météo des véhicules en piste', () => {
+    const atelier = createPaintMaterial();
+    const piste = createPaintMaterial();
+    const pluie = { value: 0 };
+    gouttes(piste, pluie);
+    expect(piste.customProgramCacheKey()).not.toBe(atelier.customProgramCacheKey());
+    const shader = { ...ShaderLib.physical, uniforms: {} } as Parameters<typeof piste.onBeforeCompile>[0];
+    piste.onBeforeCompile(shader, {} as Parameters<typeof piste.onBeforeCompile>[1]);
+    expect(shader.uniforms.pmbEauCaisse).toBe(pluie);
+    expect(shader.uniforms.pmbReflectionGain).toBeDefined();
+    pluie.value = 0.6;
+    expect(shader.uniforms.pmbEauCaisse?.value).toBe(0.6);
+    expect(shader.fragmentShader.indexOf('float pmbPerle')).toBeGreaterThan(shader.fragmentShader.indexOf('float pmbPeelSeen'));
+    atelier.dispose();
+    piste.dispose();
+  });
+
+  it('le reflet de la sonde suit la finition sans recompiler le matériau', () => {
+    const material = createPaintMaterial();
+    const shader = { ...ShaderLib.physical, uniforms: {} } as Parameters<typeof material.onBeforeCompile>[0];
+    material.onBeforeCompile(shader, {} as Parameters<typeof material.onBeforeCompile>[1]);
+    const gain = shader.uniforms.pmbReflectionGain;
+    for (const finition of FINISHES) {
+      applyPaint(material, '#30728b', finition);
+      expect(gain?.value, finition.id).toBe(finition.envMapIntensity);
+    }
+    material.dispose();
   });
 
   it('chaque finition passe par le même matériau, réglée par les données', () => {

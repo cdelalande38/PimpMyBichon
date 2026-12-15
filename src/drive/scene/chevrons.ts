@@ -16,7 +16,7 @@
 
 import {
   BufferAttribute,
-  BoxGeometry,
+  DoubleSide,
   BufferGeometry,
   Euler,
   Group,
@@ -163,7 +163,18 @@ export function chevronGeometry(droite: boolean): BufferGeometry {
   // Fond (face avant et dos), puis deux chevrons blancs légèrement en avant.
   const fond = [[-w, h0], [w, h0], [w, h1], [-w, h1]];
   q(fond, PANNEAU.fond, 0.02, 1);
-  q(fond, PANNEAU.fond, -0.02, -1);
+  // Le dos en acier galvanisé et les traverses restent visibles en caméra libre.
+  const metal = [0.29, 0.33, 0.37];
+  q(fond, metal, -0.02, -1);
+  for (const y of [h0 + 0.22, h1 - 0.22]) {
+    const bord = w - 0.055;
+    q([[-bord,y-0.045],[bord,y-0.045],[bord,y+0.045],[-bord,y+0.045]], [0.14,0.17,0.2], -0.058, -1);
+    q([[-bord,y+0.022],[bord,y+0.022],[bord,y+0.045],[-bord,y+0.045]], [0.55,0.6,0.66], -0.06, -1);
+  }
+  for (const x of [-w, w]) {
+    const z = x > 0 ? 0.02 : -0.02;
+    m.quad([x,h0,z], [x,h0,-z], [x,h1,-z], [x,h1,z], metal);
+  }
   const echelle = 0.95;
   for (const cx of [-0.24, 0.24]) {
     const P = (x: number, y: number) => [cx + x * echelle * 0.9, mid + y * echelle * (PANNEAU.hauteur / 1.0) * 0.9];
@@ -171,10 +182,10 @@ export function chevronGeometry(droite: boolean): BufferGeometry {
     q([P(-0.25, 0.45), P(0.05, 0), P(0.25, 0), P(-0.05, 0.45)], PANNEAU.blanc, 0.025, 1);
     q([P(-0.25, -0.45), P(-0.05, -0.45), P(0.25, 0), P(0.05, 0)], PANNEAU.blanc, 0.025, 1);
   }
-  // Piquet derrière le panneau : un prisme de 7 cm, du sol (enfoncé de 10 cm) au bas du panneau.
+  // Piquet derrière le panneau : un prisme de 7 cm, du sol (enfoncé de 10 cm) à la traverse supérieure.
   const p = 0.035;
   const y0 = -0.1;
-  const y1 = h0 + 0.1;
+  const y1 = h1 - 0.13;
   const z0 = -0.06;
   const z1 = -0.13;
   const faces = [
@@ -189,7 +200,16 @@ export function chevronGeometry(droite: boolean): BufferGeometry {
 
 /** Lisse de glissière : de 0 à 1 le long de +X (mise à l'échelle par la longueur du tronçon), 0,30 m de haut entre 0,45 et 0,75 m. */
 function lisseGeometry(): BufferGeometry {
-  return new BoxGeometry(1, 0.3, 0.07).translate(0.5, 0.6, 0);
+  // Deux nervures sur la tôle des glissières ajoutées en virage. Les normales
+  // changent à chaque pli et découpent les reflets des phares et du ciel.
+  const m = new Maillage();
+  const profil = [[0.45,-0.035],[0.49,0.035],[0.54,0.035],[0.6,-0.035],[0.66,0.035],[0.71,0.035],[0.75,-0.035]] as const;
+  for (let i = 1; i < profil.length; i++) {
+    const [ya,za] = profil[i-1]!;
+    const [yb,zb] = profil[i]!;
+    m.quad([0,ya,za], [1,ya,za], [1,yb,zb], [0,yb,zb], [1,1,1]);
+  }
+  return m.geometrie();
 }
 
 /** Cases de 3 m où la carte a déjà une glissière (sommets des maillages « glissiere » des tronçons chargés). */
@@ -272,9 +292,9 @@ export class Chevrons {
     const panneau = new MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 0 });
     panneau.name = 'nuit_chevrons';
     this.materiauPanneau = patchNight(panneau, uniforms, { lamps: { diffuse: 1.4, spec: 0.5 }, wet: { rough: 0.3 }, retro: 26 });
-    const lisse = new MeshStandardMaterial({ color: '#9ca1a7', roughness: 0.4, metalness: 0.6, envMapIntensity: 0 });
+    const lisse = new MeshStandardMaterial({ color: '#9ca1a7', side: DoubleSide, roughness: 0.4, metalness: 0.6, envMapIntensity: 0 });
     lisse.name = 'nuit_lisse_virage';
-    this.materiauLisse = patchNight(lisse, uniforms, { lamps: { diffuse: 1.6, spec: 0.8 }, retro: 8, head: { diffuse: 1, spec: 2 } });
+    this.materiauLisse = patchNight(lisse, uniforms, { lamps: { diffuse: 1.6, spec: 0.8 }, retro: 8, sky: { gain: 0.52, metal: 1 }, head: { diffuse: 1, spec: 2 } });
     const gG = chevronGeometry(false);
     const gD = chevronGeometry(true);
     const gL = lisseGeometry();

@@ -124,7 +124,8 @@ export class HeightGrid {
    * deux niveaux et que `y` est sous le haut (sous un pont, on roule sur le bas). Sans `y` : le haut.
    */
   sample(x: number, z: number, y = Infinity): number {
-    return pickLayer(this.level(x, z, false), this.level(x, z, true), y);
+    const hi = this.level(x, z, false);
+    return y < hi - 0.3 ? pickLayer(hi, this.level(x, z, true), y) : hi;
   }
 
   /**
@@ -145,8 +146,11 @@ export class HeightGrid {
     if (h00 === h00 && h10 === h10 && h01 === h01 && h11 === h11) {
       return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
     }
-    let best = Number.NaN;
-    for (const h of [h00, h10, h01, h11]) if (h === h && !(best >= h)) best = h;
+    // Cas courant hors de ce tronçon. Aucune allocation par sonde.
+    let best = h00;
+    if (h10 === h10 && !(best >= h10)) best = h10;
+    if (h01 === h01 && !(best >= h01)) best = h01;
+    if (h11 === h11 && !(best >= h11)) best = h11;
     return best;
   }
 }
@@ -198,6 +202,9 @@ export class Relief implements GroundSampler {
     for (const c of this.chunks.values()) {
       const h = c.ground.level(x, z, false);
       if (h === h && !(hi >= h)) hi = h;
+    }
+    if (!(y < hi - 0.3)) return hi;
+    for (const c of this.chunks.values()) {
       const l = c.ground.level(x, z, true);
       if (l === l && !(lo <= l)) lo = l;
     }

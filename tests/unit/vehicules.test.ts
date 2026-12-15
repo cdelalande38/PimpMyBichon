@@ -4,10 +4,10 @@
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Material } from 'three';
+import { Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Material } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { afterAll, describe, expect, it } from 'vitest';
-import { materialRole, paintZoneOf } from '../../src/data/materialRoles.ts';
+import { GLASS_ROLE, materialRole, paintZoneOf } from '../../src/data/materialRoles.ts';
 import { buildCatalog, folderOf, resolveVehicle, validateManifest, vehicleById, VEHICLES } from '../../src/data/vehicles.ts';
 import type { VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import { resolvePaints } from '../../src/state/builds.ts';
@@ -19,6 +19,7 @@ const VEHICLES_DIR = new URL('public/assets/vehicles/', ROOT);
 // dynamique, et la part utile de leur interface écrite ici.
 interface PreparedLike {
   root: Group;
+  glass: { material: MeshStandardMaterial }[];
   paints: MeshPhysicalMaterial[];
   zones: ReadonlyMap<string, MeshPhysicalMaterial>;
   halfLength: number;
@@ -26,12 +27,13 @@ interface PreparedLike {
   height: number;
 }
 interface VehicleModule {
+  setGlassInside: (panes: PreparedLike['glass'], inside: boolean) => void;
   prepare: (source: Group, vehicle: VehicleManifest) => PreparedLike;
   disposePrepared: (prepared: PreparedLike) => void;
   paintZones: (zones: ReadonlyMap<string, MeshPhysicalMaterial>, paints: Record<string, unknown>, bodyEnv: number) => void;
 }
 const VEHICLE_MODEL = '../../src/scene/vehicle/VehicleModel.tsx';
-const { prepare, disposePrepared, paintZones } = (await import(/* @vite-ignore */ VEHICLE_MODEL)) as VehicleModule;
+const { prepare, disposePrepared, paintZones, setGlassInside } = (await import(/* @vite-ignore */ VEHICLE_MODEL)) as VehicleModule;
 
 /**
  * Petit GLB aux conventions, fabriqué ici : un pavé par matériau, alignés le long de X (avant
@@ -245,6 +247,16 @@ describe('rôles des matériaux (§ 8)', () => {
     const glass = found.get('glass') as MeshStandardMaterial;
     expect(glass.transparent).toBe(true);
     expect(glass.depthWrite).toBe(false);
+    const shader = { ...ShaderLib.standard, uniforms: {} } as Parameters<typeof glass.onBeforeCompile>[0];
+    glass.onBeforeCompile(shader, {} as Parameters<typeof glass.onBeforeCompile>[1]);
+    expect(shader.fragmentShader).toContain('reflet * (teinte * gain');
+    const gain = shader.uniforms.pmbGlassGain;
+    expect(gain?.value).toBe(GLASS_ROLE.envMapIntensity);
+    setGlassInside(prepared.glass, true);
+    expect(gain?.value).toBe(GLASS_ROLE.inside.envMapIntensity);
+    expect(glass.opacity).toBe(GLASS_ROLE.inside.opacity);
+    setGlassInside(prepared.glass, false);
+    expect(gain?.value).toBe(GLASS_ROLE.envMapIntensity);
     expect((found.get('lamp') as MeshStandardMaterial).emissiveIntensity).toBeGreaterThan(1);
     expect((found.get('tail') as MeshStandardMaterial).emissive.r).toBeGreaterThan(0.5);
     expect((found.get('mystere') as MeshStandardMaterial).color.r).toBeCloseTo(0.5, 2);

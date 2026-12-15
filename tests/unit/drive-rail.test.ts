@@ -57,6 +57,21 @@ describe('rail', () => {
     expect(pose.tangent[0]).toBeCloseTo(1, 4);
   });
 
+  it('atténue les arrondis du rail sans décaler le véhicule ni la trajectoire calculée', () => {
+    const route = makeRoute([{ line: 40 }]);
+    // Alternance de ±5 mm en hauteur et sur le côté.
+    const rail = createRail({ ...route, rail: route.rail.map((v, i) => i % 3 === 0 ? v : (Math.floor(i / 3) % 2 ? 0.005 : -0.005)) });
+    const vue = rail.poseAt(15, createPose());
+    const trace = rail.poseAt(15, createPose(), 'trace');
+    expect(vue.position).toEqual(trace.position);
+    expect(vue.curvature).toEqual(trace.curvature);
+    expect(Math.abs(vue.heading)).toBeLessThan(Math.abs(trace.heading) / 2);
+    expect(Math.abs(vue.pitch)).toBeLessThan(Math.abs(trace.pitch) / 2);
+    const avant = rail.poseAt(14.999, createPose());
+    const apres = rail.poseAt(15.001, createPose());
+    expect(trace.heading).toBeCloseTo(headingOf(apres.position[0] - avant.position[0], apres.position[2] - avant.position[2]), 6);
+  });
+
   it('cap : l’avant +X du véhicule, tourné de `heading` autour de Y, suit la tangente', () => {
     // Vers le nord (−Z) : quart de tour à gauche.
     expect(headingOf(0, -1)).toBeCloseTo(Math.PI / 2, 6);

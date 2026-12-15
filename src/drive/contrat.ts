@@ -46,7 +46,7 @@ export interface Rail {
   readonly length: number;
   readonly loop: boolean;
   /** Remplit `out` (aucune allocation par image) et le rend. Hors du parcours : borné, ou rebouclé. */
-  poseAt(s: number, out: RailPose): RailPose;
+  poseAt(s: number, out: RailPose, direction?: 'lisse' | 'trace'): RailPose;
 }
 
 export type CreateRail = (route: MapRoute) => Rail;
@@ -58,6 +58,8 @@ export interface DriveInput {
   throttle: number;
   /** Frein, de 0 à 1. */
   brake: number;
+  /** Bouton de frein, gâchette ou touche du clavier : autorise le recul après un arrêt franc. */
+  reverse?: boolean;
   /** Placement demandé sur la chaussée : −1 à gauche de sa voie, 0 au milieu, 1 à droite. */
   lane: -1 | 0 | 1;
   /**
@@ -85,8 +87,10 @@ export interface DriveInput {
 export interface DriveMotion {
   /** Abscisse, en mètres. */
   s: number;
-  /** Vitesse, en m/s. */
+  /** Module de la vitesse en m/s, y compris pendant une manœuvre. */
   speed: number;
+  /** Sens de déplacement, distinct du cap du véhicule. */
+  reversing?: boolean;
   /** Accélération, en m/s² ; négative au freinage. */
   accel: number;
   /** Écart latéral à l'axe de la chaussée, en mètres, positif vers la gauche de la marche. */
@@ -127,11 +131,13 @@ export interface DriveMotion {
    * la dérive (`drift`) ; il peut dépasser ±0,6 rad en survirage, jusqu'au tête-à-queue.
    */
   yaw?: number;
+  /** Cap de déplacement relatif à la route, avant la rotation visuelle de la caisse. */
+  travelYaw?: number;
   /**
    * Dérive de la caisse, en radians, positive nez à gauche de la marche : angle entre la caisse et la
    * direction où va le véhicule, quand l'arrière décroche (survirage, à la main seulement ; src/data/
-   * adherence.ts). Déjà comprise dans `yaw` : la scène n'a rien à ajouter. Une caméra qui suit la
-   * marche plutôt que la caisse la retranche. Toujours 0 en pilote automatique.
+   * adherence.ts). La scène reçoit déjà le cap de la caisse dans `yaw`. Pour suivre la trajectoire,
+   * la caméra utilise `travelYaw`, indépendant de l’amortissement de la caisse après un choc.
    */
   drift?: number;
   /**
@@ -306,6 +312,8 @@ export interface DriveTelemetry {
   s: number;
   /** Part du parcours faite, de 0 à 1. */
   progress: number;
+  /** Vitesse conseillée dans le virage en km/h, nulle en dehors du freinage. */
+  cibleVirage?: number;
   finished: boolean;
   /** Départ arrêté (src/drive/depart.ts) : « attente », « feux », « parti » ou « arrive » ; absent : « attente ». */
   depart?: PhaseDepart;

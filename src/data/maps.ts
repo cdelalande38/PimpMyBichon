@@ -208,6 +208,24 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
       cursor = section.to;
     });
   }
+  if (raw.terrasses !== undefined && typeof raw.terrasses !== 'boolean') problems.push('terrasses doit être un booléen');
+  const parc = raw.promenade;
+  if (parc !== undefined) {
+    const vecteur = (v: unknown, n: number): v is number[] => Array.isArray(v) && v.length === n && v.every(finite);
+    const liste = (v: unknown) => Array.isArray(v) && v.every((p: unknown) => vecteur(p, 2));
+    const valide = (p: Raw) => {
+      if (p.hotels !== undefined && (!Array.isArray(p.hotels) ||
+        !p.hotels.every((h: unknown) => vecteur(h, 3) && h[0]! >= Number(p.debut) && h[0]! <= Number(p.fin)
+          && h[1]! <= -9 && h[2]! >= 8 && h[2]! <= 30))) return false;
+      if (p.port === undefined) return liste(p.postes) && liste(p.parasols);
+      const port = p.port;
+      return isObject(port) && finite(port.niveau) && liste(port.voiliers) && Array.isArray(port.bancs) && port.bancs.every(finite);
+    };
+    if (!isObject(parc) || !finite(parc.debut) || !finite(parc.fin) || !finite(parc.repere) ||
+        parc.debut < 0 || parc.fin > Number(raw.length) || parc.debut >= parc.repere || parc.repere >= parc.fin ||
+        !vecteur(parc.origine, 3) || !vecteur(parc.direction, 2) || Math.abs(Math.hypot(...parc.direction) - 1) > 0.001 ||
+        !valide(parc)) problems.push('promenade mal formée');
+  }
   if (!Array.isArray(raw.starts)) problems.push('starts doit être une liste');
   if (!Array.isArray(raw.chunks)) problems.push('chunks doit être une liste');
   if (problems.length > 0) throw new Error(`Route de carte invalide, ${where} : ${problems.join(' ; ')}.`);

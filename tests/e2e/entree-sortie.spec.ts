@@ -149,6 +149,8 @@ test.describe('écran Jouer', () => {
     const lieuxDuMenu = dock(page).getByRole('group', { name: 'Lieu' });
     await expect(lieuxDuMenu.getByRole('button')).toHaveCount(new Set(cartesDuMenu().map((carte) => carte.zone)).size);
     await expect(entree.locator('.entree-rappel')).toContainText('Course');
+    await expect(lieuxDuMenu.getByRole('button').last()).toBeInViewport({ ratio: 0.99 });
+    await expect.poll(() => page.locator('.stage').evaluate((el) => Number(el.getAttribute('data-decalage')))).toBeGreaterThan(0);
     await commandesA48(page, 'lieu');
     await shot(page, 'portrait-2-lieu');
 
@@ -177,9 +179,14 @@ test.describe('écran Jouer', () => {
     await expect(dock(page).getByRole('group', { name: 'Circuit' })).toHaveCount(0);
     const departs = dock(page).getByRole('group', { name: 'Départ' });
     await expect(departs.getByRole('button').nth(1)).toBeVisible({ timeout: 30_000 });
+    const plan = entree.locator('.plan-depart');
+    await expect(plan).toContainText('km');
+    const repere = plan.locator('circle').last();
+    const position = await repere.evaluate((el) => [el.getAttribute('cx'), el.getAttribute('cy')]);
     const nomDepart = ((await departs.getByRole('button').nth(1).locator('b').textContent()) ?? '').trim();
     await departs.getByRole('button').nth(1).tap();
     await expect(departs.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => repere.evaluate((el) => [el.getAttribute('cx'), el.getAttribute('cy')])).not.toEqual(position);
     await expect(entree.locator('.entree-rappel')).toContainText(`${multi.lieu} › ${multi.circuit} › ${nomDepart}`);
     const formats = dock(page).getByRole('group', { name: 'Format' });
     await expect(formats.getByRole('button')).toHaveCount(2);

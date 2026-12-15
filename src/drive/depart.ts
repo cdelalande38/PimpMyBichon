@@ -154,6 +154,18 @@ export function lancerDepart(etat: EtatDepart, s: number, boucle = false): EtatD
   return etat;
 }
 
+/** Depuis le départ choisi, et sur la totalité des tours. Pas de saut à 100 % en reculant. */
+export function longueurSortie(etat: EtatDepart, parcours: ParcoursDepart): number {
+  return parcours.loop ? parcours.length * Math.max(1, etat.toursCourse) : parcours.length - etat.ligne;
+}
+
+export function progressionSortie(etat: EtatDepart, parcours: ParcoursDepart): number {
+  if (etat.phase === 'arrive') return 1;
+  const total = longueurSortie(etat, parcours);
+  const chemin = parcours.loop && !etat.toursCourse ? etat.parcouru - etat.tours * parcours.length : etat.parcouru;
+  return total > 0 ? Math.max(0, Math.min(1, chemin / total)) : 0;
+}
+
 /** Le véhicule est-il tenu sur la ligne (route pas prête, ou feux pas encore au vert) ? */
 export function tenuSurLaLigne(etat: EtatDepart): boolean {
   return etat.phase === 'attente' || etat.phase === 'feux';

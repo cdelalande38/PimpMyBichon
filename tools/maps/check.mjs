@@ -21,7 +21,7 @@ import { empreinteNom, MAP_SHOP_KINDS, normaliserNom } from './enrichissement.mj
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie'];
-export const INSTANCES = ['arbre', 'lampadaire', 'balise', 'feu', 'palmier'];
+export const INSTANCES = ['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif'];
 export const BUDGETS = Object.freeze({
   trianglesVisibles: 150_000,
   tronconsVisibles: 5,

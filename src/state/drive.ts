@@ -35,12 +35,12 @@ import type { EtatDepart } from '../drive/depart.ts';
 import type { CourseFinie } from '../drive/course.ts';
 import { cleRecord, estFormat, FORMAT_PAR_DEFAUT, indulgence, medailleDe, seuilsMedailles, tempsReference } from '../data/courses.ts';
 import { medailleDrift, scoreReference } from '../data/drift.ts';
-import type { Bilan, FormatCourse, MomentCourse, ResultatCourse } from '../jeu/contrat.ts';
+import type { Bilan, FormatCourse, ResultatCourse } from '../jeu/contrat.ts';
 import { cloturerCourse } from '../jeu/bilan.ts';
 import { conclureRendezVous } from '../jeu/carriereCloture.ts';
 import type { RendezVous } from '../data/carriere.ts';
 import { mapById, MAPS } from '../data/maps.ts';
-import { MOMENT_PAR_DEFAUT, momentOf, type Moment } from '../data/moments.ts';
+import { MOMENT_PAR_DEFAUT, momentCourse, momentOf, type Moment } from '../data/moments.ts';
 import type { MapId } from '../data/mapTypes.ts';
 import { idbStorage, shareAcrossTabs } from './persistence.ts';
 import { estRegard, REGARD_PAR_DEFAUT, type RegardId } from '../data/regard.ts';
@@ -94,7 +94,7 @@ export function directionDe(state: { direction: DriveDirection; format: FormatCo
   return state.format === 'drift' ? 'libre' : state.direction;
 }
 
-/** Ce qui est sauvegardé : le moment (nuit, jour), la météo, la caméra, la commande, la direction et le format préférés. */
+/** Ce qui est sauvegardé : le moment (nuit, jour, aurore), la météo, la caméra, la commande, la direction et le format préférés. */
 export interface DrivePrefs {
   moment: Moment;
   weather: Weather;
@@ -242,12 +242,12 @@ export function nextCameraOf(camera: CameraId): CameraId {
 }
 
 function sameTelemetry(a: DriveTelemetry, b: DriveTelemetry): boolean {
-  return a.ready === b.ready && a.failed === b.failed && a.speedKmh === b.speedKmh && a.s === b.s && a.progress === b.progress && a.finished === b.finished && a.depart === b.depart;
+  return a.ready === b.ready && a.failed === b.failed && a.speedKmh === b.speedKmh && a.s === b.s && a.progress === b.progress && a.cibleVirage === b.cibleVirage && a.finished === b.finished && a.depart === b.depart;
 }
 
 export interface DriveState extends DriveStore {
   hydrated: boolean;
-  /** Moment de la sortie : nuit (par défaut) ou jour (src/data/moments.ts). */
+  /** Moment de la sortie : nuit (par défaut), jour ou aurore (src/data/moments.ts). */
   moment: Moment;
   /** Commande préférée à la main, en portrait : le manche ou les pédales. */
   commande: DriveCommande;
@@ -316,7 +316,7 @@ export interface DriveState extends DriveStore {
    * Le manche (et les boutons de la manette) : gaz, frein et placement progressif écrits d'un coup ;
    * `steer` absent : le placement revient aux bords demandés (`lane`). Sans effet en pilote auto.
    */
-  setManual: (manual: { throttle: number; brake: number; steer?: number }) => void;
+  setManual: (manual: { throttle: number; brake: number; reverse?: boolean; steer?: number }) => void;
   /** Commande préférée à la main, en portrait (gardée). */
   setCommande: (commande: DriveCommande) => void;
   /** Un appui sur « NOS » (à la main) : le pilote envoie une poussée si la réserve le permet. */
@@ -485,15 +485,17 @@ export const useDrive = create<DriveState>()(
       setThrottle: (throttle) => set((state) => (state.input.auto ? state : { input: { ...state.input, throttle: unit(throttle) } })),
       setBrake: (brake) => set((state) => (state.input.auto ? state : { input: { ...state.input, brake: unit(brake) } })),
       setLane: (lane) => set((state) => (state.input.auto || state.input.lane === lane ? state : { input: { ...state.input, lane } })),
-      setManual: ({ throttle, brake, steer }) =>
+      setManual: ({ throttle, brake, steer, reverse }) =>
         set((state) => {
           if (state.input.auto) return state;
           const t = unit(throttle);
           const b = unit(brake);
           const st = steer === undefined ? undefined : signed(steer);
           const input = state.input;
-          if (input.throttle === t && input.brake === b && input.steer === st) return state;
+          if (input.throttle === t && input.brake === b && input.steer === st && input.reverse === reverse) return state;
           const next: DriveInput = { ...input, throttle: t, brake: b };
+          if (reverse) next.reverse = true;
+          else delete next.reverse;
           if (st === undefined) delete next.steer;
           else next.steer = st;
           return { input: next };
@@ -523,7 +525,7 @@ export const useDrive = create<DriveState>()(
       terminerCourse: (course) => {
         // Une seule clôture par course finie (src/jeu/bilan.ts paie et enregistre) : hors de la mise à jour du store.
         const state = get();
-        const moment: MomentCourse = (state as Partial<{ moment: MomentCourse }>).moment === 'jour' ? 'jour' : 'nuit';
+        const moment = momentCourse(state.moment);
         const resultat = resultatDe({ ...course, moment }, state.meilleurs);
         let fin: Bilan;
         try {

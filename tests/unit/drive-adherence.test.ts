@@ -11,7 +11,7 @@ import { ADHERENCE_METEO } from '../../src/data/adherence.ts';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { VEHICLES, vehicleById } from '../../src/data/vehicles.ts';
 import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
-import { createPilot, motriciteDe, patinageDe, performanceDe, tenueEssieu, transmissionDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { createPilot, motriciteDe, patinageDe, performanceDe, PILOT, tenueEssieu, transmissionDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createRail } from '../../src/drive/rail.ts';
 import { PATINAGE, roueEnPlus, rouesMotrices, type Wheel } from '../../src/drive/scene/roues.ts';
 import { BOUCLES_ROUTE, type Glisse } from '../../src/data/bruitages.ts';
@@ -115,9 +115,9 @@ describe('adhérence selon la météo : chiffres par véhicule', () => {
       expect(lat[2]!).toBeLessThan(lat[1]! * 0.7);
       expect(stop[1]!).toBeGreaterThan(stop[0]! * 1.2);
       expect(stop[2]!).toBeGreaterThan(stop[1]! * 1.5);
-      // Au sec, un freinage franc : de l'ordre de 55 à 70 m.
-      expect(stop[0]!).toBeGreaterThan(45);
-      expect(stop[0]!).toBeLessThan(75);
+      // Au sec à 100 km/h, environ 39 m de freinage et la montée en pression.
+      expect(stop[0]!).toBeGreaterThan(36);
+      expect(stop[0]!).toBeLessThan(55);
     }
     relever(rows.join('\n'));
   });
@@ -326,7 +326,7 @@ describe('le pilote automatique tient la route sous les trois météos', () => {
             expect(travelled, `${vehicle.id} boucle`).toBeGreaterThanOrEqual(end - 1);
             // Il tient la route : jamais au-delà de ce que les pneus tiennent sous cette météo.
             expect(maxLat, `${vehicle.id} latérale`).toBeLessThan(mu);
-            expect(maxBrake, `${vehicle.id} freinage`).toBeLessThan(7 * ADHERENCE_METEO[w].adherence);
+            expect(maxBrake, `${vehicle.id} freinage`).toBeLessThan(PILOT.autoBrake * ADHERENCE_METEO[w].adherence);
           }
           relever(`${id} ${w} :\n  ${rows.join('\n  ')}`);
         }, 60_000);

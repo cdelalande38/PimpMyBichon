@@ -1,5 +1,5 @@
-// Le moment de la sortie (nuit ou jour, src/data/moments.ts) mis en nombres : chaque réglage des six
-// looks (deux moments × trois météos) est converti une fois en couleurs linéaires et en vecteurs, puis
+// Le moment de la sortie (nuit, jour ou aurore, src/data/moments.ts) mis en nombres : chaque réglage des neuf
+// looks (trois moments × trois météos) est converti une fois en couleurs linéaires et en vecteurs, puis
 // mêlé à chaque image selon la météo du ciel (parts de sec, de pluie et de neige) et le passage d'un
 // moment à l'autre, dans un état réécrit sur place (aucune allocation par image). La nuit seule
 // (passage à 0, une seule météo) redonne exactement ses valeurs : poids 1 et 0, sans arrondi.
@@ -102,40 +102,46 @@ export function resoudre(look: Look, nuit: Readonly<Record<MatiereDuJour, Color 
 }
 
 /**
- * Les six looks en nombres et l'état mêlé. `melanger(jour, pluie, neige)` : `jour` de 0 (nuit) à 1,
+ * Les neuf looks en nombres et l'état mêlé. `melanger(jour, pluie, neige)` : `jour` de 0 (nuit) à 1,
  * parts de pluie et de neige du ciel (le reste est du sec).
  */
 export class MomentMelange {
   readonly etat = vide();
   private readonly looks: MomentEtat[] = [];
-  private readonly poids = new Float32Array(6);
-  private cle = [Number.NaN, Number.NaN, Number.NaN];
+  private readonly poids = new Float32Array(9);
+  private cle = new Float64Array(4).fill(Number.NaN);
 
   constructor(nuit: Readonly<Record<MatiereDuJour, Color | string>>) {
-    for (const moment of ['nuit', 'jour'] as const) for (const meteo of METEOS) this.looks.push(resoudre(LOOKS[moment][meteo], nuit));
+    for (const moment of ['nuit', 'jour', 'aurore'] as const) for (const meteo of METEOS) this.looks.push(resoudre(LOOKS[moment][meteo], nuit));
   }
 
   /** Vrai si l'état a changé (rien n'est recalculé quand le moment et la météo sont posés). */
-  melanger(jour: number, pluie: number, neige: number): boolean {
+  melanger(jour: number, pluie: number, neige: number, aurore = 0): boolean {
     const c = this.cle;
-    if (c[0] === jour && c[1] === pluie && c[2] === neige) return false;
+    if (c[0] === jour && c[1] === pluie && c[2] === neige && c[3] === aurore) return false;
     c[0] = jour;
     c[1] = pluie;
     c[2] = neige;
+    c[3] = aurore;
     const sec = Math.max(0, 1 - pluie - neige);
     const w = this.poids;
     w[0] = (1 - jour) * sec;
     w[1] = (1 - jour) * pluie;
     w[2] = (1 - jour) * neige;
-    w[3] = jour * sec;
-    w[4] = jour * pluie;
-    w[5] = jour * neige;
+    // L'aurore est une part du jour, les deux fondus peuvent être en cours en même temps.
+    const aube = Math.min(jour, aurore);
+    w[3] = (jour - aube) * sec;
+    w[4] = (jour - aube) * pluie;
+    w[5] = (jour - aube) * neige;
+    w[6] = aube * sec;
+    w[7] = aube * pluie;
+    w[8] = aube * neige;
     const e = this.etat;
     for (const k of COULEURS) e[k].setRGB(0, 0, 0);
     for (const k of DIRECTIONS) e[k].set(0, 0, 0);
     for (const k of NOMBRES) e[k] = 0;
     for (const m of MATIERES_DU_JOUR) e.matieres[m].setRGB(0, 0, 0);
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < w.length; i += 1) {
       const p = w[i] ?? 0;
       if (p === 0) continue;
       const l = this.looks[i] as MomentEtat;

@@ -33,6 +33,7 @@ import { glassLook, materialRole, paintZoneOf, type GlassLook } from '../../data
 import { modelUrl } from '../../data/vehicles.ts';
 import type { Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { primeCutDither, programsReady, type CutDitherProgram } from '../../render/cutDither.ts';
+import { gouttes } from '../../render/gouttes.ts';
 import { applyPaint, createPaintMaterial, paintWitnessPrograms, paintWitnesses, warmPaintPrograms } from '../../render/paint.ts';
 import { precompileSeen } from '../../render/ReflectionProbe.tsx';
 import { useRenderStats } from '../../render/renderStats.ts';
@@ -162,6 +163,26 @@ function makeGlass(material: Material, color: string, look: GlassLook, panes: Gl
   material.envMapIntensity = look.envMapIntensity;
   material.side = FrontSide;
   material.depthWrite = false;
+  // Le mélange alpha atténue aussi les reflets. En vue extérieure, restituer
+  // ceux de la sonde, en gardant la transmission de la vitre sur le conducteur.
+  // En vue intérieure, garder le reflet très doux demandé par glassLook.
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.pmbGlassGain = {
+      get value() {
+        return material.envMapIntensity;
+      },
+    };
+    shader.fragmentShader = `uniform float pmbGlassGain;\n${shader.fragmentShader}`.replace(
+      '#include <opaque_fragment>',
+      `float exterieur = smoothstep(0.10, 0.32, opacity);
+      float gain = pmbGlassGain * mix(1.0, 1.0 / max(0.25, opacity), exterieur);
+      vec3 reflet = reflectedLight.indirectSpecular;
+      vec3 teinte = mix(vec3(1.0), vec3(0.74, 0.94, 1.06), exterieur);
+      outgoingLight += reflet * (teinte * gain - 1.0);
+      #include <opaque_fragment>`,
+    );
+  };
+  material.customProgramCacheKey = () => 'pmb-vitrage-1';
   material.needsUpdate = true;
   if (!panes.some((pane) => pane.material === material)) panes.push({ material, outside: { ...look } });
 }
@@ -225,7 +246,7 @@ function removeMerged(part: Mesh): void {
 }
 
 /** Copie le modèle, pose peinture, rôles et adaptation, le pose au sol, centré, longueur sur X. */
-export function prepare(source: Group, vehicle: VehicleManifest): Prepared {
+export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value: number }): Prepared {
   const scene = source.clone(true);
   const meshes: Mesh[] = [];
   scene.traverse((object) => {
@@ -242,9 +263,25 @@ export function prepare(source: Group, vehicle: VehicleManifest): Prepared {
     });
   }
   const all = new Set<Material>();
-  for (const mesh of meshes) for (const material of materialsOf(mesh)) all.add(material);
   const owned: Material[] = [];
   const { adapt } = vehicle;
+  // Le cache GLTF partage le vitrage. Isoler uniquement les vitres qui
+  // reçoivent le film d'eau afin de préserver l'atelier et l'autre pilote.
+  if (pluie) {
+    const vitrages = new Map<Material, Material>();
+    const isoler = (m: Material) => {
+      if (materialRole(m.name)?.opacity === undefined && !adapt?.glass?.materials.includes(m.name)) return m;
+      let copie = vitrages.get(m);
+      if (!copie) {
+        copie = m.clone();
+        vitrages.set(m, copie);
+        owned.push(copie);
+      }
+      return copie;
+    };
+    for (const mesh of meshes) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(isoler) : isoler(mesh.material);
+  }
+  for (const mesh of meshes) for (const material of materialsOf(mesh)) all.add(material);
 
   // 1. Logos d'un modèle adapté.
   if (adapt) removeLogos(meshes, all, vehicle, adapt, owned);
@@ -307,6 +344,14 @@ export function prepare(source: Group, vehicle: VehicleManifest): Prepared {
   }
   for (const lamp of adapt?.lamps ?? []) {
     for (const material of all) if (lamp.materials.includes(material.name)) makeLamp(material, lamp.color, lamp.intensity);
+  }
+
+  if (pluie) {
+    for (const { material } of glass) gouttes(material, pluie);
+    for (const zone of vehicle.zones) {
+      const paint = zones.get(zone.id);
+      if (paint && zone.group === 'carrosserie') gouttes(paint, pluie);
+    }
   }
 
   // 4 bis. Sorties d'échappement du manifeste : leur métal à part, pour la finition (./echappement.ts).

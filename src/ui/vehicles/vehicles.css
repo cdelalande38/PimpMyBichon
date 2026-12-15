@@ -1,0 +1,153 @@
+/* Même vue de série pour comparer les silhouettes. La pastille garde la peinture du joueur. */
+.chips-vehicles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vehicule-carte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: var(--tap);
+  gap: 2px;
+  padding: 0 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: linear-gradient(145deg, #242132, #12101c);
+  color: var(--chrome);
+  text-align: left;
+  pointer-events: auto;
+}
+
+.vehicule-carte .apercu {
+  width: 100%;
+  aspect-ratio: 1.7;
+  margin-bottom: 4px;
+  border-radius: 5px 5px 0 0;
+}
+
+.vehicule-teinte {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #090714;
+}
+
+.vehicule-carte b,
+.vehicule-carte small,
+.vehicule-vitesse {
+  padding: 0 7px;
+  overflow-wrap: anywhere;
+}
+
+.vehicule-carte b,
+.vehicule-fiche b {
+  font: 400 0.875rem/1.2 var(--display);
+}
+
+.vehicule-vitesse {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.vehicule-carte small {
+  font-size: 0.6875rem;
+  color: var(--mute);
+}
+
+.vehicule-carte[aria-pressed='true'] {
+  border-color: var(--ambre);
+  background: linear-gradient(140deg, #473022, #251c19);
+  box-shadow: inset 0 -3px var(--ambre);
+}
+
+.vehicule-carte[aria-pressed='true'] b,
+.vehicule-fiche b {
+  color: var(--ambre);
+}
+
+.vehicule-carte:active,
+.vehicule-carte:hover {
+  filter: brightness(1.18);
+}
+
+/* La fiche reprend les caractéristiques du véhicule actif sous la galerie. */
+.vehicule-fiche {
+  margin-top: 10px;
+  color: var(--mute);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.vehicule-fiche span {
+  color: var(--chrome);
+  margin-left: 0.5rem;
+}
+
+.vehicule-fiche p {
+  margin: 3px 0 0;
+}
+
+@media (min-width: 700px) and (min-height: 541px) {
+  .chips-vehicles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .vehicule-carte b {
+    font-size: 1rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .chips-vehicles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .vehicule-carte {
+    display: grid;
+    grid-template-columns: 84px auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    padding: 0;
+  }
+  .vehicule-carte .apercu {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    border-radius: 5px 0 0 5px;
+    margin: 0;
+  }
+  .vehicule-carte b {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    align-self: end;
+    padding-right: 22px;
+  }
+  .vehicule-vitesse {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+  .vehicule-carte small {
+    grid-column: 3;
+    grid-row: 2;
+    padding-inline: 0 3px;
+    align-self: start;
+  }
+}
+
+@media (max-width: 699px) and (orientation: portrait) {
+  .chips-vehicles:has(> :last-child:nth-child(5)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .chips-vehicles:has(> :last-child:nth-child(5)) .vehicule-carte {
+    grid-column: span 2;
+  }
+  .chips-vehicles:has(> :last-child:nth-child(5)) .vehicule-carte:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}

@@ -43,7 +43,8 @@ export function appliquerManuel(manche: boolean): void {
   useDrive.getState().setManual({
     throttle: Math.max(m.stick.throttle, m.pad.throttle, m.clavier.throttle, m.gaz ? 1 : 0),
     brake: Math.max(m.stick.brake, m.pad.brake, m.clavier.brake, m.frein ? 1 : 0),
-    steer: manche || m.clavier.tenu ? steer : undefined,
+    reverse: m.frein || m.pad.brake > 0.1 || m.clavier.brake > 0 || undefined,
+    steer: manche || m.clavier.tenu || m.pad.steer !== 0 ? steer : undefined,
   });
 }
 
@@ -74,6 +75,11 @@ export function useManettePhysique(main: boolean, manche: boolean): void {
     const suivre = () => {
       const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
       etat.current.branchee = pads.some((pad) => pad?.connected);
+      if (!etat.current.branchee && !etat.current.vide) {
+        Object.assign(MANUEL.pad, { throttle: 0, brake: 0, steer: 0, nos: false });
+        etat.current.vide = true;
+        appliquerManuel(manche);
+      }
     };
     suivre();
     window.addEventListener('gamepadconnected', suivre);
@@ -82,7 +88,7 @@ export function useManettePhysique(main: boolean, manche: boolean): void {
       window.removeEventListener('gamepadconnected', suivre);
       window.removeEventListener('gamepaddisconnected', suivre);
     };
-  }, []);
+  }, [manche]);
   useBoucleImage(() => {
     const e = etat.current;
     if (!e.branchee) return;
@@ -132,7 +138,7 @@ export function useClavier(main: boolean, manche: boolean): void {
   useEffect(() => {
     const e = etat.current;
     const enfoncee = (event: KeyboardEvent) => {
-      if (toucheAilleurs(event, aLaMain.current && !useDrive.getState().paused)) return;
+      if (useDrive.getState().paused || toucheAilleurs(event, aLaMain.current)) return;
       const action = appuyer(e, event.code);
       if (action === null) {
         // Répétition d'une touche tenue : elle ne fait pas défiler la page.
@@ -317,12 +323,12 @@ export function MancheDessin({ el }: { el: RefObject<HTMLDivElement | null> }) {
 }
 
 /** Tant qu'on ne roule pas : où poser le pouce ; les côtés braquent (direction libre) ou placent (assistée). */
-export function Amorce({ libre = true }: { libre?: boolean }) {
+export function Amorce({ libre, paysage }: { libre: boolean; paysage: boolean }) {
   return (
     <div className="drive-amorce" aria-hidden="true">
       <i className="drive-amorce-rond" />
-      <b>Pose ton pouce</b>
-      <small>haut : gaz · bas : frein · côtés : {libre ? 'tourner' : 'placement'}</small>
+      <b>{paysage ? '← Direction →' : 'Pose ton pouce'}</b>
+      <small>{paysage ? 'Garde le frein à l’arrêt pour reculer' : `Haut · gaz / Bas · frein / Côtés · ${libre ? 'tourner' : 'placement'}`}</small>
       <small className="drive-amorce-clavier">au clavier : les flèches ou Z Q S D · Espace : NOS</small>
     </div>
   );

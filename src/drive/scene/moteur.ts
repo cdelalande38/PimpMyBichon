@@ -30,7 +30,7 @@ import {
 import { feuxSon } from '../../audio/sfx/feux.ts';
 import { meteoSon } from '../../audio/sfx/meteo.ts';
 import { resolveStart } from '../../data/maps.ts';
-import { MATIERES_DU_JOUR, type MatiereDuJour } from '../../data/moments.ts';
+import { momentCourse, MATIERES_DU_JOUR, type MatiereDuJour } from '../../data/moments.ts';
 import type { MapRoute } from '../../data/mapTypes.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import type { SurfaceUniforms } from '../../render/floor.ts';
@@ -40,11 +40,12 @@ import type { QualityLevel } from '../../render/quality.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 import { cameraShot, guardShot } from '../cameras.ts';
-import type { CameraId, CameraShot, Director, DriveTelemetry, Pilot, Rail, RailPose, VehicleFrame } from '../contrat.ts';
-import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, enCourse, lancerDepart, pasDepart, tenuSurLaLigne } from '../depart.ts';
+import type { CameraId, CameraShot, Director, DriveTelemetry, Rail, RailPose, VehicleFrame } from '../contrat.ts';
+import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
 import { courseFinie, SuiviCourse } from '../course.ts';
 import { formatCouru, toursDuFormat } from '../../data/courses.ts';
-import { createPilot, performanceDe } from '../pilote.ts';
+import { createPilot, performanceDe, type PilotWithProfile } from '../pilote.ts';
+import { conseilFreinage } from '../simulationCourse.ts';
 import { createPose, createRail } from '../rail.ts';
 import { createDirector } from '../realisateur.ts';
 import { localWeather, nearestSpan, shelteredAt, type WeatherAmounts } from './abri.ts';
@@ -56,6 +57,7 @@ import { LignesDepart } from './lignes.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
 import type { Relief } from './relief.ts';
 import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, type NightUniforms } from './materiaux.ts';
+import { Sillage } from './sillage.ts';
 import { MomentMelange } from './moment.ts';
 import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, type DriveProfile } from './profil.ts';
 import { MovingProbe } from './sonde.ts';
@@ -102,7 +104,12 @@ const NEAR = { default: 0.3, cockpit: 0.12 } as const;
 /** Force de la bande d'horizon vue par la sonde (reflet clair qui dessine la caisse) : celle de la nuit (src/data/moments.ts). */
 const PROBE_BAND_GAIN = 0.5;
 
-/** Passage d'un moment à l'autre (nuit, jour) : part franchie par seconde. */
+function fondreMoment(valeur: number, cible: number, part: number): number {
+  const approche = valeur + (cible - valeur) * part;
+  return valeur < 0 || Math.abs(approche - cible) < 0.002 ? cible : approche;
+}
+
+/** Passage d'un moment à l'autre (nuit, jour, aurore) : part franchie par seconde. */
 const MOMENT_RATE = 1.5;
 
 /** Ombre portée du véhicule : levée au plus du plan d'ombre sur l'enrobé au-dessus du rail (m). */
@@ -119,15 +126,23 @@ const MIST_BASE = { waterReach: 30, hollow: 6, rate: 0.6 } as const;
  * Mesures du véhicule pour les caméras, roues comprises : des roues larges qui débordent de la caisse
  * ne doivent pas avaler la caméra rasante.
  */
-function withWheels(model: DriveModel, rig: DriveRig): { halfLength: number; halfWidth: number; height: number } {
+function withWheels(model: DriveModel, rig: DriveRig, essieu?: Vector3): { halfLength: number; halfWidth: number; height: number } {
   const m = { ...model.measure };
   rig.body.updateWorldMatrix(true, false);
   const inverse = new Matrix4().copy(rig.body.matrixWorld).invert();
   const box = new Box3();
+  let rouesArriere = 0;
   for (const w of model.wheels) {
     w.node.updateWorldMatrix(true, true);
     box.setFromObject(w.node, true).applyMatrix4(inverse);
     if (box.isEmpty()) continue;
+    if (essieu && !w.steer) {
+      const centre = (box.min.z + box.max.z) * 0.5;
+      essieu.x = (box.min.x + box.max.x) * 0.5;
+      essieu.y = rouesArriere ? Math.min(centre, essieu.y) : centre;
+      essieu.z = rouesArriere ? Math.max(centre, essieu.z) : centre;
+      rouesArriere++;
+    }
     m.halfWidth = Math.max(m.halfWidth, Math.abs(box.min.z), Math.abs(box.max.z));
     m.halfLength = Math.max(m.halfLength, Math.abs(box.min.x), Math.abs(box.max.x));
   }
@@ -186,7 +201,9 @@ export class DriveEngine {
   readonly uniforms: NightUniforms;
   readonly rig: DriveRig;
   readonly rail: Rail;
-  readonly pilot: Pilot;
+  readonly pilot: PilotWithProfile;
+  private readonly virage = { cible: 0 };
+  private readonly poseVirage = createPose();
   private readonly director: Director;
   /** Départ arrêté, chrono, tours et arrivée (src/drive/depart.ts) ; lignes en damier sur la chaussée. */
   readonly depart = createDepart();
@@ -205,6 +222,7 @@ export class DriveEngine {
   private readonly decor: Decor;
   private readonly sky = createSky();
   private readonly rain;
+  private readonly sillage: Sillage | null;
   private readonly probe: MovingProbe;
   private readonly reflection: PlanarReflection | null;
   private readonly floor = new Object3D();
@@ -224,11 +242,12 @@ export class DriveEngine {
   /** Bande d'horizon de la sonde (src/drive/scene/ciel.ts, createProbeBand). */
   private readonly band = createProbeBand({ value: PROBE_BAND_GAIN });
   private readonly kind: VehicleManifest['kind'];
-  /** Moment (nuit, jour) mêlé à la météo du ciel (src/drive/scene/moment.ts), et ce qu'il règle. */
+  /** Moment (nuit, jour, aurore) mêlé à la météo du ciel (src/drive/scene/moment.ts), et ce qu'il règle. */
   private readonly moment: MomentMelange;
   private readonly momentMaterials: Array<[MatiereDuJour, MeshStandardMaterial]> = [];
   /** Passage de la nuit (0) au jour (1) ; -1 avant la première image (posé d'un coup). */
   private day = -1;
+  private dawn = -1;
   private readonly sun = new DirectionalLight();
   private readonly hemi = new HemisphereLight();
   private fog: FogExp2 | null = null;
@@ -313,14 +332,16 @@ export class DriveEngine {
     this.reflection = this.profile.reflection > 0 ? new PlanarReflection(this.profile.reflection, this.uniforms as unknown as SurfaceUniforms) : null;
     // Deux vraies lumières aux têtes des lampadaires les plus proches (le reste est calculé au sol).
     for (let i = 0; i < REAL_LAMPS; i += 1) this.lampLights.push(new PointLight(this.uniforms.pmbLampColor.value, 0, 40, 2));
-    this.rig = createRig();
+    this.rig = createRig(level === 'eco' ? undefined : this.uniforms.pmbRain);
+    this.sillage = level === 'eco' ? null : new Sillage();
+    if (this.sillage) this.rig.group.add(this.sillage.mesh);
     this.hidden = [this.rig.group];
     this.frameOf = { kind: vehicle.kind, position: [0, 0, 0], heading: 0, pitch: 0, roll: 0, halfLength: vehicle.halfLengthHint, halfWidth: 0.9, height: 1.4 };
     this.rail = createRail(route);
     // Duel choisi au menu : l'adversaire (son pilote, sa course), caché de la sonde comme le joueur.
     const drive0 = useDrive.getState();
     this.duel = duelDeLaSortie(useDuel.getState(), formatCouru(drive0.format, route.loop), drive0.rendezVous !== null, this.rail, vehicle.id);
-    this.duelRig = this.duel ? createRig() : null;
+    this.duelRig = this.duel ? createRig(this.rig.pluie) : null;
     if (this.duelRig) {
       this.duelRig.group.name = 'sortie_adversaire';
       this.hidden.push(this.duelRig.group);
@@ -446,6 +467,7 @@ export class DriveEngine {
   setModel(model: DriveModel | null): void {
     const rig = this.rig;
     this.vehicleReady = model !== null;
+    this.sillage?.essieu.set(0, 0, 0);
     rig.wheels = model?.wheels ?? [];
     rig.steering = model?.steering ?? [];
     rig.distance = 0;
@@ -461,7 +483,7 @@ export class DriveEngine {
       rig.headSpread = model.headSpread;
       // Couleur de la lumière des phares sur la route (Custom › Phares).
       this.uniforms.pmbHeadColor.value.copy(model.headColor);
-      rig.measure = withWheels(model, rig);
+      rig.measure = withWheels(model, rig, this.sillage?.essieu);
       this.pilot.setSize?.(rig.measure.halfWidth, rig.measure.halfLength);
       this.duel?.mesurerJoueur(rig.measure.halfWidth, rig.measure.halfLength);
     }
@@ -516,7 +538,7 @@ export class DriveEngine {
     }
     if (!arrived && depart.phase === 'arrive' && drive.map && !depart.lance) {
       const format = formatCouru(drive.format, this.rail.loop);
-      const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, format, meteo: drive.weather, moment: drive.moment }) : null;
+      const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, format, meteo: drive.weather, moment: momentCourse(drive.moment) }) : null;
       if (finie) drive.terminerCourse(finie);
       else drive.noterArrivee(cleTemps(drive.map, this.startId, this.vehicleId), depart.arrivee);
       // Duel : le verdict s'ajoute au bilan (gains du duel, prime d'une première victoire, hauts faits).
@@ -547,8 +569,9 @@ export class DriveEngine {
     // Roues avant braquées du braquage du pilote, amplifié pour l'image (roues.ts).
     const steer = wheelSteer(motion.steer ?? 0, motion.speed, this.kind);
     // Les roues motrices qui patinent tournent plus vite que la route (roues.ts).
-    rollWheels(rig, motion.speed * dt, steer, roueEnPlus(motion.spin ?? 0) * dt);
-    const brake = motion.braking ? 3.2 : 1;
+    rollWheels(rig, (motion.reversing ? -1 : 1) * motion.speed * dt, steer, roueEnPlus(motion.spin ?? 0) * dt);
+    const brake = motion.braking ? 2 : 1;
+    rig.tailGain.value = (motion.braking ? 1.35 : 0.46) * this.moment.etat.phares * Math.min(1, rig.tailBase / 0.65);
     for (let i = 0; i < rig.tails.length; i += 1) (rig.tails[i] as { emissiveIntensity: number }).emissiveIntensity = rig.tailBase * brake;
     if (rig.tailLight) {
       const boost = motion.boost ?? 0;
@@ -600,6 +623,10 @@ export class DriveEngine {
 
     // Décor autour du véhicule, lignes de départ et d'arrivée recalées sur le relief.
     const now = performance.now();
+    if (decor.piste) {
+      if (this.reducedMotion) decor.piste.mesh.visible = false;
+      else decor.piste.rouler(motion.s, this.time);
+    }
     decor.update(motion.s, now, camera.position.x, camera.position.z);
     this.lignes.update(decor.relief, motion.s);
     this.chevrons.update(decor.relief, motion.s, decor.root, decor.status.loaded);
@@ -620,10 +647,10 @@ export class DriveEngine {
     sky0.snow += (goal.snow - sky0.snow) * k;
     this.wet = sky0.wet;
     const wet = Math.max(sky0.rain, sky0.snow);
-    // Moment : la nuit ou le jour, en fondu, mêlé à la météo du ciel (src/data/moments.ts).
-    const dayGoal = drive.moment === 'jour' ? 1 : 0;
-    this.day = this.day < 0 ? dayGoal : this.day + (dayGoal - this.day) * Math.min(1, delta * MOMENT_RATE * 2);
-    if (Math.abs(this.day - dayGoal) < 0.002) this.day = dayGoal;
+    // Moment : la nuit, le jour et l'aurore en fondu, mêlé à la météo du ciel (src/data/moments.ts).
+    const kMoment = Math.min(1, delta * MOMENT_RATE * 2);
+    this.day = fondreMoment(this.day, drive.moment === 'nuit' ? 0 : 1, kMoment);
+    this.dawn = fondreMoment(this.dawn, drive.moment === 'aurore' ? 1 : 0, kMoment);
     this.applyMoment(this.day, sky0.rain, sky0.snow);
     const look = this.moment.etat;
     const here = localWeather(sky0, decor.spans, motion.s, this.here);
@@ -635,6 +662,7 @@ export class DriveEngine {
     meteoSon.abri = shelteredAt(decor.spans, motion.s);
     this.speedFactor = Math.min(1, motion.speed / 36);
     uniforms.pmbTime.value = elapsed;
+    uniforms.pmbVent.value = this.reducedMotion || this.level === 'eco' ? 0 : this.time;
     uniforms.pmbWet.value = off?.mouille ? 0 : sky0.wet;
     uniforms.pmbRain.value = off?.mouille ? 0 : sky0.rain;
     uniforms.pmbSnow.value = off?.mouille ? 0 : sky0.snow;
@@ -643,6 +671,7 @@ export class DriveEngine {
     uniforms.pmbHeadUp.value.set(0, 1, 0).transformDirection(rig.body.matrixWorld);
     uniforms.pmbHeadRight.value.set(0, 0, 1).transformDirection(rig.body.matrixWorld);
     uniforms.pmbHeadSpread.value = rig.headSpread;
+    uniforms.pmbDemiCaisse.value.set(frame.halfLength, frame.halfWidth);
     // Brume au sol : plan d'eau proche sous la route, sinon les creux.
     const water = decor.relief.waterNear(py - 4);
     const mistGoal = water === water && water < py + 2 && water > py - MIST_BASE.waterReach ? water : py - MIST_BASE.hollow;
@@ -705,6 +734,8 @@ export class DriveEngine {
     (far.uPixel as { value: number }).value = gl.getPixelRatio();
     // Poussière au sec, en roulant vite : quelques grains qui filent dans les phares.
     const dust = this.reducedMotion || this.level === 'eco' ? 0 : (1 - wet) * Math.min(1, Math.max(0, (motion.speed - 14) / 20)) * 0.6;
+    const pluiePneus = this.reducedMotion || motion.reversing || off?.mouille ? 0 : here.rain;
+    this.sillage?.suivre(this.time, motion.speed, pluiePneus, look.phares * (motion.braking ? 1 : 0.68));
     this.rain.visible = (wet > 0.03 || dust > 0.02) && !off?.gouttes && this.density > 0.02;
     if (this.rain.visible) {
       const rain = this.rain.material.uniforms;
@@ -780,13 +811,18 @@ export class DriveEngine {
         failed: broken,
         speedKmh: Math.round(motion.speed * 3.6),
         s: motion.s,
-        progress: this.rail.length > 0 ? Math.min(1, motion.s / this.rail.length) : 0,
+        progress: progressionSortie(depart, this.rail),
+        cibleVirage: depart.phase === 'parti' && !drive.input.auto && drive.format !== 'drift'
+          ? conseilFreinage(this.pilot, this.poseVirage, this.virage, drive.telemetry.cibleVirage ?? 0,
+            this.rail.loop && !depart.toursCourse ? Infinity : longueurSortie(depart, this.rail) - depart.parcouru)
+          : 0,
         finished: motion.finished,
         depart: depart.phase,
       };
       drive.setTelemetry(telemetry);
       putData(stage, 'sortie', broken ? 'erreur' : ready ? 'prete' : 'chargement');
       putData(stage, 's', String(Math.round(motion.s)));
+      putData(stage, 'recul', motion.reversing ? 'oui' : 'non');
       putData(stage, 'vitesse', String(telemetry.speedKmh));
       putData(stage, 'camera', cameraId);
       putData(stage, 'troncons', String(decor.status.loaded));
@@ -821,7 +857,7 @@ export class DriveEngine {
    * fenêtres), relief lointain, bande de la sonde. Rien n'est réécrit quand rien n'a changé.
    */
   private applyMoment(day: number, rain: number, snow: number): void {
-    if (!this.moment.melanger(day, rain, snow)) return;
+    if (!this.moment.melanger(day, rain, snow, Math.max(0, this.dawn))) return;
     const e = this.moment.etat;
     const u = this.uniforms;
     this.hemi.color.copy(e.ambianceCiel);
@@ -1007,6 +1043,7 @@ export class DriveEngine {
     for (const m of this.roles.values()) m.dispose();
     this.sky.geometry.dispose();
     this.sky.material.dispose();
+    this.sillage?.dispose();
     this.rain.geometry.dispose();
     this.rain.material.dispose();
     this.probe.dispose();

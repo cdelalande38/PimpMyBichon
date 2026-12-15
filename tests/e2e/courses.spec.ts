@@ -53,7 +53,14 @@ test.describe('courses : format, tours, écran de fin', () => {
     // Le circuit : 3 tours possibles.
     await carte(page, 'Monaco, le circuit');
     await expect(formats(page)).toHaveAttribute('data-boucle', 'oui');
+    const distance = dock(page).locator('.plan-depart span b').first();
+    const objectif = dock(page).locator('.plan-or b');
+    const unTour = parseFloat((await distance.innerText()).replace(',', '.'));
+    const chrono = await objectif.innerText();
     await format(page, 'Course 3 tours').tap();
+    // L'écran arrondit les deux distances au dixième de km.
+    expect(Math.abs(parseFloat((await distance.innerText()).replace(',', '.')) - 3 * unTour)).toBeLessThan(0.21);
+    await expect(objectif).not.toHaveText(chrono);
     await expect(format(page, 'Course 3 tours')).toHaveAttribute('aria-pressed', 'true');
     await expect(format(page, 'Course 3 tours')).not.toContainText('circuit fermé');
     // Chaque format offre 48 px au doigt.

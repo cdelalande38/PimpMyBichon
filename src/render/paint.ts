@@ -1,6 +1,6 @@
 // Peinture de carrosserie multicouche (§ 8) : un seul MeshPhysicalMaterial, complété par
 // onBeforeCompile et piloté par les finitions de src/data/finishes.ts.
-//  - Base : teinte, métal, paillettes (normales perturbées par cellules, en repère monde).
+//  - Base : teinte, métal, paillettes (normales perturbées par cellules, en repère de la pièce).
 //    Une paillette plus petite qu'un pixel ne scintille plus : elle se fond en rugosité,
 //    comme à l'œil ; vue de loin (foule de paillettes par pixel) ou sur une pièce fine, son
 //    éclat se fond en scintillement doux. Leur taille se règle en millimètres.
@@ -62,17 +62,20 @@ function createUniforms(): PaintUniforms {
 export const FLAKE_CROWD = 16;
 
 const VERTEX_PARS = /* glsl */ `
-varying vec3 vPmbWorld;
+varying vec3 vPmbWorldScaleLocal;
 `;
 
 const VERTEX_MAIN = /* glsl */ `
-vPmbWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+// Coordonnées métriques solidaires de la tôle. Le grain ne nage plus à chaque
+// déplacement et garde la précision du millimètre à 10 km du départ.
+vPmbWorldScaleLocal = transformed * vec3( length( modelMatrix[0].xyz ), length( modelMatrix[1].xyz ), length( modelMatrix[2].xyz ) );
 `;
 
 const FRAGMENT_PARS = /* glsl */ `
-varying vec3 vPmbWorld;
+varying vec3 vPmbWorldScaleLocal;
 // Paillettes par côté de pixel au-delà desquelles leur grain se fond (voir FRAGMENT_SURFACE).
 #define PMB_FLAKE_CROWD ${FLAKE_CROWD.toFixed(1)}
+uniform float pmbReflectionGain;
 uniform float pmbFlake;
 uniform float pmbFlakeSize;
 uniform float pmbPeel;
@@ -110,7 +113,7 @@ diffuseColor.rgb = mix( diffuseColor.rgb, pmbFlipColor, pmbFlip * ( 1.0 - smooth
 
 // Paillettes : une normale inclinée au hasard par cellule. Les cellules plus petites qu'un
 // pixel sont regroupées (niveaux de détail fondus) et leur effet décroît comme une moyenne.
-vec3 pmbCell = vPmbWorld / max( pmbFlakeSize, 1e-5 );
+vec3 pmbCell = vPmbWorldScaleLocal / max( pmbFlakeSize, 1e-5 );
 vec3 pmbCellDx = dFdx( pmbCell );
 vec3 pmbCellDy = dFdy( pmbCell );
 float pmbFootprint = max( length( pmbCellDx ), length( pmbCellDy ) );
@@ -133,7 +136,7 @@ float pmbSpread = sqrt( clamp( PMB_FLAKE_CROWD / sqrt( max( pmbArea, 1e-8 ) ), 0
 // pixel. Un éclat par pixel y froisserait la surface et y paraîtrait gros pour l'échelle ; le
 // grain s'y fond (même moyenne). Sur les panneaux de carrosserie (0,01 à 0,02 rad), rien ne change.
 float pmbBend = length( fwidth( nonPerturbedNormal ) );
-float pmbKeep = pmbSpread * ( 1.0 - smoothstep( 0.08, 0.3, pmbBend ) );
+float pmbKeep = pmbSpread * mix(0.44, 1.0, pmbResolved) * ( 1.0 - smoothstep( 0.08, 0.3, pmbBend ) );
 float pmbTilt = pmbFlake * mix( 0.06, 0.28, pmbResolved );
 normal = normalize( normal + ( viewMatrix * vec4( pmbFlakeDir, 0.0 ) ).xyz * pmbTilt * pmbKeep );
 // Ce que les normales ne montrent plus une à une élargit le reflet, comme une rugosité.
@@ -151,11 +154,11 @@ roughnessFactor = mix( roughnessFactor, 0.1, pmbFlake * pmbSparkCell * pmbResolv
 
 // Peau d'orange : ondulation douce de la normale du vernis, période d'environ 2 cm,
 // effacée quand elle devient plus fine qu'un pixel (elle ne ferait que du bruit).
-vec3 pmbPeelCell = vPmbWorld * 55.0;
+vec3 pmbPeelCell = vPmbWorldScaleLocal * 55.0;
 float pmbPeelFootprint = max( length( dFdx( pmbPeelCell ) ), length( dFdy( pmbPeelCell ) ) );
 float pmbPeelSeen = 1.0 - smoothstep( 0.35, 1.0, pmbPeelFootprint );
 #ifdef USE_CLEARCOAT
-  clearcoatNormal = normalize( clearcoatNormal + ( viewMatrix * vec4( pmbNoise3( pmbPeelCell ), 0.0 ) ).xyz * pmbPeel * 0.035 * pmbPeelSeen );
+  clearcoatNormal = normalize( clearcoatNormal + ( viewMatrix * vec4( pmbNoise3( pmbPeelCell ), 0.0 ) ).xyz * pmbPeel * 0.016 * pmbPeelSeen );
 #endif
 `;
 
@@ -170,6 +173,19 @@ material.roughness = min( 1.0, material.roughness + pmbFlakeBlur );
 // Candy : la base est filtrée par la teinte, deux fois (aller et retour), d'autant plus
 // que le regard est rasant (chemin plus long dans le vernis).
 const FRAGMENT_CANDY = /* glsl */ `
+// Avec scene.environment, three remplace envMapIntensity par le réglage
+// global. Ici seule la réflexion de la sonde suit la finition de la pièce.
+// Le gain est comprimé pour conserver la teinte sous les enseignes et les LED.
+float pmbGain = sqrt( max( 0.0, pmbReflectionGain ) );
+outgoingLight += reflectedLight.indirectSpecular * ( pmbGain - 1.0 );
+// Un flanc incliné vers le sol reçoit moins de lumière diffuse que l'épaule
+// tournée vers le ciel. Conserver les reflets directs, y compris sur le blanc.
+float pmbVersCiel = (geometryNormal * mat3(viewMatrix)).y;
+float pmbBas = 1.0 - smoothstep(-0.21, 0.26, pmbVersCiel);
+outgoingLight -= totalDiffuse * (0.4 * pmbBas);
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularIndirect *= pmbGain;
+#endif
 float pmbNV = saturate( dot( geometryNormal, geometryViewDir ) );
 vec3 pmbAbsorb = pow( max( pmbCandyColor, vec3( 1e-3 ) ), vec3( 0.8 + 0.6 / max( pmbNV, 0.2 ) ) );
 outgoingLight *= mix( vec3( 1.0 ), pmbAbsorb, pmbCandy );
@@ -178,6 +194,9 @@ outgoingLight *= mix( vec3( 1.0 ), pmbAbsorb, pmbCandy );
 // Fresnel marqué : le vernis renvoie davantage l'environnement au ras de la caisse.
 const FRAGMENT_FRESNEL = /* glsl */ `
 outgoingLight += clearcoatSpecularIndirect * material.clearcoat * pmbFresnel * pow( 1.0 - dotNVcc, 3.0 );
+// Genou doux avant le bloom. Le pic d'une lampe conserve ses proportions RVB.
+float pmbPeak = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) );
+outgoingLight /= 1.0 + 0.33 * max( 0.0, pmbPeak - 0.8 );
 `;
 
 const ANCHORS = {
@@ -231,6 +250,11 @@ export function createPaintMaterial(source?: Material): MeshPhysicalMaterial {
   material.userData.pmbPaint = uniforms;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.pmbReflectionGain = {
+      get value() {
+        return material.envMapIntensity;
+      },
+    };
     patchPaintShader(shader);
   };
   material.customProgramCacheKey = () => 'pmb-peinture-1';

@@ -40,6 +40,28 @@ describe('silhouette de la Cox', () => {
     shell = [...points(nodes, 'carrosserie', () => true), ...points(nodes, 'capot_moteur', () => true).map(([x, y, z]): P3 => [x + hx, y + hy, z + hz])];
   }, 60_000);
 
+  it('sépare le cœur et l’anneau des deux projecteurs avec une parabole chromée', () => {
+    const pieces = nodes.get('accessoires')!.parts;
+    for (const signe of [-1,1]) {
+      const phares = pieces.filter((p) => p.material === 'lamp' && p.geometry.getAttribute('position').getZ(0)*signe > 0);
+      expect(phares).toHaveLength(2);
+      const rayons = phares.map(part=>{
+        const pos = part.geometry.getAttribute('position');
+        const r = Array.from({length:pos.count},(_,i)=>Math.hypot(pos.getY(i)-0.548,pos.getZ(i)-signe*0.546));
+        return [minOf(r),maxOf(r)] as const;
+      });
+      expect(rayons.some(([min,max])=>min<0.003 && max<0.04)).toBe(true);
+      expect(rayons.some(([min,max])=>min>0.055 && max<0.08)).toBe(true);
+    }
+  });
+
+  it('conserve la même plaque et ses deux fixations sur les deux capots', () => {
+    const alu = (id: string) => points(nodes,id,m=>m==='alu');
+    const plaque = alu('capot_moteur');
+    expect(plaque.length).toBeGreaterThan(100);
+    expect(alu('capot_moteur_vitre')).toEqual(plaque);
+  });
+
   /** Haut de la caisse (toutes matières) dans la tranche [x - 2 cm, x + 2 cm]. */
   const topAt = (x: number) => maxOf(shell.filter((p) => Math.abs(p[0] - x) < 0.02).map((p) => p[1]));
 

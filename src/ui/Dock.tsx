@@ -411,6 +411,9 @@ export function Dock({ sceneFailed, covered = false }: DockProps) {
         return;
       }
       if (event.key === 'Enter' && cible?.closest('button, a[href], [role="button"]') === null) {
+        // Une fois dans Jouer, chaque étape gère Entrée. Rouvrir l'entrée depuis le
+        // garage effacerait la fiche courante lorsque le départ exige un choix.
+        if (footer.current?.querySelector('.drive-entry')) return;
         event.preventDefault();
         state.openEntry('sortie');
         return;

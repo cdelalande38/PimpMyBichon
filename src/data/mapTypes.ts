@@ -123,7 +123,7 @@ export type MapMaterialRole =
  * Objets répétés, posés par l'app à partir d'une seule géométrie par nature. Feux tricolores et
  * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui).
  */
-export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier';
+export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif';
 
 /** Nombres par instance dans `MapChunk.instances` : x, y, z, échelle, cap (radians autour de Y). */
 export const MAP_INSTANCE_STRIDE = 5;
@@ -163,8 +163,28 @@ export type MapChunk = {
 /** Nombres par point dans `MapRoute.rail` : x, y, z. */
 export const MAP_RAIL_STRIDE = 3;
 
+/** Parc en bord de mer sur une section droite et plane. Couples [abscisse, écart côté plage] en mètres. */
+export type Promenade = {
+  debut: number;
+  fin: number;
+  repere: number;
+  origine: [number, number, number];
+  direction: [number, number];
+  /** Axe, retrait de la façade, largeur disponible (m). */
+  hotels?: [number, number, number][];
+  postes?: [number, number][];
+  parasols?: [number, number][];
+  port?: {
+    niveau: number;
+    voiliers: [number, number][];
+    bancs: number[];
+  };
+};
+
 /** Route d'une carte : public/assets/maps/<id>/route.json, produit par tools/maps/. */
 export type MapRoute = {
+  terrasses?: boolean;
+  promenade?: Promenade;
   format: 'pmb-carte';
   version: 1;
   id: MapId;

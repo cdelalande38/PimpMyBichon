@@ -19,7 +19,7 @@ export const NOS_RENDU = {
   /** Lueur sur la chaussée derrière les sorties : longueur et largeur (m), recul de son centre (m), force. */
   lueur: { longueur: 3.2, largeur: 2, recul: 1.1, force: 0.6 },
   /** Caméra : champ ajouté à l'envoi (°) et sa retombée (s), recul (m), tremblement (m) et sa retombée (s). */
-  camera: { coup: 6, coupTau: 0.45, recul: 0.9, tremble: 0.05, trembleTau: 0.35 },
+  camera: { coup: 6, coupTau: 0.45, recul: 0.9, tremble: 0.009, trembleTau: 0.35 },
   /**
    * Écran : teinte des bords au plus fort (0 à 1), la même en « moins de mouvement » ; traits de vitesse
    * selon le moment (couleur du trait, liseré qui le détache du fond, épaisseur en px) : clairs de nuit,
@@ -30,6 +30,7 @@ export const NOS_RENDU = {
     teinteReduite: 0.35,
     traits: {
       nuit: { couleur: 'rgba(225, 238, 255, 0.9)', ombre: 'rgba(10, 20, 60, 0.35)', epaisseur: 3 },
+      aurore: { couleur: 'rgba(255, 215, 164, 0.94)', ombre: 'rgba(35, 18, 68, 0.65)', epaisseur: 4 },
       jour: { couleur: 'rgba(28, 72, 240, 0.95)', ombre: 'rgba(4, 10, 48, 0.6)', epaisseur: 5 },
     } satisfies Record<Moment, { couleur: string; ombre: string; epaisseur: number }>,
   },

@@ -69,6 +69,10 @@ describe('route d’une carte', () => {
 
   it('valide la forme, et dit ce qui ne va pas', () => {
     expect(validateRoute(route, { id: 'essai' }).length).toBe(4);
+    const promenade = { debut: 0, fin: 4, repere: 2, origine: [1, 0, 3], direction: [0, -1], postes: [[1, 18]], parasols: [] };
+    expect(validateRoute({ ...route, promenade }, { id: 'essai' }).promenade).toEqual(promenade);
+    expect(() => validateRoute({ ...route, promenade: { ...promenade, direction: [0, 0] } }, { id: 'essai' })).toThrow(/promenade/);
+    expect(() => validateRoute({ ...route, promenade: { ...promenade, postes: [42] } }, { id: 'essai' })).toThrow(/promenade/);
     expect(() => validateRoute({ ...route, rail: [0, 0] }, { id: 'essai' })).toThrow(/rail/);
     expect(() => validateRoute({ ...route, length: 400 }, { id: 'essai' })).toThrow(/length/);
     expect(() => validateRoute({ ...route, id: 'autre' }, { id: 'essai' })).toThrow(/id/);

@@ -4,19 +4,9 @@
 // le prochain virage, décidé tous les dixièmes de seconde), en temps réel, avec toute la puissance de son
 // véhicule. Deux différences (vague W, 20 novembre 2026 : « au premier virage elle a freiné tellement que je
 // l'ai dépassée ») :
-// - la vitesse de passage se lit sur la courbure de SA trajectoire, plus douce que la route dessinée, et jamais
-//   sous celle de la conduite de référence (`vitesseTenableLigne`) ;
-// - l'audace : dans la sortie, le bord frotté ralentit bien plus fort qu'un frein (src/drive/pilote.ts,
-//   `bordLibre`), si bien qu'un joueur qui ne freine jamais passe un angle droit d'Ocean Drive à 117 km/h quand
-//   des pneus tenus le passent à 30. L'adversaire vise √audace fois la vitesse de ses pneus et laisse le bord
-//   faire le reste, comme le joueur.
-//
-// Le niveau (src/data/adversaires.ts, au menu) règle, mesuré par tests/unit/adversaire.test.ts :
-// - l'allure a : il vise a × la vitesse que ses pneus tiennent sur sa trajectoire (adhérence × a² × audace) et
-//   a × sa vitesse de pointe (au-delà, il lève le pied) ; jamais moins, en virage, que la référence ;
-// - le freinage : la part du freinage le plus fort qu'il prévoit et qu'il applique (bas : il freine tôt, en
-//   douceur) ;
-// - l'audace (voir plus haut) : 1, il freine pour ses pneus ; 100, il ne freine pour aucun virage ;
+// - le freinage et l'audace sur la trajectoire dépendent du niveau ; au coude à coude,
+//   l'adversaire préserve une marge de direction pour éviter le contact ;
+// - l'allure règle l'accélération et la pointe.
 // - l'irrégularité : d'une section de route à l'autre (`ReglagePilotage.section` m), son allure baisse de 0 à
 //   `irregularite` (bruit déterministe tiré de l'abscisse et de l'adversaire, lissé) : il rate un peu un
 //   virage, jamais le même partout, toujours pareil d'une course à l'autre. Jamais au-dessus de son niveau.
@@ -30,7 +20,7 @@
 // réserve se vide et se recharge comme celle du joueur : il n'en a pas pour toutes les lignes droites.
 
 import type { DriveInput, DriveMotion, RailPose } from '../contrat.ts';
-import { PILOT, sampleLine, type PilotWithProfile } from '../pilote.ts';
+import { PILOT, type PilotWithProfile } from '../pilote.ts';
 import { createPose } from '../rail.ts';
 import { SIMULATION, vitesseTenable } from '../simulationCourse.ts';
 import type { NiveauDuel, ReglagePilotage } from '../../data/adversaires.ts';
@@ -98,26 +88,6 @@ export function variationAllure(s: number, longueurSection: number, graine: numb
   const a = sections > 0 ? k % sections : k;
   const b = sections > 0 ? (k + 1) % sections : k + 1;
   return bruitSection(a, graine) * (1 - t) + bruitSection(b, graine) * t;
-}
-
-/**
- * Comme `vitesseTenable` (src/drive/simulationCourse.ts), sur la courbure de SA trajectoire (`pilot.line`) au lieu
- * de celle de la route : la route dessinée a des cassures (carrefours, cordes de 4 m) que la trajectoire efface.
- */
-export function vitesseTenableLigne(pilot: PilotWithProfile, s: number, v: number, grip: number, frein: number): number {
-  const { rail, line } = pilot;
-  const portee = (v * v) / (2 * frein) + v * SIMULATION.reaction + 10;
-  let tenable = Infinity;
-  for (let d = 0; d <= portee; d += SIMULATION.regard) {
-    let at = s + d;
-    if (rail.loop) at = ((at % rail.length) + rail.length) % rail.length;
-    else if (at > rail.length) break;
-    const k = Math.abs(sampleLine(line.curvature, line, at));
-    if (k < 1e-5) continue;
-    const vIci = Math.sqrt(grip / k + 2 * frein * Math.max(0, d - v * SIMULATION.reaction));
-    if (vIci < tenable) tenable = vIci;
-  }
-  return tenable;
 }
 
 export interface PiloteAdversaire {
@@ -203,12 +173,10 @@ export function pasAdversaire(p: PiloteAdversaire, dt: number, tenu: boolean): D
     const s = pilot.motion.s;
     const grip = pilot.performance.grip * pilot.adherence * SIMULATION.marge;
     const frein = PILOT.manual.brake * pilot.adherence;
-    // Il freine le plus tard possible : seulement si la conduite de référence freinerait ici, ET si sa
-    // trajectoire, à son allure et à son audace, l'exige (la plus haute des deux vitesses tenables).
+    // Même lecture du virage que le joueur, avec une marge propre à son niveau.
     // À côté du joueur (un côté choisi, src/drive/adversaire/contact.ts), il ne joue pas avec le bord.
     const audace = p.lane === 0 ? n.audace : Math.min(1, n.audace);
-    const route = vitesseTenable(pilot, s, v, grip, frein * SIMULATION.frein, p.pose);
-    const tenable = audace > 0 ? Math.max(route, vitesseTenableLigne(pilot, s, v, grip * audace, frein * n.freinage)) : route;
+    const tenable = vitesseTenable(pilot, s, v, grip, frein * SIMULATION.frein, p.pose, audace, frein * n.freinage);
     const freine = v > tenable;
     const pointe = a < 1 && v >= (a * pilot.performance.topKmh) / 3.6;
     // Sous son allure, il accélère moins fort (le gaz à a).

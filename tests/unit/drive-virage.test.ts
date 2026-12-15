@@ -304,8 +304,12 @@ describe('virage : caméras', () => {
     expect(chase.lag).toBe(0);
     frame.heading = 0.5;
     motion.s = 171;
+    motion.pull = 5;
     cameraShot('poursuite', frame, motion, rail, 100.1, DEFAULT_ORBIT, shot);
     const lag = chase.lag;
+    const recul = [...shot.position];
+    cameraShot('poursuite', frame, motion, rail, 100.1, DEFAULT_ORBIT, shot);
+    expect(shot.position).toEqual(recul);
     expect(lag).toBeLessThan(0);
     cameraShot('rasante', frame, motion, rail, 100.1, DEFAULT_ORBIT, shot);
     expect(chase.lag).toBe(lag);

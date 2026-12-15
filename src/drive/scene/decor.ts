@@ -14,7 +14,6 @@ import {
   Camera,
   CircleGeometry,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   DepthTexture,
   DoubleSide,
@@ -50,9 +49,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MAP_INSTANCE_STRIDE, MAP_SHOP_KINDS, MAP_SHOP_STRIDE, type MapChunk, type MapRoute } from '../../data/mapTypes.ts';
 import { ATMOSPHERE_LAYER, NO_MIRROR_LAYER } from '../../render/layers.ts';
 import { createPose } from '../rail.ts';
+import { cyclistes, surPiste } from './cyclistes.ts';
+import { promenade } from './littoral.ts';
+import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
-import { emitAttribute, isNoMirror, patchNight, type NightUniforms } from './materiaux.ts';
+import { BRUIT_DECOR, emitAttribute, isNoMirror, patchNight, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { chunkAt, chunkPlan, wantedChunks, type DriveProfile } from './profil.ts';
 import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
@@ -66,16 +68,47 @@ function trunkAttribute(g: BufferGeometry, trunk: boolean): BufferGeometry {
   return g;
 }
 
-export function treeGeometry(): BufferGeometry {
-  // Deux cônes ouverts empilés (résineux du plateau) et un fût court à trois pans sous la jupe des
-  // branches : 18 triangles, une silhouette sur le ciel, posée au sol (le cône du bas commence à 1,2 m).
-  const trunk = trunkAttribute(new CylinderGeometry(0.12, 0.2, 1.6, 3, 1, true).translate(0, 0.75, 0), true);
-  const low = trunkAttribute(new ConeGeometry(2.3, 6.2, 6, 1, true).translate(0, 4.3, 0), false);
-  const high = trunkAttribute(new ConeGeometry(1.5, 4.6, 6, 1, true).translate(0, 7.9, 0), false);
-  const g = mergeGeometries([trunk, low, high]) as BufferGeometry;
-  trunk.dispose();
-  low.dispose();
-  high.dispose();
+export function treeGeometry(maritime = false): BufferGeometry {
+  // Trois plans croisés vus des deux côtés. Le fût descend légèrement dans le talus.
+  // Les UV de la couronne occupent [2,3], distincts du tronc et des palmiers.
+  const trunk = trunkAttribute(new CylinderGeometry(0.12, 0.22, maritime ? 5 : 2.3, 5, 1, true).translate(0, maritime ? 2 : 0.65, 0), true);
+  const parts = [trunk];
+  for (let i = 0; i < 3; i++) {
+    if (maritime) {
+      parts.push(trunkAttribute(new PlaneGeometry(7.5, 4.2).translate(0, 5.2, 0).rotateY(i * Math.PI / 3), false));
+      continue;
+    }
+    const face = new PlaneGeometry(4.9, 9).translate(0, 5.7, 0).rotateY(i * Math.PI / 3);
+    const uv = face.getAttribute('uv');
+    const pos = face.getAttribute('position');
+    for (let j = 0; j < uv.count; j++) {
+      // La passe d'ombre utilise la géométrie seule : effiler aussi la silhouette.
+      const taper = 1 - 0.92 * uv.getY(j);
+      pos.setX(j, pos.getX(j) * taper);
+      pos.setZ(j, pos.getZ(j) * taper);
+      uv.setX(j, 2.5 + (uv.getX(j) - 0.5) * taper);
+    }
+    parts.push(trunkAttribute(face, false));
+  }
+  const g = mergeGeometries(parts) as BufferGeometry;
+  for (const part of parts) part.dispose();
+  return g;
+}
+
+/** Trois buissons en quinconce, chacun sur trois plans inclinés. Le même
+ * matériau que les arbres interprète les UV 6 à 7 comme du feuillage bas. */
+export function shrubGeometry(): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  for (const [x, z, r] of [[-1.08, -0.16, 0.68], [0, 0.1, 1], [1.05, 0.3, 0.58]] as const) {
+    for (let k = 0; k < 3; k++) {
+      const face = new PlaneGeometry(2.24 * r, 1.68 * r).rotateX(0.39).rotateY(2.0944 * k + x).translate(x, 0.4 * r, z);
+      const uv = face.getAttribute('uv');
+      for (let j = 0; j < uv.count; j++) uv.setX(j, 6 + uv.getX(j));
+      parts.push(trunkAttribute(face, false));
+    }
+  }
+  const g = mergeGeometries(parts) as BufferGeometry;
+  for (const part of parts) part.dispose();
   return g;
 }
 
@@ -116,35 +149,58 @@ function panneauGeometry(triangle: boolean): BufferGeometry {
   return g;
 }
 
-/** Palmier : stipe de 7,5 m et sept palmes retombantes, vues des deux faces (≈ 40 triangles). */
-export function palmGeometry(): BufferGeometry {
-  const trunk = new CylinderGeometry(0.15, 0.24, 7.6, 5, 1, true).translate(0, 3.8, 0);
+/** Le stipe s’incline sous deux étages de palmes. Les UV 4 à 5 suivent la nervure,
+ * de la couronne à la pointe. Cinq triangles par palme, les deux faces par le matériau. */
+export function palmGeometry(etage = false): BufferGeometry {
+  const trunk = new CylinderGeometry(0.13, 0.235, 7.6, 5, 1, true).translate(0, 3.8, 0);
+  const p = trunk.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + p.getY(i) * 0.068);
   const pos: number[] = [];
-  const top = 7.5;
-  for (let k = 0; k < 7; k += 1) {
-    const a = (k / 7) * Math.PI * 2 + 0.3;
+  const uv: number[] = [];
+  for (let k = 0; k < 9; k++) {
+    // Phyllotaxie en spirale, les palmes neuves restent dressées.
+    const a = k * 2.4;
     const c = Math.cos(a);
     const sn = Math.sin(a);
-    const at = (r: number, w: number, y: number) => [c * r - sn * w, y, sn * r + c * w];
-    const base = [0, top, 0];
-    const left = at(1.3, -0.42, top + 0.35);
-    const right = at(1.3, 0.42, top + 0.35);
-    const tip = at(3, 0, top - 1.1);
-    for (const t of [
-      [base, left, tip],
-      [base, tip, right],
-      [base, tip, left],
-      [base, right, tip],
-    ])
-      for (const v of t) pos.push(...(v as number[]));
+    const age = k / 8;
+    const reach = 2.35 + Math.sin(age * Math.PI) * 1.05;
+    const rise = 1.25 - 0.65 * age;
+    const drop = 0.82 + 3.3 * age;
+    const point = (t: number, side: number) => {
+      const r = reach * t;
+      const w = 0.28 * t * t + side * (0.13 + 0.52 * Math.sin(t * Math.PI));
+      const y = 7.48 + rise * (2 * t - t * t) - drop * t * t + side * 0.18 * Math.sin(3 * t + a);
+      pos.push(0.51 + c * r - sn * w, y, sn * r + c * w);
+      uv.push(4 + t, 0.5 + side * 0.5);
+    };
+    for (const t of [0, 0.33]) {
+      point(t, -1); point(t, 1); point(t + 0.33, -1);
+      point(t + 0.33, -1); point(t, 1); point(t + 0.33, 1);
+    }
+    point(0.66,-1); point(0.66,1); point(1,0);
+  }
+  // Bouquet de jeunes feuilles dressées. Trois triangles par pousse.
+  if (etage) {
+    for (let k = 0; k < 5; k++) {
+      const angle = k * 2.4 + 0.63;
+      const r = 1.33 + 0.17 * k;
+      const point = (t: number, side: number) => {
+        const w = side * (0.08 + 0.34 * Math.sin(Math.PI * t));
+        pos.push(0.51 + Math.cos(angle) * r * t - Math.sin(angle) * w,
+          7.5 + t * (3.4 - 0.21 * k) - 1.38 * t * t, Math.sin(angle) * r * t + Math.cos(angle) * w);
+        uv.push(4 + t, (side + 1) / 2);
+      };
+      point(0,-1); point(0,1); point(0.5,-1);
+      point(0.5,-1); point(0,1); point(0.5,1);
+      point(0.5,-1); point(0.5,1); point(1,0);
+    }
   }
   const crown = new Geometry();
   crown.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  crown.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
   crown.computeVertexNormals();
   trunkAttribute(crown, false);
-  // Mêmes attributs des deux côtés : position, normale, écorce (le stipe perd ses coordonnées de texture).
   const stipe = trunkAttribute(trunk.toNonIndexed(), true);
-  stipe.deleteAttribute('uv');
   const g = mergeGeometries([stipe, crown]) as BufferGeometry;
   stipe.dispose();
   trunk.dispose();
@@ -453,10 +509,12 @@ class OmbreDecor {
 /** Matières et géométries partagées par tous les tronçons. */
 export class DecorKit {
   readonly tree = treeGeometry();
+  readonly maritime = treeGeometry(true);
   readonly lamp = lampGeometry();
   readonly balise = baliseGeometry();
   readonly panneaux = [panneauGeometry(false), panneauGeometry(true)] as const;
-  readonly palm = palmGeometry();
+  readonly palm: BufferGeometry;
+  readonly shrub = shrubGeometry();
   readonly feu = feuGeometry();
   readonly lens = new CircleGeometry(0.19, 12);
   readonly halo = new PlaneGeometry(1, 1);
@@ -468,6 +526,7 @@ export class DecorKit {
   readonly signDayMaterial = signDayMaterial(this.signAtlas);
 
   readonly treeMaterial: MeshStandardMaterial;
+  readonly beachMaterial: MeshStandardMaterial;
   readonly lampMaterial: MeshStandardMaterial;
   readonly baliseMaterial: MeshStandardMaterial;
   /** Lentilles allumées des feux : teinte par instance, au-delà de 1. */
@@ -481,10 +540,12 @@ export class DecorKit {
   readonly uniforms: NightUniforms;
 
   constructor(uniforms: NightUniforms, fogFar: number) {
+    this.palm = palmGeometry(fogFar >= 600);
     this.uniforms = uniforms;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
-    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#16241a', roughness: 1, envMapIntensity: 0 }), uniforms, { snow: 0.05, foliage: true });
+    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true });
     this.treeMaterial.name = 'nuit_arbre';
+    this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 } });
     this.lampMaterial = patchNight(new MeshStandardMaterial({ color: '#4a4d52', roughness: 0.5, metalness: 0.6, envMapIntensity: 0 }), uniforms, { emit: true, sky: { gain: 0.35, metal: 1 }, snow: 0.7 });
     this.lampMaterial.name = 'nuit_lampadaire';
     this.baliseMaterial = patchNight(new MeshStandardMaterial({ color: '#d9d8d2', roughness: 0.6, envMapIntensity: 0 }), uniforms, { retro: 14 });
@@ -523,14 +584,38 @@ export class DecorKit {
     this.farMaterial.onBeforeCompile = (shader) => {
       shader.uniforms.uHaze = { value: haze };
       shader.uniforms.uHazeMin = this.farHazeMin;
+      shader.uniforms.uDay = uniforms.pmbJour;
       shader.vertexShader = shader.vertexShader.replace(
         '#include <project_vertex>',
         `#include <project_vertex>
         gl_Position.z = ( 0.99985 + 0.00014 * clamp( log2( max( gl_Position.w, 150.0 ) / 150.0 ) / 7.4, 0.0, 1.0 ) ) * gl_Position.w;`,
       );
-      shader.fragmentShader = `uniform vec3 uHaze;\nuniform float uHazeMin;\n${shader.fragmentShader}`.replace(
+      shader.fragmentShader = `uniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\n${BRUIT_DECOR}\n${shader.fragmentShader}`.replace(
         '#include <opaque_fragment>',
-        `outgoingLight = mix( outgoingLight, uHaze, max( smoothstep( 1200.0, 11000.0, length( vViewPosition ) ) * 0.8, uHazeMin ) );
+        `float portee = length( vViewPosition );
+        float voile = max( smoothstep( 1200.0, 11000.0, portee ) * 0.8, uHazeMin );
+        if ( uDay > 0.0 ) {
+          // Pentes rocheuses et versants boisés. La variation de couleur reste
+          // calée sur les reliefs réels, même en panoramique ou dans un reflet.
+          vec3 terrain = cameraPosition - vViewPosition * mat3( viewMatrix );
+          vec3 normale = normal * mat3( viewMatrix );
+          vec2 q = terrain.xz + terrain.y * vec2( 0.37, 0.58 );
+          float fin = 1.0 - smoothstep( 0.45, 2.2, length(fwidth(q)) * 0.14 );
+          float bois = pmbNoise( q * 0.007 ) * 0.58 + pmbNoise( q * 0.026 ) * 0.42;
+          bois += (pmbNoise(q * 0.14) - 0.5) * 0.28 * fin;
+          bois = smoothstep(0.18, 0.86, bois);
+          float roche = 1.0 - smoothstep( 0.57, 0.93, normale.y + (bois - 0.5) * 0.39 );
+          vec3 teinte = mix( vec3(0.28,0.54,0.5), vec3(1.16,1.13,0.71), bois );
+          teinte = mix( teinte, vec3(1.48,1.03,1.6), roche );
+          outgoingLight *= mix( vec3(1.0), teinte, uDay );
+          // Les premiers versants restent contrastés, la brume augmente dans
+          // les vallées et gagne progressivement les crêtes au second plan.
+          float brume = 1.0 - smoothstep( -120.0, 340.0, terrain.y - cameraPosition.y );
+          float distanceVoile = smoothstep( 0.0, 1.0, log2( 1.0 + portee * 0.001 ) / 3.8 );
+          float jour = mix( uHazeMin * (0.13 + 0.28 * brume), 0.84, distanceVoile );
+          voile = mix( voile, jour, uDay );
+        }
+        outgoingLight = mix( outgoingLight, uHaze, voile );
         #include <opaque_fragment>`,
       );
     };
@@ -546,8 +631,8 @@ export class DecorKit {
   }
 
   dispose(): void {
-    for (const g of [this.tree, this.lamp, this.balise, ...this.panneaux, this.palm, this.feu, this.lens, this.halo, this.pole, this.signBox]) g.dispose();
-    for (const m of [this.treeMaterial, this.lampMaterial, this.baliseMaterial, this.lensMaterial, this.haloMaterial, this.farMaterial, this.signDayMaterial]) m.dispose();
+    for (const g of [this.tree, this.maritime, this.lamp, this.balise, ...this.panneaux, this.palm, this.shrub, this.feu, this.lens, this.halo, this.pole, this.signBox]) g.dispose();
+    for (const m of [this.treeMaterial, this.beachMaterial, this.lampMaterial, this.baliseMaterial, this.lensMaterial, this.haloMaterial, this.farMaterial, this.signDayMaterial]) m.dispose();
   }
 }
 
@@ -608,6 +693,7 @@ export interface DecorStatus {
 }
 
 export class Decor {
+  private readonly maritime: boolean;
   readonly root = new Group();
   /** Têtes de lampadaires de tous les tronçons chargés (3 nombres chacune). */
   lamps = new Float32Array(0);
@@ -641,8 +727,19 @@ export class Decor {
   private readonly profile: DriveProfile;
   /** Ombre du décor au soleil (de jour). */
   private readonly ombre: OmbreDecor;
+  readonly piste?: ReturnType<typeof cyclistes>;
 
   constructor(base: string, route: MapRoute, roles: ReadonlyMap<string, Material>, kit: DecorKit, profile: DriveProfile) {
+    const parc = route.promenade;
+    if (parc && !parc.port) {
+      kit.uniforms.pmbLittoral.value.set(parc.origine[0], parc.origine[2], ...parc.direction);
+      kit.uniforms.pmbParc.value.set(parc.debut, parc.fin, parc.repere);
+    }
+    if (parc?.hotels?.length && profile.treeEvery === 1) {
+      this.piste = cyclistes(parc, kit.beachMaterial);
+      this.root.add(this.piste.mesh);
+    }
+    this.maritime = route.chunks.some((c) => c.instances.palmier?.length);
     this.base = base;
     this.route = route;
     this.roles = roles;
@@ -808,9 +905,25 @@ export class Decor {
       group.add(mesh);
       if (caster) mesh.layers.enable(SUN_CASTER_LAYER);
     };
-    const { arbre, lampadaire, balise, feu, palmier } = chunk.instances;
-    if (arbre) put(instanced(arbre, this.profile.treeEvery, this.kit.tree, this.kit.treeMaterial), true);
-    if (palmier) put(instanced(palmier, this.profile.treeEvery, this.kit.palm, this.kit.treeMaterial), true);
+    const { arbre, lampadaire, balise, feu, palmier, massif } = chunk.instances;
+    const parc = this.route.promenade;
+    const degager = (data: readonly number[]) => {
+      if (!this.piste || !parc) return data;
+      const libres: number[] = [];
+      const [tx,tz] = parc.direction;
+      for (let k=0;k<data.length;k+=MAP_INSTANCE_STRIDE) {
+        const x = chunk.origin[0]+data[k]!, z = chunk.origin[2]+data[k+2]!;
+        if (surPiste(parc,x,z)) continue;
+        const dx = x-parc.origine[0], dz = z-parc.origine[2];
+        const s = parc.repere+dx*tx+dz*tz, r = -dx*tz+dz*tx;
+        if (r < -6 && parc.hotels?.some(([u,b]) => r>b-0.8 && Math.abs(u-s)<2.05)) continue;
+        libres.push(...data.slice(k,k+MAP_INSTANCE_STRIDE));
+      }
+      return libres;
+    };
+    if (massif && this.profile.treeEvery === 1) put(instanced(degager(massif), 1, this.kit.shrub, this.kit.treeMaterial), true);
+    if (arbre) put(instanced(degager(arbre), this.profile.treeEvery, this.maritime ? this.kit.maritime : this.kit.tree, this.kit.treeMaterial), true);
+    if (palmier) put(instanced(degager(palmier), this.profile.treeEvery, this.kit.palm, this.kit.treeMaterial), true);
     let feuxLights: number[] = [];
     if (feu) {
       put(instanced(feu, 1, this.kit.feu, this.kit.lampMaterial), true);
@@ -832,6 +945,16 @@ export class Decor {
     // l'autre) : fondus en un seul maillage par tronçon, un seul appel de dessin.
     const roadside = this.roadside(chunk);
     const details: Object3D[] = [];
+    if (this.route.promenade && this.profile.treeEvery === 1) {
+      const plage = promenade(chunk, this.route.promenade, this.relief);
+      if (plage) {
+        const parc = new Mesh(plage, this.kit.beachMaterial);
+        parc.layers.enable(SUN_CASTER_LAYER);
+        owned.push(plage);
+        group.add(parc);
+        details.push(parc);
+      }
+    }
     if (roadside) {
       owned.push(roadside.geometry);
       group.add(roadside);
@@ -852,6 +975,9 @@ export class Decor {
       poles.computeBoundingSphere();
       poles.layers.set(NO_MIRROR_LAYER);
       put(poles);
+    }
+    if (this.profile.treeEvery === 1) {
+      for (const mur of walls) ajouterCorniches(mur.geometry, oy + mur.position.y, this.route.terrasses);
     }
     const vault = tunnelLamps(this.spans, chunk.from, chunk.to, this.route.rail, this.route.step);
     const lamps = new Float32Array(((lampadaire?.length ?? 0) / MAP_INSTANCE_STRIDE) * 3 + vault.length);
@@ -1010,6 +1136,7 @@ export class Decor {
     const shops = chunk.shops ?? [];
     for (let k = 0; k + MAP_SHOP_STRIDE <= shops.length; k += MAP_SHOP_STRIDE) {
       const s = shops[k] ?? 0;
+      if (this.profile.treeEvery === 1 && this.route.promenade?.hotels?.some(([axe]) => Math.abs(axe-s)<3.15)) continue;
       const kind = MAP_SHOP_KINDS[shops[k + 4] ?? -1];
       if (!kind) continue;
       const pose = signs.rail.poseAt(s, createPose());
@@ -1093,6 +1220,7 @@ export class Decor {
     this.root.traverse((o) => {
       if (o instanceof Mesh && o.material === this.kit.farMaterial) o.geometry.dispose();
     });
+    this.piste?.dispose();
     this.ombre.dispose();
     this.root.clear();
   }

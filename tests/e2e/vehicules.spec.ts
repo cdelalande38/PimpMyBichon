@@ -103,17 +103,24 @@ test.describe('catalogue des véhicules', () => {
     await waitForBench(page);
 
     await paintAndReload(page, START.id, { carrosserie: { color: '#ff6a00', finish: 'brillant' } });
-    const startLook = await sceneBand(page);
+    // Le catalogue recadre désormais le véhicule. Comparer les trois peintures au même
+    // endroit, en revenant aux sections sans le panneau qui masque le bas de la bande.
+    const vueGarage = async () => {
+      await backToSections(page);
+      await expect(stage(page)).toHaveAttribute('data-decalage', '0');
+      return sceneBand(page);
+    };
+    const startLook = await vueGarage();
 
     await chooseVehicle(page, other);
     await waitForBench(page);
     await expect(dock(page).locator('.dock-vehicle')).toHaveText(other.name);
-    expect(await changedRatio(startLook, await sceneBand(page)), 'l’autre véhicule est à l’écran').toBeGreaterThan(0.02);
+    expect(await changedRatio(startLook, await vueGarage()), 'l’autre véhicule est à l’écran').toBeGreaterThan(0.02);
     await capture(page, '22-autre-vehicule');
 
     await chooseVehicle(page, START);
     await waitForBench(page);
-    expect(await changedRatio(startLook, await sceneBand(page)), 'le premier revient tel qu’on l’a laissé').toBeLessThan(0.02);
+    expect(await changedRatio(startLook, await vueGarage()), 'le premier revient tel qu’on l’a laissé').toBeLessThan(0.02);
     const saved = await readBuilds(page);
     expect(saved?.builds[START.id]?.paints.carrosserie).toEqual({ color: '#ff6a00', finish: 'brillant' });
 

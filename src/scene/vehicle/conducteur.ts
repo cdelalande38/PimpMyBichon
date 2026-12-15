@@ -32,6 +32,7 @@ import {
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRIVER_CATALOGUE, DRIVER_DIR, DRIVER_POSE, driverFile, driverSpecOf, outfitFor, type DriverCatalogue, type Vec3 } from '../../data/conducteur.ts';
+import { detailsPilote } from '../../render/pilote.ts';
 import { INTERIOR_CATALOGUE } from '../../data/habitacle.ts';
 import { placeOf } from '../../data/vehicles.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
@@ -115,7 +116,7 @@ export function buildDriverRig(scene: Object3D, catalogue: DriverCatalogue = DRI
   root.updateMatrixWorld(true);
 
   // Pièces du fichier, rangées par passe : position, normale, couleur (linéaire), os et poids.
-  type Bucket = { positions: number[]; normals: number[]; colors: number[]; joints: number[]; weights: number[]; indices: number[] };
+  type Bucket = { motif: number[]; positions: number[]; normals: number[]; colors: number[]; joints: number[]; weights: number[]; indices: number[] };
   const buckets = new Map<string, Bucket>();
   const passOf = new Map<string, string>();
   for (const pass of catalogue.passes) for (const name of pass.materials) passOf.set(name, pass.id);
@@ -132,7 +133,7 @@ export function buildDriverRig(scene: Object3D, catalogue: DriverCatalogue = DRI
     const material = object.material as MeshStandardMaterial;
     const passId = passOf.get(material.name.split('.')[0] ?? material.name);
     if (!passId) return;
-    const bucket = buckets.get(passId) ?? { positions: [], normals: [], colors: [], joints: [], weights: [], indices: [] };
+    const bucket = buckets.get(passId) ?? { motif: [], positions: [], normals: [], colors: [], joints: [], weights: [], indices: [] };
     buckets.set(passId, bucket);
     const toRest = new Matrix4().multiplyMatrices(inverse, object.matrixWorld);
     const normalMatrix = new Matrix4().extractRotation(toRest);
@@ -141,6 +142,8 @@ export function buildDriverRig(scene: Object3D, catalogue: DriverCatalogue = DRI
     const normal = geometry.getAttribute('normal');
     const color = material.color ?? new Color(1, 1, 1);
     const base = bucket.positions.length / 3;
+    const bras = node?.name === 'bras_g' || node?.name === 'bras_d';
+    const jean = node?.name === 'jambe_g' || node?.name === 'jambe_d';
     for (let i = 0; i < position.count; i += 1) {
       p.fromBufferAttribute(position, i).applyMatrix4(toRest);
       bucket.positions.push(p.x, p.y, p.z);
@@ -148,6 +151,7 @@ export function buildDriverRig(scene: Object3D, catalogue: DriverCatalogue = DRI
       else nrm.set(0, 1, 0);
       bucket.normals.push(nrm.x, nrm.y, nrm.z);
       bucket.colors.push(color.r, color.g, color.b);
+      if (passId === 'peau' || passId === 'tissu') bucket.motif.push(bras || jean ? 1 : 0);
       const weights = chainWeights(sk, chain, catalogue.blend, p);
       for (let k = 0; k < 4; k += 1) {
         bucket.joints.push(weights[k]?.[0] ?? 0);
@@ -175,6 +179,10 @@ export function buildDriverRig(scene: Object3D, catalogue: DriverCatalogue = DRI
     const params = { vertexColors: true, roughness: pass.roughness, metalness: pass.metalness, envMapIntensity: pass.envMapIntensity ?? 1 };
     const material = pass.clearcoat ? new MeshPhysicalMaterial({ ...params, clearcoat: pass.clearcoat, clearcoatRoughness: 0.08 }) : new MeshStandardMaterial(params);
     material.name = `conducteur_${pass.id}`;
+    if (bucket.motif.length) geometry.setAttribute('pmbMotif', new BufferAttribute(new Uint8Array(bucket.motif), 1));
+    const epaule = sk.rest[sk.index.epaule_d!];
+    const tete = sk.rest[sk.index.tete!];
+    if (epaule && tete) detailsPilote(material, pass.id, catalogue, epaule, tete);
     const mesh = new SkinnedMesh(geometry, material);
     mesh.name = `conducteur_${pass.id}`;
     // Posé loin de son repos : sa boîte de repos ne vaut plus pour l'élagage.

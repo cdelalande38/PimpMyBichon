@@ -503,7 +503,8 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
   // l'orbite, la coupe caméra et les mesures restent les mêmes) pour que le véhicule tienne dans la
   // partie libre au-dessus du dock. Transition courte, coupée si l'on demande moins de mouvement.
   // Rien en mode photo : le dock y est caché et la photo pose ses propres décalages.
-  const dockTop = useDock((state) => (state.expanded && !paysage ? state.top : null));
+  // Le dock mesure déjà sa hauteur effective, y compris les écrans ouverts en grand automatiquement.
+  const dockTop = useDock((state) => state.top);
   // Vue intérieure : le point regardé se centre aussi dans la partie libre au-dessus du dock
   // compact (le levier et le bas du tableau de bord restent dans l'image).
   // Paysage : aucun décalage en hauteur (le menu est sur le côté) ; en largeur, la vue glisse vers la

@@ -241,7 +241,7 @@ export function rayonCercle(ax, az, bx, bz, cx, cz) {
  * pleine sur ±6, dégressive au-delà (écart type et fenêtre grandissent avec les passes). Rend les séries corrigées et le nombre de passes. En boucle, la
  * série est périodique (le dernier point répète le premier).
  * @param {number[]} xs @param {number[]} zs @param {number} rmin
- * @param {{ boucle?: boolean, k?: number, max?: number, ecartMax?: number }} [o]
+ * @param {{ boucle?: boolean, k?: number, max?: number, ecartMax?: number, origine?: {xs: number[], zs: number[]} }} [o]
  */
 export function adoucirVirages(xs, zs, rmin, o = {}) {
   const boucle = Boolean(o.boucle);
@@ -252,6 +252,8 @@ export function adoucirVirages(xs, zs, rmin, o = {}) {
   let Z = [...zs];
   // Aucun point ne s'écarte de plus de `ecartMax` mètres de sa place.
   const dmax = o.ecartMax ?? 12;
+  const x0 = o.origine?.xs ?? xs;
+  const z0 = o.origine?.zs ?? zs;
   const idx = (/** @type {number} */ j) => (boucle && per > 0 ? ((j % per) + per) % per : Math.max(0, Math.min(n - 1, j)));
   const rayon = (/** @type {number} */ i) => {
     const a = idx(i - k);
@@ -285,12 +287,12 @@ export function adoucirVirages(xs, zs, rmin, o = {}) {
     X = X.map((x, i) => x + ((sx[i] ?? 0) - x) * (m[i] ?? 0));
     Z = Z.map((z, i) => z + ((sz[i] ?? 0) - z) * (m[i] ?? 0));
     for (let i = 0; i < n; i += 1) {
-      const dx = (X[i] ?? 0) - (xs[i] ?? 0);
-      const dz = (Z[i] ?? 0) - (zs[i] ?? 0);
+      const dx = (X[i] ?? 0) - (x0[i] ?? 0);
+      const dz = (Z[i] ?? 0) - (z0[i] ?? 0);
       const d = Math.hypot(dx, dz);
       if (d > dmax) {
-        X[i] = (xs[i] ?? 0) + (dx * dmax) / d;
-        Z[i] = (zs[i] ?? 0) + (dz * dmax) / d;
+        X[i] = (x0[i] ?? 0) + (dx * dmax) / d;
+        Z[i] = (z0[i] ?? 0) + (dz * dmax) / d;
       }
     }
     if (boucle && per > 0) {
@@ -323,7 +325,7 @@ export function adoucirVirages(xs, zs, rmin, o = {}) {
   let ou = 0;
   for (let i = 0; i < n; i += 1) if (rayon(i) <= pire) ou = i;
   let deplacement = 0;
-  for (let i = 0; i < n; i += 1) deplacement = Math.max(deplacement, Math.hypot((X[i] ?? 0) - (xs[i] ?? 0), (Z[i] ?? 0) - (zs[i] ?? 0)));
+  for (let i = 0; i < n; i += 1) deplacement = Math.max(deplacement, Math.hypot((X[i] ?? 0) - (x0[i] ?? 0), (Z[i] ?? 0) - (z0[i] ?? 0)));
   return { xs: X, zs: Z, passes, avant, apres: pire, ou, deplacement };
 }
 

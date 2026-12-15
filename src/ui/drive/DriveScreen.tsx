@@ -30,6 +30,7 @@
 // Le son du moteur est branché sur la sortie tant que l'écran est monté (src/drive/son.ts).
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useQuitter } from '../../app/gardeSortie.ts';
 import { closeSheet } from '../../app/useRoute.ts';
 import { useMediaQuery } from '../../app/useMediaQuery.ts';
 import { creditLine, mapById, mapFileUrl } from '../../data/maps.ts';
@@ -109,8 +110,42 @@ function usePauseClavier(actif: boolean): void {
   }, [actif]);
 }
 
+/** La rangée de raccourcis reste disponible, notamment pour le deuxième pouce. */
+function MenuPause({ ouvrir }: { ouvrir: () => void }) {
+  const reprendre = useRef<HTMLButtonElement>(null);
+  const map = useDrive((state) => mapById(state.map));
+  useEffect(() => {
+    const avant = document.activeElement;
+    reprendre.current?.focus({ preventScroll: true });
+    return () => {
+      if (avant instanceof HTMLElement && avant.isConnected) avant.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <div className="drive-pause-voile">
+      <section className="drive-pause-menu" aria-label="Menu de pause">
+        <h2>Pause</h2>
+        <p>{map?.name}</p>
+        <button ref={reprendre} type="button" className="btn cta" aria-label="Reprendre la sortie" onClick={() => useDrive.getState().setPaused(false)}>
+          <DriveIcon name="lecture" /> Reprendre
+        </button>
+        <button type="button" className="btn" onClick={() => useDrive.getState().commencer()}>
+          <DriveIcon name="repartir" /> Recommencer
+        </button>
+        <button type="button" className="btn" aria-haspopup="dialog" onClick={ouvrir}>
+          <DriveIcon name="reglages" /> Réglages
+        </button>
+        <button type="button" className="btn" onClick={closeSheet}>
+          <DriveIcon name="garage" /> Rentrer au garage
+        </button>
+      </section>
+    </div>
+  );
+}
+
 function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; reglages: boolean; ouvrirReglages: () => void }) {
   const mapId = useDrive((state) => state.map);
+  const cible = useDrive((state) => state.telemetry.cibleVirage);
   const progressValue = useDrive((state) => state.telemetry.progress);
   const paused = useDrive((state) => state.paused);
   const setPaused = useDrive((state) => state.setPaused);
@@ -130,6 +165,9 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
           </span>
         )}
       </div>
+      {!apercu && !!cible && !paused && (
+        <div className="drive-freinage">Freine <strong>{cible} km/h</strong></div>
+      )}
       {!apercu && <CompteTours />}
       {!apercu && <FeuxDepart />}
       {!apercu && <ChronoSortie />}
@@ -220,8 +258,6 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const steers = manche || libre;
   // Une manette branchée se lit aussi, à la main (gâchettes, manche gauche, NOS).
   useManettePhysique(!auto && !finished, steers);
-  // Sur un ordinateur, le clavier aussi : flèches ou Z Q S D, Espace pour le NOS.
-  useClavier(!auto && !finished, steers);
   // Pour les parcours : écart à l'axe (m), cap relatif (°, positif à gauche) et glissement (0 à 1) du
   // véhicule, posés sur la zone des gestes à chaque image quand ils changent (sans rendu React).
   const shown = useRef({ ecart: '', cap: '', glisse: '' });
@@ -299,7 +335,9 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const suivreManche = (event: { pointerId: number; clientX: number; clientY: number }): boolean => {
     const held = stick.current;
     if (!held || held.id !== event.pointerId) return false;
-    bougerManche(mancheEl.current, event.clientX - held.x, event.clientY - held.y);
+    // En paysage, projeter AVANT la limitation au cercle. Un écart vertical, même
+    // important, ne doit ni freiner ni diminuer le braquage maximal.
+    bougerManche(mancheEl.current, event.clientX - held.x, paysage ? 0 : event.clientY - held.y);
     appliquerManuel(true);
     return true;
   };
@@ -446,7 +484,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           Ralenti
         </p>
       )}
-      {manche && !finished && !tenu && !faded && <Amorce libre={libre} />}
+      {manche && !finished && !tenu && !faded && <Amorce libre={libre} paysage={paysage} />}
       {manche && !finished && <MancheDessin el={mancheEl} />}
       {!auto && !manche && !finished && (
         <div className="drive-pedals" aria-hidden="true" data-estompe={faded}>
@@ -617,8 +655,9 @@ const ETAPES = [
   { nom: 'Le ciel', enCours: 'Le ciel se pose' },
 ] as const;
 
-/** Dernière étape du chargement : le ciel du moment choisi (nuit ou jour). */
+/** Dernière étape du chargement : le ciel du moment choisi (nuit, jour ou aurore). */
 const ETAPE_CIEL = {
+  aurore: { nom: 'Premiers rayons', enCours: 'Le soleil se lève' },
   nuit: { nom: 'La nuit tombe', enCours: 'La nuit tombe' },
   jour: { nom: 'Le jour se lève', enCours: 'Le jour se lève' },
 } as const;
@@ -782,6 +821,8 @@ export function DriveScreen() {
   const apercu = useDrive((state) => state.apercu);
   const paysage = useMediaQuery(PAYSAGE);
   const reglages = useReglages();
+  const pause = useDrive((state) => state.paused && state.fin === null);
+  const quitter = useQuitter((state) => state.ouvert);
   const auto = useDrive((state) => state.input.auto);
   const prete = useDrive((state) => state.telemetry.ready && !state.telemetry.failed && !state.telemetry.finished);
   // Une manette physique fait comme l'appui sur la route : un bouton de face ou Start lance la course
@@ -791,10 +832,13 @@ export function DriveScreen() {
     if (drive.apercu) drive.commencer();
     else drive.setAuto(false);
   };
-  useBoutonManette(auto && prete && !reglages.ouvert, reprendre);
+  useBoutonManette(auto && prete && !pause && !reglages.ouvert, reprendre);
   // Au clavier : Entrée, Espace ou la touche des gaz.
-  useToucheLancement(auto && prete && !reglages.ouvert, reprendre);
-  usePauseClavier(!apercu && prete && !reglages.ouvert);
+  useToucheLancement(auto && prete && !pause && !reglages.ouvert, reprendre);
+  usePauseClavier(!apercu && prete && !reglages.ouvert && !quitter);
+  // Une rotation relâche les contacts tactiles, pas les touches encore enfoncées.
+  const clavierBraque = useDrive((state) => paysage || state.commande === 'manche' || directionDe(state) === 'libre');
+  useClavier(!auto && prete, clavierBraque);
   // Le son du moteur suit la sortie tant que l'écran est là ; il se coupe au retour au garage.
   useEffect(() => brancherSonSortie(), []);
   // En rentrant au garage, le mode manette s'arrête : verrou levé, plein écran quitté.
@@ -829,7 +873,7 @@ export function DriveScreen() {
       <DriveTop apercu={apercu} reglages={reglages.ouvert} ouvrirReglages={reglages.ouvrir} />
       {!apercu && <NosEffet />}
       <FonduNoir />
-      <DriveGestures paysage={paysage} />
+      <DriveGestures key={paysage ? 'paysage' : 'portrait'} paysage={paysage} />
       <DriveBas apercu={apercu} paysage={paysage} />
       <DriveVeil />
       <SonEtat />
@@ -837,6 +881,7 @@ export function DriveScreen() {
       {!apercu && <AnnonceBalade />}
       {!apercu && <DriftCompteur />}
       <FinCourse />
+      {pause && prete && !apercu && !reglages.ouvert && !quitter && <MenuPause ouvrir={reglages.ouvrir} />}
       {reglages.ouvert && <ReglagesPanneau paysage={paysage} fermer={reglages.fermer} />}
       <DriveLoading key={`${mapId ?? ''}-${attempt}`} />
     </>

@@ -5,7 +5,7 @@
 //   météo : ils se lisent, grisés, sans se changer ; ça se prépare au garage, avant de partir.
 
 import { CONTRAINTE_LABEL, METEO_LABEL, MOMENT_LABEL, rendezVousParId } from '../../data/carriere.ts';
-import { MOMENTS } from '../../data/moments.ts';
+import { momentCourse, MOMENTS } from '../../data/moments.ts';
 import { formatChrono } from '../../drive/depart.ts';
 import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { useDrive, WEATHERS } from '../../state/drive.ts';
@@ -54,10 +54,10 @@ export function RouteImposee() {
   if (!enCours) return null;
   return (
     <>
-      <Impose nom="Moment" options={MOMENTS} valeur={moment} />
+      <Impose nom="Moment" options={MOMENTS.filter((item) => item.id !== 'aurore')} valeur={moment} />
       <Impose nom="Météo" options={WEATHERS} valeur={weather} />
       <p className="drive-impose">
-        {MOMENT_LABEL[moment]}, {METEO_LABEL[weather].toLowerCase()} : imposé par le rendez-vous {enCours.numero}. Ça se prépare au garage, avant de partir.
+        {MOMENT_LABEL[momentCourse(moment)]}, {METEO_LABEL[weather].toLowerCase()} : imposé par le rendez-vous {enCours.numero}. Ça se prépare au garage, avant de partir.
       </p>
     </>
   );

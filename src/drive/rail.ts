@@ -1,7 +1,7 @@
 // Le rail (§ 5.5, lot 1) : le parcours d'une carte, interrogeable à toute abscisse sans allocation.
 //
 // - Position : spline de Catmull-Rom uniforme sur les points du rail (pas constant), donc continue
-//   et à tangente continue ; la tangente est sa dérivée, normée.
+//   et à tangente continue. La direction est lissée localement sur la même base de quatre points.
 // - Cap et pente se déduisent de la tangente (cap : rotation autour de Y qui amène +X sur la
 //   tangente, convention de three.js).
 // - Courbure : variation du cap par mètre, calculée une fois sur une base de deux pas puis lissée
@@ -128,7 +128,7 @@ export function createRail(route: MapRoute): Rail {
     return Math.min(length, Math.max(0, s));
   }
 
-  function poseAt(input: number, out: RailPose): RailPose {
+  function poseAt(input: number, out: RailPose, direction: 'lisse' | 'trace' = 'lisse'): RailPose {
     const s = clampS(input);
     const u = s / step;
     let i = Math.floor(u);
@@ -148,7 +148,14 @@ export function createRail(route: MapRoute): Rail {
       const b = 2 * p0 - 5 * p1 + 4 * p2 - p3;
       const c = -p0 + p2;
       out.position[axis] = 0.5 * (2 * p1 + c * t + b * t2 + a * t3);
-      const d = 0.5 * (c + 2 * b * t + 3 * a * t2);
+      // La position passe par chaque point du rail. Pour l’orientation, une
+      // tangente de B-spline cubique répartit l’arrondi au centimètre sur les
+      // trois segments voisins, sans retard ni changement de cap aux nœuds.
+      // Pour la construction de la trajectoire, conserver la dérivée exacte
+      // du tracé. Le lissage visuel ne doit pas changer ses vitesses de référence.
+      const d = direction === 'trace'
+        ? 0.5 * (c + 2 * b * t + 3 * a * t2)
+        : 0.5 * ((1 - t) ** 2 * (p1 - p0) + (1 + 2 * t - 2 * t2) * (p2 - p1) + t2 * (p3 - p2));
       if (axis === 0) dx = d;
       else if (axis === 1) dy = d;
       else dz = d;

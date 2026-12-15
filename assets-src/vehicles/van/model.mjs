@@ -23,6 +23,8 @@
 // - Bourrelet des passages de roue : le flanc est repoussé de 1,5 cm le long du cercle de chaque
 //   passage (fonction de la distance au cercle), dans le même loft : pas de couture.
 
+import { finitions } from './finitions.mjs';
+import { projecteur } from '../finitions.mjs';
 import interieur, { ancres } from './interieur.mjs';
 
 /** @typedef {typeof import('../../../tools/vehicles/kit.mjs')} Kit */
@@ -53,14 +55,14 @@ const H_LOW = [0.38, 0.386, 0.46, 0.52, 0.62, 0.71, 0.76, 0.78, 0.8, 0.865, 0.88
 // Hauteurs nominales du vitrage (section à pavillon de 1,90) : bas des vitres (ceinture), haut des
 // vitres, joint du haut des portes, départ de l'arrondi. Elles suivent la caisse quand le pavillon
 // descend (pare-brise, capot).
-const G_NOM = [1.12, 1.22, 1.34, 1.46, 1.58, 1.68, 1.74, 1.765, 1.771, 1.8];
+const G_NOM = [1.12, 1.16, 1.28, 1.46, 1.61, 1.68, 1.74, 1.765, 1.771, 1.8];
 const SHOULDER = 1.11;
 const G_TOP = 1.8;
 // Indices de contour dans la moitié.
 const I_H = 13;
-const I_G = I_H + H_LOW.length; // 30 : premier point du vitrage
-const I_ARC = I_G + G_NOM.length - 1; // 40 : départ de l'arrondi de pavillon
-const HALF_POINTS = I_ARC + 1 + 5 + 7; // 53
+const I_G = I_H + H_LOW.length; // 33 : premier point du vitrage
+const I_ARC = I_G + G_NOM.length - 1; // 42 : départ de l'arrondi de pavillon
+const HALF_POINTS = I_ARC + 1 + 5 + 7; // 55
 
 // Repères le long de X.
 const SEAM = 0.006;
@@ -256,7 +258,7 @@ export default function van(k) {
   // Abscisses des bords en plan, et de la marche des phares à chaque hauteur de ses lignes.
   const xAtW = (/** @type {number} */ w) => solve(width, w, X_FRONT - FRONT_B, X_FRONT);
   const xStep = (/** @type {number} */ y) => STEP.x0 + ((y - STEP.y0) / (STEP.y1 - STEP.y0)) * (STEP.x1 - STEP.x0);
-  const STEP_Y = [0.98, 0.96, 0.93, 0.915, 0.88, 0.865, 0.8, 0.78];
+  const STEP_Y = [0.98, 0.96, 0.88, 0.8, 0.78];
 
 
   /** @param {Face} f */
@@ -284,16 +286,16 @@ export default function van(k) {
     if (p < 7) return 'black';
     // Face avant sous le capot : marche inclinée, cuvette noire où se posent phares et calandre
     // (pièces en volume, plus bas), puis tablette du bouclier et ses joints.
-    if (f.x > STEP.x0 - 0.004 && f.x < STEP.x1 + 0.004 && f.nx > 0.5 && f.y > STEP.y1 - 0.005 && f.y < STEP.y0 + 0.005) return 'black';
-    if (f.x > STEP.x1 && f.y > STEP.shelf - 0.03 && f.ny > 0.3) return az > BUMPER_SEAM[0] && az < BUMPER_SEAM[1] ? 'black' : 'paint_boucliers';
+    if (f.x > STEP.x0 && f.x < STEP.x1 && (p >= I_ARC || f.y >= STEP.shelf)) return 'black';
+    if (f.x > STEP.x1 && p >= I_ARC) return az > BUMPER_SEAM[0] && az < BUMPER_SEAM[1] ? 'black' : 'paint_boucliers';
     // Bouclier avant, enroulé jusqu'au passage de roue.
-    if (f.x > X_BUMP_F && f.y < STEP.shelf && f.ny < 0.8) return 'paint_boucliers';
+    if (f.x > STEP.x1 || (f.x > X_BUMP_F && f.y < STEP.shelf)) return 'paint_boucliers';
     // Coin extérieur des phares étiré sur l'aile : glace sombre jusqu'à la marche (le clignotant est
     // dans le coin du phare).
     if (f.x > X_LAMP_OUT && f.x < STEP.x0 && f.y > 0.88 && f.y < 0.96 && side > 0.2) return 'black';
     // Arrière : bouclier, feux verticaux enroulés sur l'angle.
     if (f.x < X_BUMP_R && f.y < REAR.bumper && f.ny < 0.8) return 'paint_boucliers';
-    if (f.x < X_REAR + 0.05 && f.y > REAR.tail[0] && f.y < REAR.tail[1] && side > 0.2) return f.y > REAR.signal[0] && f.y < REAR.signal[1] ? 'signal' : 'tail';
+    if (f.x < X_REAR + 0.05 && f.y > REAR.tail[0] && f.y < REAR.tail[1] && side > 0.2) return 'black';
     // Pare-brise et grille d'auvent.
     // Pare-brise bordé de noir (sérigraphie) sur ses côtés, en haut et au pied.
     if (p >= I_ARC + 2 && f.x > X_WS[0] && f.x < X_WS[1] && f.nx > 0.3 && f.ny > 0.2) return p < I_ARC + 2.5 || f.x < X_WS[0] + 0.04 || f.x > X_WS[1] - 0.03 ? 'black' : 'glass';
@@ -330,9 +332,27 @@ export default function van(k) {
   // 4,5 mm d'une ligne lui cède la place (sinon la fusion des abscisses proches la décale et les
   // bords des phares et des lames partent en dents de scie).
   const lines = [...new Set(breaks.filter((x) => x > X_REAR && x < X_FRONT).map((x) => Math.round(x * 1e5) / 1e5))];
-  const xs = [...k.sampleX(X_REAR, X_FRONT, { step: 0.08, endZone: FRONT_B, endCount: 10 }).filter((x) => x === X_REAR || x === X_FRONT || lines.every((b) => Math.abs(x - b) > 0.0045)), ...lines].sort((a, b) => a - b);
+  // Entre la fin du passage de roue arrière et la cabine, les flancs et le
+  // pavillon sont droits. Les seules sections imposées suffisent ici.
+  const regular = k.sampleX(X_REAR, X_FRONT, { step: 0.08, endZone: FRONT_B, endCount: 10 })
+    .filter(x => x < -1.03 || x > 0.25)
+    .filter(x => x === X_REAR || x === X_FRONT || lines.every(b => Math.abs(x-b) > 0.0045));
+  const xs = [...regular, ...lines, -0.55, -0.055].sort((a,b) => a-b);
   const body = k.loft({
-    sectionAt: (x) => k.mirrorSection(half(x)),
+    sectionAt: (x) => {
+      // Embouti dans la tôle existante, à distance de la doublure (40 mm).
+      // La porte coulissante conserve son vitrage côté droit.
+      const contour = k.mirrorSection(half(x));
+      for (const point of contour) {
+        const [z,y] = point;
+        const fin = z > 0 ? -1.12 : 0.06;
+        if (x <= -2.35 || x >= fin || y <= 1.12 || y >= 1.74) continue;
+        const dx = Math.min(x+2.35,fin-x);
+        const dy = Math.min(y-1.12,1.74-y);
+        point[0] -= Math.sign(z)*0.018*clamp(dx/0.065,0,1)*clamp(dy/0.046,0,1);
+      }
+      return contour;
+    },
     xs,
     around: 2,
     material: region,
@@ -346,7 +366,7 @@ export default function van(k) {
   /** @type {Parts} */
   const front = [];
   for (const y of [0.33, 0.38, 0.43]) {
-    front.push(...k.place(k.roundedExtrude(k.roundedRect(0.024, 0.018, 0.007), { material: 'black', depth: 2 * Z_INTAKE - 0.03, bevel: 0.005, axis: 'z' }), { position: [X_FRONT + 0.004, y, 0] }));
+    front.push(...k.place(k.roundedExtrude(k.roundedRect(0.024, 0.018, 0.007, 2), { material: 'black', depth: 2 * Z_INTAKE - 0.03, bevel: 0.005, axis: 'z' }), { position: [X_FRONT + 0.004, y, 0] }));
   }
   // Logement rond d'antibrouillard posé sur l'angle du bouclier, normale de la surface en plan.
   const xFog = xAtW(0.74);
@@ -384,23 +404,35 @@ export default function van(k) {
   /** Pose dans le plan de la marche (origine à y = 0,88 dans l'axe), décollé de `out`. @param {Parts} p @param {number} out */
   const lampPlane = (p, out) => k.orient(p, { position: onStep(0.88, out), normal: stepN, up: [0, 1, 0] });
   /** Réflecteur rond cerclé de chrome au point (u, v) du phare. @param {number} u @param {number} vv @param {number} r @returns {Parts} */
-  const reflector = (u, vv, r) => [
-    ...k.place(k.lamp(k.circle(0, 0, r, 28), { material: 'lamp', bulge: 0.012, depth: 0.005 }), { position: [u, vv, 0] }),
-    ...k.place(k.tube(k.circle(0, 0, r + 0.004, 28).map(([a, b]) => /** @type {P3} */ ([a, b, 0])), { material: 'chrome', radius: 0.0035, closed: true, segments: 28, radial: 6 }), { position: [u, vv, 0.002] }),
-  ];
+  const reflector = (u, vv, r) => k.place([
+    // Parabole peu profonde, la lentille reste sous la glace commune.
+    ...k.place(projecteur(k,r,false), {scale:[1,1,0.72]}),
+    ...k.lathe([[r+0.006,0],[r+0.003,0.006],[r,0.006],[r-0.002,0.002]],{material:'chrome',segments:28}),
+  ],{position:[u,vv,0]});
   /** @type {Parts} */
   const lampLeft = [
+    // Le répétiteur déborde sur l'aile en suivant la tangente de l'arrondi.
+    ...k.orient(k.roundedExtrude(k.roundedRect(0.084,0.026,0.008,3), {material:'signal',depth:0.009,bevel:0.003,bevelSegments:1}),
+      {position:[2.194,0.918,width(2.194)+0.002],normal:[0.35,0,1]}),
     ...lampPlane(k.roundedExtrude(headlight(0), { material: 'black', depth: 0.022, bevel: 0.005, bevelSegments: 2 }), 0.008),
-    ...lampPlane([...reflector(0.48, v(0.885), 0.05), ...reflector(0.645, v(0.9), 0.04)], 0.019),
+    ...lampPlane([...reflector(0.48, v(0.885), 0.061), ...reflector(0.645, v(0.9), 0.05)], 0.02),
+    ...lampPlane([
+      ...k.rod([0.392,v(0.797),0],[0.654,v(0.836),0],0.005,{material:'lamp',radial:6}),
+      ...k.rod([0.654,v(0.836),0],[0.809,v(0.889),0],0.005,{material:'lamp',radial:6}),
+    ],0.028),
     ...lampPlane(k.place(k.lamp(k.roundedRect(0.075, 0.04, 0.01, 3), { material: 'signal', bulge: 0.006, depth: 0.004 }), { position: [0.775, v(0.925), 0] }), 0.019),
     ...lampPlane(k.roundedExtrude(headlight(0.006), { material: 'glass', depth: 0.004, bevel: 0.0015, bevelSegments: 1 }), 0.036),
   ];
   // Calandre : bandeau noir en retrait (la marche), deux lames horizontales en relief, jonc chromé
   // fin en haut ; aucun écusson. Lèvre du capot au-dessus des optiques : arête marquée.
   const bar = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ len, /** @type {string} */ material) =>
-    k.roundedExtrude(k.roundedRect(w, h, Math.min(w, h) * 0.4), { material, depth: len, bevel: Math.min(w, h) * 0.3, axis: 'z' });
+    k.roundedExtrude(k.roundedRect(w, h, Math.min(w, h) * 0.4, 2), { material, depth: len, bevelSegments: 1, bevel: Math.min(w, h) * 0.3, axis: 'z' });
+  const [gridX,gridY] = onStep(0.882,0.005);
+  const montant = k.roundedExtrude(k.roundedRect(0.014,0.174,0.003,2),{material:'black',depth:0.012,bevel:0.002,bevelSegments:1});
   /** @type {Parts} */
   const grille = [
+    ...SLATS.flatMap(([a=0,b=0]) => k.place(bar(0.009,0.008,2*Z_GRILLE-0.03,'alu'), {position:onStep((a+b)/2+0.005,0.029),rotation:[0,0,stepTilt]})),
+    ...Array.from({length:11}, (_,i) => k.place(montant, {position:[gridX,gridY,(i-5)*0.062], rotation:[0,0,stepTilt]})).flat(),
     ...SLATS.flatMap(([a = 0, b = 0]) => k.place(bar(0.03, b - a + 0.012, 2 * Z_GRILLE - 0.02, 'black'), { position: onStep((a + b) / 2, 0.012), rotation: [0, 0, stepTilt] })),
     ...k.place(bar(0.012, 0.009, 2 * Z_GRILLE - 0.01, 'chrome'), { position: onStep(LAMP_Y[1] + 0.002, 0.008), rotation: [0, 0, stepTilt] }),
     ...k.place(bar(0.05, 0.016, 2 * 0.845, 'paint_carrosserie'), { position: [STEP.x0 - 0.012, STEP.y0 + 0.02, 0], rotation: [0, 0, -0.436] }),
@@ -419,7 +451,7 @@ export default function van(k) {
     ...k.place(k.roundedExtrude(k.roundedRect(0.01, 0.22, 0.03), { material: 'chrome', depth: 0.13, bevel: 0.004 }), { position: [1.208, 1.245, 1.045] }),
   ];
   // Poignées noires : arrière de la porte avant (deux côtés), avant de la porte coulissante (à droite).
-  const handle = (/** @type {number} */ x) => k.place(k.roundedExtrude(k.roundedRect(0.17, 0.04, 0.016), { material: 'black', depth: 0.03, bevel: 0.01 }), { position: [x, 1.035, 0.954] });
+  const handle = (/** @type {number} */ x) => k.place(k.roundedExtrude(k.roundedRect(0.17, 0.04, 0.016, 3), { material: 'black', depth: 0.03, bevel: 0.01 }), { position: [x, 1.035, 0.954] });
   const repeater = k.orient(k.lamp(k.circle(0, 0, 0.02, 20), { material: 'signal', bulge: 0.006, depth: 0.004 }), { position: [1.95, 0.9, 0.951], normal: [0, 0, 1] });
   // Gouttière le long du pavillon, au-dessus des portes.
   const gutter = k.rod([0.82, gy(dims(0.82), 1.8) - 0.005, 0.905], [-2.36, 1.795, 0.905], 0.007, { material: 'paint_carrosserie', radial: 6 });
@@ -428,8 +460,6 @@ export default function van(k) {
     // Essuie-glaces au repos au pied du pare-brise.
     ...k.rod([1.598, 1.343, -0.74], [1.586, 1.352, -0.07], 0.008, { material: 'black', radial: 6 }),
     ...k.rod([1.598, 1.343, -0.03], [1.586, 1.352, 0.62], 0.008, { material: 'black', radial: 6 }),
-    // Poignée du hayon, sous la lunette.
-    ...k.place(k.roundedExtrude(k.roundedRect(0.016, 0.045, 0.007), { material: 'black', depth: 0.26, bevel: 0.006 }), { position: [X_REAR - 0.004, 1.0, 0] }),
     // Antenne courte, au-dessus du pare-brise, couchée vers l'arrière.
     ...k.rod([0.6, 1.885, -0.32], [0.46, 1.985, -0.32], 0.005, { material: 'black', radial: 6 }),
     ...k.place(k.roundedExtrude(k.roundedRect(0.06, 0.02, 0.008), { material: 'black', depth: 0.03, bevel: 0.006 }), { position: [0.6, 1.9, -0.32] }),
@@ -437,7 +467,7 @@ export default function van(k) {
     ...handle(0.0),
   ];
   // Nervures de tôle du pavillon : quatre joncs dans la longueur.
-  for (const z of [-0.5, -0.17, 0.17, 0.5]) rest.push(...k.place(k.roundedExtrude(k.roundedRect(0.035, 0.012, 0.005), { material: 'paint_toit', depth: 2.4, bevel: 0.004, axis: 'x' }), { position: [-0.95, 1.898, z] }));
+  for (const z of [-0.5, -0.17, 0.17, 0.5]) rest.push(...k.place(k.roundedExtrude(k.roundedRect(0.035, 0.012, 0.005, 2), { material: 'paint_toit', depth: 2.4, bevel: 0.004, bevelSegments: 1, axis: 'x' }), { position: [-0.95, 1.898, z] }));
   // Troisième feu stop en haut du hayon.
   rest.push(...k.orient(k.lamp(k.roundedRect(0.26, 0.026, 0.01), { material: 'tail', bulge: 0.003, depth: 0.003 }), { position: [X_REAR - 0.001, 1.75, 0], normal: [-1, 0, 0], up: [0, 1, 0] }));
   // Trappe à carburant : côté gauche, derrière le passage de roue arrière.
@@ -457,7 +487,7 @@ export default function van(k) {
   // Habitacle : ancres du volant, du pommeau et des sièges avant ; l'app y pose les pièces partagées
   // choisies (tools/vehicles/habitacle.mjs ; d'origine : moyeu large, boule, enveloppants).
   for (const { node, ...pose } of ancres(k)) m.anchor(node, pose);
-  m.add('accessoires', [...k.symmetric([...mirror, ...handle(0.3), ...repeater, ...fog, ...gutter, ...lampLeft]), ...front, ...grille, ...flap, ...rest]);
+  m.add('accessoires', [...k.symmetric([...mirror, ...handle(0.3), ...repeater, ...fog, ...gutter, ...lampLeft]), ...front, ...grille, ...flap, ...rest, ...finitions(k, X_FRONT, X_REAR, REAR.tailZ)]);
 
   // Roues : jante tôle à 16 trous, moyeu noir ; un maillage partagé posé quatre fois.
   // Roues : quatre ancres ; l'app y pose la jante et les pneus choisis (d'origine : tôle, 215/55 R17).

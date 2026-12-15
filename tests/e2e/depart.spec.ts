@@ -82,7 +82,7 @@ test.describe('départ arrêté', () => {
     await page.waitForTimeout(3000);
     expect(await attr(page, 'data-chrono')).toBe(fige);
     expect(await page.locator('.drive-chrono b').textContent()).toBe(texte);
-    await page.getByRole('button', { name: 'Reprendre' }).tap();
+    await page.getByRole('button', { name: 'Reprendre', exact: true }).tap();
     await expect.poll(() => attr(page, 'data-chrono'), { timeout: 150_000 }).toBeGreaterThan(fige);
     // Les lampes se sont effacées une seconde après le vert.
     await expect(feux).toHaveAttribute('data-visible', 'non', { timeout: 150_000 });

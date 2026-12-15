@@ -35,6 +35,7 @@ interface Rdv {
   moment: string;
   objectif: string;
   prime: number;
+  contraintes?: string[];
 }
 
 // Vague V : la carrière est une liste de saisons ; ces parcours éprouvent la première (ses numéros, son total).
@@ -420,6 +421,42 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
 // (tests/unit/carriere-saisons.test.ts).
 test.describe('carrière : les saisons', () => {
   test.use({ serviceWorkers: 'block' });
+
+  test('une épreuve à moto propose les motos et garde le même objectif de la fiche à la grille', async ({ page }) => {
+    test.setTimeout(300_000);
+    const liste = SAISONS.flatMap((saison) => saison.rendezVous);
+    const index = liste.findIndex((r) => r.contraintes?.includes('moto'));
+    const rdv = liste[index];
+    if (!rdv) throw new Error('Épreuve à moto absente');
+    await openApp(page);
+    await waitForScene(page);
+    const resultats = Object.fromEntries(liste.slice(0, index).map((r) => [r.id, { reussi: true, essais: 1, meilleurTemps: 120, medaille: 'argent' }]));
+    await poserJeu(page, { solde: 900, articles: {}, hautsFaits: {}, cumuls: {}, carriere: { resultats } });
+    await (await carteCarriere(page)).tap();
+    const panneau = menuCarriere(page);
+    const choix = panneau.getByRole('group', { name: 'Choisis une moto' });
+    const jouer = panneau.getByRole('button', { name: 'Jouer', exact: true });
+    const temps = panneau.locator('[data-objectif] small');
+    await expect(choix).toBeVisible();
+    await expect(jouer).toHaveCount(0);
+    await expect(temps).toHaveCount(0);
+    await expect(panneau).toContainText(rdv.titre);
+    await panneau.locator('.carriere-fiche-titre').tap();
+    await page.keyboard.press('Enter');
+    await expect(stage(page)).toHaveCount(0);
+    await expect(choix.getByRole('button').first()).toBeFocused();
+    await choix.getByRole('button', { name: 'La sportive' }).tap();
+    await expect(jouer).toBeVisible();
+    await expect(choix).toHaveCount(0);
+    await expect(panneau.locator('.carriere-fiche-alerte')).toHaveCount(0);
+    const cible = (await temps.innerText()).match(/\d+:\d\d\.\d/)?.[0];
+    if (!cible) throw new Error('Temps de référence de la moto absent');
+    await jouer.tap();
+    await attendreRoute(page);
+    await expect(page.locator('.drive-rendez-vous')).toContainText(cible);
+    await expect(page.locator('.drive-rendez-vous')).toContainText('à moto');
+    await expect(stage(page)).toHaveAttribute('data-meteo', rdv.meteo);
+  });
 
   test('saison 1 bouclée : la saison 2 s’ouvre, sa fiche dit l’objectif et la contrainte, la saison 1 se revoit, la sortie impose tout', async ({ page }) => {
     test.setTimeout(600_000);

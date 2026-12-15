@@ -90,10 +90,38 @@ void main() {
   c += mix( moonLight, sunLight, uDay );
   // Voiles de nuages, éclairés du côté de la lune ; ils cachent les étoiles qu'ils couvrent. De jour,
   // des nuages opaques, plus clairs du côté du soleil.
-  vec2 cp = d.xz / ( max( d.y, 0.0 ) + 0.18 ) * vec2( 0.7, 2.2 ) + vec2( uTime * 0.004, uTime * 0.002 );
-  float cl = n2( cp ) * 0.55 + n2( cp * 2.3 + 7.1 ) * 0.3 + n2( cp * 5.1 + 2.3 ) * 0.15;
-  cl = smoothstep( 0.5, 0.95, cl ) * smoothstep( 0.02, 0.2, y ) * uClouds;
-  vec3 cloudLit = mix( uHorizon * 0.55 + uMoon * ( 0.05 + 0.5 * pow( m, 6.0 ) ), uCloudTint * ( 0.82 + 0.3 * pow( m, 4.0 ) - 0.12 * n2( cp * 3.1 + 1.7 ) ), uDay );
+  // Projection sur deux couches de nuages. Les octaves tournées évitent les
+  // traînées parallèles et les angles du bruit de grille. Le vent est très lent.
+  vec2 cp = d.xz / (max(d.y,0.0) + 0.145) * vec2(1.38,1.87) + vec2(uTime * 0.004,uTime * 0.002);
+  mat2 octave = mat2(1.61,1.26,-1.26,1.61);
+  vec2 p1 = octave*cp + 3.14;
+  vec2 p2 = octave*p1 - 4.93;
+  vec2 p3 = octave*p2;
+  float bank0 = n2(cp);
+  float detail = n2(p2)*0.54 + n2(p3)*0.31 + n2(octave*p3)*0.15;
+  float mass = bank0*0.43 + n2(p1)*0.28 + detail*0.29;
+  float density = mass + 0.08*(uClouds-1.0);
+  float cl = smoothstep(0.42,0.74,density) * smoothstep(0.01,0.16,y);
+  float rim = (1.0-smoothstep(0.43,0.64,density)) * pow(m,5.0);
+  float wisps = 0.3 + 0.85*detail + 0.5*(1.0-bank0);
+  float horizon = (1.0-smoothstep(0.02,0.27,y)) * smoothstep(-0.06,0.04,y);
+  vec3 dusk = mix(vec3(0.08,0.016,0.07),vec3(0.36,0.065,0.033),g);
+  c += horizon * mix(dusk, vec3(0.19,0.092,0.05),uDay);
+  vec3 moonCloud = uHorizon * (0.25 + 0.42*wisps) + uMoon * (0.14*pow(m,6.0) + 0.51*rim) + dusk*horizon;
+  vec3 sunCloud = uCloudTint * (0.64 + 0.42*wisps + 0.35*rim);
+  // Diffusion dans la couche d'air près de l'horizon. La hauteur du soleil
+  // pilote le dégradé et le contre-jour, même pendant le fondu du moment.
+  float lowSun = uDay * uDisk * (1.0 - smoothstep(0.20,0.42,uMoonDir.y));
+  if (lowSun > 0.0) {
+    float edge = smoothstep(0.37,0.55,density) * (1.0-smoothstep(0.5,0.66,density));
+    float glow = pow(m,8.0);
+    vec3 shade = mix(uMiddle*0.49, uCloudTint*0.68, horizon);
+    vec3 silver = uCloudTint*(0.62+0.48*wisps) + uMoon*(0.7+glow*1.7);
+    sunCloud = mix(sunCloud, shade + silver*edge*(0.35+glow), lowSun);
+    cl = mix(cl, smoothstep(0.39,0.64,density)*smoothstep(0.0,0.095,y), lowSun);
+    c += lowSun * (vec3(1.0,0.28,0.07)*0.55*glow + uGlow*0.46*pow(m,75.0));
+  }
+  vec3 cloudLit = mix(moonCloud,sunCloud,uDay);
   // Ciel couvert de jour (pluie, neige) : une couche de nuages qui a du relief, bancs plus sombres et
   // trouées plus claires, plus lumineuse vers le zénith, au lieu d'un aplat gris (rien la nuit).
   float overcast = smoothstep( 1.0, 2.0, uClouds ) * uDay;
@@ -101,7 +129,9 @@ void main() {
     float bank = n2( cp * 0.42 + 3.7 ) * 0.65 + n2( cp * 1.3 + 9.2 ) * 0.35;
     cloudLit *= mix( 1.0, 0.6 + 0.66 * bank + 0.14 * smoothstep( 0.05, 0.7, y ), overcast );
   }
-  c = mix( c, cloudLit, min( cl * mix( 0.4, 0.9, uDay ), 1.0 ) );
+  c = mix( c, cloudLit, min( cl * mix( 0.75 - 0.55 * disk, 0.93, uDay ), 1.0 ) );
+  // La pointe lumineuse reste visible à travers les voiles les plus fins.
+  c += lowSun * uMoon * cl * (sun*6.0 + 1.3*pow(m,680.0));
   // Étoiles : une case de la voûte sur quelques centaines porte une étoile, plus rare vers l'horizon.
   vec3 cell = floor( d * 340.0 );
   float h = h3( cell );
@@ -361,6 +391,20 @@ void main() {
   gl_Position = projectionMatrix * center;
 }`;
 
+// Le diffuseur rouge garde un centre lisible et un halo horizontal au freinage.
+// Les optiques sont les sources visibles, aucun point blanc ajouté par-dessus.
+const TAIL_FRAGMENT = /* glsl */ `
+uniform float uGain;
+varying vec2 vUv;
+varying float vFacing;
+void main() {
+  vec2 p = vUv * vec2( 1.65, 1.0 );
+  float halo = exp( -dot( p, p ) * 19.0 );
+  float bande = exp( -p.y * p.y * 460.0 - p.x * p.x * 11.0 );
+  float gain = ( 0.25 * halo + 0.39 * bande ) * smoothstep( 0.35, 0.94, vFacing ) * uGain;
+  gl_FragColor = vec4( vec3( 1.0, 0.003, 0.009 ) * gain, 1.0 );
+}`;
+
 const GLARE_FRAGMENT = /* glsl */ `
 uniform float uGain;
 varying vec2 vUv;
@@ -368,26 +412,26 @@ varying float vFacing;
 void main() {
   vec2 p = vUv * vec2( 2.6, 1.0 );
   float r2 = dot( p, p );
-  float core = exp( -r2 * 160.0 ) * 4.0;
-  float halo = exp( -r2 * 16.0 ) * 0.22;
-  float streak = exp( -p.y * p.y * 1400.0 ) * exp( -abs( p.x ) * 4.0 ) * 0.5;
+  float core = exp( -r2 * 260.0 ) * 0.78;
+  float halo = exp( -r2 * 17.0 ) * 0.14;
+  float streak = exp( -p.y * p.y * 1400.0 ) * exp( -abs( p.x ) * 5.0 ) * 0.38;
   float face = pow( vFacing, 10.0 );
   gl_FragColor = vec4( vec3( 1.0, 0.93, 0.82 ) * ( core + halo + streak ) * face * uGain, 1.0 );
 }`;
 
 /** Éblouissement d'un phare vu de face : cœur, halo et trait horizontal, additif, sur le calque de l'atmosphère. */
-export function createGlare(gain: { value: number }): Mesh<PlaneGeometry, ShaderMaterial> {
+export function createGlare(gain: { value: number }, rear = false): Mesh<PlaneGeometry, ShaderMaterial> {
   const material = new ShaderMaterial({
     vertexShader: GLARE_VERTEX,
-    fragmentShader: GLARE_FRAGMENT,
-    uniforms: { uSize: { value: 0.75 }, uGain: gain },
+    fragmentShader: rear ? TAIL_FRAGMENT : GLARE_FRAGMENT,
+    uniforms: { uSize: { value: rear ? 0.87 : 0.75 }, uGain: gain },
     transparent: true,
     depthWrite: false,
-    depthTest: false,
+    depthTest: true,
     blending: AdditiveBlending,
     fog: false,
   });
-  material.name = 'nuit_eblouissement';
+  material.name = rear ? 'nuit_feux_arriere' : 'nuit_eblouissement';
   const glare = new Mesh(new PlaneGeometry(1, 1), material);
   glare.name = 'phare_eblouissement';
   glare.frustumCulled = false;
@@ -499,8 +543,10 @@ export function createTownGlow(centers: Float32Array, color: Color): InstancedMe
 
 const BAND_VERTEX = /* glsl */ `
 varying float vH;
+varying vec2 vAzimut;
 void main() {
   vH = position.y;
+  vAzimut = position.xz / 40.0;
   gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
 }`;
 
@@ -508,19 +554,34 @@ const BAND_FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
 uniform float uGain;
 varying float vH;
+varying vec2 vAzimut;
 void main() {
-  float a = smoothstep( 1.5, 3.5, vH ) * ( 1.0 - smoothstep( 4.5, 9.0, vH ) );
-  gl_FragColor = vec4( uColor * a * uGain, 1.0 );
+  // Deux nappes de ciel : la plus basse détache les boucliers, celle du haut
+  // trace les épaules. La sonde les filtre selon la rugosité de chaque finition.
+  float ciel = smoothstep( -5.0, 1.0, vH ) * ( 1.0 - smoothstep( 5.0, 14.0, vH ) );
+  float trait = smoothstep( 2.0, 3.0, vH ) * ( 1.0 - smoothstep( 4.0, 5.5, vH ) );
+  float bas = smoothstep( -8.0, -4.0, vH ) * ( 1.0 - smoothstep( -3.0, 0.0, vH ) );
+  vec3 reflets = uColor * ( ciel * 1.9 + bas * 0.75 ) + vec3( 0.4, 0.59, 0.78 ) * trait;
+  // Des ouvertures dans la bande de ciel et deux températures de lumière.
+  // Les reflets glissent sur la tôle à chaque virage, sans autre sonde.
+  vec2 az = normalize(vAzimut);
+  float key = smoothstep(-0.38,0.84,dot(az,vec2(0.6,0.8)));
+  float strip = 1.0-smoothstep(0.55,1.65,abs(vH-9.2+az.x*2.7));
+  float edge = 1.0-smoothstep(0.36,0.92,abs(vH+1.6-az.y*1.5));
+  reflets *= mix(vec3(0.46,0.61,0.85),vec3(1.02,1.1,1.12),key);
+  reflets += mix(vec3(0.07,0.35,0.74),vec3(1.32,1.14,0.95),key)*strip;
+  reflets += mix(vec3(0.86,0.27,0.078),vec3(0.08,0.41,0.83),key)*edge;
+  gl_FragColor = vec4( reflets * uGain, 1.0 );
 }`;
 
 /**
  * Bande d'horizon vue par la seule sonde de réflexion (calque PROBE_ONLY) : un anneau mince et doux
- * à 40 m autour du véhicule, de 2 à 13° au-dessus de l'horizon. Quand talus et forêt cachent le ciel, la caisse
+ * à 40 m autour du véhicule, de part et d’autre de l’horizon. Quand talus et forêt cachent le ciel, la caisse
  * garde ainsi une ligne d'horizon claire qui dessine ses volumes (l'éclairage d'un studio de pose,
  * en sourdine) ; la caméra ne la voit jamais.
  */
 export function createProbeBand(gain: { value: number }): Mesh<CylinderGeometry, ShaderMaterial> {
-  const geometry = new CylinderGeometry(40, 40, 10, 32, 1, true).translate(0, 5, 0);
+  const geometry = new CylinderGeometry(40, 40, 22, 32, 1, true).translate(0, 3, 0);
   const material = new ShaderMaterial({
     vertexShader: BAND_VERTEX,
     fragmentShader: BAND_FRAGMENT,

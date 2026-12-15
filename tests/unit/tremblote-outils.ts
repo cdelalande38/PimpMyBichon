@@ -128,6 +128,8 @@ export interface Scenario {
   /** Préparation (pneus, assiette : src/data/preparation.ts) et météo ; absentes : l'origine, au sec. */
   build?: Partial<Build>;
   meteo?: Weather;
+  /** Rejouer une commande précise à cadence variable, avant chaque pas du pilote. */
+  commande?: (input: DriveInput, t: number, pilote: PilotWithProfile) => void;
   /** Appelé avec le plan avant sa garde au sol (diagnostic). */
   espion?: (shot: { position: number[]; target: number[] }, frame: VehicleFrame, s: number) => void;
 }
@@ -266,6 +268,7 @@ export function rejouer(sc: Scenario): Trace {
         input.throttle = 0;
         input.brake = 0;
       }
+      sc.commande?.(input, time, pilot);
       if (sc.joueur === 'depart' && time > 1.5) started = true;
       pilot.setHold(sc.joueur === 'feux' || !started);
       const motion = pilot.step(dt, input, kind);

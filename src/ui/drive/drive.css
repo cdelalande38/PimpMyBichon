@@ -113,7 +113,7 @@
    avec sa phrase dessous. */
 .drive-formats .chip:disabled {
   border-style: dashed;
-  opacity: 0.45;
+  opacity: 0.68;
 }
 
 .drive-format-phrase {
@@ -166,29 +166,9 @@
   opacity: 0.9;
 }
 
-/* Lieux, circuits, départs : une puce garde une largeur de pouce, sa petite ligne passe sur deux
-   lignes au plus ; la suivante dépasse au bord de l'écran, on voit que la rangée défile. */
-.entree-liste .chip {
-  max-width: 13.5rem;
-}
-
-.entree-liste .chip small {
-  display: -webkit-box;
-  overflow: hidden;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* Miniature et texte à gauche de la puce, même quand elle prend toute la ligne. */
-.entree-liste .chip.chip-picto {
-  justify-content: flex-start;
-}
-
-/* L'écran « Jouer » (src/ui/drive/entree/Modes.tsx) : « Continuer » sur toute la largeur, puis les modes en
-   cartes, deux par ligne ; une dernière carte seule prend la ligne. Chaque carte : son pictogramme, son nom,
-   ce qu'on y gagne, et (la carrière) le prochain rendez-vous. Paysage : une colonne, pour lire sans couper. */
-.jouer-modes {
+/* Écran Jouer. La carrière illustre le prochain rendez-vous, les quatre modes libres
+   gardent chacun leur couleur. Le premier niveau reste lisible sur deux colonnes. */
+.drive-entry > .jouer-modes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -196,30 +176,91 @@
 }
 
 .jouer-carte {
+  --accent: var(--ambre);
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
-  min-height: var(--tap-chip);
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--panel);
+  min-height: clamp(5rem, 11dvh, 6.25rem);
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 5px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 15%, var(--sheet)), var(--sheet) 85%);
   color: var(--chrome);
   text-align: left;
   pointer-events: auto;
+  overflow-wrap: anywhere;
 }
 
-.jouer-carte:active {
-  filter: brightness(1.2);
-}
+.jouer-carte[data-mode='course'] { --accent: #76a9ff; }
+.jouer-carte[data-mode='duel'] { --accent: #ff6570; }
+.jouer-carte[data-mode='drift'] { --accent: #d29aff; }
+.jouer-carte[data-mode='balade'] { --accent: var(--ok); }
 
-.jouer-carte:last-child:nth-child(odd),
+.jouer-carte[data-mode='carriere'],
 .jouer-continuer {
   grid-column: 1 / -1;
 }
 
+.jouer-carte[data-mode='carriere'] {
+  min-height: clamp(6.5rem, 14dvh, 9.25rem);
+  padding-inline: 0.875rem;
+  border-color: #ffb22499;
+  text-shadow: 0 1px 5px #000;
+}
+
+.jouer-carte .apercu,
+.parcours-carte .apercu,
+.jouer-carte[data-mode='carriere']::before,
+.parcours-carte::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.jouer-carte[data-mode='carriere']::before,
+.parcours-carte::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #0b0815f5, #0b0815ad 52%, #0b081514 80%), linear-gradient(0deg,#07051299,transparent 65%);
+}
+
+.jouer-carte[data-mode='carriere'] .jouer-picto {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.jouer-carte[data-mode='carriere'] .jouer-texte b {
+  font-size: 1.25rem;
+}
+
+.jouer-carte[data-mode='carriere'] small {
+  color: var(--chrome);
+}
+
+.jouer-carte:active,
+.parcours-carte:active {
+  filter: brightness(1.25);
+}
+
+@media (hover: hover) {
+  .jouer-carte:hover,
+  .parcours-carte:hover {
+    border-color: var(--accent, var(--ambre));
+    filter: brightness(1.15);
+  }
+}
+
 .jouer-continuer {
+  min-height: var(--tap);
   border-color: var(--rouge);
   background: var(--rouge);
   color: var(--night);
@@ -227,6 +268,7 @@
 
 .jouer-picto {
   flex: none;
+  color: var(--accent);
   width: 1.75rem;
   height: 1.75rem;
   fill: none;
@@ -237,6 +279,7 @@
 }
 
 .jouer-continuer .jouer-picto {
+  color: inherit;
   fill: currentColor;
 }
 
@@ -283,14 +326,6 @@
   height: 1.125rem;
 }
 
-/* Moment et météo repliés sur une ligne (« Nuit · Pluie ») ; le départ, quand la route en a plusieurs. */
-.entree-ciel-resume {
-  width: 100%;
-  max-width: none;
-  clip-path: none;
-  border-radius: 4px;
-}
-
 .entree-ciel-resume b {
   font-size: 0.875rem;
 }
@@ -311,46 +346,255 @@
   margin: 0 0 0.5rem;
 }
 
+/* Lieux et circuits. Tracé issu de la carte, à côté du nom, sans couvrir le véhicule. */
+.parcours-liste {
+  display: grid;
+  gap: 8px;
+  grid-auto-rows: 1fr;
+}
+
+.parcours-carte {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-height: clamp(5rem, 12dvh, 7rem);
+  padding: 0.625rem;
+  border-radius: 5px;
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+  text-align: left;
+  text-shadow: 0 1px 4px #070510;
+  color: var(--chrome);
+  pointer-events: auto;
+}
+
+.parcours-carte[aria-pressed='true'] {
+  border-color: var(--ambre);
+  box-shadow: inset 3px 0 var(--ambre);
+}
+
+.parcours-carte .picto-carte {
+  flex: none;
+  width: 3.125rem;
+  height: 3.125rem;
+  color: var(--ambre);
+  filter: drop-shadow(0 1px 3px #000);
+}
+
+.parcours-texte {
+  display: grid;
+  gap: 3px;
+  max-width: 53%;
+  overflow-wrap: anywhere;
+}
+
+.parcours-texte b {
+  font: 400 1rem/1.1 var(--display);
+}
+
+.parcours-texte small {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.parcours-carte[data-carte] {
+  min-height: clamp(7rem, 16dvh, 9rem);
+}
+
+@media (min-width: 700px) and (min-height: 541px) {
+  .parcours-liste {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .parcours-liste .parcours-carte {
+    align-items: flex-end;
+    min-height: clamp(11rem, 29dvh, 17rem);
+    padding: 0.875rem;
+  }
+  .parcours-carte::before {
+    background: linear-gradient(0deg,#090613 2%,#090613cc 24%,transparent 55%);
+  }
+  .parcours-carte .apercu {
+    object-position: 70% center;
+  }
+  .parcours-texte {
+    max-width: none;
+  }
+  .drive-entry > .jouer-modes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .jouer-carte {
+    padding: 0.875rem;
+  }
+  .jouer-carte[data-mode='carriere'] {
+    min-height: clamp(9rem, 23dvh, 13rem);
+    padding-inline: 1.5rem;
+  }
+  .jouer-carte[data-mode='carriere'] .jouer-texte b {
+    font-size: 1.625rem;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 540px) {
-  .jouer-modes {
-    grid-template-columns: minmax(0, 1fr);
+  .drive-entry > .jouer-modes,
+  .parcours-liste {
     gap: 6px;
   }
-
   .jouer-carte {
-    min-height: 52px;
-    padding: 0.25rem 0.75rem;
+    min-height: var(--tap);
+    gap: 4px;
+    padding: 0.375rem;
+  }
+  .jouer-carte:not([data-mode='carriere'], .jouer-continuer) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+  }
+  .jouer-carte:not([data-mode='carriere'], .jouer-continuer) .jouer-texte {
+    display: contents;
+  }
+  .jouer-carte .jouer-texte small {
+    grid-column: 1 / -1;
+  }
+  .jouer-texte b {
+    font-size: 0.875rem;
+  }
+  .jouer-carte[data-mode='carriere'] {
+    min-height: 5rem;
+    padding-inline: 0.375rem;
+  }
+  .jouer-picto {
+    height: 1.375rem;
+    width: 1.375rem;
+  }
+  .parcours-carte {
+    min-height: clamp(3.5rem, 20dvh, 5.25rem);
+    padding: 6px;
+    gap: 6px;
+  }
+  .parcours-carte .picto-carte {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .parcours-carte[data-carte] {
+    min-height: 6rem;
+  }
+  .parcours-carte[data-carte] .parcours-texte {
+    max-width: 72%;
   }
 }
 
-/* Départs : deux par ligne quand la place le permet (une route en a jusqu'à cinq ou six). */
-.dock[data-taille='agrandi'] .drive-entry .entree-liste.entree-departs .chip {
-  flex: 1 1 8.5rem;
+/* La ligne claire est le trajet à parcourir. Fond quadrillé comme la carte en course. */
+.plan-depart {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 6px;
+  padding-inline: 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--mute);
+  font-size: 0.75rem;
+  background-color: #1b192a;
+  background-image: linear-gradient(90deg, #ffffff08 1px, transparent 1px), linear-gradient(#ffffff08 1px, transparent 1px);
+  background-size: 12px 12px;
 }
 
+.plan-depart svg {
+  flex: 0 1 124px;
+  min-width: 62px;
+  height: 56px;
+}
 
-/* Dock agrandi et paysage (colonne étroite à droite) : les choix passent à la ligne et leur petite
-   ligne aussi ; les formats prennent chacun la largeur, pour se lire d'un coup d'œil. */
-.dock[data-taille='agrandi'] .drive-entry .chip small,
-.dock[data-taille='agrandi'] .drive-formats .chip b {
+.plan-depart b {
+  display: block;
+  color: var(--chrome);
+  font: 400 1rem/1.3 var(--display);
+}
+
+.plan-or b {
+  color: var(--ambre);
+}
+
+/* Deux départs par rangée au téléphone, quatre sur grand écran. */
+.entree-departs {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 700px) and (min-height: 541px) {
+  .entree-departs {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+}
+
+.dock[data-taille='agrandi'] .drive-entry .chip :is(small, b) {
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.dock[data-taille='agrandi'] .drive-entry .entree-liste .chip {
-  flex: 1 1 12rem;
-  max-width: 100%;
-}
-
-/* Portrait : les trois formats côte à côte, leur phrase sur plusieurs lignes. */
 .dock[data-taille='agrandi'] .drive-formats .chip {
   flex: 1 1 0;
-  min-width: 6.25rem;
-  max-width: 100%;
+  align-items: center;
+  text-align: center;
 }
 
-/* Paysage (même requête que src/app/paysage.css) : la colonne est étroite et basse. Le moment et la
-   météo tiennent sur une rangée (le mot passe sous l'icône) ; un format par ligne, son nom et ce qu'il
-   rapporte côte à côte quand ils tiennent : les trois se voient au-dessus de « Sortir ». */
+.drive-entry :is(.drive-formats, .entree-departs) .chip,
+.drive-entry .entree-ciel-resume {
+  min-height: 48px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  line-height: 1.2;
+  clip-path: none;
+}
+
+.drive-entry :is(.drive-formats, .entree-departs) .chip[aria-pressed='true'] {
+  background: #32251e;
+  color: var(--ambre);
+  border-color: var(--ambre);
+}
+
+.drive-entry .entree-departs .chip[aria-pressed='true'] small {
+  color: var(--chrome);
+}
+
+.entree-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drive-entry .entree-ciel-resume {
+  flex: 1 1 auto;
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.entree-ciel-resume span {
+  margin-left: auto;
+  font-size: 1.25rem;
+}
+
+.entree-options .drive-credits {
+  flex: 1 1 auto;
+}
+
+.entree-options .drive-credits summary {
+  justify-content: center;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.entree-options .entree-ciel,
+.entree-options .drive-credits[open] {
+  flex-basis: 100%;
+}
+
 @media (orientation: landscape) and (max-height: 540px) {
   .dock .drive-entry .entree-ciel {
     column-gap: 6px;
@@ -374,16 +618,26 @@
     height: 1.25rem;
   }
 
-  .dock[data-taille='agrandi'] .drive-formats .chip {
-    flex: 1 1 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    align-items: baseline;
-    align-content: center;
-    column-gap: 0.5rem;
-    min-height: var(--tap);
-    padding: 0.25rem 1rem;
+  .entree-options .entree-ciel-resume {
+    gap: 3px;
+  }
+}
+
+/* Quand on descend choisir le dernier départ, garder le tracé et le chrono en vue.
+   Réserver cette hauteur au focus clavier. Laisser tout défiler sur les plus petits écrans. */
+@media (orientation: landscape) and (min-height: 370px) and (max-height: 540px) {
+  .drive-entry[data-etape='reglages'] > .entree-corps {
+    scroll-padding-top: 64px;
+  }
+  .plan-depart {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-shadow: 0 3px 0 var(--night);
+  }
+  .plan-depart svg {
+    height: 48px;
+    flex-basis: 100px;
   }
 }
 
@@ -1473,5 +1727,120 @@ body:has(.drive-top) .tuto-aide {
 
   .drive-bas {
     padding-bottom: calc(0.75rem + var(--safe-b));
+  }
+}
+
+/* Les raccourcis du haut restent utilisables au-dessus du voile, le pilotage passe dessous. */
+/* Le conseil tombe sous le nom de la carte, à l'écart de la trajectoire. */
+.drive-freinage {
+  position: absolute;
+  top: calc(4.5rem + var(--safe-t));
+  left: calc(var(--gutter) + var(--safe-l));
+  display: grid;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.375rem;
+  color: #150f08;
+  background: #ffb82e;
+  font: 0.85rem var(--display);
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px #0007;
+  pointer-events: none;
+}
+
+.drive-freinage strong {
+  font-weight: 400;
+  font-size: 1rem;
+  text-transform: none;
+}
+
+.drive-pause-voile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  padding: calc(3.75rem + var(--safe-t)) var(--gutter) calc(0.75rem + var(--safe-b));
+  background: linear-gradient(180deg, #06071566, #070917d9);
+  pointer-events: auto;
+  overflow-y: auto;
+}
+
+.drive-top:has(~ .drive-pause-voile) {
+  z-index: 4;
+}
+
+.drive-top:has(~ .drive-pause-voile) > :not(.drive-top-droite),
+.drive-bas:has(~ .drive-pause-voile) {
+  visibility: hidden;
+}
+
+.drive-mid:has(~ .drive-pause-voile) {
+  opacity: 0;
+}
+
+.drive-pause-menu {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 20rem);
+  border-top: 2px solid var(--ambre);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  background: var(--sheet);
+  box-shadow: 0 1rem 3rem #0008;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.drive-pause-menu h2 {
+  margin: 0;
+  font: italic 1.65rem var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.drive-pause-menu p {
+  margin: 0 0 0.4rem;
+  color: var(--mute);
+}
+
+.drive-pause-menu .btn {
+  gap: 0.5rem;
+  min-height: 48px;
+}
+
+.drive-pause-menu svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .drive-freinage {
+    top: calc(2.5rem + var(--safe-t));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .drive-pause-menu {
+    width: min(100%, 34rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .drive-pause-menu h2,
+  .drive-pause-menu p {
+    grid-column: 1 / -1;
+  }
+
+  .drive-manche-repere {
+    display: none;
+  }
+
+  .drive-manche-anneau,
+  .drive-amorce-rond {
+    border-style: solid;
+    border-color: #b7cfff8c;
+    background: linear-gradient(90deg, #488aff44, #0d13224a 50%, #488aff44);
   }
 }

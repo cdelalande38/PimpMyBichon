@@ -55,7 +55,7 @@ function appliquer({ camera: brut, meteo, moment }: Aller) {
   if (camera === 'realisateur') useDrive.setState({ director: true });
   else if (camera && (CAMERA_IDS as readonly string[]).includes(camera)) useDrive.setState({ director: false, camera: camera as CameraId });
   if (meteo === 'pluie' || meteo === 'sec' || meteo === 'neige') useDrive.setState({ weather: meteo });
-  if (moment === 'nuit' || moment === 'jour') useDrive.setState({ moment });
+  if (moment === 'nuit' || moment === 'jour' || moment === 'aurore') useDrive.setState({ moment });
 }
 
 const frames = (n: number) =>

@@ -5,53 +5,53 @@
   "outil": "npm run courses:drift",
   "departs": {
     "laffrey": {
-      "score": 5500,
+      "score": 7140,
       "vehicules": {
-        "bobber": 2400,
-        "concept": 7860,
-        "cox": 5690,
-        "sportive": 5500,
-        "van": 1600
+        "bobber": 4270,
+        "concept": 9670,
+        "cox": 7980,
+        "sportive": 7140,
+        "van": 3340
       }
     },
     "rampe": {
-      "score": 10040,
+      "score": 13070,
       "vehicules": {
-        "bobber": 5730,
-        "concept": 19000,
-        "cox": 10040,
-        "sportive": 10040,
-        "van": 3480
+        "bobber": 6000,
+        "concept": 24910,
+        "cox": 15210,
+        "sportive": 13070,
+        "van": 4810
       }
     },
     "petichet": {
-      "score": 1910,
+      "score": 2910,
       "vehicules": {
-        "bobber": 890,
-        "concept": 3160,
-        "cox": 2510,
-        "sportive": 1910,
-        "van": 1340
+        "bobber": 2610,
+        "concept": 9100,
+        "cox": 5660,
+        "sportive": 2910,
+        "van": 2130
       }
     },
     "pierre-chatel": {
-      "score": 1570,
+      "score": 3370,
       "vehicules": {
-        "bobber": 1050,
-        "concept": 2620,
-        "cox": 2010,
-        "sportive": 1570,
-        "van": 720
+        "bobber": 2330,
+        "concept": 4680,
+        "cox": 5410,
+        "sportive": 3370,
+        "van": 1620
       }
     },
     "la-mure": {
-      "score": 230,
+      "score": 760,
       "vehicules": {
-        "bobber": 360,
-        "concept": 140,
-        "cox": 640,
-        "sportive": 90,
-        "van": 230
+        "bobber": 530,
+        "concept": 4470,
+        "cox": 2430,
+        "sportive": 740,
+        "van": 760
       }
     }
   }

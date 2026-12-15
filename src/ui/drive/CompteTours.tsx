@@ -115,7 +115,7 @@ export function CompteTours() {
   const gear = useRef<SVGTextElement>(null);
   const speed = useRef<HTMLElement>(null);
   const [zones, setZones] = useState<Zones>(ATTENTE);
-  const shown = useRef({ zones: ATTENTE as Zones, rpm: -1, gear: -1, kmh: -1, zone: '', shift: false, light: false, nos: false });
+  const shown = useRef({ zones: ATTENTE as Zones, rpm: -1, gear: -2, kmh: -1, zone: '', shift: false, light: false, nos: false });
 
   useBoucleImage((pilot) => {
     const train = pilot?.train;
@@ -131,10 +131,10 @@ export function CompteTours() {
       memo.rpm = rpm;
       needle.current.setAttribute('transform', `rotate(${angleOf(rpm, z.max).toFixed(2)} ${C.x} ${C.y})`);
     }
-    const g = train?.gear ?? 0;
+    const g = pilot?.motion.reversing ? -1 : train?.gear ?? 0;
     if (g !== memo.gear && gear.current) {
       memo.gear = g;
-      gear.current.textContent = g > 0 ? String(g) : 'N';
+      gear.current.textContent = g < 0 ? 'R' : g > 0 ? String(g) : 'N';
     }
     if (kmh !== memo.kmh && speed.current) {
       memo.kmh = kmh;

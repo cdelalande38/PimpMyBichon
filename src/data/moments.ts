@@ -1,23 +1,29 @@
-// Moments de la sortie (§ 5.5, mode jour demandé le 17 novembre 2026) : la nuit (par défaut) et le
-// jour, chacun décliné par météo (sec, pluie, neige). Tout ce qui décrit un moment est ici, en données :
+// Moments de la sortie (§ 5.5, mode jour demandé le 17 novembre 2026) : la nuit (par défaut), le
+// jour et l’aurore, chacun décliné par météo (sec, pluie, neige). Tout ce qui décrit un moment est ici, en données :
 // ciel, astre (lune la nuit, soleil le jour : direction, couleur, intensité), lumière d'ambiance,
 // brouillard et brume au sol, relief lointain, étalonnage et exposition de l'image, état des phares,
 // des lampadaires, des néons et des fenêtres, part du reflet sur la carrosserie, ombre portée, et la
 // teinte de plein jour des matières du décor. La scène (src/drive/scene/moment.ts) les mêle sans
 // allocation, image par image, selon la météo du ciel et le passage d'un moment à l'autre.
 //
-// La nuit reprend à l'identique les valeurs qui vivaient dans src/drive/scene/ (ciel.ts, nuit.ts,
-// materiaux.ts, decor.ts) avant la vague S : la nuit ne change pas. Ses trois météos ne diffèrent
+// Les paramètres nocturnes sont communs aux scènes de sortie (ciel.ts, nuit.ts,
+// materiaux.ts, decor.ts). Les trois météos nocturnes ne diffèrent
 // que par les étoiles et les voiles (mêmes formules qu'avant, prises aux bornes).
 
 import type { Weather } from '../drive/contrat.ts';
 import type { Grade } from '../render/lut.ts';
 
-export type Moment = 'nuit' | 'jour';
+export type Moment = 'nuit' | 'jour' | 'aurore';
+
+/** Les défis et statistiques distinguent les courses de nuit des courses de jour. */
+export function momentCourse(moment: Moment): 'jour' | 'nuit' {
+  return moment === 'jour' || moment === 'aurore' ? 'jour' : 'nuit';
+}
 
 export const MOMENTS: readonly { id: Moment; label: string }[] = [
   { id: 'nuit', label: 'Nuit' },
   { id: 'jour', label: 'Jour' },
+  { id: 'aurore', label: 'Aurore' },
 ];
 
 export const MOMENT_PAR_DEFAUT: Moment = 'nuit';
@@ -100,12 +106,12 @@ const NUIT_CIEL = {
 
 const NUIT: Omit<Look, 'ciel'> = {
   astre: { direction: [0.42, 0.25, 0.87], couleur: '#a9bcf0', intensite: 0.8, teinteCiel: '#c9d6ff', disque: 1 },
-  ambiance: { ciel: '#2a3a6c', sol: '#07070a', intensite: 0.6 },
+  ambiance: { ciel: '#778ed0', sol: '#3b335b', intensite: 1.18 },
   reflet: { horizon: '#33497f', zenith: '#060b1e' },
   brouillard: { couleur: '#141d3a', densite: 1 },
   brume: { couleur: '#3a4870', densite: 0.014 },
-  lointain: { voile: '#2e4277', voileForce: 0.55, voileMin: 0 },
-  image: { exposition: 1.25, bloom: 0.95, etalonnage: { shadows: '#2c3c9a', highlights: '#ffd2a0', amount: 0.1, saturation: 1.1, contrast: 1.1 } },
+  lointain: { voile: '#2e4277', voileForce: 0.55, voileMin: 0.16 },
+  image: { exposition: 1.25, bloom: 0.95, etalonnage: { shadows: '#2c3c9a', highlights: '#ffd2a0', amount: 0.1, saturation: 1.1, contrast: 0.97 } },
   phares: 1,
   lampadaires: 1,
   neons: 1,
@@ -154,16 +160,18 @@ const JOUR_COMMUN = {
 
 const JOUR_SEC: Look = {
   ...JOUR_COMMUN,
-  ciel: { zenith: '#2a62c4', milieu: '#5f97de', horizon: '#c3d6ea', lueur: '#000000', lueurDirection: [-0.85, 0, 0.5], etoiles: 0, nuages: 0.8, teinteNuages: '#f3f5f8', jour: 1 },
-  astre: { direction: SOLEIL, couleur: '#fff1dc', intensite: 3.4, teinteCiel: '#fff4e0', disque: 1 },
-  ambiance: { ciel: '#a9c4e8', sol: '#5a5446', intensite: 1.35 },
-  reflet: { horizon: '#c3d6ea', zenith: '#3f78cf' },
-  brouillard: { couleur: '#b9cbe0', densite: 1 },
-  brume: { couleur: '#c9d4e0', densite: 0.004 },
-  lointain: { voile: '#aabfd6', voileForce: 1, voileMin: 0.62 },
-  image: { exposition: 1.0, bloom: 0.25, etalonnage: { shadows: '#34466e', highlights: '#fff0d8', amount: 0.05, saturation: 1.08, contrast: 1.05 } },
-  carrosserie: 1.1,
-  ombre: 0.62,
+  // Soleil oblique (26°). Les ombres s'allongent et le ciel froid éclaire le côté à l'ombre.
+  ciel: { zenith: '#174598', milieu: '#388cdf', horizon: '#f1ccac', lueur: '#ffac66', lueurDirection: [0.83, 0, 0.56], etoiles: 0, nuages: 0.62, teinteNuages: '#fff2db', jour: 1 },
+  astre: { direction: [0.74, 0.44, 0.5], couleur: '#ffdbac', intensite: 4.65, teinteCiel: '#ffdfa8', disque: 1 },
+  ambiance: { ciel: '#94bdff', sol: '#8b7669', intensite: 1.54 },
+  reflet: { horizon: '#f6d5bd', zenith: '#307cc4' },
+  brouillard: { couleur: '#9ab8db', densite: 1 },
+  brume: { couleur: '#ffcfa1', densite: 0.0022 },
+  lointain: { voile: '#93b5da', voileForce: 0.88, voileMin: 0.38 },
+  image: { exposition: 1.04, bloom: 0.38, etalonnage: { shadows: '#203d81', highlights: '#ffe1a3', amount: 0.11, saturation: 1.14, contrast: 1.09 } },
+  carrosserie: 1.7,
+  bandeSonde: 0.22,
+  ombre: 0.52,
   ombreNette: 1,
 };
 
@@ -197,6 +205,38 @@ const JOUR_NEIGE: Look = {
   ombreNette: 0,
 };
 
+// Lumière rasante depuis la mer, ciel froid dans les ombres et ville encore éclairée.
+// Sous la pluie et la neige, le soleil reste voilé et le jour se lève derrière le front nuageux.
+const AURORE = {
+  phares: 0.48, lampadaires: 0.25, neons: 0.4, fenetres: 0.32,
+  reflet: { horizon: '#ffaa83', zenith: '#415996' },
+  ambiance: { ciel: '#9babff', sol: '#b67d75', intensite: 1.32 },
+  image: { exposition: 1.1, bloom: 0.54, etalonnage: { shadows: '#45347b', highlights: '#ffcb81', amount: 0.12, saturation: 1.13, contrast: 1.06 } },
+  carrosserie: 2.45,
+  bandeSonde: 0.32,
+};
+const EST = [0.89, 0.185, 0.417] as const;
+const AURORE_SEC: Look = {
+  ...JOUR_SEC, ...AURORE,
+  ciel: { ...JOUR_SEC.ciel, zenith: '#173e84', milieu: '#7964ab', horizon: '#ff8060', lueur: '#ff9945', lueurDirection: [EST[0], 0, EST[2]], nuages: 0.98, teinteNuages: '#ffab8b' },
+  astre: { direction: EST, couleur: '#ffac67', intensite: 5.3, teinteCiel: '#ffc469', disque: 1 },
+  brouillard: { couleur: '#d59b99', densite: 1.1 },
+  brume: { couleur: '#ffad72', densite: 0.0038 },
+  lointain: { voile: '#b689a2', voileForce: 0.8, voileMin: 0.43 },
+  ombre: 0.43,
+};
+
+function auroreCouverte(base: Look): Look {
+  return {
+    ...base, ...AURORE,
+    ciel: { ...base.ciel, zenith: '#474d7c', milieu: '#9885aa', horizon: '#ffab8c', lueur: '#cd6d50', lueurDirection: AURORE_SEC.ciel.lueurDirection, teinteNuages: '#ab94a6' },
+    astre: { ...base.astre, direction: EST, couleur: '#ffcda2', intensite: 1.55, teinteCiel: '#ffb081' },
+    brouillard: { couleur: '#bd919e', densite: base.brouillard.densite },
+    brume: { couleur: '#de9e9a', densite: base.brume.densite },
+    lointain: AURORE_SEC.lointain,
+  };
+}
+
 /** Chaque moment, par météo. */
 export const LOOKS: Readonly<Record<Moment, Readonly<Record<Weather, Look>>>> = {
   nuit: {
@@ -205,6 +245,7 @@ export const LOOKS: Readonly<Record<Moment, Readonly<Record<Weather, Look>>>> = 
     pluie: { ...NUIT, ciel: { ...NUIT_CIEL, etoiles: 0.1, nuages: 1.6 } },
     neige: { ...NUIT, ciel: { ...NUIT_CIEL, etoiles: 0.1, nuages: 1.9 } },
   },
+  aurore: { sec: AURORE_SEC, pluie: auroreCouverte(JOUR_PLUIE), neige: auroreCouverte(JOUR_NEIGE) },
   jour: { sec: JOUR_SEC, pluie: JOUR_PLUIE, neige: JOUR_NEIGE },
 };
 

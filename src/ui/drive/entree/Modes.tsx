@@ -15,6 +15,7 @@ import { DriveIcon } from '../icones.tsx';
 import { iconeMeteo } from '../../carriere/FicheRendezVous.tsx';
 import { useCarriere } from '../../carriere/useCarriere.ts';
 import { niveauCarriere, niveauLieu, pileReprise, rappel } from './etapes.ts';
+import { Apercu } from '../../catalogue/Apercu.tsx';
 import { PictoMode } from './PictosModes.tsx';
 
 /** Où « Continuer » reprend : le prochain rendez-vous de la carrière, ou la dernière sortie libre. */
@@ -84,6 +85,7 @@ export function EtapeMode() {
       )}
       {MODES_JEU.filter((mode) => mode.disponible && (mode.id !== 'carriere' || aCarriere) && (mode.id !== 'duel' || ADVERSAIRES.length > 0)).map((mode) => (
         <button key={mode.id} type="button" className="jouer-carte" data-mode={mode.id} onClick={() => choisir(mode)}>
+          {mode.id === 'carriere' && <Apercu type="lieu" id={courant?.carte} />}
           <PictoMode id={mode.id} />
           <span className="jouer-texte">
             <b>{mode.label}</b>

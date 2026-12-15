@@ -4,12 +4,13 @@
 
 import { useEffect, useState } from 'react';
 import { loadRoute } from '../../../data/maps.ts';
-import type { MapManifest, MapStart } from '../../../data/mapTypes.ts';
+import type { MapManifest, MapRoute, MapStart } from '../../../data/mapTypes.ts';
 
 export interface Departs {
   map: string;
   status: 'chargement' | 'pret' | 'erreur';
   list: readonly MapStart[];
+  route?: MapRoute;
   /** Vrai si le parcours se referme (circuit) : les trois tours s'y courent. */
   loop: boolean;
   /** Longueur du parcours, en mètres (0 tant qu'il n'est pas lu). */
@@ -22,7 +23,7 @@ export function useDeparts(map: MapManifest | undefined): Departs | null {
     if (!map) return;
     let alive = true;
     loadRoute(map).then(
-      (route) => alive && setStarts({ map: map.id, status: 'pret', list: route.starts, loop: route.loop, length: route.length }),
+      (route) => alive && setStarts({ map: map.id, status: 'pret', route, list: route.starts, loop: route.loop, length: route.length }),
       () => alive && setStarts({ map: map.id, status: 'erreur', list: [], loop: false, length: 0 }),
     );
     return () => {
