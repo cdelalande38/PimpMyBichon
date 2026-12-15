@@ -2,11 +2,12 @@
 
 Document de passation, tenu à jour à chaque étape. Il dit, pour quelqu'un qui arrive à froid : ce que le commanditaire a demandé (avec ses mots), ce qui est en ligne, ce qui reste faux dans ce qui est livré, et ce qui vient. Le détail technique de chaque lot est dans le message de son commit ; les règles de travail sont dans `CLAUDE.md` ; le périmètre est dans `CAHIER_DES_CHARGES.md` (§ 5.5 pour la sortie, § 11 pour ce que la publication attend) ; les substituts et ce qui manque sont dans `TODO_ASSETS.md`.
 
-Dernière mise à jour le 15 décembre 2026.
+Dernière mise à jour le 16 décembre 2026.
 
 ## 1. Où on en est
 
 - La version du 15 décembre réunit les améliorations de conduite, les quatre circuits, les menus, les finitions de la Cox et du van. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
+- Prépublication du 16 décembre, version du jeu `256c88f`. Sur les 29 parcours essentiels, 27 ont réussi au premier passage. Les deux tests de défilement ciblaient encore l’ancien catalogue. Ils passent sur la rangée des pièces du moteur, à la souris et au toucher. Le test clavier vérifie aussi que la grille des véhicules tient dans la largeur du panneau sur ordinateur.
 - À la reprise, vérifier la fin des cinq parcours complets sur GitHub puis, si un téléphone est disponible, essayer le concept et le van en paysage et en portrait. Surveiller en particulier la stabilité en virage à Monaco et les reflets sous la pluie à Miami.
 - Le [comparatif autonome](../captures/decembre/Comparatif.html#calandre) contient 51 chapitres et 71 vues. La touche **9** ouvre le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 

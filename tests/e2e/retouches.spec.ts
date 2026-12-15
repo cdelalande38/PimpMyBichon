@@ -12,6 +12,16 @@ const sections = (page: Page) => dock(page).getByRole('navigation', { name: 'Ong
 const fil = (page: Page) => dock(page).locator('.dock-crumbs');
 const variable = (rangee: Locator, nom: string) => rangee.evaluate((element, propriete) => getComputedStyle(element).getPropertyValue(propriete).trim(), nom);
 
+// Le catalogue des véhicules est désormais une grille. Les pièces du moteur
+// restent une rangée horizontale en mode compact, sur ordinateur et au toucher.
+async function ouvrirRangee(page: Page) {
+  await page.keyboard.press('Digit3');
+  await dock(page).getByRole('button', { name: 'Moteur', exact: true }).click();
+  const rangee = dock(page).getByRole('group', { name: 'Pièces du moteur' });
+  await expect(rangee).toBeVisible();
+  return rangee;
+}
+
 test.describe('retouches : PC, clavier et souris', () => {
   test.use({ viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false });
 
@@ -36,7 +46,9 @@ test.describe('retouches : PC, clavier et souris', () => {
     await page.keyboard.press('Digit4');
     await expect(fil(page)).toContainText('Garage');
     await page.keyboard.press('Digit1');
-    await expect(dock(page).getByRole('group', { name: 'Véhicule' })).toBeVisible();
+    const catalogue = dock(page).getByRole('group', { name: 'Véhicule' });
+    await expect(catalogue).toBeVisible();
+    expect(await catalogue.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   });
 
   test('P1 : Tab, depuis la page, tombe d’abord sur le menu et non sur les boutons ronds', async ({ page }) => {
@@ -49,9 +61,7 @@ test.describe('retouches : PC, clavier et souris', () => {
 
   test('B2 : la molette fait défiler la rangée, des flèches paraissent à la souris, le fondu suit le défilement', { tag: '@essentiel' }, async ({ page }) => {
     await openApp(page);
-    await page.keyboard.press('Digit1');
-    const rangee = dock(page).getByRole('group', { name: 'Véhicule' });
-    await expect(rangee).toBeVisible();
+    const rangee = await ouvrirRangee(page);
     expect(await rangee.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(40);
 
     // Au départ : rien à gauche, du contenu à droite, donc un fondu à droite seulement.
@@ -92,9 +102,7 @@ test.describe('retouches : PC, clavier et souris', () => {
 test.describe('retouches : téléphone', () => {
   test('B2 : au toucher, pas de flèches ; B1 : la rangée garde son fondu', { tag: '@essentiel' }, async ({ page }) => {
     await openApp(page);
-    await page.keyboard.press('Digit1');
-    const rangee = dock(page).getByRole('group', { name: 'Véhicule' });
-    await expect(rangee).toBeVisible();
+    const rangee = await ouvrirRangee(page);
     await rangee.hover();
     await expect(page.locator('.rangee-fleche:visible')).toHaveCount(0);
     expect(await variable(rangee, '--fondu-d')).toBe('32px');
