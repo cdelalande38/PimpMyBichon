@@ -55,7 +55,7 @@ import { lumiereMarquises } from './oceanDrive.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
-import { BRUIT_DECOR, emitAttribute, isNoMirror, patchNight, type NightUniforms } from './materiaux.ts';
+import { BRUIT_DECOR, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { chunkAt, chunkPlan, wantedChunks, type DriveProfile } from './profil.ts';
 import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
@@ -1110,7 +1110,7 @@ export class Decor {
   }
 
   /**
-   * Attributs posés au chargement : chaussée et accotements (abscisse, écart à l'axe, part au sec,
+   * Attributs posés au chargement : chaussée, marquage et accotements (abscisse, écart à l'axe, part au sec,
    * demi-largeur), murs (pied, sommet et graine du bâtiment : façades dessinées), fenêtres (seules
    * restent les réglettes des tunnels ; les baies des façades sont dessinées par la matière des murs).
    */
@@ -1121,7 +1121,7 @@ export class Decor {
     if (this.route.terrasses && (role === 'terrain' || role === 'accotement') && !g.hasAttribute('_pmbrebond')) {
       g.setAttribute('_pmbrebond', new BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
     }
-    if (role === 'chaussee' || role === 'voie' || role === 'accotement' || role === 'ouvrage') {
+    if (usesRoadAttribute(role)) {
       const attr = roadAttribute(g.getAttribute('position').array, origin, this.route.rail, this.route.step, chunk.from, chunk.to, this.route.sections, this.spans);
       g.setAttribute('pmbRoad', new BufferAttribute(attr, 4));
     } else if (role === 'mur') {

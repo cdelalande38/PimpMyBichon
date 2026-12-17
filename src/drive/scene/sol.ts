@@ -196,8 +196,10 @@ export const SOL_SURFACE = /* glsl */ `
     // Enrobé : granulats, liant, fissures fines ; en repère du monde pour que le marquage, posé
     // dessus, en suive exactement le grain.
     vec4 t = pmbSolTex( pmbSolEnrobe, q, pmbSolTuiles.x );
-    // De jour, le grain se lit au soleil : moins de contraste (granulats moins noirs, moins blancs).
-    float mul = mix( 0.4 + 1.2 * t.b, 0.7 + 0.6 * t.b, pmbJour );
+    // Le filtrage de la texture lisse les pierres en poursuite. Récupérer
+    // le contraste à mi-distance puis le laisser décroître au loin.
+    float contraste = mix( 1.2, 0.64, pmbJour ) + 0.72 * smoothstep( 0.008, 0.036, px ) * (1.0 - smoothstep(0.06, 0.22, px));
+    float mul = 1.0 + contraste * (t.b - 0.5);
     pmbSolGrain = t.b;
     pmbSolLow = clamp( 0.5 - ( t.b - 0.5 ) * 2.0, 0.0, 1.0 );
     vec2 n = ( t.xy - 0.5 ) * 2.0;
@@ -222,8 +224,9 @@ export const SOL_SURFACE = /* glsl */ `
         // dans le granulat de la chaussée quand la perspective la comprime.
         float avenue = smoothstep(239.0,253.0,s)*(1.0-smoothstep(738.0,752.0,s));
         float rive = abs(lat) - hw + 0.41;
-        float paint = pmbBox(rive,-0.063,0.063,w) * (0.33+0.62*smoothstep(0.13,0.6,t.b));
-        float plot = pmbBox(abs(mod(s,7.5)-3.75),-1.0,0.077,w)*pmbBox(rive,0.105,0.21,w);
+        float rivePx = max(0.008, fwidth(rive));
+        float paint = pmbBox(rive,-0.063,0.063,rivePx) * (0.33+0.62*smoothstep(0.13,0.6,t.b));
+        float plot = pmbBox(abs(mod(s,7.5)-3.75),-1.0,0.077,w)*pmbBox(rive,0.105,0.21,rivePx);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.69,0.62,0.46),avenue*paint);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(1.0,0.58,0.12),avenue*plot);
         float gouttiere = smoothstep(-0.02,0.4,rive);

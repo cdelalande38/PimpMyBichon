@@ -14,6 +14,12 @@ const sujets = new Map([
   ['van', ['Monaco · Circuit du port', 'Le soleil éclaire les flancs du van. Observe les ombres sur la chaussée et les façades vitrées au fond du virage.']],
   ['bobber', ['Miami · Bobber', 'En plein jour, les palmiers laissent passer la lumière entre leurs feuilles. Les reflets sur la moto suivent la courbe du réservoir.']],
   ['sportive', ['Plateau · Sportive', 'Le soleil découpe les reliefs du plateau. Les reflets dessinent les arêtes du carénage de la moto.']],
+  ['corde', ['Plateau · Direction assistée', 'À 40 km/h au départ, sans toucher au manche, la voiture frottait le bord intérieur du virage. Vidéo compare les contacts à accélération identique.']],
+  ['asphalte', ['Plateau · En entrée de virage', 'Regarde la ligne discontinue au-dessus du toit et le grain de la chaussée derrière le coupé. Vidéo rejoue le virage puis le passage de nuit sous la pluie.']],
+  ['averse', ['Monaco · Sous l’averse', 'Suis les deux traces plus mates dans la lumière, à droite du passage piéton. Les pointillés se prolongent dans la montée.']],
+  ['ruban', ['Plateau · Reflets de nuit', 'Les traces de roulement interrompent le reflet des lampadaires. Suis la ligne centrale vers le virage.']],
+  ['chaussees', ['Miami · À l’aube', 'La ligne de rive longe les petits plots au bord du trottoir. Regarde aussi les nuances du bitume derrière la Cox.']],
+  ['zebres', ['Monaco · Grain du bitume', 'Observe les stries dans le sens de la marche et la fissure près du coupé, puis la ligne discontinue en haut à droite.']],
   ['ombrage', ['Monaco · À l’ombre des pins', 'Compare la peinture turquoise sous les branches. L’arrière du coupé entre dans l’ombre et le toit reflète encore le ciel. Le bouton Vidéo rejoue le passage de jour puis de nuit.']],
   ['soleil', ['Monaco · La Cox au soleil', 'Le toit et l’aile avant restent éclairés. Regarde la limite de l’ombre depuis la chaussée jusqu’à la porte et à la vitre latérale.']],
   ['passage', ['Monaco · En poursuite', 'À la sortie de l’ombre, regarde le hayon du coupé. En portrait, le même virage est rendu en qualité standard.']],
@@ -138,6 +144,8 @@ const html = modele
   .replace('/*LICENCE*/', licence)
   .replace('/*FILM*/', () => lire('conduite.mp4').toString('base64'))
   .replace('/*SOURIS*/', () => lire('monaco-souris.mp4').toString('base64'))
+  .replace('/*CORDE*/', () => lire('plateau-corde.mp4').toString('base64'))
+  .replace('/*ASPHALTE*/', () => lire('plateau-asphalte.mp4').toString('base64'))
   .replace('/*OMBRES*/', () => lire('monaco-ombres.mp4').toString('base64'))
   .replace('/*IMMERSION*/', () => lire('monaco-immersion.mp4').toString('base64'))
   .replace('/*INDEX*/', JSON.stringify(references))

@@ -550,6 +550,24 @@ describe('souris et pédales en direction assistée', () => {
     }
   });
 
+  const plateau = 'public/assets/maps/plateau-matheysin/route.json';
+  it.skipIf(!existsSync(plateau))('Plateau, le coupé garde ses distances à la corde sans geste au manche', () => {
+    const rail = createRail(JSON.parse(readFileSync(plateau, 'utf8')));
+    const p = createPilot(rail, concept);
+    for (const hz of [24, 30, 60]) {
+      for (const kmh of [35, 40, 45]) {
+        p.reset(165);
+        p.motion.speed = kmh / 3.6;
+        for (let i = 0; i < 15 * hz && p.motion.s < 280; i++) {
+          const m = p.step(1 / hz, main(0.1, 0, { assist: true }), 'car');
+          expect(p.contact, `${kmh} km/h à ${hz} Hz, distance ${m.s}`).toBe(0);
+          expect(m.braking).toBe(false);
+        }
+        expect(p.motion.s).toBeGreaterThanOrEqual(280);
+      }
+    }
+  });
+
   it.skipIf(!existsSync(ville))('Monaco, enchaînement du bord de mer de la capture, GAZ maintenu', () => {
     const rail = createRail(JSON.parse(readFileSync(ville, 'utf8')));
     for (const dt of [1 / 60, 1 / 30, 0.1]) {

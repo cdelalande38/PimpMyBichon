@@ -189,6 +189,8 @@ export const PILOT = {
     maxRatePerSpeed: 0.15,
     lead: 0.3,
     request: 0.15,
+    /** Réserve pour les coins de la caisse au point de corde, en mètres. */
+    assistInset: 0.45,
     clearanceCar: 0.4,
     clearanceBike: 0.45,
     chordInset: 2,
@@ -1358,12 +1360,18 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         volant = 0;
         const lead = motion.s + (rail.loop ? 1 : Math.sign(rail.length - motion.s) || 1) * speed * PILOT.lane.lead;
         laneLimits(pose, kind, halfWidth, halfLength, here);
-        let target = sampleLine(line.offset, line, lead);
+        // La trajectoire idéale peut toucher sa borne au point de corde.
+        // Garder de la place pour le porte-à-faux avant de mêler le geste
+        // du joueur. Un braquage volontaire conserve toute sa course.
+        const left = sampleLine(line.left, line, lead);
+        const right = sampleLine(line.right, line, lead);
+        const inset = Math.min(PILOT.lane.assistInset, (left - right) * 0.25);
+        let target = Math.max(right + inset, Math.min(left - inset, sampleLine(line.offset, line, lead)));
         if (input.steer !== undefined) target = pasPlacement(manche, input.steer, target, here[0], here[1], speed, h, free.offset);
         else {
           manche.weight = 0;
-          if (input.lane < 0) target = sampleLine(line.left, line, lead) - PILOT.lane.request;
-          else if (input.lane > 0) target = sampleLine(line.right, line, lead) + PILOT.lane.request;
+          if (input.lane < 0) target = left - PILOT.lane.request;
+          else if (input.lane > 0) target = right + PILOT.lane.request;
         }
         target = Math.max(here[0], Math.min(here[1], target));
         kCmd = courbureAssistee(target - free.offset, free.psi, kRoad, free.offset, speed, kind);

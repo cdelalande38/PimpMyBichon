@@ -6,7 +6,7 @@ Dernière mise à jour le 17 décembre 2026.
 
 ## 1. Où on en est
 
-- La livraison du 17 décembre regroupe les passes 12 à 18, de la conduite en virage aux ombres sur les véhicules. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
+- Le [premier déploiement du 17 décembre](https://github.com/cdelalande38/PimpMyBichon/actions/runs/50127746202) a publié `5ca86c3` sur GitHub Pages. Le script et le cache hors ligne ont été vérifiés à la publication. Cette version regroupe les passes 12 à 18, de la conduite en virage aux ombres sur les véhicules. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
 - Prépublication du 16 décembre, version du jeu `256c88f`. Sur les 29 parcours essentiels, 27 ont réussi au premier passage. Les deux tests de défilement ciblaient encore l’ancien catalogue. Ils passent sur la rangée des pièces du moteur, à la souris et au toucher. Le test clavier vérifie aussi que la grille des véhicules tient dans la largeur du panneau sur ordinateur.
 - La [douzième passe](#jouabilite-virage) modifie la conduite en virage. Prochain essai sur téléphone, les petites corrections au pouce à 90 km/h, puis les contacts en sortie de virage.
 - La [treizième passe](#facades) améliore les façades de Miami et Monaco et les raccords d’éclairage des quatre cartes.
@@ -15,13 +15,15 @@ Dernière mise à jour le 17 décembre 2026.
 - La [seizième passe](#direction-souris) corrige les écarts à la souris, la perte de vitesse au contact et le tangage. La sortie attend la lecture des réglages sauvegardés.
 - Le commit `6c67ee3` conserve la conduite validée le 17 décembre. La [dix-septième passe](#immersion-vitesse) reprend la caméra et le son à partir de cette version.
 - La [dix-huitième passe](#ombres-caisse) ajoute les ombres et les reflets des enseignes sur les véhicules en circulation. [Voir le film de huit secondes](../captures/decembre/monaco-ombres.mp4).
-- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 72 chapitres et 96 vues. La touche **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
+- La deuxième livraison du 17 décembre regroupe les passes [19 sur le revêtement](#asphalte) et [20 sur la trajectoire assistée](#corde). Elle inclut les chronos de référence recalculés sur les quatre cartes.
+- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 78 chapitres et 104 vues. La touche **T** ouvre la trajectoire, **R** le revêtement, **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 
 ## 2. Journal des demandes
 
 ### 17 décembre
 
-- Publication demandée pour les passes 12 à 18. Les 29 parcours essentiels passent en local sur la version compilée. Le travail sur le revêtement et les marquages démarre ensuite dans un lot distinct.
+- Deuxième publication demandée après les essais du plateau. Les films et l’album restent sur le poste.
+- Publication des passes 12 à 18. Les 29 parcours essentiels passent sur le poste et sur GitHub Actions. En local, 2 286 tests unitaires réussis et deux ignorés après relance des tests des outils hors du bac à sable. Le revêtement et la marge en virage font partie de la livraison suivante.
 - Comparaison de l’éclairage sur le coupé, la Cox et le van à Monaco. Les réglages de conduite restent inchangés.
 - Conduite validée par le joueur. Suite du plan sur le bord de mer de Monaco, avec comparaison des vues de poursuite et d’habitacle.
 - Reprise après la vidéo de Monaco du 16 décembre à 20 h 01. Le joueur décrit un écart brutal au moindre mouvement de souris, suivi d’un quasi-arrêt et de tangage. [Essai reproduit et corrections](#direction-souris).
@@ -438,7 +440,23 @@ Pour la démonstration, ouvrir le comparatif et taper **S** pour les corrections
 - Dans [le comparatif](../captures/decembre/Comparatif.html#ombrage), **O** puis **Vidéo** ouvre le [film de huit secondes](../captures/decembre/monaco-ombres.mp4). Monaco Ville, coupé métallisé, sec, qualité standard, 768 × 432 par vue. Départ de jour à 1 168 m, de nuit à 1 126 m, vitesse initiale de 14 m/s. Les 192 paires à 24 i/s ont les mêmes valeurs de distance, vitesse, roulis, contact et activation de la carte d’ombre.
 - Sur les sept paires de vues fixes, le nombre d’appels de dessin et de triangles reste identique entre les versions. En poursuite, on mesure 128 appels sur ordinateur en qualité maximale et 98 en portrait en qualité standard. Ce contrôle ne mesure pas le surcoût du calcul par pixel. Vérifier la cadence, la lisibilité des panneaux et le son sur téléphone physique.
 - Compilation, ESLint et garde-fous du dépôt réussis. Les six avertissements du contrôle concernent des liens externes dans les dépendances compilées et les licences. 169 tests unitaires ciblés réussis et un diagnostic facultatif ignoré. Le comparatif hors ligne passe les contrôles de navigation et de lecture des quatre films. Sous Chromium, le jeu compilé atteint 104 km/h de nuit sous la pluie sans erreur de console. Les deux parcours souris et le parcours au manche en émulation tactile passent aussi sur cette version.
-- Prochaine passe prévue sur le grain de l’asphalte et la lisibilité des marquages à vitesse élevée, de jour et sous la pluie.
+
+<a id="asphalte"></a>
+### Dix-neuvième passe — route et marquages du 17 décembre
+
+- Le marquage utilise les mêmes coordonnées que la chaussée. Le filtrage tient compte de la largeur projetée des lignes. En poursuite, les traits qui font plusieurs pixels de large restent visibles dans la profondeur. Les traces de roulement et le joint de rive suivent les courbes et la perspective.
+- Les granulats gardent du contraste à moyenne distance. Sous la pluie, une partie de l’eau se retire des traces de roulement. Les regards en fonte ont une collerette, un joint et des stries qui s’estompent avec la distance. Aucun fichier de texture supplémentaire.
+- [Comparatif](../captures/decembre/Comparatif.html#asphalte), **R** puis **Vidéo**. Le [film de huit secondes](../captures/decembre/plateau-asphalte.mp4) isole le rendu avant la passe 20. Sur le plateau, départ à 195 m au sec puis à 6 265 m de nuit sous la pluie, à 90 km/h. Les 192 paires ont les mêmes distances, vitesses, roulis et contacts. Le coupé arrive trop vite dans le premier virage et frotte à l’extérieur dans les deux versions.
+- Cinq vues sur les quatre cartes en qualité maximale et deux vues en portrait en qualité standard. Mêmes nombres d’appels de dessin et de triangles sur chaque paire à décor identique. Pour le plateau de nuit, une nouvelle capture témoin a permis de comparer à niveau de détail identique. Le profil économie a aussi été vérifié en portrait à Monaco. La cadence sur téléphone physique reste à mesurer.
+
+<a id="corde"></a>
+### Vingtième passe — marge en virage du 17 décembre
+
+- À basse vitesse, même manche au repos, la trajectoire assistée pouvait viser la limite de la chaussée au point de corde. Les coins de la caisse touchaient alors la bordure. La cible de l’assistance garde désormais jusqu’à 45 cm de marge, au plus le quart de la largeur disponible de chaque côté. Le geste du joueur est appliqué ensuite, sans modifier la sensibilité, le freinage, la direction libre ni le pilote automatique.
+- [Comparatif](../captures/decembre/Comparatif.html#corde), **T** puis **Vidéo**. Dans le [film de six secondes](../captures/decembre/plateau-corde.mp4), départ du coupé à 195 m sur le plateau à 40 km/h, gaz à 10 %, direction assistée, manche au repos. Sur 144 images à 24 i/s, trois débuts de contact avant et zéro après. Ce constat concerne cette trajectoire. Il reste nécessaire de ralentir dans les lacets.
+- Le test de non-régression part de 165 m et va à 280 m avec trois vitesses initiales (35, 40 et 45 km/h) et trois fréquences (24, 30 et 60 Hz). Les neuf passages se font sans contact ni freinage automatique.
+- Chronos des médailles recalculés pour les quatre cartes. Le recalcul des références de drift laisse les fichiers inchangés. Les 24 épreuves de carrière passent la simulation. La suite locale compte 2 288 tests unitaires réussis et deux ignorés. Le build de production, ESLint et les garde-fous du dépôt passent. Les quatre parcours sur les commandes à la souris, la reprise des réglages, le manche tactile et la compilation des matières de nuit réussissent sur le build local. L’album autonome passe la vérification des 104 vues et des six films dans Chromium.
+- Prochain essai sur téléphone, contrôler le premier virage du plateau en suivant le conseil de freinage puis vérifier les raccords du talus et du trottoir à droite du coupé.
 
 ### Autres lots
 
@@ -490,7 +508,7 @@ Encore en attente : ses retours après essai de chaque publication (en particuli
 
 ### Conserver les comparaisons pour le direct
 
-Pour chaque écran retouché, conserver son premier état et actualiser la vue après dans le même album. Les raccourcis sont **3** pour les vues 3D, **4** pour la conduite et les circuits, **5** pour la série lumière, **6** pour le port et les détails du véhicule, **7** pour Ocean Drive, **8** pour la Cox, **9** pour le van, **0** pour l’éclairage du garage, **V** pour les contacts, **S** pour les corrections à la souris, **I** pour la caméra avec le son de la route, **O** pour les ombres et les reflets, **L** pour les façades, **P** pour la promenade du port, **F** pour le plein écran, **←** et **→** pour les chapitres, **A** puis **B** pour basculer entre les deux versions, **C** pour le séparateur, **D** pour les deux vues côte à côte et **Z** pour le zoom sur les menus en portrait. Quand le curseur a le focus, les flèches règlent la séparation.
+Pour chaque écran retouché, conserver son premier état et actualiser la vue après dans le même album. Les raccourcis sont **3** pour les vues 3D, **4** pour la conduite et les circuits, **5** pour la série lumière, **6** pour le port et les détails du véhicule, **7** pour Ocean Drive, **8** pour la Cox, **9** pour le van, **0** pour l’éclairage du garage, **V** pour les contacts, **S** pour les corrections à la souris, **I** pour la caméra avec le son de la route, **O** pour les ombres et les reflets, **R** pour la route, **T** pour la trajectoire assistée, **L** pour les façades, **P** pour la promenade du port, **F** pour le plein écran, **←** et **→** pour les chapitres, **A** puis **B** pour basculer entre les deux versions, **C** pour le séparateur, **D** pour les deux vues côte à côte et **Z** pour le zoom sur les menus en portrait. Quand le curseur a le focus, les flèches règlent la séparation.
 
 1. Avant le changement, sauvegarder la référence dans `captures/decembre/avant-<nom>-<format>.png`. Utiliser `portrait`, `paysage` ou `pc`. Garder la première référence si le fichier existe. Conserver les mêmes dimensions, le même parcours et le même état de sauvegarde.
 2. Pour les menus, compiler avec `npm run build`, lancer `npm run preview` sur le port 4173, puis exécuter `node tools/captures/comparatif/menus.mjs avant`. Ce script ne remplace jamais une référence. Après modification, recompiler et utiliser `node tools/captures/comparatif/menus.mjs apres`. Le sélecteur du ciel se reprend avec `node tools/captures/comparatif/menus.mjs apres ciel` sur les trois formats. Pour un nouvel écran, étendre le parcours de capture ou déposer sa paire de PNG selon la même convention.

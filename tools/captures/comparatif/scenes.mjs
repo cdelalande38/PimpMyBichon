@@ -8,6 +8,11 @@ import assert from 'node:assert/strict';
 
 /** @type {Array<[string, string, string, number, string, string, number, number, number, string?]>} */
 const vues = [
+  ['asphalte', 'plateau-matheysin', 'concept', 230, 'jour', 'sec', 0, 0, 0, 'metallise:007e92'],
+  ['averse', 'monaco-circuit', 'concept', 1470, 'jour', 'pluie', 0, 0, 0, 'metallise:007e92'],
+  ['chaussees', 'miami-beach', 'cox', 560, 'aurore', 'sec', -0.65, 0.26, 7.8, 'metallise:ad1821'],
+  ['zebres', 'monaco-ville', 'concept', 1208, 'jour', 'sec', -0.85, 0.35, 8.6, 'metallise:007e92'],
+  ['ruban', 'plateau-matheysin', 'concept', 6300, 'nuit', 'pluie', 0, 0, 0, 'metallise:427bff'],
   ['ombrage', 'monaco-ville', 'concept', 1190, 'jour', 'sec', -0.55, 0.3, 5.5, 'metallise:007e92'],
   ['soleil', 'monaco-ville', 'cox', 1192, 'jour', 'sec', 3.74, 0.23, 5.6, 'metallise:b42a24'],
   ['tubes', 'monaco-ville', 'concept', 1150, 'nuit', 'sec', 1.0, 0.145, 5.45, 'metallise:244457'],
@@ -119,7 +124,7 @@ try {
       },
       { s, peinture, moment, meteo, orbite: { yaw, pitch, distance } },
     );
-    if (['poursuite', 'bitume', 'pavage', 'balade', 'passage'].includes(nom)) {
+    if (['poursuite', 'bitume', 'pavage', 'balade', 'passage', 'asphalte', 'averse', 'ruban'].includes(nom)) {
       // La caméra dépend des secondes précédentes. Rejouer l’approche du
       // virage à 30 Hz avec le vrai pilote et son rail, décor déjà chargé.
       const distance = await page.evaluate(async (point) => {

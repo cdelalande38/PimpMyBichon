@@ -537,6 +537,27 @@ if (coordQuai.y > 0.0) {
   totalEmissiveRadiance += vec3(1.0,0.48,0.13)*pmbLampOn*0.61/(1.0+dot(d,d)*0.84);
 }
 #endif
+#ifdef PMB_GRAIN
+float pmbPatchy = pmbNoise( vPmbWorld.xz * 0.21 + 3.7 ) * 0.6 + pmbNoise( vPmbWorld.xz * 0.9 ) * 0.4;
+#ifdef PMB_ROAD
+// Filtrer séparément la largeur et la longueur des traces. Les deux
+// échelles divergent quand la caméra regarde la route en enfilade.
+float pmbStrie;
+float pmbPolish;
+{
+  float lat = vPmbRoad.y;
+  float latPx = max( fwidth( lat ), 0.008 );
+  float dl = abs( abs( lat ) - max( abs( vPmbRoad.w ), 1.5 ) * 0.5 );
+  pmbStrie = pmbNoise( vec2( lat * 6.0, vPmbRoad.x * 0.29 ) ) - 0.5;
+  float nearLane = 1.0 - smoothstep( 0.06, 0.21, latPx );
+  pmbStrie *= nearLane * (1.0 - smoothstep( 0.65, 2.2, fwidth(vPmbRoad.x) ));
+  float trackDist = abs( dl - 0.8 + 0.17 * (pmbPatchy - 0.5) );
+  float wheel = (1.0 - smoothstep( 0.08, 0.49, trackDist + pmbStrie * 0.13 ))
+    * (1.0 - smoothstep( 0.16, 0.48, latPx ));
+  pmbPolish = wheel * (0.72 + 0.48 * pmbPatchy + 0.54 * pmbStrie);
+}
+#endif
+#endif
 #ifdef PMB_WET
 {
   // Mouillé par plaques : des zones restent plus sèches (reflets cassés, jamais un miroir), des flaques
@@ -545,6 +566,10 @@ if (coordQuai.y > 0.0) {
   float dryPatch = smoothstep( 0.32, 0.72, pmbNoise( q * 0.09 + 2.1 ) * 0.7 + pmbNoise( q * 0.37 ) * 0.3 );
   pmbWetA = pmbWetL * ( 1.0 - 0.6 * dryPatch );
   pmbPuddle = pmbRainL * smoothstep( 0.6, 0.82, pmbNoise( q * 0.055 ) * 0.75 + pmbNoise( q * 0.16 + 7.3 ) * 0.25 + 0.12 * ( pmbSolLow - 0.5 ) );
+  #if defined(PMB_GRAIN) && defined(PMB_ROAD)
+  pmbWetA *= 1.0 - 0.36 * pmbPolish;
+  pmbPuddle *= 1.0 - 0.68 * pmbPolish;
+  #endif
   // Creux du relief (liant, joints) plus mouillés que la tête des granulats (sol.ts).
   roughnessFactor = mix( roughnessFactor, PMB_WET_ROUGH, clamp( pmbWetA * ( 0.6 + 0.8 * pmbSolLow ), 0.0, 1.0 ) );
   roughnessFactor = mix( roughnessFactor, 0.05, pmbPuddle );
@@ -558,16 +583,19 @@ float pmbGrain = 0.5;
   vec2 q = vPmbWorld.xz;
   float px = length( fwidth( q ) );
   float fine = 1.0 - smoothstep( 0.006, 0.03, px );
-  float g1 = pmbNoise( q * 7.0 );
-  float g2 = pmbHash( floor( q * 55.0 ) );
-  float patchy = pmbNoise( q * 0.21 + 3.7 ) * 0.6 + pmbNoise( q * 0.9 ) * 0.4;
+  // À vitesse élevée, limiter le contraste des grains plus petits qu'un pixel.
+  float g1 = mix( 0.5, pmbNoise( q * 7.0 ), 1.0 - smoothstep( 0.045, 0.16, px ) );
+
   #ifdef PMB_SOL_ROUTE
   // Grain lu dans la texture de l'enrobé (sol.ts) ; ici, les seules plaques d'usure.
   pmbGrain = pmbSolGrain;
-  diffuseColor.rgb *= 0.88 + 0.24 * patchy;
+  // Liant gris froid et pierre plus chaude. Le grain moyen reste lisible
+  // depuis la caméra de poursuite, même quand les mipmaps lissent les cailloux.
+  diffuseColor.rgb *= mix( vec3(0.78,0.81,0.87), vec3(1.19,1.15,1.08), pmbPatchy ) * (0.95 + 0.10 * g1);
   #else
+  float g2 = pmbHash( floor( q * 55.0 ) );
   pmbGrain = mix( 0.5, g2, fine * 0.8 ) * 0.6 + g1 * 0.4;
-  diffuseColor.rgb *= ( 0.62 + 0.76 * pmbGrain ) * ( 0.8 + 0.4 * patchy );
+  diffuseColor.rgb *= ( 0.62 + 0.76 * pmbGrain ) * ( 0.8 + 0.4 * pmbPatchy );
   #endif
   roughnessFactor = clamp( roughnessFactor * ( 0.8 + 0.45 * g1 ), 0.03, 1.0 );
   #ifdef PMB_ROAD
@@ -577,32 +605,38 @@ float pmbGrain = 0.5;
     float lat = vPmbRoad.y;
     float hw = max( abs( vPmbRoad.w ), 1.5 );
     float edge = abs( lat ) - hw;
-    float gutter = pmbBox( edge, -0.55, 0.05, max( px, 0.02 ) );
-    diffuseColor.rgb *= 1.0 - 0.35 * gutter;
+    float edgePx = max( fwidth( edge ), 0.008 );
+    float gutter = pmbBox( edge, -0.55, 0.05, edgePx );
     float lane = hw * 0.5;
-    float dl = abs( abs( lat ) - lane );
-    float wheel = 1.0 - smoothstep( 0.18, 0.42, abs( dl - 0.8 ) );
-    // Patine dans le sens de roulement et raccord longitudinal près du caniveau.
-    float lanes = 1.0 - smoothstep( 0.06, 0.42, px );
-    float strie = pmbNoise( vec2( lat * 6.0, vPmbRoad.x * 0.29 ) );
-    float joint = pmbBox( edge, -0.5, -0.435, max( px,0.01 ) );
-    diffuseColor.rgb *= 1.0 + lanes * ( (0.18 + 0.29 * (strie - 0.5)) * wheel - 0.52 * joint );
-    roughnessFactor *= 1.0 - 0.21 * joint * lanes;
-    roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.85, wheel );
+    // L’enrobé poli réfléchit la lumière. Le joint reste sombre au bord du caniveau.
+    float joint = pmbBox( edge, -0.50, -0.435, edgePx );
+    diffuseColor.rgb *= 1.0 - 0.36 * gutter - 0.32 * joint + pmbPolish * (0.20 + 0.27 * pmbStrie);
+    roughnessFactor *= 1.0 - 0.23 * pmbPolish - 0.24 * joint;
     // Regard : un disque de 0,6 m tous les 37 m environ, sur une voie (au hasard du tronçon).
     float cell = floor( vPmbRoad.x / 37.0 );
     float hc = pmbHash( vec2( cell, 3.0 ) );
     if ( hc > 0.55 ) {
       vec2 c = vec2( ( cell + 0.3 + 0.4 * hc ) * 37.0, ( hc > 0.78 ? 1.0 : -1.0 ) * lane * 0.9 );
-      float r = length( vec2( vPmbRoad.x, lat ) - c );
-      float lid = 1.0 - smoothstep( 0.27, 0.3, r );
-      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.05 ) * ( 0.7 + 0.6 * step( 0.5, fract( ( vPmbRoad.x - c.x ) * 8.0 ) ) ), lid * fine );
-      roughnessFactor = mix( roughnessFactor, 0.35, lid );
+      vec2 uv = vec2( vPmbRoad.x, lat ) - c;
+      float r = length(uv);
+      if (r < 0.46 && px < 0.32) {
+        // Fonte et collerette scellée. Les stries s’effacent avant le disque.
+        float w = clamp(px, 0.002, 0.20);
+        float lid = pmbBox(r, -1.0, 0.31, w) * (1.0 - smoothstep(0.13, 0.32, px));
+        float seam = pmbBox(r, 0.253, 0.279, w);
+        float rim = pmbBox(r, 0.279, 0.302, w);
+        vec2 ribs = abs(fract(vec2(uv.x + uv.y, uv.x - uv.y) * 14.0) - 0.5);
+        float grip = (1.0 - smoothstep(0.06, 0.26, min(ribs.x, ribs.y))) * fine;
+        vec3 iron = vec3(0.050, 0.047, 0.046) * (1.0 + 0.42 * grip - 0.88 * seam + 0.90 * rim);
+        diffuseColor.rgb = mix(diffuseColor.rgb, iron * (1.0 - 0.48 * pmbWetA), lid);
+        roughnessFactor = mix(roughnessFactor, 0.52 - 0.26 * rim - 0.21 * pmbWetA, lid);
+      }
     }
     if ( pmbSnowL > 0.001 ) {
       // Neige : chaussée sombre et humide, deux traces de roues par voie, neige tassée entre elles et
       // au bord.
       float n = pmbNoise( q * 1.3 );
+      float dl = abs( abs( lat ) - lane );
       float track = 1.0 - smoothstep( 0.2, 0.38, abs( dl - 0.8 ) + 0.1 * ( n - 0.5 ) );
       float side = smoothstep( -1.6, -0.2, edge );
       float slush = pmbSnowL * clamp( 0.4 * ( 1.0 - track ) * ( 0.4 + 0.7 * n ) + 0.85 * side, 0.0, 1.0 );
@@ -615,13 +649,18 @@ float pmbGrain = 0.5;
 #endif
 #ifdef PMB_MARK
 {
-  // Marquage : usé par endroits ; fondu vers l'enrobé quand il devient plus fin qu'un pixel (sinon il
-  // scintille au loin en roulant).
+  // Une bande de 13 cm reste large de plusieurs pixels en poursuite
+  // même quand chaque ligne de l'écran couvre un mètre dans la profondeur.
+  float latPx = max( fwidth( vPmbRoad.y ), 0.001 );
+  float coverage = clamp( PMB_MARK / latPx, 0.12, 1.0 );
   vec2 q = vPmbWorld.xz;
-  float px = length( fwidth( q ) );
   float wear = smoothstep( 0.35, 0.8, pmbNoise( q * 1.7 ) );
-  diffuseColor.rgb *= 1.0 - 0.35 * wear;
-  diffuseColor.rgb = mix( vec3( 0.07, 0.07, 0.08 ), diffuseColor.rgb, clamp( PMB_MARK / max( px, 1e-4 ), 0.15, 1.0 ) );
+  float detail = 1.0 - smoothstep( 0.08, 0.46, length(fwidth(q)) );
+  diffuseColor.rgb *= mix( 0.92, 1.0 - 0.35 * wear, detail );
+  // Le film d'eau diffuse davantage les lumières sur la peinture rugueuse.
+  pmbGrain = pmbSolGrain;
+  pmbWetA *= 0.78;
+  diffuseColor.rgb = mix( vec3( 0.07, 0.07, 0.08 ), diffuseColor.rgb, coverage );
 }
 #endif
 #if defined( PMB_GRASS ) && !defined( PMB_SOL_BORD )
@@ -1439,7 +1478,7 @@ export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
   // Enrobé mat et granuleux au sec : il ne renvoie presque rien ; l'eau le rend brillant par plaques.
   chaussee: { color: '#2c2d31', roughness: 0.8, envMapIntensity: 0, patch: { lamps: { diffuse: 1.9, spec: 6 }, wet: { rough: 0.1 }, reflect: true, grain: true, road: true, head: { diffuse: 1, spec: 0.3 } }, noMirror: true },
   voie: { color: '#28292d', roughness: 0.82, envMapIntensity: 0, patch: { lamps: { diffuse: 1.9, spec: 2.4 }, wet: { rough: 0.2 }, reflect: true, grain: true, road: true, head: { diffuse: 1, spec: 0.3 } }, noMirror: true },
-  marquage: { color: '#bdbbb3', roughness: 0.6, envMapIntensity: 0, patch: { lamps: { diffuse: 1.6, spec: 1.6 }, wet: { rough: 0.25 }, reflect: true, retro: 10, mark: 0.13 }, noMirror: true, decal: true },
+  marquage: { color: '#bdbbb3', roughness: 0.6, envMapIntensity: 0, patch: { lamps: { diffuse: 1.6, spec: 1.6 }, wet: { rough: 0.25 }, reflect: true, retro: 10, road: true, mark: 0.13 }, noMirror: true, decal: true },
   accotement: { color: '#24211d', roughness: 0.92, envMapIntensity: 0, patch: { lamps: { diffuse: 7, spec: 0.3 }, wet: { rough: 0.5 }, road: true, grass: true, snow: 0.55, head: { diffuse: 0.7, spec: 0.3 } }, noMirror: true },
   terrain: { color: '#26301f', roughness: 1, envMapIntensity: 0, patch: { lamps: { diffuse: 6, spec: 0 }, snow: 0.5, head: { diffuse: 0.6, spec: 0 } }, noMirror: true },
   eau: { color: '#010207', roughness: 0.05, envMapIntensity: 0, patch: { lamps: { diffuse: 0, spec: 2.5 }, water: 0.5, head: { diffuse: 0, spec: 1 } }, noMirror: true },
@@ -1470,6 +1509,11 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false):
   uniforms.pmbPrairie.value = out.get('terrain')!.color;
   loadSolTextures();
   return out;
+}
+
+/** Le chargeur et le programme GLSL doivent viser les mêmes géométries. */
+export function usesRoadAttribute(role: string): boolean {
+  return ROLE_LOOKS[role as MapMaterialRole]?.patch.road === true;
 }
 
 export function isNoMirror(role: string): boolean {

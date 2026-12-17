@@ -2,6 +2,7 @@
 // chaussée qui sèche après l'entrée et se remouille à la sortie ; attributs posés au chargement.
 
 import { describe, expect, it } from 'vitest';
+import { ROLE_LOOKS, usesRoadAttribute } from '../../src/drive/scene/materiaux.ts';
 import type { RailSection } from '../../src/data/mapTypes.ts';
 import { dryAt, facadeAttribute, localWeather, nearestSpan, roadAttribute, SHELTER, shelteredAt, tunnelLamps, tunnelSpans } from '../../src/drive/scene/abri.ts';
 
@@ -55,6 +56,25 @@ describe('abri : météo locale sous les tunnels', () => {
     expect(shelteredAt(spans, 499)).toBe(0);
     expect(nearestSpan(spans, 1400)?.from).toBe(1500);
     expect(nearestSpan([], 1400)).toBeNull();
+  });
+
+  it('conserve la largeur du tiret le long du rail, même en diagonale et à la jonction de deux tronçons', () => {
+    const largeur = ROLE_LOOKS.marquage.patch.mark!;
+    expect(largeur).toBeCloseTo(0.13);
+    expect(usesRoadAttribute('marquage')).toBe(true);
+    expect(usesRoadAttribute('terrain')).toBe(false);
+    const rail: number[] = [];
+    for (let i = 0; i <= 160; i++) rail.push(i * 1.6, 0, i * 1.2);
+    // Chaque paire de sommets tombe à ±6,5 cm de l’axe.
+    const positions = [0, 3].flatMap((s) => [-1, 1].flatMap((side) =>
+      [0.8 * s + 0.3 * side * largeur, 0.075, 0.6 * s - 0.4 * side * largeur]));
+    const points = (from: number) => roadAttribute(positions, [128, 0, 96], rail, 2, from, from + 160, SECTIONS, []);
+    const premier = points(0);
+    expect(points(160)).toEqual(premier);
+    expect(premier[8]! - premier[0]!).toBeCloseTo(3);
+    expect(premier[5]! - premier[1]!).toBeCloseTo(largeur);
+    expect(premier[9]!).toBeCloseTo(premier[1]!);
+    expect(premier[13]!).toBeCloseTo(premier[5]!);
   });
 
   it('pose abscisse, écart à l’axe, part au sec et demi-largeur sur la chaussée', () => {

@@ -119,11 +119,13 @@ kbd{font:600 12px system-ui;color:#fff}
     <input id="curseur" type="range" min="0" max="100" step="1" value="50" aria-label="Part de l’image avant">
   </div>
   <p id="legende" aria-live="polite"></p>
-  <div id="touches"><kbd>← →</kbd> Écrans　 <kbd>3</kbd> 3D　 <kbd>4</kbd> Circuits　 <kbd>5</kbd> Lumière　 <kbd>6</kbd> Détails　 <kbd>7</kbd> Miami　 <kbd>8</kbd> Cox　 <kbd>9</kbd> Van　 <kbd>0</kbd> Atelier　 <kbd>O</kbd> Ombres　 <kbd>P</kbd> Port　 <kbd>L</kbd> Façades　 <kbd>V</kbd> Conduite　 <kbd>S</kbd> Souris　 <kbd>I</kbd> Immersion　 <kbd>A / B</kbd> Avant / Après　 <kbd>C</kbd> Comparer　 <kbd>D</kbd> Côte à côte　 <kbd>Z</kbd> Zoom menus　 <kbd>F</kbd> Plein écran</div>
+  <div id="touches"><kbd>← →</kbd> Écrans　 <kbd>3</kbd> 3D　 <kbd>4</kbd> Circuits　 <kbd>5</kbd> Lumière　 <kbd>6</kbd> Détails　 <kbd>7</kbd> Miami　 <kbd>8</kbd> Cox　 <kbd>9</kbd> Van　 <kbd>0</kbd> Atelier　 <kbd>T</kbd> Trajectoire　 <kbd>R</kbd> Route　 <kbd>O</kbd> Ombres　 <kbd>P</kbd> Port　 <kbd>L</kbd> Façades　 <kbd>V</kbd> Conduite　 <kbd>S</kbd> Souris　 <kbd>I</kbd> Immersion　 <kbd>A / B</kbd> Avant / Après　 <kbd>C</kbd> Comparer　 <kbd>D</kbd> Côte à côte　 <kbd>Z</kbd> Zoom menus　 <kbd>F</kbd> Plein écran</div>
 </footer>
 <dialog id="film" aria-label="Conduite avant et après">
   <form method="dialog"><strong id="titre-film"></strong><button type="button" id="autre-film"></button><button type="button" id="voir-immersion">Vitesse et son</button><button>Fermer</button></form>
   <video id="conduite" controls muted loop playsinline preload="none" src="data:video/mp4;base64,/*FILM*/"></video>
+  <video id="corde" hidden controls muted loop playsinline preload="none" src="data:video/mp4;base64,/*CORDE*/"></video>
+  <video id="route" hidden controls muted loop playsinline preload="none" src="data:video/mp4;base64,/*ASPHALTE*/"></video>
   <video id="ombres" hidden controls muted loop playsinline preload="none" src="data:video/mp4;base64,/*OMBRES*/"></video>
   <video id="immersion" hidden controls playsinline preload="none" src="data:video/mp4;base64,/*IMMERSION*/"></video>
   <video id="souris" hidden controls muted loop playsinline preload="none" src="data:video/mp4;base64,/*SOURIS*/"></video>
@@ -176,9 +178,11 @@ function ouvrir(i, format = appareil){
   el('compte').textContent = String(position + 1).padStart(2,'0') + ' / ' + album.length;
   el('legende').textContent = page.legende;
   const eclairage = ['ombrage', 'soleil', 'passage', 'tubes', 'enseigne', 'reflets'].includes(page.cle);
-  el('lecture').hidden = !eclairage && !page.cle.startsWith('contact-');
-  el('lecture').dataset.film = eclairage ? 'ombres' : 'conduite';
-  el('lecture').title = eclairage ? 'Voir les ombres et les reflets en mouvement' : 'Voir la conduite avant et après (V)';
+  const route = ['asphalte', 'averse', 'ruban', 'chaussees', 'zebres'].includes(page.cle);
+  const id = page.cle === 'corde' ? 'corde' : route ? 'route' : eclairage ? 'ombres' : 'conduite';
+  el('lecture').hidden = id === 'conduite' && !page.cle.startsWith('contact-');
+  el('lecture').dataset.film = id;
+  el('lecture').title = 'Voir la vidéo · ' + films[id][0];
   el('avant').src = prise.avant || prise.apres;
   el('avant').alt = prise.avant ? page.titre + ' avant' : '';
   el('apres').src = prise.apres;
@@ -230,6 +234,8 @@ el('plein').onclick = () => plein().catch(() => document.body.classList.toggle('
 const film = el('film');
 let video = el('conduite');
 const films = {
+  corde: ['Direction assistée', 'route', 'Voir la route', 'Plateau'],
+  route: ['Asphalte et marquages', 'ombres', 'Voir les ombres', 'Plateau'],
   ombres: ['Ombres et reflets', 'conduite', 'Voir les contacts'],
   conduite: ['Mêmes commandes à 90 km/h au départ', 'souris', 'Voir la souris'],
   souris: ['Corrections à la souris', 'conduite', 'Voir les contacts'],
@@ -240,7 +246,7 @@ function montrerFilm(id) {
   video.hidden = true;
   video = el(id);
   video.hidden = false;
-  el('titre-film').textContent = 'Monaco · ' + films[id][0];
+  el('titre-film').textContent = (films[id][3] ?? 'Monaco') + ' · ' + films[id][0];
   el('autre-film').textContent = films[id][2];
   el('voir-immersion').hidden = id === 'immersion';
   if (!film.open) film.showModal();
@@ -267,6 +273,8 @@ document.onkeydown = e => {
   else if (key === '7') ouvrirChapitre('deco');
   else if (key === '8') ouvrirChapitre('phares');
   else if (key === '9') ouvrirChapitre('calandre');
+  else if (key === 't') ouvrirChapitre('corde');
+  else if (key === 'r') ouvrirChapitre('asphalte');
   else if (key === 'o') ouvrirChapitre('ombrage');
   else if (key === 'p') ouvrirChapitre('corniche');
   else if (key === 'l') ouvrirChapitre('marquises');
