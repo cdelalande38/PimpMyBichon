@@ -58,6 +58,8 @@ import { bodyPoint, STILL_BODY, useBodyPose } from '../../scene/vehicle/wheels.t
 import { TableauVivant } from '../../scene/vehicle/tableau.ts';
 import { cockpit, COCKPIT, cockpitView, type CockpitView } from '../cameras.ts';
 import { bikeSteering, follow, liftStands, rollingWheels, steeringWheelPart, steerParts, wheelSteer, type SteeringPart, type Wheel } from './roues.ts';
+import { eclairerCaisse } from './eclairageCaisse.ts';
+import type { NightUniforms } from './materiaux.ts';
 import { PILOT } from '../pilote.ts';
 import { DRIVER_POSE, driverSpecOf } from '../../data/conducteur.ts';
 import { INTERIOR_CATALOGUE } from '../../data/habitacle.ts';
@@ -110,6 +112,7 @@ function ktx2Loader(gl: WebGLRenderer): KTX2Loader {
 /** Ce que la boucle de la scène pilote, image par image. */
 export interface DriveRig {
   readonly pluie?: { value: number };
+  readonly eclairage?: NightUniforms;
   /** Posé sur le rail : position, cap et pente. */
   readonly group: Group;
   /** Dans `group` : roulis et plongée de caisse (l'ombre de contact reste au sol). */
@@ -174,7 +177,7 @@ export function tailIntensity(m: MeshStandardMaterial): number {
   return peak > 0 ? glow / peak : m.emissiveIntensity;
 }
 
-export function createRig(pluie?: { value: number }): DriveRig {
+export function createRig(pluie?: { value: number }, eclairage?: NightUniforms): DriveRig {
   const group = new Group();
   group.name = 'sortie_vehicule';
   group.rotation.order = 'YZX';
@@ -185,6 +188,7 @@ export function createRig(pluie?: { value: number }): DriveRig {
     group,
     body,
     pluie,
+    eclairage,
     wheels: [],
     steering: [],
     distance: 0,
@@ -268,8 +272,16 @@ export function centresPhares(root: Object3D, vehicle: Pick<VehicleManifest, 'ki
 }
 
 /** `prepare` du garage (roues rangées à part), feux à nous. */
-export function prepareForDrive(source: Group, vehicle: VehicleManifest, pluie?: { value: number }): DrivePrepared {
+export function prepareForDrive(source: Group, vehicle: VehicleManifest, pluie?: { value: number }, eclairage?: NightUniforms): DrivePrepared {
   const prepared = prepare(source, vehicle, pluie);
+  if (eclairage) {
+    for (const zone of vehicle.zones) {
+      const peinture = prepared.zones.get(zone.id);
+      if (peinture && zone.group === 'carrosserie') eclairerCaisse(peinture, eclairage, !pluie);
+    }
+    // Seuls les vitrages copiés pour la pluie appartiennent à cette sortie.
+    if (pluie) for (const vitre of prepared.glass) eclairerCaisse(vitre.material, eclairage, false);
+  }
   prepared.root.updateMatrixWorld(true);
   // Feux arrière : une copie de la matière par modèle, pour les allumer au freinage sans toucher au
   // garage (les matières des rôles sont partagées par le cache de chargement).
@@ -462,7 +474,7 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
   const gltf = useLoader(DriveGLTFLoader, modelUrl(vehicle), (loader) => {
     loader.setKTX2Loader(ktx2Loader(gl));
   });
-  const drive = useMemo(() => prepareForDrive(gltf.scene, vehicle, rig.pluie), [gltf, vehicle, rig.pluie]);
+  const drive = useMemo(() => prepareForDrive(gltf.scene, vehicle, rig.pluie, rig.eclairage), [gltf, vehicle, rig.pluie, rig.eclairage]);
   useEffect(() => () => disposeDrive(drive), [drive]);
   useLiberationModele(gltf.scene, DriveGLTFLoader, modelUrl(vehicle));
   // La béquille d'atelier (pièce posée au sol du manifeste) est retirée pour toute la sortie : la moto

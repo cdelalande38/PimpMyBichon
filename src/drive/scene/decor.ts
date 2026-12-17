@@ -479,7 +479,9 @@ class OmbreDecor {
     const dx = this.wanted.x - this.center.x;
     const dz = this.wanted.z - this.center.z;
     if (!(dx * dx + dz * dz < OMBRE_DECOR.move * OMBRE_DECOR.move) || Math.abs(this.wanted.y - this.center.y) > OMBRE_DECOR.depth * 0.3) this.dirty = true;
+    // Après une nuit à l’arrêt, la texture du jour peut encore être valable.
     if (this.sun.distanceToSquared(sun) > 1e-5) this.dirty = true;
+    if (!this.dirty && u.pmbSunMap.value) u.pmbSunOn.value = 1;
   }
 
   private render(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {

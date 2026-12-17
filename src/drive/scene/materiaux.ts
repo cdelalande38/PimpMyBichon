@@ -375,6 +375,36 @@ float pmbNoise( vec2 p ) {
 }
 `;
 
+export const OMBRE_SOLEIL = /* glsl */ `
+uniform float pmbJour;
+uniform sampler2DShadow pmbSunMap;
+uniform mat4 pmbSunMatrix;
+uniform float pmbSunOn;
+uniform float pmbSunTexel;
+uniform float pmbSunBias;
+// Ombre du décor au soleil (de jour) : part du soleil qui arrive au point (1 : plein soleil). Le point
+// est lu un peu en avant de sa face (une face ne s'ombre pas elle-même) ; quatre lectures comparées
+// (bords adoucis sur un texel, environ 17 cm) ; l'ombre s'efface au bord de la carte. La nuit, rien.
+float pmbSunLight( vec3 positionMonde ) {
+  if ( pmbSunOn * pmbJour <= 0.0 ) return 1.0;
+  vec4 c = pmbSunMatrix * vec4( positionMonde, 1.0 );
+  vec2 e = min( c.xy, 1.0 - c.xy );
+  float edge = smoothstep( 0.0, 0.08, min( e.x, e.y ) );
+  if ( edge <= 0.0 ) return 1.0;
+  float r = c.z - pmbSunBias;
+  #ifdef PMB_OMBRE_ECO
+  return mix( 1.0, texture( pmbSunMap, vec3( c.xy, r ) ), edge * pmbJour );
+  #else
+  float t = pmbSunTexel;
+  float v = texture( pmbSunMap, vec3( c.xy + vec2( -0.7, -0.3 ) * t, r ) );
+  v += texture( pmbSunMap, vec3( c.xy + vec2( 0.3, -0.7 ) * t, r ) );
+  v += texture( pmbSunMap, vec3( c.xy + vec2( 0.7, 0.3 ) * t, r ) );
+  v += texture( pmbSunMap, vec3( c.xy + vec2( -0.3, 0.7 ) * t, r ) );
+  return mix( 1.0, v * 0.25, edge * pmbJour );
+  #endif
+}
+`;
+
 const FRAGMENT_HEAD = /* glsl */ `
 #ifdef PMB_MAT
 flat varying float vPmbMat;
@@ -438,12 +468,7 @@ uniform mat4 pmbReflectionMatrix;
 uniform float pmbReflectionStrength;
 uniform float pmbGlow;
 uniform float pmbLampOn;
-uniform float pmbJour;
-uniform sampler2DShadow pmbSunMap;
-uniform mat4 pmbSunMatrix;
-uniform float pmbSunOn;
-uniform float pmbSunTexel;
-uniform float pmbSunBias;
+${OMBRE_SOLEIL}
 ${BRUIT_DECOR}
 // Créneau filtré : 1 entre a et b, bords adoucis sur la largeur d'un pixel (w) ; sans scintillement au loin.
 float pmbBox( float x, float a, float b, float w ) {
@@ -451,24 +476,6 @@ float pmbBox( float x, float a, float b, float w ) {
 }
 ${HEAD_BEAM}
 ${SOL_HEAD}
-// Ombre du décor au soleil (de jour) : part du soleil qui arrive au point (1 : plein soleil). Le point
-// est lu un peu en avant de sa face (une face ne s'ombre pas elle-même) ; quatre lectures comparées
-// (bords adoucis sur un texel, environ 17 cm) ; l'ombre s'efface au bord de la carte. La nuit, rien.
-float pmbSunLight() {
-  if ( pmbSunOn * pmbJour <= 0.0 ) return 1.0;
-  vec3 n = normalize( vPmbNormal );
-  vec4 c = pmbSunMatrix * vec4( vPmbWorld + n * 0.14, 1.0 );
-  vec2 e = min( c.xy, 1.0 - c.xy );
-  float edge = smoothstep( 0.0, 0.08, min( e.x, e.y ) );
-  if ( edge <= 0.0 ) return 1.0;
-  float r = c.z - pmbSunBias;
-  float t = pmbSunTexel;
-  float v = texture( pmbSunMap, vec3( c.xy + vec2( -0.7, -0.3 ) * t, r ) );
-  v += texture( pmbSunMap, vec3( c.xy + vec2( 0.3, -0.7 ) * t, r ) );
-  v += texture( pmbSunMap, vec3( c.xy + vec2( 0.7, 0.3 ) * t, r ) );
-  v += texture( pmbSunMap, vec3( c.xy + vec2( -0.3, 0.7 ) * t, r ) );
-  return mix( 1.0, v * 0.25, edge * pmbJour );
-}
 `;
 
 // Après l'éclairage direct : le reflet direct des vraies lumières (lune, lampadaires proches, feux
@@ -1346,7 +1353,7 @@ const fixed = (value: number) => value.toFixed(4);
  * Début de l'éclairage de three, la lune et le ciel masqués sous les tunnels (pmbMoonKeep) ; de jour, le
  * soleil masqué par l'ombre du décor (pmbSunLight : la seule lumière directionnelle est l'astre).
  */
-const LIGHTS_BEGIN = `float pmbSunVis = pmbSunLight();\n${ShaderChunk.lights_fragment_begin}`
+const LIGHTS_BEGIN = `float pmbSunVis = pmbSunLight( vPmbWorld + normalize( vPmbNormal ) * 0.14 );\n${ShaderChunk.lights_fragment_begin}`
   .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= pmbMoonKeep * pmbSunVis;')
   .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', 'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ) * pmbMoonKeep;');
 

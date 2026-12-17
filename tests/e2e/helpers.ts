@@ -333,7 +333,9 @@ export async function commencerCourse(page: Page, { parti = false }: { parti?: b
   }
   await expect(zone).toHaveAttribute('data-conduite', 'main');
   await expect(page.locator('.drive-invite')).toHaveCount(0);
-  // La scène a repris le départ arrêté (l'aperçu, lui, était « parti » sans feux).
+  // L'interface quitte l'aperçu avant la prochaine publication de la scène.
+  // Son « parti » est celui de la balade tant que cette publication n'est pas arrivée.
+  await expect(page.locator('.drive-stage')).toHaveAttribute('data-apercu', 'non', { timeout: DELAI_ROUTE });
   await expect(page.locator('.drive-stage')).toHaveAttribute('data-depart', /^(attente|feux|parti)$/, { timeout: DELAI_ROUTE });
   if (parti) await expect(page.locator('.drive-stage')).toHaveAttribute('data-depart', 'parti', { timeout: DELAI_ROUTE });
 }

@@ -28,6 +28,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { feuxSon } from '../../audio/sfx/feux.ts';
+import { intensiteDefilement } from './defilement.ts';
 import { meteoSon } from '../../audio/sfx/meteo.ts';
 import { resolveStart } from '../../data/maps.ts';
 import { momentCourse, MATIERES_DU_JOUR, type MatiereDuJour } from '../../data/moments.ts';
@@ -291,6 +292,7 @@ export class DriveEngine {
   private reflectFade = 1;
   /** Vitesse rapportée à 130 km/h (0 à 1) : vignettage et traînées. */
   speedFactor = 0;
+  defilement = 0;
   private lastPub = -Infinity;
   private frames = 0;
   /** Début de la chauffe (performance.now(), -1 : pas encore posée) et image où elle a commencé. */
@@ -334,7 +336,7 @@ export class DriveEngine {
     this.reflection = this.profile.reflection > 0 ? new PlanarReflection(this.profile.reflection, this.uniforms as unknown as SurfaceUniforms) : null;
     // Deux vraies lumières aux têtes des lampadaires les plus proches (le reste est calculé au sol).
     for (let i = 0; i < REAL_LAMPS; i += 1) this.lampLights.push(new PointLight(this.uniforms.pmbLampColor.value, 0, 40, 2));
-    this.rig = createRig(level === 'eco' ? undefined : this.uniforms.pmbRain);
+    this.rig = createRig(level === 'eco' ? undefined : this.uniforms.pmbRain, this.uniforms);
     this.etincelles = new Etincelles(level === 'eco' || this.reducedMotion);
     this.sillage = level === 'eco' ? null : new Sillage();
     if (this.sillage) this.rig.group.add(this.sillage.mesh);
@@ -344,7 +346,7 @@ export class DriveEngine {
     // Duel choisi au menu : l'adversaire (son pilote, sa course), caché de la sonde comme le joueur.
     const drive0 = useDrive.getState();
     this.duel = duelDeLaSortie(useDuel.getState(), formatCouru(drive0.format, route.loop), drive0.rendezVous !== null, this.rail, vehicle.id);
-    this.duelRig = this.duel ? createRig(this.rig.pluie) : null;
+    this.duelRig = this.duel ? createRig(this.rig.pluie, this.uniforms) : null;
     if (this.duelRig) {
       this.duelRig.group.name = 'sortie_adversaire';
       this.hidden.push(this.duelRig.group);
@@ -667,11 +669,15 @@ export class DriveEngine {
     const here = localWeather(sky0, decor.spans, motion.s, this.here);
     // Les bruitages de route écoutent la même météo locale (src/audio/sfx/meteo.ts) : objet réécrit sur place.
     meteoSon.posee = true;
+    meteoSon.habitacle = cameraId === 'embarquee' && this.kind === 'car';
     meteoSon.pluie = here.rain;
     meteoSon.neige = here.snow;
     meteoSon.mouille = here.wet;
     meteoSon.abri = shelteredAt(decor.spans, motion.s);
     this.speedFactor = Math.min(1, motion.speed / 36);
+    this.defilement = cameraId === 'poursuite' && !this.reducedMotion && !this.degraded
+      && !drive.paused && !drive.slow && !motion.reversing && !cut
+      ? intensiteDefilement(motion.speed) : 0;
     uniforms.pmbTime.value = elapsed;
     uniforms.pmbVent.value = this.reducedMotion || this.level === 'eco' ? 0 : this.time;
     uniforms.pmbWet.value = off?.mouille ? 0 : sky0.wet;
@@ -840,6 +846,7 @@ export class DriveEngine {
       putData(stage, 'troncons', String(decor.status.loaded));
       putData(stage, 'meteo', drive.weather);
       putData(stage, 'moment', drive.moment);
+      putData(stage, 'apercu', drive.apercu ? 'oui' : 'non');
       putData(stage, 'depart', depart.phase);
       putData(stage, 'chrono', String(Math.floor(depart.chrono / 100)));
       putData(stage, 'abri', here.rain + here.snow + here.wet < 1e-3 && wet > 0 ? 'oui' : 'non');
@@ -961,7 +968,8 @@ export class DriveEngine {
     if (k < n - 1) return;
     this.slowDeltas.sort();
     const median = this.slowDeltas[n >> 1] ?? 0;
-    if (median > 1 / 24) {
+    // Comparer dans la précision du tableau Float32, y compris à 24 i/s pile.
+    if (median > Math.fround(1 / 24)) {
       this.degraded = true;
       this.uniforms.pmbReflectionStrength.value = 0;
       this.onDegrade?.();

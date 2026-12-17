@@ -94,12 +94,6 @@ test.describe('son du moteur en sortie', () => {
     // Le bouton est dans les réglages (l'aperçu roule derrière), assez grand pour le doigt.
     const button = engineButton(page);
     const temoin = engine(page);
-    await ouvrirReglages(page);
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await button.scrollIntoViewIfNeeded();
-    const box = await button.boundingBox();
-    expect(box && Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
-    await fermerReglages(page);
     // Départ : le démarreur, puis le moteur tourne ; les sons de la famille du véhicule sont demandés.
     await expect(temoin).toHaveAttribute('data-moteur', /demarre|tourne/, { timeout: 30_000 });
     await expect(temoin).toHaveAttribute('data-moteur', 'tourne', { timeout: 30_000 });
@@ -121,7 +115,8 @@ test.describe('son du moteur en sortie', () => {
         });
         return Math.max(...samples.map((sample) => sample.rapport));
       },
-      (rapport) => rapport >= 2,
+      // En mode Balade, la deuxième peut déjà être engagée au premier relevé.
+      (rapport) => rapport >= 2 && Math.max(...samples.map((s) => s.regime)) - Math.min(...samples.map((s) => s.regime)) > 500,
       { secondes: 15 },
     );
     const slow = samples.filter((sample) => sample.kmh < 8);
@@ -129,6 +124,12 @@ test.describe('son du moteur en sortie', () => {
     expect(fast.length).toBeGreaterThan(0);
     expect(Math.max(...samples.map((sample) => sample.regime))).toBeGreaterThan(Math.min(...samples.map((sample) => sample.regime)) + 500);
     if (slow.length > 0) expect(Math.min(...slow.map((sample) => sample.regime))).toBeLessThan(Math.max(...fast.map((sample) => sample.regime)));
+    await ouvrirReglages(page);
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox();
+    expect(box && Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+    await fermerReglages(page);
     await shot(page, 'sortie-moteur-tourne');
 
     // Le bouton coupe, puis remet (sans démarreur : le véhicule roule déjà). Dans l'aperçu, les

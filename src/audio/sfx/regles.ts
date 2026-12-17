@@ -9,6 +9,7 @@ import { ESTIMATION_GLISSE, type BoucleRoute, type Declencheur, type Glisse, typ
 
 /** Ce que les boucles écoutent, relu dix fois par seconde. */
 export interface EtatRoute {
+  habitacle?: boolean;
   vitesseKmh: number;
   /** Pluie qui tombe là où roule le véhicule, de 0 à 1 (0 sous la voûte). */
   pluie: number;
@@ -92,6 +93,9 @@ export function niveauBoucle(b: BoucleRoute, e: EtatRoute, glisse: number = glis
   if (b.mouille) n *= 1 + (b.mouille.niveau - 1) * mouilleRoulement(e);
   if (b.abri === 'dehors') n *= 1 - unite(e.abri);
   else if (b.abri === 'dessous') n *= unite(e.abri);
+  // Le souffle extérieur laisse la place à la résonance de la voûte.
+  if (b.emplacement === 'vent') n *= 1 - 0.58 * unite(e.abri);
+  if (e.habitacle && b.habitacle) n *= b.habitacle.niveau;
   if (b.nos && !e.nos) n = 0;
   return unite(n);
 }
@@ -104,13 +108,17 @@ export function hauteurBoucle(b: BoucleRoute, e: EtatRoute, glisse: number = gli
   }
   if (!b.hauteur) return 1;
   const [bas, haut] = b.hauteur;
+  if (b.hauteurRapide && b.vitesse && e.vitesseKmh > b.vitesse.ref) {
+    const progression = unite((e.vitesseKmh - b.vitesse.ref) / (220 - b.vitesse.ref));
+    return haut + (b.hauteurRapide - haut) * progression;
+  }
   return bas + (haut - bas) * partVitesse(b, e.vitesseKmh);
 }
 
 /** Coupure du filtre passe-bas d'une boucle, en Hz : étouffée sous la neige, sourde sur le mouillé. */
 export function coupureBoucle(b: BoucleRoute, e: EtatRoute): number {
   // Interpolation géométrique : l'oreille entend les octaves.
-  let coupure = COUPURE_OUVERTE;
+  let coupure = e.habitacle && b.habitacle ? b.habitacle.coupure : COUPURE_OUVERTE;
   if (b.neige) coupure = Math.min(coupure, COUPURE_OUVERTE * (b.neige.coupure / COUPURE_OUVERTE) ** unite(e.neige));
   if (b.mouille) coupure = Math.min(coupure, COUPURE_OUVERTE * (b.mouille.coupure / COUPURE_OUVERTE) ** mouilleRoulement(e));
   return coupure;

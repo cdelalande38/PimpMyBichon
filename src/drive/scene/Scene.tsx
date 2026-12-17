@@ -17,6 +17,8 @@ import { AccumulatePass } from '../../render/photo/AccumulatePass.ts';
 import { PostChain } from '../../render/PostChain.tsx';
 import { QUALITY_PROFILES, type QualityLevel } from '../../render/quality.ts';
 import { useDrive } from '../../state/drive.ts';
+import { cameraFeel } from '../cameras.ts';
+import { Defilement } from './defilement.ts';
 import { driveDebug } from './debug.ts';
 import { DriveEngine } from './moteur.ts';
 import { bodyEnvOf, sortieAmbiance } from './nuit.ts';
@@ -147,10 +149,13 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
 
   const accumulate = useMemo(() => new AccumulatePass(), []);
   useEffect(() => () => accumulate.dispose(), [accumulate]);
+  const defilement = useMemo(() => level === 'eco' || cameraFeel.reducedMotion ? null : new Defilement(), [level]);
+  useEffect(() => () => defilement?.dispose(), [defilement]);
   const vignette = useRef<VignetteEffect>(null);
   // Impression de vitesse : les bords de l'image s'assombrissent un peu avec la vitesse (un uniforme
   // de la passe déjà là, aucun coût).
   useFrame(() => {
+    defilement?.regler(engine?.defilement ?? 0);
     const v = vignette.current;
     if (!v || !engine) return;
     const f = engine.speedFactor;
@@ -174,7 +179,7 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
           </Suspense>
         </SceneBoundary>
       )}
-      <PostChain ambiance={ambiance} profile={quality} accumulate={accumulate} vignette={vignette} floatTargets={floatTargets} />
+      <PostChain defilement={defilement} ambiance={ambiance} profile={quality} accumulate={accumulate} vignette={vignette} floatTargets={floatTargets} />
     </>
   );
 }

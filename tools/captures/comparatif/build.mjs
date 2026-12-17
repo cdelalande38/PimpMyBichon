@@ -14,6 +14,12 @@ const sujets = new Map([
   ['van', ['Monaco · Circuit du port', 'Le soleil éclaire les flancs du van. Observe les ombres sur la chaussée et les façades vitrées au fond du virage.']],
   ['bobber', ['Miami · Bobber', 'En plein jour, les palmiers laissent passer la lumière entre leurs feuilles. Les reflets sur la moto suivent la courbe du réservoir.']],
   ['sportive', ['Plateau · Sportive', 'Le soleil découpe les reliefs du plateau. Les reflets dessinent les arêtes du carénage de la moto.']],
+  ['ombrage', ['Monaco · À l’ombre des pins', 'Compare la peinture turquoise sous les branches. L’arrière du coupé entre dans l’ombre et le toit reflète encore le ciel. Le bouton Vidéo rejoue le passage de jour puis de nuit.']],
+  ['soleil', ['Monaco · La Cox au soleil', 'Le toit et l’aile avant restent éclairés. Regarde la limite de l’ombre depuis la chaussée jusqu’à la porte et à la vitre latérale.']],
+  ['passage', ['Monaco · En poursuite', 'À la sortie de l’ombre, regarde le hayon du coupé. En portrait, le même virage est rendu en qualité standard.']],
+  ['tubes', ['Monaco · Tubes violets', 'Le reflet violet de l’enseigne traverse la portière et souligne la courbe au-dessus de la roue arrière.']],
+  ['enseigne', ['Monaco · Sous la pluie', 'Sur le capot et le flanc du coupé, les reflets des enseignes se mêlent à ceux des lampadaires et aux gouttes de pluie.']],
+  ['reflets', ['Monaco · Le van de nuit', 'Le van passe à distance des enseignes. Sur les panneaux et les vitres, la teinte bleue des reflets reste discrète.']],
   ['corniche', ['Monaco · La promenade du port', 'Au lever du soleil, suis les dalles du trottoir à la balustrade. Les bancs et les jardinières projettent une ombre à leurs pieds.']],
   ['jardin', ['Monaco · Jardinières en fleurs', 'Le panneau au premier plan s’efface en orbite. Regarde les lauriers roses et les voiliers derrière le coupé.']],
   ['lanternes', ['Monaco · Les lanternes du quai', 'De nuit, les lanternes éclairent la pierre et se reflètent sur le bitume mouillé.']],
@@ -132,6 +138,8 @@ const html = modele
   .replace('/*LICENCE*/', licence)
   .replace('/*FILM*/', () => lire('conduite.mp4').toString('base64'))
   .replace('/*SOURIS*/', () => lire('monaco-souris.mp4').toString('base64'))
+  .replace('/*OMBRES*/', () => lire('monaco-ombres.mp4').toString('base64'))
+  .replace('/*IMMERSION*/', () => lire('monaco-immersion.mp4').toString('base64'))
   .replace('/*INDEX*/', JSON.stringify(references))
   .replace('/*POLICE*/', police.toString('base64'))
   .replace('/*ALBUM*/', () => JSON.stringify(album).replaceAll('<', '\\u003c'));

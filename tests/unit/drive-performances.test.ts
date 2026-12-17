@@ -9,6 +9,7 @@ import type { VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import { CAMERA_FEEL, cameraFeel, cameraShot, createShot, DEFAULT_ORBIT, shakeAmplitude, speedFov } from '../../src/drive/cameras.ts';
 import type { DriveInput, DriveMotion, VehicleFrame } from '../../src/drive/contrat.ts';
 import { createPilot, performanceDe, PILOT } from '../../src/drive/pilote.ts';
+import { intensiteDefilement } from '../../src/drive/scene/defilement.ts';
 import { createRail } from '../../src/drive/rail.ts';
 
 type Segment = { line: number } | { arc: number; turn: number };
@@ -247,6 +248,19 @@ describe('impression de vitesse des caméras', () => {
     expect(distance(50).back - still.back).toBeLessThanOrEqual(CAMERA_FEEL.pullBackMax + 0.01);
     expect(still.back - distance(-50).back).toBeLessThanOrEqual(CAMERA_FEEL.pullFwdMax + 0.01);
     expect(distance(0, 60).height).toBeLessThan(still.height);
+  });
+
+  it('poursuite : la focale absorbe un ralentissement soudain et reste fixe en pause', () => {
+    const plan = (speed: number, time: number) => cameraShot('poursuite', frame, motion(speed), LONG, time, DEFAULT_ORBIT, createShot());
+    const avant = plan(48, 100);
+    const apres = plan(22, 100 + 1 / 60);
+    expect(avant.fov - apres.fov).toBeGreaterThan(0);
+    expect(avant.fov - apres.fov).toBeLessThan(0.75);
+    expect(plan(22, 100 + 1 / 60)).toEqual(apres);
+    expect(plan(22, 200).fov).toBeLessThan(apres.fov - 4);
+    expect(intensiteDefilement(17)).toBe(0);
+    expect(intensiteDefilement(42)).toBeGreaterThan(intensiteDefilement(27));
+    expect(intensiteDefilement(90)).toBe(1);
   });
 
   it('tremblement : nul à basse vitesse et en mouvement réduit, de quelques centimètres au plus', () => {

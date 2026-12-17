@@ -50,6 +50,8 @@ function gradeLut(grade: Grade): LookupTexture {
 }
 
 export interface PostChainProps {
+  /** Défilement périphérique en sortie, avant le bloom et la colorimétrie. */
+  defilement?: Effect | null;
   ambiance: Ambiance;
   profile: QualityProfile;
   /** Moyenne du rendu photo, en dernière passe (inactive hors du mode photo). */
@@ -60,7 +62,7 @@ export interface PostChainProps {
   floatTargets: boolean;
 }
 
-export function PostChain({ ambiance, profile, accumulate, vignette, floatTargets }: PostChainProps) {
+export function PostChain({ defilement, ambiance, profile, accumulate, vignette, floatTargets }: PostChainProps) {
   const { grade } = ambiance;
   const lut = useMemo(() => gradeLut(grade), [grade]);
   useEffect(() => () => lut.dispose(), [lut]);
@@ -72,6 +74,7 @@ export function PostChain({ ambiance, profile, accumulate, vignette, floatTarget
 
   const effects = [
     profile.ao && <N8AO key="ao" quality="low" halfRes aoRadius={0.9} distanceFalloff={0.6} intensity={2.2} />,
+    !!defilement && <primitive key="defilement" object={defilement} dispose={null} />,
     profile.bloom && (
       <Bloom key="bloom" mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={ambiance.bloom} radius={0.72} />
     ),

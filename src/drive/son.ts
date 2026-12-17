@@ -196,6 +196,7 @@ export function brancherSonSortie(): () => void {
       instant.charge = train ? train.load : 0;
       instant.regime = train && train.redline > 0 ? train.rpm / train.redline : 0;
     }
+    etatRoute.habitacle = meteoSon.posee && meteoSon.habitacle;
     if (meteoSon.posee) {
       etatRoute.pluie = meteoSon.pluie;
       etatRoute.neige = meteoSon.neige;

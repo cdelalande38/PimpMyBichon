@@ -6,6 +6,8 @@
 
 export const meteoSon = {
   posee: false,
+  /** Vue intérieure d’une voiture, vitres fermées. */
+  habitacle: false,
   /** Pluie qui tombe là où roule le véhicule, de 0 à 1. */
   pluie: 0,
   /** Neige qui tombe là où roule le véhicule, de 0 à 1. */

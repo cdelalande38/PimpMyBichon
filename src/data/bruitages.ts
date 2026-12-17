@@ -20,6 +20,10 @@ export interface BoucleRoute {
   vitesse?: { seuil: number; ref: number; puissance: 1 | 2 };
   /** Hauteur (vitesse de lecture) à l'arrêt et à `vitesse.ref`. */
   hauteur?: readonly [number, number];
+  /** Au-delà du plein niveau, la hauteur continue de monter jusqu’à 220 km/h. */
+  hauteurRapide?: number;
+  /** Filtre et atténuation des sons extérieurs à travers les vitres. */
+  habitacle?: { coupure: number; niveau: number };
   /** Météo voulue ; absente : par tous les temps. */
   meteo?: MeteoBruitage;
   /** Sous la neige : étouffé (filtre passe-bas, en Hz) et baissé. */
@@ -108,11 +112,11 @@ export const FAMILLE_ROUTE = 'route';
 export const FONDU_BOUCLES = 0.4;
 
 export const BOUCLES_ROUTE: readonly BoucleRoute[] = Object.freeze([
-  { emplacement: 'roulement-sec', niveau: 0.85, vitesse: { seuil: 3, ref: 90, puissance: 1 }, hauteur: [0.8, 1.2], meteo: 'sec', neige: { coupure: 700, niveau: 0.7 } },
-  { emplacement: 'roulement-mouille', niveau: 0.85, vitesse: { seuil: 3, ref: 90, puissance: 1 }, hauteur: [0.85, 1.15], meteo: 'mouille' },
-  { emplacement: 'vent', niveau: 0.75, vitesse: { seuil: 15, ref: 130, puissance: 2 }, hauteur: [0.9, 1.15] },
-  { emplacement: 'pluie', niveau: 0.55, meteo: 'pluie', abri: 'dehors' },
-  { emplacement: 'tunnel', niveau: 0.6, abri: 'dessous' },
+  { emplacement: 'roulement-sec', niveau: 0.85, vitesse: { seuil: 3, ref: 90, puissance: 1 }, hauteur: [0.8, 1.14], hauteurRapide: 1.46, habitacle: { coupure: 2400, niveau: 0.81 }, meteo: 'sec', neige: { coupure: 700, niveau: 0.7 } },
+  { emplacement: 'roulement-mouille', niveau: 0.85, vitesse: { seuil: 3, ref: 90, puissance: 1 }, hauteur: [0.85, 1.10], hauteurRapide: 1.36, habitacle: { coupure: 2500, niveau: 0.78 }, meteo: 'mouille' },
+  { emplacement: 'vent', niveau: 0.75, vitesse: { seuil: 15, ref: 130, puissance: 2 }, hauteur: [0.84, 1.13], hauteurRapide: 1.4, habitacle: { coupure: 1550, niveau: 0.62 } },
+  { emplacement: 'pluie', niveau: 0.55, habitacle: { coupure: 3500, niveau: 0.75 }, meteo: 'pluie', abri: 'dehors' },
+  { emplacement: 'tunnel', niveau: 0.6, abri: 'dessous', habitacle: { coupure: 3200, niveau: 0.8 } },
   { emplacement: 'nos', niveau: 0.9, nos: true },
   // Crissement long : les pneus qui glissent. Plus sourd et plus bas sur le mouillé, presque rien
   // sur la neige ; aucune dépendance au tunnel (c'est le véhicule qui crisse, pas le décor).

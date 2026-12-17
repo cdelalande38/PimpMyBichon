@@ -219,7 +219,7 @@ export class LecteurBruitages {
       const gain = ctx.createGain();
       gain.gain.value = 0;
       let filtre: BiquadFilterNode | null = null;
-      if (boucle.neige || boucle.mouille) {
+      if (boucle.neige || boucle.mouille || boucle.habitacle) {
         filtre = ctx.createBiquadFilter();
         filtre.type = 'lowpass';
         filtre.frequency.value = 20000;

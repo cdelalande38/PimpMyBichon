@@ -57,6 +57,22 @@ describe('bruitages de route : boucles', () => {
     expect(coupureBoucle(sec, etat())).toBe(COUPURE_OUVERTE);
   });
 
+  it('le souffle et les pneus évoluent encore sur la ligne droite, sans hausse du volume maximal', () => {
+    for (const nom of ['vent', 'roulement-sec', 'roulement-mouille']) {
+      const b = boucle(nom);
+      const ligne = (vitesseKmh: number) => etat({ vitesseKmh, mouille: nom === 'roulement-mouille' ? 1 : 0 });
+      expect(hauteurBoucle(b, ligne(175))).toBeGreaterThan(hauteurBoucle(b, ligne(130)));
+      expect(hauteurBoucle(b, ligne(350))).toBe(hauteurBoucle(b, ligne(220)));
+      expect(niveauBoucle(b, ligne(200))).toBe(niveauBoucle(b, ligne(130)));
+      const dedans = { ...ligne(175), habitacle: true };
+      expect(coupureBoucle(b, dedans)).toBeLessThan(3000);
+      expect(niveauBoucle(b, dedans)).toBeLessThan(niveauBoucle(b, ligne(175)));
+    }
+    const vent = boucle('vent');
+    expect(niveauBoucle(vent, etat({ abri: 1 }))).toBeLessThan(niveauBoucle(vent, etat({ abri: 0.5 })));
+    expect(coupureBoucle(boucle('roulement-sec'), etat({ habitacle: true, neige: 1 }))).toBeCloseTo(700);
+  });
+
   it('le vent suit le carré de la vitesse', () => {
     const vent = boucle('vent');
     const a = niveauBoucle(vent, etat({ vitesseKmh: 15 + (130 - 15) / 2 }));

@@ -6,19 +6,24 @@ Dernière mise à jour le 17 décembre 2026.
 
 ## 1. Où on en est
 
-- La version du 15 décembre réunit les améliorations de conduite, les quatre circuits, les menus, les finitions de la Cox et du van. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
+- La livraison du 17 décembre regroupe les passes 12 à 18, de la conduite en virage aux ombres sur les véhicules. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
 - Prépublication du 16 décembre, version du jeu `256c88f`. Sur les 29 parcours essentiels, 27 ont réussi au premier passage. Les deux tests de défilement ciblaient encore l’ancien catalogue. Ils passent sur la rangée des pièces du moteur, à la souris et au toucher. Le test clavier vérifie aussi que la grille des véhicules tient dans la largeur du panneau sur ordinateur.
-- La [douzième passe](#jouabilite-virage) modifie la conduite en local. Prochain essai sur téléphone, les petites corrections au pouce à 90 km/h, puis les contacts en sortie de virage.
-- La [treizième passe](#facades) améliore les façades de Miami et Monaco et les raccords d’éclairage des quatre cartes. Elle reste en local.
-- La [quatorzième passe](#promenade-port) reprend la promenade de Monaco, les pins et les massifs de bord de route en local.
-- La [quinzième passe](#direction-pouce) corrige en local la réponse du manche, le contre-braquage assisté et le ralentissement au bord. Prochaine vérification sur téléphone physique en portrait puis en paysage.
-- La [seizième passe](#direction-souris) corrige en local les écarts à la souris, la perte de vitesse au contact et le tangage. La sortie attend la lecture des réglages sauvegardés.
-- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 66 chapitres et 89 vues. La touche **P** ouvre la promenade, **L** les façades, **S** lance le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
+- La [douzième passe](#jouabilite-virage) modifie la conduite en virage. Prochain essai sur téléphone, les petites corrections au pouce à 90 km/h, puis les contacts en sortie de virage.
+- La [treizième passe](#facades) améliore les façades de Miami et Monaco et les raccords d’éclairage des quatre cartes.
+- La [quatorzième passe](#promenade-port) reprend la promenade de Monaco, les pins et les massifs de bord de route.
+- La [quinzième passe](#direction-pouce) corrige la réponse du manche, le contre-braquage assisté et le ralentissement au bord. Prochaine vérification sur téléphone physique en portrait puis en paysage.
+- La [seizième passe](#direction-souris) corrige les écarts à la souris, la perte de vitesse au contact et le tangage. La sortie attend la lecture des réglages sauvegardés.
+- Le commit `6c67ee3` conserve la conduite validée le 17 décembre. La [dix-septième passe](#immersion-vitesse) reprend la caméra et le son à partir de cette version.
+- La [dix-huitième passe](#ombres-caisse) ajoute les ombres et les reflets des enseignes sur les véhicules en circulation. [Voir le film de huit secondes](../captures/decembre/monaco-ombres.mp4).
+- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 72 chapitres et 96 vues. La touche **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 
 ## 2. Journal des demandes
 
 ### 17 décembre
 
+- Publication demandée pour les passes 12 à 18. Les 29 parcours essentiels passent en local sur la version compilée. Le travail sur le revêtement et les marquages démarre ensuite dans un lot distinct.
+- Comparaison de l’éclairage sur le coupé, la Cox et le van à Monaco. Les réglages de conduite restent inchangés.
+- Conduite validée par le joueur. Suite du plan sur le bord de mer de Monaco, avec comparaison des vues de poursuite et d’habitacle.
 - Reprise après la vidéo de Monaco du 16 décembre à 20 h 01. Le joueur décrit un écart brutal au moindre mouvement de souris, suivi d’un quasi-arrêt et de tangage. [Essai reproduit et corrections](#direction-souris).
 
 ### 16 décembre
@@ -308,13 +313,13 @@ Les contrôles visuels de décembre ont été faits dans Chromium en rendu logic
 - **Néons** : les arcs des roues sont un liseré fin, presque caché quand le pneu remplit l'arche ; celui du van se voit à peine (sa voûte modelée est plus basse que le jeu déclaré : réglage `wheels.gap` à décider) ; les cercles des motos ne braquent pas avec la fourche ; la lueur reste à plat et n'a pas été vue contre un trottoir de ville ; LED d'habitacle invisibles en caméra embarquée ; ciel étoilé du concept jamais vu à l'image ; pulsation sur la musique (§ 5.4) pas faite.
 - **Carrière** : « sans NOS » n'est jugé qu'à l'arrivée et le bouton reste à l'écran ; l'annonce de fin de saison n'a ni parcours ni capture ; la finale dure environ neuf minutes ; le haut fait de la saison 1 garde son ancienne description.
 - **Capot** : la Cox seulement (le van n'a pas de modèle de moteur, le pivot du capot du concept n'est pas à la charnière, les motos ont leur moteur dans leur carrosserie) ; de dos, la vitre montre peu le moteur ; pas d'ouverture en pause pendant une sortie.
-- **Décisions du 22 novembre** : personne n'a écouté les nouveaux sons (gain, échappement, adversaire) ; après +5 dB, trois sons de gain dépassent 0 dBFS dans le fichier et seul le limiteur de la chaîne tient la sortie ; `sortie-son.spec.ts` échoue sur 2 tests sur 4 (le rapport de vitesse n'est jamais compté : sans doute le départ aux feux de `aa89235`, à corriger en tête du prochain lot).
+- **Décisions du 22 novembre** : personne n'a écouté les nouveaux sons (gain, échappement, adversaire) ; après +5 dB, trois sons de gain dépassent 0 dBFS dans le fichier et seul le limiteur de la chaîne tient la sortie.
 - **Menus** (21 novembre) : en paysage, la boutique de l'Atelier est plus serrée qu'avant (la rangée des rubriques prend 48 px ; feuille latérale à faire) ; texte très grand en paysage : le contenu de l'Atelier passe sous le « ? » en défilant ; le fondu des rangées ne marche que sous Chrome ; le choix du lieu défile encore (Miami caché en portrait) ; la liste des saisons de la carrière est repliée sous sa fiche, pas un écran à elle ; phares.spec:199 a échoué une fois sur cinq (rangée des départs qui bouge pendant l'appui).
 - **Fonds de chargement** : les affiches précalculées restent celles de novembre. Au lancement en paysage, le titre est centré par-dessus le véhicule (le voile le cache presque) ; sur le plateau matheysin, l'eau est noire de nuit et aucun lac ne se lit ; le concept est en vedette partout (les substituts de la Cox et du van montrent une plaque vierge de face) : à refaire par l'outil quand les vrais modèles arriveront ; les fonds de carte ne sont pas au précache.
 - **Fin de course** : en paysage et très grand texte, le bouton du garage s'écrit sur plusieurs lignes ; l'écran d'un rendez-vous manqué n'a pas de capture.
 - **Clavier** — Échap et P disponibles, essai sur clavier physique à faire.
 - **Tests** : `sortie-pilotage.spec.ts:204` est trop lourd (à couper en deux) ; `drift.spec.ts` a besoin de quinze minutes en CI, et le 19 novembre à 18 h 39 sa tranche (parcours complets 5/5) a atteint la limite de 60 min avec un échec à `drift.spec.ts:257` (`data-placement` du manche sous 0,5), alors que le test passe en local : la publication n'en dépend pas, mais la CI est rouge ; `carriere.spec.ts:310` a échoué une fois sur un chargement de modèle (« Failed to fetch »), vert rejoué seul ; le parcours d'échec de la carrière est à réécrire.
-- **Plus ancien, toujours ouvert** : le véhicule ne reçoit pas l'ombre du décor ; talus d'herbe en gradins sur certaines cartes ; le moteur du van ; le kit large.
+- **Autres points ouverts** — Ombre du décor sur les pneus et accessoires non peints, talus d’herbe en gradins sur certaines cartes, moteur du van et kit large.
 
 ## 4. Lots à venir
 
@@ -415,6 +420,26 @@ Les sept parcours sous Chromium passent sur la version compilée, dont les essai
 
 Pour la démonstration, ouvrir le comparatif et taper **S** pour les corrections à la souris ou **V** pour les contacts. Les films et leurs mesures restent locaux. À valider en main avec la souris du joueur et sur téléphone physique.
 
+<a id="immersion-vitesse"></a>
+### Dix-septième passe — sensation de vitesse et son du 17 décembre
+
+- En poursuite, la hauteur et le champ de vision suivent la vitesse avec une constante de temps de 220 ms. À 159 km/h dans le film, le champ vertical passe de 57,7° à 60,1°. La voiture est plus bas dans l’image et le centre de la route reste net. Le pilote et les commandes restent ceux de `6c67ee3`.
+- Sur les côtés, le flou suit les lignes de fuite et monte progressivement entre 65 et 202 km/h. Il utilise quatre lectures supplémentaires sur les bords. Il est absent en économie, en mouvement réduit, en marche arrière, en pause, au ralenti, après baisse automatique de qualité et dans les autres caméras. Le seuil de qualité compare les temps d’image à la même précision que le tableau de mesures pour garder le profil choisi à exactement 24 i/s.
+- Le son de roulement et le vent continuent à monter en hauteur jusqu’à 220 km/h. Sous la voûte, le souffle du vent diminue. En vue embarquée d’une voiture, les bruits extérieurs sont atténués et filtrés. Les motos gardent le son de plein air.
+- [Film local](../captures/decembre/monaco-immersion.mp4), touche **I**. Deux lectures de 8 s à 30 i/s. Les images sont simultanées, le son de la première lecture est celui d’avant, la seconde fait entendre le nouveau réglage. Chaque lecture comprend 5 s en poursuite et 3 s en vue intérieure. Vent et pneus seuls, reconstitués hors ligne avec les fichiers du jeu et les paramètres mesurés, même décalage initial des boucles et gain de présentation de +6 dB pour les deux versions.
+- Monaco Ville, concept, aurore, sec, qualité standard. Départ à 3 510 m, mêmes gestes que le film à la souris. Les deux premières secondes sont coupées. Les 240 paires de mesures donnent exactement la même progression, vitesse, inclinaison de caisse et les mêmes contacts. [Mesures avant](../captures/decembre/conduite/immersion/avant.json) et [après](../captures/decembre/conduite/immersion/apres.json).
+- Contrôles sur le poste. 211 tests unitaires ciblés réussis, un diagnostic facultatif ignoré. Les quatre parcours audio, le manche et les deux parcours souris passent sous Chromium après correction de deux problèmes de synchronisation des tests. La mesure du régime commence avant l’ouverture du panneau de réglages et l’essai du NOS attend la télémétrie de la grille pour ignorer le départ de l’aperçu. Vérification en paysage à 105 km/h de nuit sous la pluie sur le plateau matheysin, profil standard. Les 89 vues et les trois films du comparatif passent hors ligne.
+
+<a id="ombres-caisse"></a>
+### Dix-huitième passe — ombres et reflets du 17 décembre
+
+- En sortie et en duel, la peinture et les vitres utilisent la carte d’ombre qui sert déjà à la chaussée. Le soleil s’atténue sous les branches et les immeubles. Les reflets du ciel restent visibles. Après un passage de nuit à l’arrêt, le retour au jour réactive aussi une carte d’ombre encore valide.
+- Les reflets des six enseignes proches dépendent de la position de la caméra, de la courbure et de la finition. Ils se combinent avec les gouttes de pluie. En qualité économie, seule la peinture lit l’ombre, avec un échantillon par pixel au lieu de quatre. Ce profil garde les anciens reflets.
+- Dans [le comparatif](../captures/decembre/Comparatif.html#ombrage), **O** puis **Vidéo** ouvre le [film de huit secondes](../captures/decembre/monaco-ombres.mp4). Monaco Ville, coupé métallisé, sec, qualité standard, 768 × 432 par vue. Départ de jour à 1 168 m, de nuit à 1 126 m, vitesse initiale de 14 m/s. Les 192 paires à 24 i/s ont les mêmes valeurs de distance, vitesse, roulis, contact et activation de la carte d’ombre.
+- Sur les sept paires de vues fixes, le nombre d’appels de dessin et de triangles reste identique entre les versions. En poursuite, on mesure 128 appels sur ordinateur en qualité maximale et 98 en portrait en qualité standard. Ce contrôle ne mesure pas le surcoût du calcul par pixel. Vérifier la cadence, la lisibilité des panneaux et le son sur téléphone physique.
+- Compilation, ESLint et garde-fous du dépôt réussis. Les six avertissements du contrôle concernent des liens externes dans les dépendances compilées et les licences. 169 tests unitaires ciblés réussis et un diagnostic facultatif ignoré. Le comparatif hors ligne passe les contrôles de navigation et de lecture des quatre films. Sous Chromium, le jeu compilé atteint 104 km/h de nuit sous la pluie sans erreur de console. Les deux parcours souris et le parcours au manche en émulation tactile passent aussi sur cette version.
+- Prochaine passe prévue sur le grain de l’asphalte et la lisibilité des marquages à vitesse élevée, de jour et sous la pluie.
+
 ### Autres lots
 
 Les commandes en paysage, la pause, les routes et une première passe de rendu ont été traitées localement. Les points ouverts du 14 décembre figurent au § 3.
@@ -465,7 +490,7 @@ Encore en attente : ses retours après essai de chaque publication (en particuli
 
 ### Conserver les comparaisons pour le direct
 
-Pour chaque écran retouché, conserver son premier état et actualiser la vue après dans le même album. Les raccourcis sont **3** pour les vues 3D, **4** pour la conduite et les circuits, **5** pour la série lumière, **6** pour le port et les détails du véhicule, **7** pour Ocean Drive, **8** pour la Cox, **9** pour le van, **0** pour l’éclairage du garage, **V** pour la conduite en vidéo, **L** pour les façades, **P** pour la promenade du port, **F** pour le plein écran, **←** et **→** pour les chapitres, **A** puis **B** pour basculer entre les deux versions, **C** pour le séparateur, **D** pour les deux vues côte à côte et **Z** pour le zoom sur les menus en portrait. Quand le curseur a le focus, les flèches règlent la séparation.
+Pour chaque écran retouché, conserver son premier état et actualiser la vue après dans le même album. Les raccourcis sont **3** pour les vues 3D, **4** pour la conduite et les circuits, **5** pour la série lumière, **6** pour le port et les détails du véhicule, **7** pour Ocean Drive, **8** pour la Cox, **9** pour le van, **0** pour l’éclairage du garage, **V** pour les contacts, **S** pour les corrections à la souris, **I** pour la caméra avec le son de la route, **O** pour les ombres et les reflets, **L** pour les façades, **P** pour la promenade du port, **F** pour le plein écran, **←** et **→** pour les chapitres, **A** puis **B** pour basculer entre les deux versions, **C** pour le séparateur, **D** pour les deux vues côte à côte et **Z** pour le zoom sur les menus en portrait. Quand le curseur a le focus, les flèches règlent la séparation.
 
 1. Avant le changement, sauvegarder la référence dans `captures/decembre/avant-<nom>-<format>.png`. Utiliser `portrait`, `paysage` ou `pc`. Garder la première référence si le fichier existe. Conserver les mêmes dimensions, le même parcours et le même état de sauvegarde.
 2. Pour les menus, compiler avec `npm run build`, lancer `npm run preview` sur le port 4173, puis exécuter `node tools/captures/comparatif/menus.mjs avant`. Ce script ne remplace jamais une référence. Après modification, recompiler et utiliser `node tools/captures/comparatif/menus.mjs apres`. Le sélecteur du ciel se reprend avec `node tools/captures/comparatif/menus.mjs apres ciel` sur les trois formats. Pour un nouvel écran, étendre le parcours de capture ou déposer sa paire de PNG selon la même convention.

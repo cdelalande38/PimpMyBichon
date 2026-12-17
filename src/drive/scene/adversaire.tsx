@@ -150,13 +150,13 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
     loader.setKTX2Loader(ktx2Loader(gl));
   });
   const drive = useMemo(() => {
-    const prepared = prepareForDrive(gltf.scene, vehicle, rig.pluie);
+    const prepared = prepareForDrive(gltf.scene, vehicle, rig.pluie, rig.eclairage);
     // Pas d'habitacle : sièges, volant et planche du modèle restent dans le garage.
     prepared.prepared.root.traverse((o) => {
       if (HABITACLE.test(o.name)) o.visible = false;
     });
     return prepared;
-  }, [gltf, vehicle, rig.pluie]);
+  }, [gltf, vehicle, rig.pluie, rig.eclairage]);
   useEffect(
     () => () => {
       disposePrepared(drive.prepared);

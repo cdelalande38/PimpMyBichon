@@ -8,6 +8,12 @@ import assert from 'node:assert/strict';
 
 /** @type {Array<[string, string, string, number, string, string, number, number, number, string?]>} */
 const vues = [
+  ['ombrage', 'monaco-ville', 'concept', 1190, 'jour', 'sec', -0.55, 0.3, 5.5, 'metallise:007e92'],
+  ['soleil', 'monaco-ville', 'cox', 1192, 'jour', 'sec', 3.74, 0.23, 5.6, 'metallise:b42a24'],
+  ['tubes', 'monaco-ville', 'concept', 1150, 'nuit', 'sec', 1.0, 0.145, 5.45, 'metallise:244457'],
+  ['enseigne', 'monaco-ville', 'concept', 1210, 'nuit', 'pluie', 2.4, 0.24, 5.45, 'metallise:184780'],
+  ['reflets', 'monaco-ville', 'van', 1221, 'nuit', 'sec', -0.93, 0.12, 6.1, 'metallise:005c72'],
+  ['passage', 'monaco-ville', 'concept', 1190, 'jour', 'sec', 0, 0, 0, 'metallise:007e92'],
   ['corniche', 'monaco-ville', 'cox', 1220, 'aurore', 'sec', 1.77, 0.255, 10.6, 'metallise:007f8f'],
   ['jardin', 'monaco-ville', 'concept', 1214, 'jour', 'sec', 1.2, 0.082, 7.8, 'metallise:ad1821'],
   ['lanternes', 'monaco-ville', 'van', 1229, 'nuit', 'pluie', 2.12, 0.09, 9.4, 'metallise:005c72'],
@@ -79,7 +85,7 @@ try {
       }
     });
     const params = new URLSearchParams({ carte, vehicule, qualite: process.env.PMB_QUALITE ?? 'max', propre: '', camera: 'orbite', moment, meteo, peinture: peinture ?? '' });
-    await page.goto(origine + 'src/dev/sortie/index.html?' + params);
+    await page.goto(origine + 'src/dev/sortie/index.html?' + params, { timeout: 90000 });
     await page.locator('body[data-sortie-prete],body[data-sortie-erreur]').waitFor({ state: 'attached', timeout: 120000 });
     assert.equal(await page.getAttribute('body', 'data-sortie-erreur'), null);
     console.log(nom, 'scène chargée');
@@ -113,7 +119,7 @@ try {
       },
       { s, peinture, moment, meteo, orbite: { yaw, pitch, distance } },
     );
-    if (['poursuite', 'bitume', 'pavage', 'balade'].includes(nom)) {
+    if (['poursuite', 'bitume', 'pavage', 'balade', 'passage'].includes(nom)) {
       // La caméra dépend des secondes précédentes. Rejouer l’approche du
       // virage à 30 Hz avec le vrai pilote et son rail, décor déjà chargé.
       const distance = await page.evaluate(async (point) => {

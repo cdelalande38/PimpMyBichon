@@ -108,7 +108,7 @@ export const CHASE = {
  * Mémoire du retard (une seule scène à la fois) : cap et écart latéral de la caméra, temps et abscisse
  * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés.
  */
-export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0 };
+export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0 };
 
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -129,11 +129,19 @@ export function followChase(frame: VehicleFrame, motion: DriveMotion, rail: Rail
     chase.offset = motion.offset;
     chase.lag = 0;
     chase.slide = 0;
+    chase.lastSpeed = chase.speed = motion.speed;
     return Number.NaN;
   }
-  if (dt === 0) return 0;
+  if (dt === 0) {
+    // Une pose d’essai peut changer la vitesse sans avancer l’horloge.
+    if (motion.speed !== chase.lastSpeed) chase.lastSpeed = chase.speed = motion.speed;
+    return 0;
+  }
+  chase.lastSpeed = motion.speed;
   chase.time = time;
   chase.s = motion.s;
+  // La focale et la hauteur suivent la même vitesse filtrée, y compris au contact.
+  chase.speed += (motion.speed - chase.speed) * (1 - Math.exp(-dt / 0.22));
   chase.heading += wrap(heading - chase.heading) * (1 - Math.exp(-dt / C.tau));
   chase.lag = Math.max(-C.max, Math.min(C.max, wrap(chase.heading - heading)));
   chase.heading = heading + chase.lag;
@@ -416,7 +424,10 @@ export function cameraShot(
       const back = frame.halfLength * 2 + 4 + chase.swing + liveNos.recul;
       // Au recul, dégager la chaussée derrière le pare-chocs sans retourner la vue.
       const manoeuvre = motion.reversing ? Math.min(1, motion.speed / 2) : 0;
-      const lower = F.speedLower * Math.min(1, motion.speed / F.fovFull) + Math.min(F.lowerMax, Math.max(0, chase.swing / F.pullBack) * F.lower) - manoeuvre * 1.15;
+      const vitesse = chase.speed;
+      // Un peu plus de chaussée visible à l'horizon, sans incliner la caisse.
+      const elan = cameraFeel.reducedMotion || motion.reversing ? 0 : Math.min(1, Math.max(0, (vitesse - 12) / 38));
+      const lower = 0.16 * elan + F.speedLower * Math.min(1, vitesse / F.fovFull) + Math.min(F.lowerMax, Math.max(0, chase.swing / F.pullBack) * F.lower) - manoeuvre * 1.15;
       extendedPose(rail, motion.s - back, scratch);
       // En retard sur la place, puis sur le cap : le point tourne autour du véhicule de l'écart de cap.
       lateralPoint(scratch, motion.offset + chase.slide, frame.height + 1.1 - lower + shakeY, out.position);
@@ -438,8 +449,8 @@ export function cameraShot(
       out.position[0] += lx * shakeX;
       out.position[2] += lz * shakeX;
       const visée = frame.halfLength * (0.43 - 1.08 * manoeuvre);
-      set(out.target, px + Math.cos(capMarche) * visée, py + frame.height * (0.93 - 0.57 * manoeuvre), pz - Math.sin(capMarche) * visée);
-      out.fov = 50 + extraFov;
+      set(out.target, px + Math.cos(capMarche) * visée, py + frame.height * (0.93 - 0.57 * manoeuvre) + 0.38 * elan, pz - Math.sin(capMarche) * visée);
+      out.fov = 50 + speedFov(vitesse) + 3.2 * elan + nosFov;
       return out;
     }
     case 'rasante': {
