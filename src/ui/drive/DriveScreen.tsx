@@ -71,7 +71,7 @@ import {
   type MancheTenu,
 } from './Manche.tsx';
 import { TOUCHES_PAUSE } from './clavier.ts';
-import { axeManche } from './manche.ts';
+import { directionManche, directionSouris } from './manche.ts';
 import { entrerManette, quitterManette, useManette, useManetteBranchee } from './manette.ts';
 import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
@@ -81,9 +81,7 @@ import { PositionDuel } from './Duel.tsx';
 const PAYSAGE = '(orientation: landscape) and (max-height: 540px)';
 /** Appui long qui déclenche le ralenti, en millisecondes. */
 const LONG_PRESS_MS = 450;
-/** Glissé latéral qui change de placement (direction assistée), en pixels CSS. */
-const LANE_SWIPE_PX = 44;
-/** Pédales en direction libre : glissé qui braque à fond, et zone morte, en pixels CSS. */
+/** Course horizontale et zone morte du pouce sur les pédales. */
 const PEDAL_STEER_PX = 90;
 const PEDAL_STEER_DEAD = 0.1;
 /** Orbite au doigt : radians par pixel. */
@@ -146,6 +144,7 @@ function MenuPause({ ouvrir }: { ouvrir: () => void }) {
 function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; reglages: boolean; ouvrirReglages: () => void }) {
   const mapId = useDrive((state) => state.map);
   const cible = useDrive((state) => state.telemetry.cibleVirage);
+  const relance = useDrive((state) => state.telemetry.relance);
   const progressValue = useDrive((state) => state.telemetry.progress);
   const paused = useDrive((state) => state.paused);
   const setPaused = useDrive((state) => state.setPaused);
@@ -165,8 +164,10 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
           </span>
         )}
       </div>
-      {!apercu && !!cible && !paused && (
-        <div className="drive-freinage">Freine <strong>{cible} km/h</strong></div>
+      {!apercu && !paused && (relance || !!cible) && (
+        <div className="drive-freinage">
+          {relance ? <>Relâche les gaz<strong>puis réaccélère</strong></> : <>Freine <strong>{cible} km/h</strong></>}
+        </div>
       )}
       {!apercu && <CompteTours />}
       {!apercu && <FeuxDepart />}
@@ -197,9 +198,6 @@ interface Touch {
   side: 'gauche' | 'droite';
   x: number;
   y: number;
-  laneX: number;
-  /** Abscisse où le doigt s'est posé, et braquage qu'il donne (pédales, direction libre). */
-  x0: number;
   steer: number;
   moved: boolean;
   at: number;
@@ -238,7 +236,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const auto = useDrive((state) => state.input.auto);
   const throttle = useDrive((state) => state.input.throttle);
   const brake = useDrive((state) => state.input.brake);
-  const lane = useDrive((state) => state.input.lane);
+  const placement = useDrive((state) => Math.sign(state.input.steer ?? 0));
   const commande = useDrive((state) => state.commande);
   // Au format Drift, libre d'office (src/state/drive.ts, `directionDe`).
   const libre = useDrive((state) => directionDe(state) === 'libre');
@@ -254,10 +252,8 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const mancheEl = useRef<HTMLDivElement>(null);
   const stick = useRef<MancheTenu | null>(null);
   const [tenu, setTenu] = useState(false);
-  // Le manche (ou le glissé des pédales) donne `steer` : en direction libre toujours, en assistée au manche.
-  const steers = manche || libre;
   // Une manette branchée se lit aussi, à la main (gâchettes, manche gauche, NOS).
-  useManettePhysique(!auto && !finished, steers);
+  useManettePhysique(!auto && !finished);
   // Pour les parcours : écart à l'axe (m), cap relatif (°, positif à gauche) et glissement (0 à 1) du
   // véhicule, posés sur la zone des gestes à chaque image quand ils changent (sans rendu React).
   const shown = useRef({ ecart: '', cap: '', glisse: '' });
@@ -281,13 +277,12 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
     for (const touch of touches.current.values()) {
       if (touch.side === 'droite') right = true;
       else left = true;
-      // Direction libre : le doigt qui glisse braque (le dernier qui a glissé l'emporte).
-      if (libre && touch.steer !== 0) steer = touch.steer;
+      if (touch.steer !== 0) steer = touch.steer;
     }
     MANUEL.stick.throttle = right ? 1 : 0;
     MANUEL.stick.brake = left ? 1 : 0;
     MANUEL.stick.steer = steer;
-    appliquerManuel(libre);
+    appliquerManuel();
   };
 
   const stopTimer = () => {
@@ -326,7 +321,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
     stick.current = null;
     if (event.type === 'pointercancel') noter('coupures');
     leverManche(mancheEl.current);
-    appliquerManuel(true);
+    appliquerManuel();
     setTenu(false);
     return true;
   };
@@ -335,10 +330,9 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const suivreManche = (event: { pointerId: number; clientX: number; clientY: number }): boolean => {
     const held = stick.current;
     if (!held || held.id !== event.pointerId) return false;
-    // En paysage, projeter AVANT la limitation au cercle. Un écart vertical, même
-    // important, ne doit ni freiner ni diminuer le braquage maximal.
-    bougerManche(mancheEl.current, event.clientX - held.x, paysage ? 0 : event.clientY - held.y);
-    appliquerManuel(true);
+    // En paysage, le second pouce contrôle les pédales.
+    bougerManche(mancheEl.current, event.clientX - held.x, paysage ? 0 : event.clientY - held.y, held.souris);
+    appliquerManuel();
     return true;
   };
 
@@ -390,7 +384,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
     stick.current = null;
     lacherManuel();
     leverManche(mancheEl.current);
-    if (!useDrive.getState().input.auto) appliquerManuel(steers);
+    if (!useDrive.getState().input.auto) appliquerManuel();
     return () => {
       held.clear();
       stick.current = null;
@@ -399,7 +393,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
       if (slowByPress.current) useDrive.getState().setSlow(false);
       slowByPress.current = false;
     };
-  }, [auto, manche, steers]);
+  }, [auto, manche, libre]);
 
   return (
     <div
@@ -419,15 +413,15 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
             leverManche(mancheEl.current);
           }
           zone.current?.setPointerCapture?.(event.pointerId);
-          stick.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          stick.current = { id: event.pointerId, souris: event.pointerType === 'mouse', x: event.clientX, y: event.clientY };
           poserManche(mancheEl.current, event.clientX - box.left, event.clientY - box.top);
-          appliquerManuel(true);
+          appliquerManuel();
           setTenu(true);
           return;
         }
         zone.current?.setPointerCapture?.(event.pointerId);
         const side = event.clientX - box.left > box.width / 2 ? 'droite' : 'gauche';
-        touches.current.set(event.pointerId, { side, x: event.clientX, y: event.clientY, laneX: event.clientX, x0: event.clientX, steer: 0, moved: false, at: performance.now() });
+        touches.current.set(event.pointerId, { side, x: event.clientX, y: event.clientY, steer: 0, moved: false, at: performance.now() });
         if (!drive.input.auto) {
           pedals();
           return;
@@ -445,20 +439,15 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
         if (!touch) return;
         const drive = useDrive.getState();
         if (!drive.input.auto) {
-          if (libre) {
-            // Direction libre : le glissé braque, progressif, autant que le doigt s'écarte.
-            const steer = axeManche((event.clientX - touch.x0) / PEDAL_STEER_PX, PEDAL_STEER_DEAD);
-            if (steer !== touch.steer) {
-              touch.steer = steer;
-              pedals();
-            }
-            return;
-          }
-          const dx = event.clientX - touch.laneX;
-          if (Math.abs(dx) >= LANE_SWIPE_PX) {
-            const next = Math.max(-1, Math.min(1, drive.input.lane + Math.sign(dx))) as -1 | 0 | 1;
-            drive.setLane(next);
-            touch.laneX = event.clientX;
+          // L'origine reste celle de l'appui. Revenir au point de départ
+          // rend la trajectoire, même après plusieurs changements de côté.
+          const dx = event.clientX - touch.x;
+          const steer = event.pointerType === 'mouse'
+            ? directionSouris(dx)
+            : directionManche(dx / PEDAL_STEER_PX, PEDAL_STEER_DEAD);
+          if (steer !== touch.steer) {
+            touch.steer = steer;
+            pedals();
           }
           return;
         }
@@ -493,7 +482,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
             Frein
             <small>maintiens à gauche</small>
           </span>
-          <span className="drive-lane">{libre ? '← glisse pour tourner →' : lane === -1 ? '← à gauche' : lane === 1 ? 'à droite →' : 'glisse pour te placer'}</span>
+          <span className="drive-lane">{libre ? '← glisse pour tourner →' : placement === -1 ? '← à gauche' : placement === 1 ? 'à droite →' : 'glisse pour te placer'}</span>
           <span className="drive-pedal" data-pedale="gaz" data-appui={throttle > 0}>
             <i className="drive-pedal-plaque" />
             Gaz
@@ -518,7 +507,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
 function PaveManette() {
   const tenir = (cle: 'gaz' | 'frein') => (on: boolean) => {
     MANUEL[cle] = on;
-    appliquerManuel(true);
+    appliquerManuel();
   };
   return (
     <div className="drive-pave" onPointerDown={(event) => event.stopPropagation()}>
@@ -837,8 +826,7 @@ export function DriveScreen() {
   useToucheLancement(auto && prete && !pause && !reglages.ouvert, reprendre);
   usePauseClavier(!apercu && prete && !reglages.ouvert && !quitter);
   // Une rotation relâche les contacts tactiles, pas les touches encore enfoncées.
-  const clavierBraque = useDrive((state) => paysage || state.commande === 'manche' || directionDe(state) === 'libre');
-  useClavier(!auto && prete, clavierBraque);
+  useClavier(!auto && prete);
   // Le son du moteur suit la sortie tant que l'écran est là ; il se coupe au retour au garage.
   useEffect(() => brancherSonSortie(), []);
   // En rentrant au garage, le mode manette s'arrête : verrou levé, plein écran quitté.

@@ -8,17 +8,17 @@
       "score": 2480,
       "vehicules": {
         "bobber": 2480,
-        "concept": 12260,
+        "concept": 9760,
         "cox": 1700,
-        "sportive": 2600,
+        "sportive": 2630,
         "van": 900
       }
     },
     "collins": {
-      "score": 2380,
+      "score": 1070,
       "vehicules": {
-        "bobber": 2380,
-        "concept": 4950,
+        "bobber": 1070,
+        "concept": 6580,
         "cox": 730,
         "sportive": 2520,
         "van": 890
@@ -28,7 +28,7 @@
       "score": 620,
       "vehicules": {
         "bobber": 560,
-        "concept": 880,
+        "concept": 1170,
         "cox": 1010,
         "sportive": 620,
         "van": 400

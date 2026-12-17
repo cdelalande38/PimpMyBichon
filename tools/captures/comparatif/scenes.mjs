@@ -8,6 +8,16 @@ import assert from 'node:assert/strict';
 
 /** @type {Array<[string, string, string, number, string, string, number, number, number, string?]>} */
 const vues = [
+  ['corniche', 'monaco-ville', 'cox', 1220, 'aurore', 'sec', 1.77, 0.255, 10.6, 'metallise:007f8f'],
+  ['jardin', 'monaco-ville', 'concept', 1214, 'jour', 'sec', 1.2, 0.082, 7.8, 'metallise:ad1821'],
+  ['lanternes', 'monaco-ville', 'van', 1229, 'nuit', 'pluie', 2.12, 0.09, 9.4, 'metallise:005c72'],
+  ['pineraie', 'monaco-circuit', 'van', 2650, 'jour', 'sec', 2.6, 0.19, 11.6, 'metallise:005c72'],
+  ['balade', 'monaco-ville', 'concept', 1190, 'jour', 'sec', 0, 0, 0, 'metallise:007e92'],
+  ['marquises', 'miami-beach', 'concept', 560, 'nuit', 'pluie', -1.38, 0.084, 10.1, 'metallise:007e92'],
+  ['galerie', 'miami-beach', 'cox', 543, 'aurore', 'sec', -1.98, 0.125, 8.6, 'metallise:aa2432'],
+  ['arcades', 'monaco-ville', 'cox', 1208, 'nuit', 'pluie', 3.74, 0.16, 8.4, 'metallise:b42a24'],
+  ['vitrines', 'monaco-ville', 'van', 1215, 'jour', 'sec', -2.29, 0.112, 8.6, 'metallise:005c72'],
+  ['pavage', 'monaco-circuit', 'concept', 169, 'nuit', 'sec', 0, 0, 0, 'metallise:007e92'],
   ['calandre', 'miami-beach', 'van', 569, 'jour', 'sec', 3.46, 0.058, 4.93, 'metallise:007f8f'],
   ['hayon', 'miami-beach', 'van', 554, 'jour', 'sec', -0.25, 0.11, 4.82, 'metallise:872532'],
   ['fourgon', 'monaco-ville', 'van', 1220, 'jour', 'sec', 1.99, 0.061, 6.7, 'metallise:005c72'],
@@ -45,7 +55,9 @@ const vues = [
 const origine = 'http://localhost:' + (process.env.PMB_PORT ?? '4916') + '/PimpMyBichon/';
 const prise = process.argv[2] ?? '';
 assert.ok(['avant', 'apres', 'essai'].includes(prise));
-const dossier = resolve('captures/decembre');
+const dossier = resolve(process.env.PMB_CAPTURES ?? 'captures/decembre');
+const largeur = process.env.PMB_PORTRAIT ? 390 : 1200;
+const hauteur = process.env.PMB_PORTRAIT ? 844 : 675;
 mkdirSync(dossier, { recursive: true });
 const args = process.env.PMB_ANGLE === 'vulkan' ? ['--enable-features=Vulkan', '--use-angle=vulkan'] :
   ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -54,7 +66,7 @@ try {
   for (const [nom, carte, vehicule, s, reference, meteo, yaw, pitch, distance, peinture] of vues) {
     if (process.argv.length > 3 && !process.argv.slice(3).includes(nom)) continue;
     const moment = prise !== 'avant' && ['lagune', 'ocean'].includes(nom) ? 'aurore' : reference;
-    const fichier = resolve(dossier, prise + '-' + nom + '-pc.png');
+    const fichier = resolve(dossier, prise + '-' + nom + (process.env.PMB_PORTRAIT ? '-portrait.png' : '-pc.png'));
     if (prise === 'avant' && existsSync(fichier)) continue;
     const page = await browser.newPage({ viewport: { width: 384, height: 216 }, locale: 'fr-FR' });
     /** @type {string[]} */
@@ -66,7 +78,7 @@ try {
         console.error(nom, m.text().slice(0, 1000));
       }
     });
-    const params = new URLSearchParams({ carte, vehicule, qualite: 'max', propre: '', camera: 'orbite', moment, meteo, peinture: peinture ?? '' });
+    const params = new URLSearchParams({ carte, vehicule, qualite: process.env.PMB_QUALITE ?? 'max', propre: '', camera: 'orbite', moment, meteo, peinture: peinture ?? '' });
     await page.goto(origine + 'src/dev/sortie/index.html?' + params);
     await page.locator('body[data-sortie-prete],body[data-sortie-erreur]').waitFor({ state: 'attached', timeout: 120000 });
     assert.equal(await page.getAttribute('body', 'data-sortie-erreur'), null);
@@ -101,7 +113,7 @@ try {
       },
       { s, peinture, moment, meteo, orbite: { yaw, pitch, distance } },
     );
-    if (nom === 'poursuite' || nom === 'bitume') {
+    if (['poursuite', 'bitume', 'pavage', 'balade'].includes(nom)) {
       // La caméra dépend des secondes précédentes. Rejouer l’approche du
       // virage à 30 Hz avec le vrai pilote et son rail, décor déjà chargé.
       const distance = await page.evaluate(async (point) => {
@@ -127,16 +139,16 @@ try {
       assert.ok(Math.abs(distance - s) < 0.5, 'Point de comparaison en poursuite');
       console.log(nom, 'virage à', distance);
     }
-    await page.setViewportSize({ width: 1200, height: 675 });
+    await page.setViewportSize({ width: largeur, height: hauteur });
     // Lire l'image juste après la passe finale, avant que WebGL efface son tampon.
-    const { mesures, png } = await page.evaluate(async () => {
+    const { mesures, png } = await page.evaluate(async ({ largeur, hauteur }) => {
       const w = /** @type {any} */ (globalThis).pmbSortie;
       const png = await new Promise(
         /** @param {(png:string) => void} resolve */ (resolve, reject) => {
           let n = 0;
-          const attente = setTimeout(() => reject(Error('Le rendu 1200 × 675 tarde à arriver')), 120000);
+          const attente = setTimeout(() => reject(Error('Le rendu tarde à arriver')), 120000);
           w.debug.afterFrame = (/** @type {{domElement:HTMLCanvasElement}} */ gl) => {
-            if (gl.domElement.width !== 1200 || gl.domElement.height !== 675 || ++n < 4) return;
+            if (gl.domElement.width !== largeur || gl.domElement.height !== hauteur || ++n < 4) return;
             delete w.debug.afterFrame;
             clearTimeout(attente);
             resolve(gl.domElement.toDataURL('image/png'));
@@ -144,12 +156,12 @@ try {
         },
       );
       return { mesures: w.mesurer(), png };
-    });
+    }, { largeur, hauteur });
     assert.equal(mesures.wheels, ['bobber', 'sportive'].includes(vehicule) ? 2 : 4, nom + ' roues');
     assert.equal(await page.getAttribute('.drive-stage', 'data-conducteur'), 'assis');
     const pixels = Buffer.from(png.split(',')[1] ?? '', 'base64');
-    assert.equal(pixels.readUInt32BE(16), 1200);
-    assert.equal(pixels.readUInt32BE(20), 675);
+    assert.equal(pixels.readUInt32BE(16), largeur);
+    assert.equal(pixels.readUInt32BE(20), hauteur);
     assert.deepEqual(erreurs, []);
     assert.ok(mesures.total.triangles > mesures.decor.triangles);
     writeFileSync(fichier, pixels, { flag: prise === 'avant' ? 'wx' : 'w' });

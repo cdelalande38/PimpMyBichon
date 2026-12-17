@@ -486,7 +486,7 @@ export function garageTexture(id: GarageTextureId, repeat?: readonly [number, nu
   return result;
 }
 
-export type HaloKind = 'rond' | 'goutte' | 'cone' | 'nappe';
+export type HaloKind = 'rond' | 'cone' | 'nappe';
 
 /** Cône de lumière dans la brume : étroit en haut, large et fondu en bas. */
 function drawCone(c: CanvasRenderingContext2D, s: number): void {
@@ -531,11 +531,7 @@ function drawMist(c: CanvasRenderingContext2D, s: number): void {
   c.fillRect(0, 0, s, s);
 }
 
-/**
- * Halo : `rond` (nappe douce) ou `goutte` (halo d'un spot sur un mur : haut arrondi et net juste
- * sous la retombée, cœur au premier tiers, fondu en pointe vers le bas). Deux gouttes voisines
- * dessinent un cœur, deux bosses en haut, pointe en bas. `cone` et `nappe` : brume (atmosphère).
- */
+/** Nappe douce du sol ou du lambris et brume de l'atelier. */
 export function haloTexture(kind: HaloKind): Texture {
   const key = `halo:${kind}`;
   const cached = cache.get(key);
@@ -563,25 +559,6 @@ export function haloTexture(kind: HaloKind): Texture {
         c.fillRect(0, 0, s, s);
         return;
       }
-      c.filter = 'blur(3px)';
-      c.beginPath();
-      c.moveTo(s * 0.5, s * 0.97);
-      c.bezierCurveTo(s * 0.36, s * 0.7, s * 0.06, s * 0.38, s * 0.1, s * 0.16);
-      c.bezierCurveTo(s * 0.14, s * 0.02, s * 0.86, s * 0.02, s * 0.9, s * 0.16);
-      c.bezierCurveTo(s * 0.94, s * 0.38, s * 0.64, s * 0.7, s * 0.5, s * 0.97);
-      c.closePath();
-      c.save();
-      c.clip();
-      c.translate(s * 0.5, s * 0.26);
-      c.scale(1, 2.1);
-      const g = c.createRadialGradient(0, 0, 0, 0, 0, s * 0.42);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.25, 'rgba(255,255,255,0.7)');
-      g.addColorStop(0.6, 'rgba(255,255,255,0.22)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g;
-      c.fillRect(-s, -s, 2 * s, 2 * s);
-      c.restore();
     },
     false,
   );

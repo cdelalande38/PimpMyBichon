@@ -51,6 +51,7 @@ export function App() {
   const vehicle = resolveVehicle(useBuilds((state) => state.current));
   const photo = route.name === 'photo' && !sceneFailed;
   const sortie = route.name === 'sortie';
+  const driveHydrated = useDrive((state) => state.hydrated);
   const driveMap = mapById(useDrive((state) => state.map));
   const driveAttempt = useDrive((state) => state.attempt);
   const menuNommeLeVehicule = useMenuNommeLeVehicule();
@@ -58,9 +59,11 @@ export function App() {
   // L'adresse décide : « #/sortie » entre en sortie (carte et départ choisis dans le menu, sinon la
   // première carte), toute autre adresse rentre au garage (bouton, geste retour d'Android).
   useEffect(() => {
+    // L’entrée initialise le pilotage avec le format et la direction relus depuis IndexedDB.
+    if (!driveHydrated) return;
     if (sortie) useDrive.getState().enter();
     else useDrive.getState().leave();
-  }, [sortie]);
+  }, [sortie, driveHydrated]);
 
   // Molette et flèches à la souris sur les rangées qui défilent de côté (audit des menus, B2).
   useEffect(() => brancherRangees(), []);

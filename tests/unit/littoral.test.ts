@@ -59,12 +59,17 @@ describe('front de mer', () => {
     mat.dispose();
   });
 
-  it('pose la promenade sur le relief et garde les coques au niveau de la mer', () => {
+  it('aligne la promenade sur le profil de la rue et garde les coques au niveau de la mer', () => {
     const carte = JSON.parse(readFileSync('assets-src/maps/monaco-ville/carte.json', 'utf8')) as { promenade: Omit<Promenade, 'origine'> };
     const plan: Promenade = { ...carte.promenade, origine: [515.29,-1.14,-705.79] };
     const chunk = { from: 990, to: 1300, origin: plan.origine };
-    const bas = promenade(chunk, plan, { ground: () => -2 })!;
-    const haut = promenade(chunk, plan, { ground: () => 1 })!;
+    const profil = (y: number) => ({ step: 2, rail: Array.from({length: 1950}, (_,i) => i%3 === 1 ? y : 0) });
+    const arbres: [number,number][] = [[1166,9.5],[1183,8.5],[1197,8.4],[1239,8.4],[1252,9.7],[1264,10.2]];
+    const bas = promenade(chunk, plan, profil(-2), arbres)!;
+    const haut = promenade(chunk, plan, profil(1), arbres)!;
+    const quai = bas.getAttribute('pmbQuai');
+    expect(quai.count).toBe(bas.getAttribute('position').count);
+    expect(quai.array.every(Number.isFinite)).toBe(true);
     const a = bas.getAttribute('position'), b = haut.getAttribute('position');
     let mer = 0, sol = 0, erreurs = 0;
     for (let i=0; i<a.count; i++) {
@@ -83,6 +88,30 @@ describe('front de mer', () => {
     expect(bas.index!.count/3).toBeLessThan(8000);
     bas.dispose();
     haut.dispose();
+  });
+
+  it('joint les dalles au même niveau et à la même phase de motif entre deux origines locales', () => {
+    const plan: Promenade = { debut: 0, fin: 8, repere: 0, origine: [0,0,0], direction: [1,0],
+      port: { niveau: -2, voiliers: [], bancs: [4] } };
+    const route = { step: 2, rail: [0,0,0,2,0.07,0,4,0.13,0,6,0.15,0,8,0.12,0] };
+    const dalles = (from: number) => {
+      const origine: [number,number,number] = [from,from/2,1];
+      const lot = promenade({from, to:from+4, origin:origine},plan,route)!;
+      const p = lot.getAttribute('position'), uv = lot.getAttribute('pmbQuai');
+      const bord = [];
+      for (let i=0;i<p.count;i++) {
+        if (uv.getY(i) === 0 || uv.getX(i) !== 4) continue;
+        expect(uv.getZ(i)).toBe(0);
+        expect(lot.getAttribute('normal').getY(i)).toBeGreaterThan(0.99);
+        expect(p.getY(i)+origine[1]).toBeCloseTo(0.13+0.175,5);
+        expect(p.getZ(i)+origine[2]).toBeCloseTo(uv.getY(i),5);
+        bord.push([p.getX(i)+origine[0],uv.getX(i),uv.getY(i)]);
+      }
+      lot.dispose();
+      return bord.sort();
+    };
+    expect(dalles(0)).toHaveLength(2);
+    expect(dalles(0)).toEqual(dalles(4));
   });
 
   it('active le sillage seulement avec un essieu, de l’eau et de la vitesse', () => {

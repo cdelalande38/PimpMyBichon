@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { ShapeUtils, Vector2 } from 'three';
 import { apercu } from './apercu.mjs';
 import { plafonner, semer } from './arbres.mjs';
+import { eclairerAbords, raccorderNormales } from './eclairage.mjs';
 import { repartirEau } from './eau.mjs';
 import { chausseeCouverte, gardeChaussee, indexTriangles, PLAFOND_TUNNEL, resumerCouverture, resumerSolSurChaussee, solSurChaussee } from './couverture.mjs';
 import { aire, boite, dansPolygone, hasard, indexPolyligne, simplifier } from './geom2d.mjs';
@@ -1498,14 +1499,20 @@ export function buildMap(id, o = {}) {
     if (!c || !pr || pr.ground !== 'sol') continue;
     for (const cote of [-1, 1]) {
       // Bosquets discontinus le long des promenades, plus épars en montagne.
-      if (hasard(Math.floor(s / 4), cote * 13) > (osm ? 0.72 : 0.33)) continue;
-      if (hasard(s, 81 * cote) > (osm ? 0.83 : 0.36)) continue;
-      const decalage = cote * (pr.e + 2.3 + 2.1 * hasard(s, 17 * cote));
+      const bosquet = hasard(Math.floor(s / 4), cote * 13) <= (osm ? 0.72 : 0.33);
+      // Dans les trouées urbaines, une strate plus basse en retrait du
+      // trottoir. Garder les promenades aménagées et les accès dégagés.
+      const parc = carte.promenade;
+      const distance = pr.i * step;
+      const reserve = parc && distance >= parc.debut - 4 && distance <= parc.fin + 4;
+      if (!bosquet && (!carte.terrasses || !pr.urban || reserve)) continue;
+      if (hasard(s, 81 * cote) > (bosquet ? (osm ? 0.83 : 0.36) : 0.74)) continue;
+      const decalage = cote * (pr.e + (bosquet ? 2.3 : 4.6) + 2.1 * hasard(s, 17 * cote));
       const x = (pr.p[0] ?? 0) + (pr.n[0] ?? 0) * decalage;
       const z = (pr.p[2] ?? 0) + (pr.n[1] ?? 0) * decalage;
       if (lacEn(x, z)) continue;
       const cap = Math.atan2(pr.n[0] ?? 0, pr.n[1] ?? 0) + (hasard(s, 73 * cote) - 0.5) * 0.8;
-      const taille = 0.64 + 0.68 * hasard(s, 43 * cote);
+      const taille = (bosquet ? 1 : 0.71) * (0.64 + 0.68 * hasard(s, 43 * cote));
       let y = -Infinity;
       let libre = true;
       for (const [dx, dz] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1], [0, -1]]) {
@@ -1540,7 +1547,9 @@ export function buildMap(id, o = {}) {
     }
   }
 
-  // --- 12. Écriture des tronçons.
+  // --- 12. Éclairage et écriture des tronçons.
+  raccorderNormales(parChunk, boucle);
+  if (carte.terrasses) eclairerAbords(parChunk, bornes.map(([a]) => arr(rail[stations[a] ?? 0]?.[1] ?? 0)));
   /** @type {Map<string, Uint8Array>} */
   const fichiers = new Map();
   const chunks = bornes.map(([a, b], c) => {
@@ -1738,6 +1747,12 @@ export function buildMap(id, o = {}) {
     ...(carte.terrasses ? { terrasses: true } : {}),
     ...(carte.promenade ? { promenade: { ...carte.promenade, origine: rail[Math.round(carte.promenade.repere / step)] } } : {}),
     sections,
+    // Une valeur par travée, selon les mêmes extrémités que la tôle dessinée.
+    // La normale des profils pointe à droite. Bit 0 à gauche, bit 1 à droite.
+    glissieres: {
+      pas: step * K,
+      cotes: stations.slice(1).map((_, i) => (glis[0]?.[i] && glis[0][i + 1] ? 1 : 0) | (glis[1]?.[i] && glis[1][i + 1] ? 2 : 0)),
+    },
     chunks,
     starts,
     far: { file: 'lointain.glb', triangles: farGlb.triangles },

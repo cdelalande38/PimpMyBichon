@@ -291,7 +291,7 @@ export class Chevrons {
 
     const panneau = new MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 0 });
     panneau.name = 'nuit_chevrons';
-    this.materiauPanneau = patchNight(panneau, uniforms, { lamps: { diffuse: 1.4, spec: 0.5 }, wet: { rough: 0.3 }, retro: 26 });
+    this.materiauPanneau = patchNight(panneau, uniforms, { mat: true, lamps: { diffuse: 1.4, spec: 0.5 }, wet: { rough: 0.3 }, retro: 26 });
     const lisse = new MeshStandardMaterial({ color: '#9ca1a7', side: DoubleSide, roughness: 0.4, metalness: 0.6, envMapIntensity: 0 });
     lisse.name = 'nuit_lisse_virage';
     this.materiauLisse = patchNight(lisse, uniforms, { lamps: { diffuse: 1.6, spec: 0.8 }, retro: 8, sky: { gain: 0.52, metal: 1 }, head: { diffuse: 1, spec: 2 } });

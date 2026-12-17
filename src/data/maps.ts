@@ -194,6 +194,14 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
     if (Math.abs(raw.length - expected) > step) problems.push(`length ${raw.length} ne correspond pas au rail (${expected} m)`);
   }
   if (!finite(raw.length) || raw.length <= 0) problems.push('length doit être un nombre positif');
+  if (raw.glissieres !== undefined) {
+    const g = raw.glissieres;
+    if (!isObject(g) || !finite(g.pas) || g.pas <= 0 || !Array.isArray(g.cotes) ||
+        !g.cotes.every((c) => Number.isInteger(c) && c >= 0 && c <= 3) ||
+        (finite(raw.length) && Math.ceil(raw.length / g.pas - 1e-8) !== g.cotes.length)) {
+      problems.push('glissieres : masque de bord invalide ou incomplet');
+    }
+  }
   if (!Array.isArray(raw.sections) || raw.sections.length === 0) {
     problems.push('sections : au moins une');
   } else {

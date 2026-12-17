@@ -104,20 +104,22 @@ const FRAGMENT_BODY = /* glsl */ `
 #ifdef PMB_REFLECTION
 {
   vec2 pmbUv = vPmbReflCoord.xy / vPmbReflCoord.w;
-  vec3 pmbSharp = texture2D( pmbReflection, pmbUv ).rgb;
-  // Reflet flou étiré à la verticale de l'écran : les traînées filent vers la caméra.
-  vec2 pmbStep = vec2( 0.0, pmbReflectionTexel.y * 5.0 );
-  vec3 pmbSoft = texture2D( pmbReflectionBlur, pmbUv ).rgb * 0.4
-    + ( texture2D( pmbReflectionBlur, pmbUv + pmbStep ).rgb + texture2D( pmbReflectionBlur, pmbUv - pmbStep ).rgb ) * 0.3;
-  // Carte de rugosité : net sur les carreaux, flou et éteint dans les joints.
-  float pmbBlur = smoothstep( 0.055, 0.38, roughnessFactor );
+  // Quatre lectures comme auparavant. Les trois premières répartissent
+  // le reflet net sur un triangle étiré, centré sur l'échantillon. Le
+  // tampon flou est déjà filtré verticalement par PlanarReflection.
+  vec2 pmbStep = pmbReflectionTexel * vec2( 0.26, 0.43 );
+  vec3 pmbSharp = (texture2D( pmbReflection, pmbUv + pmbStep * vec2(-1.0, -0.5) ).rgb
+    + texture2D( pmbReflection, pmbUv + pmbStep * vec2(1.0, -0.5) ).rgb
+    + texture2D( pmbReflection, pmbUv + vec2(0.0, pmbStep.y) ).rgb) / 3.0;
+  vec3 pmbSoft = texture2D( pmbReflectionBlur, pmbUv ).rgb;
+  float pmbBlur = mix( 0.26, 1.0, smoothstep( 0.07, 0.27, roughnessFactor ) );
   // Une enseigne HDR en demi-résolution ne doit pas dessiner de gros pavés sur le sol.
   float pmbBright = max( pmbSharp.r, max( pmbSharp.g, pmbSharp.b ) );
   pmbBlur = max( pmbBlur, smoothstep( 0.5, 2.5, pmbBright ) * 0.84 );
   vec3 pmbRefl = mix( pmbSharp, pmbSoft, pmbBlur );
   float pmbNdV = saturate( dot( normal, normalize( vViewPosition ) ) );
   float pmbFresnel = 0.04 + 0.96 * pow( 1.0 - pmbNdV, 5.0 );
-  outgoingLight += pmbRefl * pmbReflectionStrength * ( 1.0 - roughnessFactor ) * mix( 0.3, 1.0, pmbFresnel );
+  outgoingLight += pmbRefl * pmbReflectionStrength * ( 1.0 - smoothstep( 0.04, 0.29, roughnessFactor ) ) * mix( 0.27, 0.90, pmbFresnel );
 }
 #endif
 {
@@ -149,6 +151,8 @@ export interface GarageShaderVariant {
   standard: boolean;
   /** Sol ou plafond : brume du dehors, reflet planaire, reflet de la sonde réglable. */
   surface: boolean;
+  /** Carte précalculée des murs peints, avec occlusion en alpha. */
+  wall?: boolean;
   /** S'ajoute à l'image (fondu de la coupe par atténuation). */
   additive: boolean;
   /** Voile transparent mélangé par son opacité (ombres de contact) : fondu par l'opacité. */
@@ -159,6 +163,15 @@ export interface GarageShaderVariant {
 export function patchGarageShader(shader: { vertexShader: string; fragmentShader: string }, variant: GarageShaderVariant): void {
   patchCutShader(shader, variant.additive, variant.alpha === true);
   if (!variant.standard) return;
+  if (variant.wall) {
+    const anchor = '#include <map_fragment>';
+    if (!shader.fragmentShader.includes(anchor)) throw new Error(`Mur : repère ${anchor} introuvable`);
+    shader.fragmentShader = shader.fragmentShader.replace(anchor, /* glsl */ `
+      vec4 pmbWall = texture2D(map, vMapUv);
+      diffuseColor.rgb *= pmbWall.a;
+      totalEmissiveRadiance += 4.0 * pmbWall.rgb * pmbWall.rgb;
+    `);
+  }
   if (!variant.surface) {
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'uniform float pmbIblDiffuse;');
     shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_maps>', 'iblIrradiance *= pmbIblDiffuse;');
@@ -188,13 +201,13 @@ export function patchSurfaceShader(shader: { vertexShader: string; fragmentShade
 export function patchGarageMaterial(
   material: MeshStandardMaterial | MeshBasicMaterial,
   uniforms: SurfaceUniforms,
-  options: { surface?: boolean } = {},
+  options: { surface?: boolean; wall?: boolean } = {},
 ): void {
   const standard = material instanceof MeshStandardMaterial;
   const surface = standard && options.surface === true;
   const variant = (): GarageShaderVariant => {
     const additive = material.blending === AdditiveBlending;
-    return { standard, surface, additive, alpha: !additive && material.transparent };
+    return { standard, surface, wall: options.wall === true, additive, alpha: !additive && material.transparent };
   };
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     if (surface) Object.assign(shader.uniforms, uniforms);
@@ -206,7 +219,7 @@ export function patchGarageMaterial(
   };
   material.customProgramCacheKey = () => {
     const { additive, alpha } = variant();
-    return `pmb-garage-1:${surface ? 'surface' : standard ? 'decor' : 'basique'}:${additive ? 'additif' : alpha ? 'voile' : 'opaque'}`;
+    return `pmb-garage-1:${surface ? 'surface' : options.wall ? 'mur' : standard ? 'decor' : 'basique'}:${additive ? 'additif' : alpha ? 'voile' : 'opaque'}`;
   };
   material.userData.pmbCut = true;
 }

@@ -119,10 +119,10 @@ describe('virage : fonctions pures du pilote', () => {
     for (const grip of [5, 5.5, 9.5]) {
       const auto = deg(carRollOf(Math.min(PILOT.lateral, grip), grip));
       const limit = deg(carRollOf(grip, grip));
-      expect(auto, `adhérence ${grip}`).toBeGreaterThanOrEqual(2.4);
-      expect(auto, `adhérence ${grip}`).toBeLessThanOrEqual(4.5);
-      expect(limit, `adhérence ${grip}`).toBeGreaterThanOrEqual(4.8);
-      expect(limit, `adhérence ${grip}`).toBeLessThanOrEqual(6);
+      expect(auto, `adhérence ${grip}`).toBeGreaterThanOrEqual(0.7);
+      expect(auto, `adhérence ${grip}`).toBeLessThanOrEqual(2);
+      expect(limit, `adhérence ${grip}`).toBeGreaterThanOrEqual(2.5);
+      expect(limit, `adhérence ${grip}`).toBeLessThanOrEqual(3);
     }
     expect(rollLimitOf(5)).toBeGreaterThan(rollLimitOf(9.5));
     expect(carRollOf(3.2, 5)).toBeGreaterThan(carRollOf(3.2, 9.5));
@@ -149,9 +149,9 @@ describe('virage : le pilote en courbe', () => {
     const right = near(car, RIGHT);
     expect(left.steer).toBeGreaterThan(0.03);
     expect(right.steer).toBeLessThan(-0.03);
-    expect(deg(left.roll)).toBeGreaterThan(1.5);
-    expect(deg(left.roll)).toBeLessThan(6.5);
-    expect(deg(right.roll)).toBeLessThan(-1.5);
+    expect(deg(left.roll)).toBeGreaterThan(0.85);
+    expect(deg(left.roll)).toBeLessThan(1.5);
+    expect(deg(right.roll)).toBeLessThan(-0.85);
   });
 
   it('voiture : tout revient à zéro en ligne droite, puis à l’arrêt', () => {

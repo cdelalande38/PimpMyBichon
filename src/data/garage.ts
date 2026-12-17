@@ -62,8 +62,6 @@ export interface NeonSign {
 }
 
 export interface Halo {
-  /** `goutte` : halo d'un spot sur un mur, haut net, pointe fondue vers le bas ; `rond` : nappe douce. */
-  kind: 'goutte' | 'rond';
   size: readonly [number, number];
   at: Vec3;
   facing: Facing;
@@ -71,13 +69,15 @@ export interface Halo {
   gain: number;
 }
 
+export const SPOT_SLOTS: readonly ColorKey[] = ['spotLeft', 'spotCenter', 'spotRight'];
+
 export interface Spot {
   at: Vec3;
   color: ColorKey;
   /** Rayon de l'optique visible, en mètres. */
   radius: number;
-  /** Halo en goutte dessiné sur le mur du fond, sous le spot. */
-  wallHalo: boolean;
+  /** Mur peint qui reçoit la lumière du spot, dans le sens de sa normale. */
+  wallHalo?: '+z' | '-x';
   /** Cône de lumière dans la brume, sous le spot (atmosphère). */
   beam?: boolean;
 }
@@ -174,7 +174,7 @@ export interface GarageLayout {
   soffits: ReadonlyArray<{ size: Vec3; at: Vec3 }>;
   /** Enveloppe : matériau de chaque face, tournée vers l'intérieur. */
   surfaces: Record<'floor' | 'ceiling' | 'back' | 'front' | 'left' | 'right', GarageMaterialId>;
-  /** Halo en goutte sous chaque spot de la retombée : largeur, hauteur, force. */
+  /** Éclairage diffus sous chaque spot de la retombée : largeur, hauteur, force. */
   spotHalo: { size: readonly [number, number]; gain: number };
   /** Position de la sonde de réflexion : le centre du véhicule. */
   probe: Vec3;
@@ -249,26 +249,25 @@ export const GARAGE: GarageLayout = {
   lights: { left: [-2.4, 2.1, -1.6], right: [1.8, 2.1, -1.3], key: [-0.2, 2.85, 0.9], keyTarget: [0, 0.6, 0] },
   spots: [
     // Paires espacées de 0,4 m : bleu à gauche, blanc au centre, rouge à droite.
-    { at: [-1.9, SPOT_Y, SPOT_Z], color: 'spotLeft', radius: 0.045, wallHalo: true, beam: true },
-    { at: [-1.5, SPOT_Y, SPOT_Z], color: 'spotLeft', radius: 0.045, wallHalo: true, beam: true },
-    { at: [-0.5, SPOT_Y, SPOT_Z], color: 'spotCenter', radius: 0.045, wallHalo: true, beam: true },
-    { at: [-0.1, SPOT_Y, SPOT_Z], color: 'spotCenter', radius: 0.045, wallHalo: true, beam: true },
-    { at: [0.7, SPOT_Y, SPOT_Z], color: 'spotRight', radius: 0.045, wallHalo: true, beam: true },
-    { at: [1.1, SPOT_Y, SPOT_Z], color: 'spotRight', radius: 0.045, wallHalo: true, beam: true },
+    { at: [-1.9, SPOT_Y, SPOT_Z], color: 'spotLeft', radius: 0.045, wallHalo: '+z', beam: true },
+    { at: [-1.5, SPOT_Y, SPOT_Z], color: 'spotLeft', radius: 0.045, wallHalo: '+z', beam: true },
+    { at: [-0.5, SPOT_Y, SPOT_Z], color: 'spotCenter', radius: 0.045, wallHalo: '+z', beam: true },
+    { at: [-0.1, SPOT_Y, SPOT_Z], color: 'spotCenter', radius: 0.045, wallHalo: '+z', beam: true },
+    { at: [0.7, SPOT_Y, SPOT_Z], color: 'spotRight', radius: 0.045, wallHalo: '+z', beam: true },
+    { at: [1.1, SPOT_Y, SPOT_Z], color: 'spotRight', radius: 0.045, wallHalo: '+z', beam: true },
     // Petits spots chauds de la retombée.
-    { at: [-3.1, SPOT_Y, SPOT_Z], color: 'accent', radius: 0.025, wallHalo: false },
-    { at: [-2.6, SPOT_Y, SPOT_Z], color: 'accent', radius: 0.025, wallHalo: false },
-    { at: [0.3, SPOT_Y, SPOT_Z], color: 'accent', radius: 0.025, wallHalo: false },
+    { at: [-3.1, SPOT_Y, SPOT_Z], color: 'accent', radius: 0.025 },
+    { at: [-2.6, SPOT_Y, SPOT_Z], color: 'accent', radius: 0.025 },
+    { at: [0.3, SPOT_Y, SPOT_Z], color: 'accent', radius: 0.025 },
     // Spots sur rail au-dessus du mur rouge.
-    { at: [RIGHT - 0.5, H - 0.01, -1.6], color: 'accent', radius: 0.03, wallHalo: false },
-    { at: [RIGHT - 0.5, H - 0.01, -0.2], color: 'accent', radius: 0.03, wallHalo: false },
-    { at: [RIGHT - 0.5, H - 0.01, 1.2], color: 'accent', radius: 0.03, wallHalo: false },
+    { at: [RIGHT - 0.5, H - 0.01, -1.6], color: 'accent', radius: 0.03, wallHalo: '-x' },
+    { at: [RIGHT - 0.5, H - 0.01, -0.2], color: 'accent', radius: 0.03, wallHalo: '-x' },
+    { at: [RIGHT - 0.5, H - 0.01, 1.2], color: 'accent', radius: 0.03, wallHalo: '-x' },
     // Casier à casques : un point LED en haut de chaque case, qui éclaire le casque d'en haut.
     ...CASIER_CASES.map((dz): Spot => ({
       at: [CASIER.x + 0.06, CASIER.y + 0.364, CASIER.z + dz],
       color: 'left',
       radius: 0.02,
-      wallHalo: false,
     })),
   ],
   strips: [
@@ -298,32 +297,29 @@ export const GARAGE: GarageLayout = {
   },
   halos: [
     // Mur du fond lavé en trois zones : bleu-violet, blanc, rouge, passages violet et magenta.
-    { kind: 'rond', size: [4.2, 3.6], at: [-2.6, 1.5, BACK + 0.004], facing: '+z', color: 'left', gain: 0.42 },
-    { kind: 'rond', size: [2.6, 2.6], at: [-1.0, 1.5, BACK + 0.005], facing: '+z', color: 'violet', gain: 0.4 },
-    { kind: 'rond', size: [1.8, 2.6], at: [-0.35, 1.6, BACK + 0.006], facing: '+z', color: 'spotCenter', gain: 0.22 },
-    { kind: 'rond', size: [1.4, 2.4], at: [0.3, 1.6, BACK + 0.007], facing: '+z', color: 'center', gain: 0.28 },
-    { kind: 'rond', size: [2.2, 3.4], at: [1.05, 1.5, BACK + 0.008], facing: '+z', color: 'right', gain: 1.0 },
+    { size: [4.2, 3.6], at: [-2.6, 1.5, BACK + 0.004], facing: '+z', color: 'left', gain: 0.42 },
+    { size: [2.6, 2.6], at: [-1.0, 1.5, BACK + 0.005], facing: '+z', color: 'violet', gain: 0.4 },
+    { size: [1.8, 2.6], at: [-0.35, 1.6, BACK + 0.006], facing: '+z', color: 'spotCenter', gain: 0.22 },
+    { size: [1.4, 2.4], at: [0.3, 1.6, BACK + 0.007], facing: '+z', color: 'center', gain: 0.28 },
+    { size: [2.2, 3.4], at: [1.05, 1.5, BACK + 0.008], facing: '+z', color: 'right', gain: 1.0 },
     // Mur rouge : nappe sur toute la hauteur et festons sous les spots du rail.
-    { kind: 'rond', size: [7.5, 4.2], at: [RIGHT - 0.004, 1.3, -0.2], facing: '-x', color: 'right', gain: 0.55 },
-    { kind: 'goutte', size: [1.1, 1.9], at: [RIGHT - 0.006, H - 1.0, -1.6], facing: '-x', color: 'accent', gain: 0.35 },
-    { kind: 'goutte', size: [1.1, 1.9], at: [RIGHT - 0.006, H - 1.0, -0.2], facing: '-x', color: 'accent', gain: 0.35 },
-    { kind: 'goutte', size: [1.1, 1.9], at: [RIGHT - 0.006, H - 1.0, 1.2], facing: '-x', color: 'accent', gain: 0.35 },
+    { size: [7.5, 4.2], at: [RIGHT - 0.004, 1.3, -0.2], facing: '-x', color: 'right', gain: 0.55 },
     // Panneau de cible rétroéclairé bleu-violet (le panneau masque le centre : reste le liseré).
-    { kind: 'rond', size: [1.9, 1.7], at: [RIGHT - 0.007, 1.8, 0.4], facing: '-x', color: 'left', gain: 1.6 },
+    { size: [1.9, 1.7], at: [RIGHT - 0.007, 1.8, 0.4], facing: '-x', color: 'left', gain: 1.6 },
     // Casier à casques : la nappe bleue de ses points LED déborde sur le lambris et la moto dessous.
-    { kind: 'rond', size: [2.0, 1.6], at: [LEFT + 0.004, 1.85, CASIER.z], facing: '+x', color: 'left', gain: 0.9 },
+    { size: [2.0, 1.6], at: [LEFT + 0.004, 1.85, CASIER.z], facing: '+x', color: 'left', gain: 0.9 },
     // Mur gauche : nappe bleu-violet.
-    { kind: 'rond', size: [6, 3], at: [LEFT + 0.003, 1.3, -0.5], facing: '+x', color: 'left', gain: 0.35 },
+    { size: [6, 3], at: [LEFT + 0.003, 1.3, -0.5], facing: '+x', color: 'left', gain: 0.35 },
     // Sol : violet à gauche et au centre, magenta-rouge à droite, plus clair au pied du fond.
-    { kind: 'rond', size: [5.5, 4.5], at: [-2.0, 0.002, -1.2], facing: '+y', color: 'violet', gain: 0.22 },
-    { kind: 'rond', size: [4.5, 4.0], at: [0, 0.003, -1.6], facing: '+y', color: 'center', gain: 0.16 },
-    { kind: 'rond', size: [4.5, 5.0], at: [2.0, 0.004, -0.8], facing: '+y', color: 'right', gain: 0.26 },
-    { kind: 'rond', size: [4.6, 6.0], at: [-2.3, 0.0045, 0.4], facing: '+y', color: 'left', gain: 0.42 },
-    { kind: 'rond', size: [3.0, 2.2], at: [-0.3, 0.005, -2.5], facing: '+y', color: 'spotCenter', gain: 0.12 },
+    { size: [5.5, 4.5], at: [-2.0, 0.002, -1.2], facing: '+y', color: 'violet', gain: 0.22 },
+    { size: [4.5, 4.0], at: [0, 0.003, -1.6], facing: '+y', color: 'center', gain: 0.16 },
+    { size: [4.5, 5.0], at: [2.0, 0.004, -0.8], facing: '+y', color: 'right', gain: 0.26 },
+    { size: [4.6, 6.0], at: [-2.3, 0.0045, 0.4], facing: '+y', color: 'left', gain: 0.42 },
+    { size: [3.0, 2.2], at: [-0.3, 0.005, -2.5], facing: '+y', color: 'spotCenter', gain: 0.12 },
     // Flaques sous les spots du fond (bleu, rouge) et sous les rampes, autour du véhicule.
-    { kind: 'rond', size: [1.8, 1.4], at: [-1.7, 0.006, -2.45], facing: '+y', color: 'spotLeft', gain: 0.35 },
-    { kind: 'rond', size: [1.8, 1.4], at: [0.9, 0.007, -2.45], facing: '+y', color: 'spotRight', gain: 0.3 },
-    { kind: 'rond', size: [6.2, 4.2], at: [0, 0.008, 0.5], facing: '+y', color: 'bar', gain: 0.04 },
+    { size: [1.8, 1.4], at: [-1.7, 0.006, -2.45], facing: '+y', color: 'spotLeft', gain: 0.35 },
+    { size: [1.8, 1.4], at: [0.9, 0.007, -2.45], facing: '+y', color: 'spotRight', gain: 0.3 },
+    { size: [6.2, 4.2], at: [0, 0.008, 0.5], facing: '+y', color: 'bar', gain: 0.04 },
   ],
   panels: [
     { name: 'placeholder_ecran', texture: 'ecran', size: [1.45, 0.82], at: [2.25, 1.5, BACK + 0.405], facing: '+z', glow: 2.6 },

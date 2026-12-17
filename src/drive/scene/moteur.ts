@@ -57,6 +57,7 @@ import { LignesDepart } from './lignes.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
 import type { Relief } from './relief.ts';
 import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, type NightUniforms } from './materiaux.ts';
+import { bordDur, Etincelles } from './etincelles.ts';
 import { Sillage } from './sillage.ts';
 import { MomentMelange } from './moment.ts';
 import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, type DriveProfile } from './profil.ts';
@@ -222,6 +223,7 @@ export class DriveEngine {
   private readonly decor: Decor;
   private readonly sky = createSky();
   private readonly rain;
+  private readonly etincelles: Etincelles;
   private readonly sillage: Sillage | null;
   private readonly probe: MovingProbe;
   private readonly reflection: PlanarReflection | null;
@@ -322,8 +324,8 @@ export class DriveEngine {
     this.kind = vehicle.kind;
     this.profile = DRIVE_PROFILES[level];
     this.uniforms = createNightUniforms();
-    this.roles = createRoleMaterials(this.uniforms);
-    this.kit = new DecorKit(this.uniforms, this.profile.fogFar);
+    this.roles = createRoleMaterials(this.uniforms, route.terrasses);
+    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port);
     this.decor = new Decor(base, route, this.roles, this.kit, this.profile);
     this.rain = createRain(this.profile.rainDrops, this.uniforms);
     // La pluie ne va ni dans la sonde ni dans le reflet : calque de l'atmosphère.
@@ -333,6 +335,7 @@ export class DriveEngine {
     // Deux vraies lumières aux têtes des lampadaires les plus proches (le reste est calculé au sol).
     for (let i = 0; i < REAL_LAMPS; i += 1) this.lampLights.push(new PointLight(this.uniforms.pmbLampColor.value, 0, 40, 2));
     this.rig = createRig(level === 'eco' ? undefined : this.uniforms.pmbRain);
+    this.etincelles = new Etincelles(level === 'eco' || this.reducedMotion);
     this.sillage = level === 'eco' ? null : new Sillage();
     if (this.sillage) this.rig.group.add(this.sillage.mesh);
     this.hidden = [this.rig.group];
@@ -387,7 +390,7 @@ export class DriveEngine {
   attach(scene: Scene, camera: PerspectiveCamera): void {
     this.attached = { scene, fog: scene.fog, environment: scene.environment };
     this.band.layers.set(PROBE_ONLY_LAYER);
-    scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, ...this.lampLights);
+    scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, ...this.lampLights);
     if (this.townGlow) scene.add(this.townGlow);
     this.fogBase = fogDensity(this.profile.fogFar);
     this.fog = new FogExp2(new Color(SKY.fog), this.fogBase);
@@ -404,7 +407,7 @@ export class DriveEngine {
   detach(): void {
     const a = this.attached;
     if (!a) return;
-    a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, ...this.lampLights);
+    a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, ...this.lampLights);
     if (this.townGlow) a.scene.remove(this.townGlow);
     a.scene.fog = a.fog;
     a.scene.environment = a.environment;
@@ -415,6 +418,7 @@ export class DriveEngine {
   start(id: string | null): void {
     const start = resolveStart(this.route, id);
     this.startId = start.id;
+    this.etincelles.reset();
     this.pilot.reset(start.at);
     this.director.reset();
     // Aperçu (src/state/drive.ts) : départ lancé, sans feux ; la course, elle, part arrêtée aux feux.
@@ -455,6 +459,7 @@ export class DriveEngine {
 
   /** Repart un peu avant `s` et roule jusqu'à elle (le pilote y arrive lancé ; départ lancé, sans les feux). */
   seek(s: number): void {
+    this.etincelles.reset();
     lancerDepart(this.depart, Math.max(0, s - 90), this.rail.loop);
     this.pilot.setHold?.(false);
     this.pilot.reset(Math.max(0, s - 90));
@@ -596,6 +601,8 @@ export class DriveEngine {
       frame.halfWidth = rig.measure.halfWidth;
       frame.height = rig.measure.height;
     }
+    const contact = this.pilot.contact;
+    this.etincelles.suivre(dt, bordDur(this.route, pose, contact) ? contact : 0, motion, frame);
     // Effet du NOS à l'image (src/data/nos.ts), lu par la caméra, les dards et l'écran.
     suivreNos(liveNos, this.pilot.train?.nos === true, motion.boost ?? 0, dt, this.reducedMotion);
     const cameraId = drive.director ? this.director.pick(this.time, motion, pose) : drive.camera;
@@ -611,6 +618,10 @@ export class DriveEngine {
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    // Laisser les mâts de l’autre côté du véhicule en place et respecter
+    // le recul corrigé par la garde au sol.
+    const rayon = cameraId === 'orbite' ? Math.min(5, Math.hypot(camera.position.x - px, camera.position.z - pz) - frame.halfLength) : 0;
+    uniforms.pmbOrbite.value.set(camera.position.x, camera.position.y, camera.position.z, Math.max(0, rayon));
     // Traînées des halos : déplacement à l'écran depuis l'image précédente, nul à une coupe.
     const halo = this.kit.haloMaterial.uniforms;
     const cut = cameraId !== this.lastCameraId || this.lastCamera.distanceToSquared(camera.position) > 36;
@@ -812,6 +823,7 @@ export class DriveEngine {
         speedKmh: Math.round(motion.speed * 3.6),
         s: motion.s,
         progress: progressionSortie(depart, this.rail),
+        relance: this.pilot.relance,
         cibleVirage: depart.phase === 'parti' && !drive.input.auto && drive.format !== 'drift'
           ? conseilFreinage(this.pilot, this.poseVirage, this.virage, drive.telemetry.cibleVirage ?? 0,
             this.rail.loop && !depart.toursCourse ? Infinity : longueurSortie(depart, this.rail) - depart.parcouru)
@@ -1043,6 +1055,7 @@ export class DriveEngine {
     for (const m of this.roles.values()) m.dispose();
     this.sky.geometry.dispose();
     this.sky.material.dispose();
+    this.etincelles.dispose();
     this.sillage?.dispose();
     this.rain.geometry.dispose();
     this.rain.material.dispose();

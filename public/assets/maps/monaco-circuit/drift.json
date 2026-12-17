@@ -5,42 +5,42 @@
   "outil": "npm run courses:drift",
   "departs": {
     "ligne-droite": {
-      "score": 4950,
+      "score": 3800,
       "vehicules": {
-        "bobber": 4080,
-        "concept": 10120,
+        "bobber": 3160,
+        "concept": 7930,
         "cox": 8170,
-        "sportive": 4950,
-        "van": 1920
+        "sportive": 3800,
+        "van": 2410
       }
     },
     "casino": {
-      "score": 5140,
+      "score": 4410,
       "vehicules": {
-        "bobber": 3630,
-        "concept": 10850,
+        "bobber": 3330,
+        "concept": 6680,
         "cox": 6490,
-        "sportive": 5140,
-        "van": 3050
+        "sportive": 4410,
+        "van": 2500
       }
     },
     "tunnel": {
-      "score": 4660,
+      "score": 4270,
       "vehicules": {
-        "bobber": 4560,
-        "concept": 4660,
+        "bobber": 4270,
+        "concept": 5790,
         "cox": 7910,
-        "sportive": 5450,
+        "sportive": 4220,
         "van": 1880
       }
     },
     "port": {
-      "score": 3490,
+      "score": 4190,
       "vehicules": {
-        "bobber": 2570,
-        "concept": 11150,
+        "bobber": 3640,
+        "concept": 12220,
         "cox": 6730,
-        "sportive": 3490,
+        "sportive": 4190,
         "van": 1400
       }
     }

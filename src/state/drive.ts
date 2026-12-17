@@ -242,7 +242,7 @@ export function nextCameraOf(camera: CameraId): CameraId {
 }
 
 function sameTelemetry(a: DriveTelemetry, b: DriveTelemetry): boolean {
-  return a.ready === b.ready && a.failed === b.failed && a.speedKmh === b.speedKmh && a.s === b.s && a.progress === b.progress && a.cibleVirage === b.cibleVirage && a.finished === b.finished && a.depart === b.depart;
+  return a.ready === b.ready && a.failed === b.failed && a.speedKmh === b.speedKmh && a.s === b.s && a.progress === b.progress && a.cibleVirage === b.cibleVirage && a.relance === b.relance && a.finished === b.finished && a.depart === b.depart;
 }
 
 export interface DriveState extends DriveStore {

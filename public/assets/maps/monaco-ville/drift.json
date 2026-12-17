@@ -5,42 +5,42 @@
   "outil": "npm run courses:drift",
   "departs": {
     "fontvieille": {
-      "score": 6970,
+      "score": 5620,
       "vehicules": {
-        "bobber": 4040,
-        "concept": 16020,
+        "bobber": 5020,
+        "concept": 12890,
         "cox": 8180,
-        "sportive": 6970,
-        "van": 2470
+        "sportive": 5620,
+        "van": 2320
       }
     },
     "port": {
-      "score": 3970,
+      "score": 5740,
       "vehicules": {
-        "bobber": 3100,
-        "concept": 11860,
+        "bobber": 3440,
+        "concept": 11050,
         "cox": 6330,
-        "sportive": 3970,
-        "van": 2030
+        "sportive": 5740,
+        "van": 1910
       }
     },
     "casino": {
-      "score": 4210,
+      "score": 4770,
       "vehicules": {
-        "bobber": 2160,
-        "concept": 9490,
+        "bobber": 2340,
+        "concept": 9600,
         "cox": 4770,
-        "sportive": 4210,
-        "van": 1360
+        "sportive": 5490,
+        "van": 1150
       }
     },
     "bord-de-mer": {
-      "score": 2480,
+      "score": 2650,
       "vehicules": {
         "bobber": 910,
-        "concept": 6080,
+        "concept": 6690,
         "cox": 2650,
-        "sportive": 2480,
+        "sportive": 2970,
         "van": 710
       }
     }

@@ -101,7 +101,7 @@ describe('garage du § 4', () => {
   });
 
   it('spots de la retombée par paires : bleu à gauche, blanc au centre, rouge à droite', () => {
-    const wall = GARAGE.spots.filter((spot) => spot.wallHalo);
+    const wall = GARAGE.spots.filter((spot) => spot.wallHalo === '+z');
     expect(wall.map((spot) => spot.color)).toEqual(['spotLeft', 'spotLeft', 'spotCenter', 'spotCenter', 'spotRight', 'spotRight']);
     for (let i = 0; i < wall.length; i += 2) {
       expect(Math.abs((wall[i + 1]?.at[0] ?? 0) - (wall[i]?.at[0] ?? 0))).toBeCloseTo(0.4, 5);

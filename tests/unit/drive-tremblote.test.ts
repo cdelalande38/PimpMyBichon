@@ -26,10 +26,10 @@ const cox = vehicleById('cox')!;
 const sportive = vehicleById('sportive')!;
 
 /** Ligne droite de 600 m, plate. */
-function ligneDroite(): Rail {
+function ligneDroite(width = 7): Rail {
   const rail: number[] = [];
   for (let i = 0; i <= 300; i += 1) rail.push(i * 2, 0, 0);
-  return createRail({ rail, step: 2, loop: false, sections: [], chunks: [], starts: [], far: null } as unknown as Parameters<typeof createRail>[0]);
+  return createRail({ rail, step: 2, loop: false, sections: [{ from: 0, to: 600, width, urban: false, lanes: 2, ground: 'sol' }], chunks: [], starts: [], far: null } as unknown as Parameters<typeof createRail>[0]);
 }
 
 /** Ligne droite de 300 m, puis trois quarts de cercle de rayon `radius` (m), plats. */
@@ -171,10 +171,37 @@ describe('pose du véhicule : bornes du saut d’image à image (cadence irrégu
     expect(c.ecranY).toBeLessThan(1);
   });
 
+  it('petites corrections au pouce, sans rebond de caisse à la remise en ligne', () => {
+    for (const cadence of [[1 / 30], [1 / 60], [0.016, 0.05, 0.023, 0.03]]) {
+      for (const assist of [false, true]) {
+        const p = createPilot(ligneDroite(40), performanceDe(cox));
+        p.motion.speed = 25;
+        let maxi = 0;
+        let rebond = 0;
+        let temps = 0;
+        for (let i = 0; temps < 2; i++) {
+          const dt = cadence[i % cadence.length]!;
+          const m = p.step(dt, { auto: false, throttle: 0.45, brake: 0, lane: 0, assist, steer: temps < 0.18 ? 0.085 : 0 }, 'car');
+          expect(m.braking).toBe(false);
+          expect(p.contact).toBe(0);
+          maxi = Math.max(maxi, Math.abs(m.roll) * 180 / Math.PI);
+          rebond = Math.max(rebond, m.roll * 180 / Math.PI);
+          temps += dt;
+        }
+        expect(maxi).toBeGreaterThan(0.005);
+        expect(maxi).toBeLessThan(0.35);
+        expect(rebond).toBeLessThan(0.12);
+        expect(Math.abs(p.motion.roll) * 180 / Math.PI).toBeLessThan(0.05);
+      }
+    }
+  });
+
   it('le délai de réponse au manche n’a pas changé (cap à 63 % de son écart, 1/120 s près)', () => {
     // Manche poussé d'un coup à mi-course à 90 km/h en ligne droite : temps pour que le volant du pilote
     // atteigne 63 % de sa valeur (PILOT.free.tauIn), mesuré sur le braquage montré des roues.
-    const pilot = createPilot(rail, performanceDe(cox));
+    // À 7 m de large, la voiture touchait le bord au pas 153 et la perte
+    // de vitesse faussait la valeur finale du braquage.
+    const pilot = createPilot(ligneDroite(40), performanceDe(cox));
     pilot.reset(50);
     const input = { auto: true, throttle: 0, brake: 0, lane: 0 as const, steer: 0 };
     for (let k = 0; k < 600 && pilot.motion.speed < 24; k += 1) pilot.step(1 / 60, input, 'car');
@@ -185,6 +212,7 @@ describe('pose du véhicule : bornes du saut d’image à image (cadence irrégu
     const trace: number[] = [];
     for (let k = 0; k < 240; k += 1) {
       pilot.step(1 / 120, steady, 'car');
+      expect(pilot.contact).toBe(0);
       trace.push(pilot.motion.steer ?? 0);
     }
     const final = trace[trace.length - 1]!;
@@ -194,9 +222,8 @@ describe('pose du véhicule : bornes du saut d’image à image (cadence irrégu
         break;
       }
     }
-    // Volant (tauIn 0,08 s), courbe d'expo, puis roues (tau 0,12 s) : 0,425 s avant le lot, à 10 % près.
-    expect(at63).toBeGreaterThan(0.425 * 0.9);
-    expect(at63).toBeLessThan(0.425 * 1.1);
+    // 25 pas à 120 Hz sur la version publiée et sur la version stabilisée.
+    expect(Math.abs(at63 - 25 / 120)).toBeLessThanOrEqual(1 / 120);
     expect(PILOT.free.tauIn).toBe(0.08);
   });
 });

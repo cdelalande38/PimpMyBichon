@@ -1,6 +1,6 @@
 // Le manche virtuel de la sortie (src/ui/drive/manche.ts) : zone morte, progressif, signes, bornes.
 import { describe, expect, it } from 'vitest';
-import { axeManche, boutonManche, lireManche, lireManettePhysique, MANCHE } from '../../src/ui/drive/manche.ts';
+import { axeManche, boutonManche, directionSouris, lireManche, lireManettePhysique, MANCHE } from '../../src/ui/drive/manche.ts';
 
 const R = MANCHE.rayon;
 
@@ -38,6 +38,21 @@ describe('manche virtuel', () => {
     expect(diag.brake).toBe(0);
   });
 
+  it('garde le même braquage et les mêmes gaz quand le pouce sort du cercle en diagonale', () => {
+    for (const cote of [-1,1]) {
+      const x = 25*cote;
+      const horizontal = lireManche(x,0).steer;
+      expect(boutonManche(x,-56)).toEqual(boutonManche(x,-140));
+      expect(horizontal*cote).toBeGreaterThan(0.12);
+      expect(horizontal*cote).toBeLessThan(0.26);
+      for (const y of [-56,-85,-140]) {
+        expect(lireManche(x,y)).toEqual({throttle:1,brake:0,steer:horizontal});
+        expect(lireManche(x,-y)).toEqual({throttle:0,brake:1,steer:horizontal});
+      }
+      expect(lireManche(56*cote,-56).throttle).toBe(1);
+    }
+  });
+
   it('le bouton reste dans le rayon ; valeurs folles ramenées à zéro', () => {
     const [x, y] = boutonManche(300, 400, R);
     expect(Math.hypot(x, y)).toBeCloseTo(R, 6);
@@ -62,4 +77,14 @@ describe('manette physique (disposition standard)', () => {
     expect(lireManettePhysique(pad([1, 0], { 6: 1 }), out)).toEqual({ throttle: 0, brake: 1, steer: 1, nos: false });
     expect(lireManettePhysique({ axes: [], buttons: [] }, out)).toEqual({ throttle: 0, brake: 0, steer: 0, nos: false });
   });
+});
+
+it('à la souris, neutre large, sans seuil de changement de file', () => {
+  for (const sens of [-1, 1]) {
+    expect(directionSouris(36 * sens)).toBe(0);
+    expect(directionSouris(44 * sens) * sens).toBeCloseTo(0.021, 3);
+    expect(directionSouris(90 * sens) * sens).toBeLessThan(0.16);
+    expect(directionSouris(180 * sens) * sens).toBeGreaterThan(0.5);
+    expect(directionSouris(240 * sens)).toBe(sens);
+  }
 });

@@ -22,7 +22,8 @@ test('sortie de nuit : la caméra embarquée est à la place du conducteur de la
   await expect(page.locator('.stage')).toHaveAttribute('data-vehicle', 'cox');
   await waitForBench(page);
   await openEntry(page, ENTREE_SORTIE);
-  await pickMap(page);
+  // L’aperçu en mouvement est en Balade. La course attend les gaz sur la grille.
+  await pickMap(page, 0, 'balade');
   await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
   await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: 150_000 });
   // La caméra embarquée, choisie dans les réglages (l'aperçu roule derrière).

@@ -1,5 +1,4 @@
-// Accessoires assemblés dans le même lot que la promenade. Le relief échantillonné
-// place le mobilier à terre, le niveau du bassin est commun à toutes les coques.
+// La promenade suit la pente du trottoir. Seules les coques utilisent le niveau du bassin.
 import type { Promenade } from '../../data/mapTypes.ts';
 import type { Lot } from './littoral.ts';
 type Point = [number, number, number];
@@ -8,7 +7,7 @@ const FONTE = '#263738';
 const TECK = '#c58451';
 const BLANC = '#fff6db';
 
-export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port']>, lot: Lot) {
+export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port']>, lot: Lot, arbres: [number,number][]) {
   const { ici, placer, face, bloc } = lot;
   for (const [i, [s,r]] of port.voiliers.entries()) {
     if (!ici(s)) continue;
@@ -43,23 +42,53 @@ export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port'
   for (let s = parc.debut; s < parc.fin; s += 4) {
     if (!ici(s)) continue;
     placer(s,13);
-    // Muret, garde-corps et lanternes à intervalles réguliers. Les fondations
-    // se recouvrent pour absorber les petites différences de pente du terrain.
-    bloc(-2, -0.07, 0, 4.01, 0.78, 0.46, CALCAIRE);
-    bloc(-2, 0.33, 0, 4, 0.1, 0.54, BLANC);
-    bloc(-2, 1.17, 0, 4.04, 0.09, 0.11, FONTE);
-    bloc(-2, 0.61, 0, 4.04, 0.046, 0.074, FONTE);
+    // Dalles, mur de soutènement et main courante partagent exactement les
+    // mêmes sections, y compris au changement de tronçon. Les extrémités
+    // des lisses entrent dans les piliers, sans faces coplanaires.
+    const fin = Math.min(4, parc.fin - s);
+    face([[-fin,0,6.45],[0,0,6.45],[0,0,-0.23],[-fin,0,-0.23]], CALCAIRE, 0, true);
+    for (const z of [-0.23,6.45]) {
+      face([[-fin,-1.25,z],[0,-1.25,z],[0,0,z],[-fin,0,z]], '#9a8168');
+    }
+    for (const x of [0,-fin]) {
+      if (s-x === parc.debut || s-x === parc.fin) {
+        face([[x,-1.25,-0.23],[x,-1.25,6.45],[x,0,6.45],[x,0,-0.23]], CALCAIRE);
+      }
+    }
+    bloc(-fin/2, 0.13, 0, fin-0.18, 0.3, 0.46, CALCAIRE);
+    bloc(-fin/2, 0.33, 0, fin-0.18, 0.1, 0.54, BLANC);
+    bloc(-fin/2, 1.17, 0, fin-0.18, 0.09, 0.11, FONTE);
+    bloc(-fin/2, 0.61, 0, fin-0.18, 0.046, 0.074, FONTE);
     for (let k = 1; k < 10; k++) {
-      const x = -0.4*k;
+      const x = -fin*k/10;
       face([[x,0.37,0],[x+0.043,0.37,0],[x+0.043,1.14,0],[x,1.14,0]], FONTE);
     }
-    bloc(0,0.41,0,0.53,1.59,0.56,CALCAIRE);
+    if (s+fin === parc.fin) {
+      bloc(-fin,0.56,0,0.53,1.18,0.56,CALCAIRE);
+      bloc(-fin,1.2,0,0.68,0.14,0.68,BLANC);
+    }
+    bloc(0,0.56,0,0.53,1.18,0.56,CALCAIRE);
     bloc(0,1.2,0,0.68,0.14,0.68,BLANC);
+    bloc(0,0.13,0,0.64,0.26,0.68,'#b49a7c');
     if ((s-parc.debut)%12 === 0) {
       bloc(0,1.32,0,0.42,0.12,0.42,FONTE);
       bloc(0,1.61,0,0.31,0.48,0.31,BLANC,0,0.63);
+      for (const x of [-0.15,0.15]) bloc(x,1.61,0.16,0.035,0.5,0.035,FONTE);
       bloc(0,1.91,0,0.47,0.13,0.47,FONTE);
       bloc(0,2.02,0,0.2,0.1,0.2,FONTE);
+    }
+  }
+  // Fosses à grille octogonale autour des troncs réellement conservés.
+  for (const [s,r] of arbres) {
+    placer(s,r);
+    const bord = (k: number, rayon: number): Point =>
+      [rayon*Math.cos(k*Math.PI/4),0.025,rayon*Math.sin(k*Math.PI/4)];
+    for (let k=0;k<8;k++) {
+      face([[0,0.025,0],bord(k+1,0.64),bord(k,0.64)],'#392c21');
+      face([bord(k,0.64),bord(k+1,0.64),bord(k+1,0.73),bord(k,0.73)],FONTE);
+      const barre = [bord(k,0.18),bord(k,0.64),bord(k+0.07,0.64),bord(k+0.23,0.18)];
+      for (const p of barre) p[1] += 0.016;
+      face(barre,'#766954');
     }
   }
   for (const s of port.bancs) {
@@ -76,19 +105,30 @@ export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port'
     }
     // Jardinière en pierre avec rosettes lancéolées.
     placer(s-1.94,9.36);
-    bloc(0,0.14,0,0.9,0.8,0.86,CALCAIRE);
+    bloc(0,0.25,0,0.9,0.55,0.86,CALCAIRE);
+    bloc(0,0.085,0,0.96,0.17,0.92,'#af8865');
     bloc(0,0.56,0,1.03,0.14,0.96,BLANC);
     bloc(0,0.64,0,0.87,0.04,0.81,'#523826');
-    for (let j=0; j<38; j++) {
+    for (let j=0; j<24; j++) {
       const angle = j*2.4, x = Math.cos(angle), z = Math.sin(angle);
       const longueur = 0.24 + 0.62*(j%8)/8;
       const bout: Point = [x*longueur,1.66-longueur*0.78,z*longueur];
       const milieu: Point = [x*0.31,0.96,z*0.31];
       for (const cote of [-1,1]) {
         const bord: Point = [x*0.35+z*0.146*cote,0.93,z*0.35-x*0.146*cote];
-        const teinte = cote < 0 ? '#3c7f5a' : '#74ac68';
+        const teinte = cote < 0 ? '#356d5b' : (j%3 ? '#70ae75' : '#a9bd63');
         face([[0,0.62,0],bord,milieu],teinte);
         face([milieu,bord,bout],teinte);
+      }
+      // Grappes de laurier-rose, avec des pétales orientés en éventail.
+      if (j%3 === 0) {
+        const h = 1.33 + 0.16*Math.sin(j+s), a = x*0.42, b = z*0.42;
+        face([[0,0.76,0],[a,h,b],[a+0.035,h,b+0.023]],'#526128');
+        for (let k=0;k<5;k++) {
+          const u = Math.cos(k*1.257), v = Math.sin(k*1.257);
+          face([[a,h-0.09,b],[a+0.16*u,h+0.046,b+0.16*v],
+            [a+0.12*u-0.14*v,h+0.115,b+0.12*v+0.14*u]],k%2 ? '#f74e72' : '#ff998b');
+        }
       }
     }
   }

@@ -28,6 +28,10 @@ export class Assembleur {
     this.pos = [];
     /** @type {number[]} */
     this.idx = [];
+    /** @type {Uint8Array | undefined} */
+    this.rebond = undefined;
+    /** @type {Float32Array | undefined} */
+    this.normalesReliees = undefined;
   }
   /** @param {number} x @param {number} y @param {number} z */
   sommet(x, y, z) {
@@ -45,7 +49,8 @@ export class Assembleur {
   get triangles() {
     return this.idx.length / 3;
   }
-  normales() {
+  normales(terrain = false) {
+    if (this.normalesReliees) return this.normalesReliees;
     const n = new Float64Array(this.pos.length);
     const p = this.pos;
     for (let t = 0; t < this.idx.length; t += 3) {
@@ -61,6 +66,9 @@ export class Assembleur {
       const nx = uy * vz - uz * vy;
       const ny = uz * vx - ux * vz;
       const nz = ux * vy - uy * vx;
+      // Sur les replis des talus et le dessus des tunnels, une face vue
+      // uniquement du dessous ne doit pas annuler la normale du sol.
+      if (terrain && ny < 0) continue;
       for (const k of [a, b, c]) {
         n[k] = (n[k] ?? 0) + nx;
         n[k + 1] = (n[k + 1] ?? 0) + ny;
@@ -108,7 +116,7 @@ export function ecrireGlb(nom, parRole, origine) {
         if (v > /** @type {number} */ (max[k])) max[k] = v;
       }
     materials.push({ name: role, ...ROLES[role] });
-    meshes.push({ name: `fusion_${role}`, primitives: [{ material: materials.length - 1, positions, normals: a.normales(), indices: Uint32Array.from(a.idx) }] });
+    meshes.push({ name: `fusion_${role}`, primitives: [{ material: materials.length - 1, positions, normals: a.normales(), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
     nodes.push({ name: `fusion_${role}`, mesh: meshes.length - 1 });
     nodes[0].children.push(nodes.length - 1);
     triangles += a.triangles;

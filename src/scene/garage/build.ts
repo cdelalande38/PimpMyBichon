@@ -51,6 +51,7 @@ import { ATMOSPHERE_LAYER, NO_MIRROR_LAYER, PROBE_ONLY_LAYER } from '../../rende
 import {
   colorOf,
   GARAGE_MATERIALS,
+  SPOT_SLOTS,
   type ColorKey,
   type Facing,
   type GarageLayout,
@@ -65,6 +66,7 @@ import type { GarageShape } from '../../data/garageShapes.ts';
 import { NEON_SIGNS } from '../../data/neonAlphabet.ts';
 import { acquireArtwork, ART_GAP, artworkMaterial, type ArtworkOptions } from './artwork.ts';
 import { analyzeCut, ditherNeeds, ditherOwners, type Box, type CutElement, type CutStructure, type DitherOwners } from './cut.ts';
+import { eclairageMur } from './eclairage.ts';
 import { neonSign } from './neon.ts';
 import { roundedRectContour, shapeGeometry } from './shapes.ts';
 import { garageTexture, haloTexture, type HaloKind } from './textures.ts';
@@ -73,7 +75,6 @@ import { garageTexture, haloTexture, type HaloKind } from './textures.ts';
 export const FLOOR_RENDER_ORDER = 1;
 
 /** Spots de la retombée, de gauche à droite : leur rang dans les listes de l'ambiance. */
-const SPOT_SLOTS: readonly ColorKey[] = ['spotLeft', 'spotCenter', 'spotRight'];
 
 const FACING: Record<Facing, Euler> = {
   '+z': new Euler(0, 0, 0),
@@ -695,10 +696,8 @@ export function createGarage(layout: GarageLayout, options: GarageOptions = {}):
   // des pixels (comparaison de captures, captures/notes-agents/jalon1-cadence.md).
   floor.renderOrder = FLOOR_RENDER_ORDER;
   add(shell, floorUv(plane(extent, extent, [0, H, 0], '-y'), -W / 2, -D / 2), ceilingMaterial, 'plafond');
-  add(shell, plane(W, H, [0, H / 2, -D / 2], '+z'), material(surfaces.back), 'mur_fond');
   add(shell, plane(W, H, [0, H / 2, D / 2], '-z'), material(surfaces.front), 'mur_avant');
   add(shell, plane(D, H, [-W / 2, H / 2, 0], '+x'), material(surfaces.left), 'mur_gauche');
-  add(shell, plane(D, H, [W / 2, H / 2, 0], '-x'), material(surfaces.right), 'mur_droit');
   // Retombées : un élément chacune, un seul appel de dessin pour toutes. Arêtes adoucies d'un
   // centimètre ; boîtes fermées (le dessus se voit quand l'œil passe au-dessus du plafond).
   const soffits = layout.soffits.map(({ size, at }, index) => {
@@ -718,6 +717,23 @@ export function createGarage(layout: GarageLayout, options: GarageOptions = {}):
     const id = register({ name: prop.name, parts: boxes, ...(prop.on ? { on: prop.on } : {}) });
     return { prop, placement, localBox, boxes, box: unionBox(boxes), geometries, id, small: prop.small === true };
   });
+  // Matériaux propres aux murs : les retombées partagent leur peinture,
+  // mais ne doivent pas recevoir une copie des ombres du mur.
+  const masquables = new Set(Object.values(layout.hideFor).flat());
+  const proches = furnished.flatMap(({ box, small, prop }) => box && !small && !masquables.has(prop.name) ? [box] : []);
+  const murPeint = (facing: '+z' | '-x', largeur: number, at: Vec3, id: GarageMaterialId, nom: string) => {
+    const lumiere = eclairageMur(facing, layout, proches);
+    const mat = createMaterial(id);
+    mat.map = lumiere.texture;
+    patchGarageMaterial(mat, surfaceUniforms, { wall: true });
+    owned.push(mat, lumiere.texture);
+    add(shell, plane(largeur, H, at, facing, false), mat, nom);
+    return lumiere;
+  };
+  const murs = [
+    murPeint('+z', W, [0, H / 2, -D / 2], surfaces.back, 'mur_fond'),
+    murPeint('-x', D, [W / 2, H / 2, 0], surfaces.right, 'mur_droit'),
+  ];
   const furniture = new Map<string, { id: GarageMaterialId; small: boolean; geometries: BufferGeometry[] }>();
   const addFurniture = (material: GarageMaterialId, small: boolean, geometry: BufferGeometry) => {
     const key = small ? `${material}_hors_reflet` : material;
@@ -793,7 +809,7 @@ export function createGarage(layout: GarageLayout, options: GarageOptions = {}):
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-  const haloMaterials: Record<HaloKind, MeshBasicMaterial> = { rond: halo('rond'), goutte: halo('goutte'), cone: halo('cone'), nappe: halo('nappe') };
+  const haloMaterials: Record<HaloKind, MeshBasicMaterial> = { rond: halo('rond'), cone: halo('cone'), nappe: halo('nappe') };
   for (const mat of [haloMaterials.cone, haloMaterials.nappe]) {
     mat.fog = false;
     mat.polygonOffset = false;
@@ -1033,30 +1049,13 @@ export function createGarage(layout: GarageLayout, options: GarageOptions = {}):
     if (bars.length > 0) put(merge(bars), emissive, 'garage_rampes').layers.set(PROBE_ONLY_LAYER);
     if (footGeometries.length > 0) put(merge(footGeometries), stands, 'placeholder_pieds_tubes');
 
-    // Halos additifs : flaques au sol et sur les murs, halos doubles sous les spots.
-    const halos: Record<'rond' | 'goutte', BufferGeometry[]> = { rond: [], goutte: [] };
-    for (const item of layout.halos) {
-      const geometry = plane(item.size[0], item.size[1], item.at, item.facing, false);
-      halos[item.kind].push(paint(geometry, hdr(ambiance, item.color, item.gain * ambiance.haloGain)));
-    }
-    const [hw, hh] = layout.spotHalo.size;
-    for (const spot of layout.spots) {
-      if (!spot.wallHalo) continue;
-      // Haut du halo juste sous la retombée, pointe fondue vers le bas.
-      const at: Vec3 = [spot.at[0], spot.at[1] - hh / 2, -D / 2 + 0.009];
-      const slot = SPOT_SLOTS.indexOf(spot.color);
-      const gain = layout.spotHalo.gain * ambiance.haloGain * (ambiance.spotHaloGain[slot] ?? 1);
-      halos.goutte.push(paint(plane(hw, hh, at, '+z', false), hdr(ambiance, spot.color, gain)));
-      // Cœur du halo, plus petit et d'une teinte plus claire (cyan sous le bleu, orange sous le rouge).
-      const core = ambiance.spotCores[slot] ?? colorOf(ambiance, spot.color);
-      const coreAt: Vec3 = [at[0], spot.at[1] - hh * 0.22, at[2] + 0.001];
-      halos.goutte.push(paint(plane(hw * 0.5, hh * 0.44, coreAt, '+z', false), new Color(core).multiplyScalar(gain * 0.38)));
-    }
-    for (const kind of ['rond', 'goutte'] as const) {
-      const parts = halos[kind];
-      if (parts.length === 0) continue;
-      put(merge(parts), haloMaterials[kind], `garage_halos_${kind}`);
-    }
+    // Les deux murs peints portent déjà leurs halos. Seules les nappes
+    // du sol et du lambris restent des plans additifs.
+    for (const mur of murs) mur.update(ambiance);
+    const halos = layout.halos.filter(item => item.facing !== '+z' && item.facing !== '-x').map(item =>
+      paint(plane(item.size[0], item.size[1], item.at, item.facing, false), hdr(ambiance, item.color, item.gain * ambiance.haloGain * (item.facing === '+y' ? 0.62 : 1))),
+    );
+    if (halos.length) put(merge(halos), haloMaterials.rond, 'garage_halos_rond');
 
     // Atmosphère : cônes croisés sous les spots, nappes au ras du sol. Calque 1, additifs.
     for (const geometry of atmosphereGeometries) geometry.dispose();

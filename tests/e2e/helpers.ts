@@ -269,23 +269,28 @@ export async function reloadSaved(page: Page): Promise<void> {
  * Garde la balade comme format préféré (la sauvegarde de la sortie, IndexedDB), puis recharge le garage : la
  * sortie ouverte ensuite (le lien « #/sortie » compris) s'ouvre sur l'aperçu, qui ne reste qu'en balade (vague X).
  */
-export async function preferBalade(page: Page): Promise<void> {
+export async function preferBalade(page: Page, preferences: { commande?: 'manche' | 'pedales'; direction?: 'libre' | 'assistee' } = {}): Promise<void> {
   await page.goto('./');
   // Le garage monté : les sauvegardes sont relues et réécrites avant la nôtre.
   await waitForScene(page);
+  await settleStorage(page);
   await page.evaluate(
-    () =>
+    (prefs) =>
       new Promise<void>((done, fail) => {
         const open = indexedDB.open('pimpmybichon');
         open.onupgradeneeded = () => open.result.createObjectStore('kv');
         open.onerror = () => fail(open.error);
         open.onsuccess = () => {
           const transaction = open.result.transaction('kv', 'readwrite');
-          transaction.objectStore('kv').put(JSON.stringify({ state: { format: 'balade' }, version: 2 }), 'pmb-sortie');
-          transaction.oncomplete = () => done();
+          transaction.objectStore('kv').put(JSON.stringify({ state: { format: 'balade', ...prefs }, version: 2 }), 'pmb-sortie');
+          transaction.oncomplete = () => {
+            open.result.close();
+            done();
+          };
           transaction.onerror = () => fail(transaction.error);
         };
       }),
+    preferences,
   );
   await reloadSaved(page);
 }

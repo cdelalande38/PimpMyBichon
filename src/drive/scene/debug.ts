@@ -39,6 +39,8 @@ export interface DriveDebug {
   off?: Partial<Record<'reflet' | 'sonde' | 'gouttes' | 'mouille' | 'garde' | 'ombre', boolean>>;
   /** Temps arrêté (le véhicule ne bouge plus, l'image continue d'être rendue) : mesure du scintillement. */
   figer?: boolean;
+  /** En pause de diagnostic, consommer exactement un pas pour une capture reproductible. */
+  pas?: number;
   /** Appelé après chaque image composée (lecture des pixels de l'image, page d'aperçu). */
   afterFrame?: (gl: unknown) => void;
   /** Appelé avant chaque image, avant la boucle de la scène (chronomètre du processeur graphique). */

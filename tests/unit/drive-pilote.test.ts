@@ -397,6 +397,17 @@ describe('placement au manche (progressif)', () => {
     expect(run(left, 0.25, -0.4, 20)).toBeLessThan(1);
   });
 
+  it('contre-braquage assisté à mi-virage, sans devoir annuler la consigne précédente', () => {
+    for (const cote of [-1,1]) {
+      const state = createPlacementManche();
+      run(state,0.5,-cote,25);
+      const actuel = 0.62*cote;
+      const vise = pasPlacement(state,0.35*cote,1.1*cote,-2,2,25,h,actuel);
+      expect(vise*cote).toBeLessThan(0.62);
+      expect(Math.abs(vise-actuel)).toBeLessThan(0.03);
+    }
+  });
+
   it('bornes : jamais au-delà des limites de la chaussée', () => {
     const state = createPlacementManche();
     expect(run(state, 5, -1, 30, 0, -1.2, 1.7)).toBeCloseTo(1.7, 6);

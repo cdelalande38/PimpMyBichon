@@ -11,27 +11,27 @@
     "fontvieille": {
       "tour1": {
         "auto": 360.7,
-        "main": 164.5,
+        "main": 160.8,
         "vehicules": {
           "bobber": {
             "auto": 360.7,
-            "main": 164.5
+            "main": 160.8
           },
           "concept": {
             "auto": 360.3,
-            "main": 137.3
+            "main": 133.1
           },
           "cox": {
             "auto": 366.4,
-            "main": 204.5
+            "main": 204.8
           },
           "sportive": {
             "auto": 360.7,
-            "main": 137.2
+            "main": 133.7
           },
           "van": {
             "auto": 363.2,
-            "main": 192.5
+            "main": 192.9
           }
         }
       }
@@ -39,27 +39,27 @@
     "port": {
       "tour1": {
         "auto": 291.8,
-        "main": 124.7,
+        "main": 124.6,
         "vehicules": {
           "bobber": {
             "auto": 291.8,
-            "main": 124.7
+            "main": 124.6
           },
           "concept": {
             "auto": 291.5,
-            "main": 104.2
+            "main": 104
           },
           "cox": {
             "auto": 296.7,
-            "main": 159.8
+            "main": 159
           },
           "sportive": {
             "auto": 291.8,
-            "main": 104.5
+            "main": 104.4
           },
           "van": {
             "auto": 293.8,
-            "main": 151.8
+            "main": 151.2
           }
         }
       }

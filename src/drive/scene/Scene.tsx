@@ -133,7 +133,12 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
     const frozen = driveDebug.figer === true;
     if (frozen && frozenAt.current < 0) frozenAt.current = state.clock.elapsedTime;
     if (!frozen) frozenAt.current = -1;
-    engine?.frame(state.gl, state.scene, state.camera as PerspectiveCamera, frozen ? 0 : delta, frozen ? frozenAt.current : state.clock.elapsedTime, stage.current);
+    const pas = frozen ? (driveDebug.pas ?? 0) : delta;
+    if (frozen && pas > 0) {
+      frozenAt.current += pas;
+      delete driveDebug.pas;
+    }
+    engine?.frame(state.gl, state.scene, state.camera as PerspectiveCamera, pas, frozen ? frozenAt.current : state.clock.elapsedTime, stage.current);
   });
   // Avant la boucle de la scène (priorité négative) : chronomètre du processeur graphique (diagnostic).
   useFrame((state) => driveDebug.beforeFrame?.(state.gl), -1);

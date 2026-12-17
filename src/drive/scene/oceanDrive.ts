@@ -1,6 +1,7 @@
 // Accessoires fixes du front de mer. Vue depuis la chaussée, x va vers la
 // gauche et -z vers la rue. Les panneaux ont une épaisseur, les tubes sont
 // dans le même lot opaque que leur support, y compris dans le reflet du sol.
+import { Color } from 'three';
 import type { Promenade } from '../../data/mapTypes.ts';
 import type { Lot } from './littoral.ts';
 
@@ -9,6 +10,24 @@ const styles = [
   ['#1a616b','#48f8ea','#93dcd1'], ['#90314e','#ff4879','#ffb3a1'],
   ['#2b416d','#ffa75a','#a3c6e7'], ['#624371','#ec76ff','#ffd9ad'],
 ] as const;
+
+const avance = (r: number) => Math.min(3.4, -r - 6.8);
+
+// Une source au centre des tubes cintrés. Le moteur applique le même fondu
+// que pour les enseignes et conserve son plafond de six sources actives.
+export function lumiereMarquises(parc: Promenade, from: number, to: number): number[] {
+  const sources: number[] = [];
+  const [tx, tz] = parc.direction;
+  const [px, py, pz] = parc.origine;
+  const couleur = new Color();
+  for (const [i, [s, r]] of (parc.hotels ?? []).entries()) {
+    if (s < from || s >= to) continue;
+    const d = s - parc.repere, v = r + avance(r) - 0.25;
+    couleur.set(styles[i % styles.length]![1]).multiplyScalar(1.08);
+    sources.push(px + d*tx - v*tz, py + 2.8, pz + d*tz + v*tx, couleur.r, couleur.g, couleur.b);
+  }
+  return sources;
+}
 
 export function oceanDrive(hotels: NonNullable<Promenade['hotels']>, lot: Lot) {
   const { ici, placer, face, bloc } = lot;
@@ -65,6 +84,28 @@ export function oceanDrive(hotels: NonNullable<Promenade['hotels']>, lot: Lot) {
     }
     bloc(0,1.2,-1.23,0.053,2.4,0.07,laiton);
     bloc(0,2.34,-1.23,3.25,0.08,0.07,laiton);
+    // Hall derrière les portes. Les impostes et les reflets du plafond
+    // restent en retrait des poignées et des traverses en laiton.
+    const panneau = (x: number, y: number, z: number, w: number, h: number, teinte: string, em = 0) =>
+      face([[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z]],teinte,em);
+    for (const cote of [-1,1]) {
+      panneau(0.5*cote,1.22,-1.22,0.87,2.1,'#214450',-0.058);
+      panneau(0.5*cote,0.14,-1.25,0.87,0.16,laiton);
+      panneau(0.5*cote,2.51,-1.24,0.86,0.23,'#ffb764',-0.27);
+      panneau(1.22*cote,1.37,-1.22,0.35,2.5,'#e69b4c',-0.12);
+      for (let j=0;j<4;j++) {
+        const x = cote*(1.09+j*0.085);
+        panneau(x,1.37,-1.234,0.029,2.5,verre);
+      }
+      for (let j=0;j<3;j++) {
+        panneau(0.5*cote,2.13-j*0.14,-1.226,0.75-0.18*j,0.024,ivoire,-0.23);
+      }
+      panneau(0.75*cote,1.25,-1.226,0.028,1.34,neon,-0.16);
+      panneau(0.63*cote,1.25,-1.226,0.027,1.06,neon,-0.11);
+      panneau(1.6*cote,0.21,-1.582,0.29,0.42,laiton);
+      panneau(1.6*cote,0.42,-1.585,0.29,0.052,fonce);
+      for (let j=0;j<4;j++) panneau(cote*(demi-0.31),1.3+0.12*j,-0.29,0.57,0.039,fonce);
+    }
     // Mât central et rosace en éventail sur fond de céramique émaillée.
     bloc(0,(haut+3)/2,-0.38,2.68,haut-3,1.35,enduit);
     bloc(0,(haut+3)/2,-1.09,2.12,haut-3.18,0.12,fonce);
@@ -80,7 +121,7 @@ export function oceanDrive(hotels: NonNullable<Promenade['hotels']>, lot: Lot) {
       face([[-0.022,4.44,-1.18],[0.022,4.44,-1.18],[x+0.082,y,-1.18],[x-0.082,y,-1.18]],j%2 ? laiton : neon,j%2 ? 0 : -1.6);
     }
     // Marquise cintrée, trois filets lumineux et soffite en retrait.
-    const nez = Math.min(3.4,-r-6.8);
+    const nez = avance(r);
     bloc(0,3.03,-(nez-0.48)/2,4.88,0.76,nez-0.48,fonce);
     for (let j=0;j<8;j++) {
       const bord = (k: number, y: number): [number,number,number] => {

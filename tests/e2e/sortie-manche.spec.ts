@@ -98,7 +98,7 @@ test.describe('sortie de nuit : le manche garde le doigt', () => {
     const placementHaut = await lire('placement');
     await expect(manche).toHaveAttribute('data-actif', 'true');
     const dial = await centre(page, '.drive-dial');
-    await doigts.bouger(1, dial.x - 60, dial.y);
+    await doigts.bouger(1, base.x + 30, dial.y);
     await expect.poll(() => lire('placement')).toBeLessThan(placementHaut);
     await expect(manche).toHaveAttribute('data-actif', 'true');
 
@@ -112,8 +112,8 @@ test.describe('sortie de nuit : le manche garde le doigt', () => {
     await expect(manche).toHaveAttribute('data-actif', 'true');
 
     // 4. Retour vers le haut, puis un second doigt : dans la zone (ignoré), sur le NOS (il tire), levé.
-    await doigts.bouger(1, base.x + 30, base.y - 60);
-    await expect.poll(() => lire('gaz')).toBeGreaterThan(0.5);
+    await doigts.bouger(1, base.x + 30, base.y - 40);
+    await expect.poll(() => lire('gaz')).toBeCloseTo(0.66, 1);
     const gaz = await lire('gaz');
     const placement = await lire('placement');
     await doigts.poser({ id: 2, x: zone.x + zone.width * 0.7, y: zone.y + zone.height * 0.3 });
@@ -127,7 +127,11 @@ test.describe('sortie de nuit : le manche garde le doigt', () => {
     expect(await lire('gaz')).toBe(gaz);
     expect(await lire('placement')).toBe(placement);
     await doigts.bouger(1, base.x + 30, base.y - 100);
-    await expect.poll(() => lire('gaz')).toBeGreaterThan(gaz);
+    await expect.poll(() => lire('gaz')).toBe(1);
+    expect(await lire('placement')).toBe(placement);
+    await doigts.bouger(1, base.x + 56, base.y - 100);
+    await expect.poll(() => lire('placement')).toBe(1);
+    expect(await lire('gaz')).toBe(1);
 
     // 5. Une capture du pointeur perdue sans que le doigt se lève : reprise, le doigt mène toujours.
     await page.evaluate(() => {

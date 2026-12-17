@@ -61,13 +61,13 @@ export const CAMERA_FEEL = {
   fovFull: 70,
   fovBoost: 7,
   /** Poursuite : recul par m/s² d'accélération ressentie (m), recul et rapprochement les plus forts (m). */
-  pullBack: 0.25,
-  pullBackMax: 1.4,
-  pullFwdMax: 0.9,
+  pullBack: 0.105,
+  pullBackMax: 0.58,
+  pullFwdMax: 0.52,
   /** Poursuite : abaissement à pleine vitesse (m, atteint à fovFull) et à l'accélération (m par m/s², plafond). */
-  speedLower: 0.55,
-  lower: 0.05,
-  lowerMax: 0.3,
+  speedLower: 0.36,
+  lower: 0.015,
+  lowerMax: 0.09,
   /** Tremblement : vitesse où il commence et où il plafonne (m/s), amplitude au plafond (m). */
   shakeFrom: 34,
   shakeFull: 75,
@@ -80,13 +80,13 @@ export const CHASE = {
   tau: 0.4,
   max: 0.26,
   /** Retard sur la place (s) et écart latéral le plus fort (m). */
-  lateralTau: 0.25,
-  lateralMax: 1.2,
+  lateralTau: 0.14,
+  lateralMax: 0.55,
   /** Au-delà de ce temps (s) ou de cet écart d'abscisse (m) entre deux plans : la caméra se remet dans l'axe. */
   gap: 0.5,
   jump: 30,
   /** Embarquée : part du roulis suivie par l'image, et inclinaison la plus forte (rad), voiture et moto. */
-  rollShare: { car: 0.6, bike: 0.5 },
+  rollShare: { car: 0.32, bike: 0.5 },
   rollMax: 0.4,
   /** Embarquée : regard vers l'intérieur de la courbe (m par 1/m de courbure au point visé), borné (m). */
   inside: 220,
@@ -412,7 +412,7 @@ export function cameraShot(
       // En pause ou en seconde passe de rendu, conserver exactement le cadrage.
       const suivi = dt > 0 || (dt === 0 && pull === chase.pull);
       chase.pull = pull;
-      chase.swing += (swing - chase.swing) * (suivi ? 1 - Math.exp(-dt / 0.16) : 1);
+      chase.swing += (swing - chase.swing) * (suivi ? 1 - Math.exp(-dt / 0.26) : 1);
       const back = frame.halfLength * 2 + 4 + chase.swing + liveNos.recul;
       // Au recul, dégager la chaussée derrière le pare-chocs sans retourner la vue.
       const manoeuvre = motion.reversing ? Math.min(1, motion.speed / 2) : 0;
@@ -437,7 +437,7 @@ export function cameraShot(
       }
       out.position[0] += lx * shakeX;
       out.position[2] += lz * shakeX;
-      const visée = frame.halfLength * (0.6 - 1.25 * manoeuvre);
+      const visée = frame.halfLength * (0.43 - 1.08 * manoeuvre);
       set(out.target, px + Math.cos(capMarche) * visée, py + frame.height * (0.93 - 0.57 * manoeuvre), pz - Math.sin(capMarche) * visée);
       out.fov = 50 + extraFov;
       return out;

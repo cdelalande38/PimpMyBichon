@@ -5,42 +5,42 @@
   "outil": "npm run courses:drift",
   "departs": {
     "laffrey": {
-      "score": 7140,
+      "score": 5920,
       "vehicules": {
         "bobber": 4270,
-        "concept": 9670,
+        "concept": 12460,
         "cox": 7980,
-        "sportive": 7140,
+        "sportive": 5920,
         "van": 3340
       }
     },
     "rampe": {
-      "score": 13070,
+      "score": 12170,
       "vehicules": {
         "bobber": 6000,
-        "concept": 24910,
+        "concept": 21560,
         "cox": 15210,
-        "sportive": 13070,
+        "sportive": 12170,
         "van": 4810
       }
     },
     "petichet": {
-      "score": 2910,
+      "score": 3030,
       "vehicules": {
         "bobber": 2610,
-        "concept": 9100,
+        "concept": 8100,
         "cox": 5660,
-        "sportive": 2910,
+        "sportive": 3030,
         "van": 2130
       }
     },
     "pierre-chatel": {
-      "score": 3370,
+      "score": 3700,
       "vehicules": {
         "bobber": 2330,
-        "concept": 4680,
-        "cox": 5410,
-        "sportive": 3370,
+        "concept": 4630,
+        "cox": 5420,
+        "sportive": 3700,
         "van": 1620
       }
     },
@@ -48,9 +48,9 @@
       "score": 760,
       "vehicules": {
         "bobber": 530,
-        "concept": 4470,
+        "concept": 3250,
         "cox": 2430,
-        "sportive": 740,
+        "sportive": 730,
         "van": 760
       }
     }

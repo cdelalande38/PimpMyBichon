@@ -9,6 +9,7 @@
  * @property {Float32Array} positions
  * @property {Float32Array} normals
  * @property {Uint32Array} indices
+ * @property {Uint8Array} [rebond] Lumière indirecte du décor et proximité des murs, quatre octets par sommet.
  */
 /**
  * @typedef {object} GlbMaterial
@@ -97,11 +98,18 @@ export function writeGlb(scene) {
       const norView = pushView(p.normals, ARRAY_BUFFER);
       accessors.push({ bufferView: norView, componentType: FLOAT, count, type: 'VEC3' });
       const normal = accessors.length - 1;
+      /** @type {Record<string, number>} */
+      const attributes = { POSITION: position, NORMAL: normal };
+      if (p.rebond) {
+        if (p.rebond.length !== count * 4) throw Error('Éclairage incomplet');
+        attributes._PMBREBOND = accessors.length;
+        accessors.push({ bufferView: pushView(p.rebond, ARRAY_BUFFER), componentType: 5121, normalized: true, count, type: 'VEC4' });
+      }
       const small = count < 65536;
       const idx = small ? Uint16Array.from(p.indices) : p.indices;
       const idxView = pushView(idx, ELEMENT_ARRAY_BUFFER);
       accessors.push({ bufferView: idxView, componentType: small ? UNSIGNED_SHORT : UNSIGNED_INT, count: p.indices.length, type: 'SCALAR' });
-      return { attributes: { POSITION: position, NORMAL: normal }, indices: accessors.length - 1, material: p.material, mode: 4 };
+      return { attributes, indices: accessors.length - 1, material: p.material, mode: 4 };
     }),
   }));
 

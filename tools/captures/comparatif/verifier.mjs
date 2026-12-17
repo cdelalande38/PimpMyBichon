@@ -1,4 +1,4 @@
-/* global document, innerWidth, innerHeight */
+/* global document, innerWidth, innerHeight, HTMLVideoElement */
 // Exercer le fichier autonome sans serveur ni réseau, y compris les raccourcis du direct.
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -93,6 +93,49 @@ try {
   await mesurer();
   await page.screenshot({ path: resolve(dossier, 'presentation-van.png') });
   await page.keyboard.press('c');
+  await page.keyboard.press('0');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Garage · Sous les spots');
+  assert.equal(await page.locator('#format').inputValue(), 'pc');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({ path: resolve(dossier, 'presentation-spots.png') });
+  await page.keyboard.press('c');
+  await page.keyboard.press('p');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Monaco · La promenade du port');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({path:resolve(dossier,'presentation-promenade.png')});
+  await page.keyboard.press('c');
+  await page.keyboard.press('l');
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Miami · Marquises de nuit');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({path:resolve(dossier,'presentation-facades.png')});
+  await page.keyboard.press('c');
+  /** @param {string} id */
+  const verifierLecture = async (id) => {
+    await page.locator('#' + id).waitFor();
+    await page.waitForFunction((nom) => {
+      const video = document.getElementById(nom);
+      return video instanceof HTMLVideoElement && !video.paused && video.currentTime > 0.1;
+    }, id, { timeout: 10000 });
+  };
+  await page.keyboard.press('s');
+  await verifierLecture('souris');
+  await page.locator('#autre-film').click();
+  await verifierLecture('conduite');
+  await page.keyboard.press('Escape');
+  await page.locator('#film').waitFor({ state: 'hidden' });
+  await page.keyboard.press('v');
+  await page.locator('#film').waitFor();
+  await verifierLecture('conduite');
+  await page.keyboard.press('Escape');
+  await page.locator('#film').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#sujets option:checked').innerText(), 'Monaco · Contact de nuit');
+  await page.keyboard.press('d');
+  await mesurer();
+  await page.screenshot({path:resolve(dossier,'presentation-contact.png')});
+  await page.keyboard.press('c');
   let total = 0;
   for (let i = 0; i < nombre; i++) {
     await page.locator('#sujets').selectOption(String(i));
@@ -142,6 +185,10 @@ try {
   ];
   for (const [width, height] of tailles) {
     await page.setViewportSize({ width, height });
+    await page.keyboard.press('0');
+    assert.equal(await page.locator('#format').inputValue(), width >= 700 ? 'pc' : 'portrait');
+    await mesurer();
+    await choisir('Les trois destinations');
     for (const appareil of ['pc', 'portrait', 'paysage']) {
       await page.locator('#format').selectOption(appareil);
       for (const key of ['d', 'c']) {

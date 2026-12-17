@@ -65,6 +65,8 @@ export interface NightUniforms {
   /** Milieu des phares et direction du faisceau, dans le repère de la carte. */
   pmbHeadPos: { value: Vector3 };
   pmbDemiCaisse: { value: Vector2 };
+  /** Position de l’œil en orbite et rayon de dégagement du premier plan. */
+  pmbOrbite: { value: Vector4 };
   pmbHeadDir: { value: Vector3 };
   pmbHeadOn: { value: number };
   /** Haut et droite du véhicule (repère de la carte), demi-écart des deux phares (0 : un seul phare, moto). */
@@ -155,6 +157,7 @@ export function createNightUniforms(): NightUniforms {
     pmbRain: { value: 0 },
     pmbHeadPos: { value: new Vector3() },
     pmbDemiCaisse: { value: new Vector2() },
+    pmbOrbite: { value: new Vector4(0,0,0,0) },
     pmbHeadDir: { value: new Vector3(1, 0, 0) },
     pmbHeadOn: { value: 1 },
     pmbHeadUp: { value: new Vector3(0, 1, 0) },
@@ -198,6 +201,13 @@ export function createNightUniforms(): NightUniforms {
 }
 
 const VERTEX_HEAD = /* glsl */ `
+#ifdef PMB_REBOND
+attribute vec4 _pmbrebond;
+#endif
+#ifdef PMB_MAT
+uniform vec4 pmbOrbite;
+flat varying float vPmbMat;
+#endif
 varying vec3 vPmbWorld;
 varying vec3 vPmbNormal;
 #ifdef PMB_ROAD
@@ -206,7 +216,14 @@ varying vec4 vPmbRoad;
 #endif
 #ifdef PMB_FACADE
 attribute vec3 pmbFacade;
-varying vec3 vPmbFacade;
+flat varying vec3 vPmbFacade;
+#endif
+#ifdef PMB_REBOND
+varying vec4 vPmbRebond;
+#endif
+#ifdef PMB_QUAI
+attribute vec3 pmbQuai;
+varying vec3 vPmbQuai;
 #endif
 #ifdef PMB_EMIT
 attribute float pmbEmit;
@@ -244,7 +261,26 @@ const VERTEX_BODY = /* glsl */ `
   #endif
   pmbWp = modelMatrix * pmbWp;
   vPmbWorld = pmbWp.xyz;
+  #ifdef PMB_QUAI
+  vPmbQuai = pmbQuai;
+  #endif
+  #ifdef PMB_REBOND
+  vPmbRebond = _pmbrebond;
+  #endif
   vPmbNormal = mat3( modelMatrix ) * pmbN;
+  #ifdef PMB_MAT
+  vPmbMat = 1.0;
+  #ifdef USE_INSTANCING
+  // Seulement la vue principale en orbite. Lampadaires et chevrons
+  // restent entiers dans les sondes, les ombres et le miroir.
+  if (pmbOrbite.w > 0.0 && distance(cameraPosition,pmbOrbite.xyz)<0.02) {
+    vec2 axe = (modelMatrix*instanceMatrix[3]).xz;
+    float d = distance(axe,cameraPosition.xz);
+    vPmbMat = smoothstep(pmbOrbite.w-0.8,pmbOrbite.w,d);
+    if (vPmbMat <= 0.0) gl_Position = vec4(2.0,2.0,2.0,1.0);
+  }
+  #endif
+  #endif
   #ifdef PMB_EMIT
   vPmbEmit = pmbEmit;
   #endif
@@ -340,6 +376,9 @@ float pmbNoise( vec2 p ) {
 `;
 
 const FRAGMENT_HEAD = /* glsl */ `
+#ifdef PMB_MAT
+flat varying float vPmbMat;
+#endif
 // Le décor ne prend pas la sonde de réflexion (voir l'en-tête du fichier) : ciel réfléchi calculé.
 #undef USE_ENVMAP
 #define PMB_GLARE_MAX 3.0
@@ -349,7 +388,13 @@ varying vec3 vPmbNormal;
 varying vec4 vPmbRoad;
 #endif
 #ifdef PMB_FACADE
-varying vec3 vPmbFacade;
+flat varying vec3 vPmbFacade;
+#endif
+#ifdef PMB_REBOND
+varying vec4 vPmbRebond;
+#endif
+#ifdef PMB_QUAI
+varying vec3 vPmbQuai;
 #endif
 #ifdef PMB_EMIT
 varying float vPmbEmit;
@@ -440,6 +485,10 @@ reflectedLight.directSpecular = min( reflectedLight.directSpecular * PMB_DIRECT_
 
 const ROUGHNESS_PATCH = /* glsl */ `
 #include <roughnessmap_fragment>
+#ifdef PMB_MAT
+// Transition tramée sans passe transparente ni changement du tri.
+if (vPmbMat < 1.0 && fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00584)))) > vPmbMat) discard;
+#endif
 float pmbPuddle = 0.0;
 float pmbGloss = 0.0;
 // Météo locale : sous un tunnel (chaussée marquée « au sec » sommet par sommet), ni pluie ni neige.
@@ -459,6 +508,28 @@ float pmbRainL = pmbRain * ( 1.0 - pmbDryL );
 float pmbSnowL = pmbSnow * ( 1.0 - pmbDryL );
 float pmbWetA = 0.0;
 ${SOL_SURFACE}
+#ifdef PMB_QUAI
+// Les UV du tablier sont en mètres depuis le premier pilier. Toutes les
+// autres faces du port portent (0,0), y compris le mobilier et les coques.
+vec2 coordQuai = vPmbQuai.xy;
+if (coordQuai.y > 0.0) {
+  vec2 largeur = max(fwidth(coordQuai),vec2(0.003));
+  vec2 dalle = coordQuai*vec2(1.25,2.0);
+  dalle.x += 0.5*mod(floor(dalle.y),2.0);
+  vec2 bord = abs(fract(dalle+0.5)-0.5)*vec2(0.8,0.5);
+  vec2 joint = (1.0-smoothstep(vec2(0.0),0.012+largeur,bord))*0.012/(0.012+largeur);
+  float detail = 1.0-smoothstep(0.06,0.28,max(largeur.x,largeur.y));
+  float ton = pmbHash(floor(dalle))*0.18-0.09;
+  float bande = abs(abs(coordQuai.y-9.78)-2.68);
+  float filet = 1.0-smoothstep(0.067,0.072+largeur.y,bande);
+  vec3 pierre = mix(diffuseColor.rgb,vec3(0.16,0.062,0.033),filet);
+  float pied = smoothstep(12.1,12.95,coordQuai.y);
+  diffuseColor.rgb = pierre*(0.71+detail*(ton-0.45*max(joint.x,joint.y)))*(1.0-0.46*pied);
+  roughnessFactor = 0.69-0.31*pmbWetL;
+  vec2 d = vec2(mod(coordQuai.x+6.0,12.0)-6.0,13.0-coordQuai.y);
+  totalEmissiveRadiance += vec3(1.0,0.48,0.13)*pmbLampOn*0.61/(1.0+dot(d,d)*0.84);
+}
+#endif
 #ifdef PMB_WET
 {
   // Mouillé par plaques : des zones restent plus sèches (reflets cassés, jamais un miroir), des flaques
@@ -603,9 +674,13 @@ if ( vPmbBranch.x >= 6.0 ) {
 } else if ( vPmbTrunk < 0.5 ) {
   // Houppier maritime, UV entre 0 et 1.
   vec2 q = vPmbBranch * 2.0 - 1.0;
-  float tuft = pmbNoise( q * 5.5 + pmbSeed ) * 0.6 + pmbNoise( q * 17.0 - pmbSeed ) * 0.4;
-  if ( dot( q, q ) > 0.4 + tuft * 0.86 ) discard;
-  pmbLeaf = (0.55 + 1.16 * tuft) * (1.0 + 0.42 * q.y);
+  float fin = 1.0-smoothstep(0.018,0.14,length(fwidth(q)));
+  float grappe = pmbNoise(q*5.5+pmbSeed);
+  float aiguilles = mix(0.5,pmbNoise(q*31.0-pmbSeed),fin);
+  float tuft = grappe*0.62+aiguilles*0.38;
+  if (dot(q,q) > 0.27+tuft*1.04) discard;
+  pmbLeaf = (0.45+1.34*tuft)*(1.0+0.47*q.y);
+  diffuseColor.rgb *= vec3(0.88,1.08,1.23);
 }
 diffuseColor.rgb *= pmbLeaf;
 if ( pmbJour > 0.0 ) {
@@ -773,7 +848,7 @@ float pmbGlassFar = 0.0;
     pmbFacadeEmit = mix( winG * tintG * litG * 1.3, tintG * winAvgG * 0.3, farG );
     pmbGlass = winG * ( 1.0 - farG );
     pmbGlassFar = winAvgG * farG;
-    roughnessFactor = mix( roughnessFactor, 0.1, pmbGlass );
+    roughnessFactor = mix( roughnessFactor, 0.14, pmbGlass );
     roughnessFactor = mix( roughnessFactor, 0.5, hangar * ( 1.0 - pmbGlass ) * ( 1.0 - door ) );
   } else if ( abs( nW.y ) < 0.6 ) {
     vec2 td = normalize( vec2( -nW.z, nW.x ) + vec2( 1e-4 ) );
@@ -889,12 +964,24 @@ float pmbGlassFar = 0.0;
     float detail = 1.0 - smoothstep( 0.025, 0.15, max( wu, wv ) );
     float depth = mix( 0.12, 0.39 + 0.61 * curtain, jamb ) * (0.32 + 0.68 * edgeLight);
     depth *= 0.55 + 0.58 * smoothstep( 0.02, 0.84, pane.y );
-    // Comptoirs et rayonnages en vitrine, spots dans le plafond.
+    // Deux plans derrière la vitrine. Le présentoir se décale moins vite que
+    // le fond de la boutique. Les montants, eux, restent solidaires du verre.
+    vec3 vitrine = vec3(0.0);
     if ( shop > 0.5 ) {
-      float counter = smoothstep( 0.18 + h2 * 0.23, 0.45 + h2 * 0.23, back.y );
-      depth *= 0.22 + 0.78 * counter;
-      depth += 0.4 * pmbBox( back.y, 0.84, 0.89, wv*2.0 ) * jamb;
-      tint = mix( tint, accent, 0.55 );
+      vec2 presentoir = mix(pane,back,0.42);
+      float comptoir = 1.0-smoothstep(0.2+h2*0.17,0.24+h2*0.17,presentoir.y);
+      float etagere = pmbBox(back.y,0.44,0.47,wv*1.6)+pmbBox(back.y,0.65,0.68,wv*1.6);
+      float rayons = pmbBox(back.y,0.47,0.65,wv)*pmbBox(fract(back.x*6.0),0.14,0.8,wu*6.0);
+      float spot = 1.0-smoothstep(0.02,0.12+wu,length(vec2(abs(back.x-0.5)-0.25,back.y-0.89)));
+      float gorge = pmbBox(back.y,0.79,0.816,wv*1.6);
+      depth *= (1.0-0.8*comptoir)*(1.0-0.82*etagere-0.51*rayons);
+      vec3 ambre = vec3(1.0,0.63,0.32);
+      vitrine = (ambre*(spot*2.5+0.12*etagere) + accent*gorge) * jamb * detail * (0.12+lit);
+      tint = mix(tint,accent,0.52);
+      inside += vec3(0.032,0.018,0.009)*comptoir*detail;
+      // Menuiserie bronze autour des grandes baies.
+      float cadre = pmbBox(fx,x0-0.018,1.018-x0,wu)*pmbBox(fy,y0-0.015,y1+0.015,wv)-inX*inY;
+      wall = mix(wall,vec3(0.085,0.059,0.041),clamp(cadre+win*mullion,0.0,1.0)*detail);
     }
     glow *= mix( 0.39, depth, detail );
     inside *= mix( 1.0, 0.38 + depth, detail );
@@ -909,7 +996,7 @@ float pmbGlassFar = 0.0;
     vec3 near = mix( wall, inside, win ) * occlusion;
     float winAvg = ( 1.0 - 2.0 * x0 ) * ( y1 - y0 );
     diffuseColor.rgb = mix( near, wall * ( 1.0 - winAvg * 0.8 ), far );
-    pmbFacadeEmit = mix( win * tint * glow, vec3( 1.0, 0.68, 0.44 ) * litP * winAvg * 0.42, far );
+    pmbFacadeEmit = mix( win * (tint * glow + vitrine), vec3( 1.0, 0.68, 0.44 ) * litP * winAvg * 0.42, far );
     float ledge = hgt >= 8.5 ? (fam < 1.5 ? 3.18 : 3.6) : hgt - 0.32;
     float wash = max( 0.0, 1.0 - abs( y - ledge ) * 0.77 );
     pmbFacadeEmit += accent * wash * wash * 0.32 * (1.0 - win * 0.45) * (1.0 - edifice);
@@ -918,10 +1005,12 @@ float pmbGlassFar = 0.0;
     pmbFacadeEmit += tint * frame * glow * 0.18 * (1.0 - far);
     pmbGlass = win * ( 1.0 - far );
     pmbGlassFar = winAvg * far;
-    roughnessFactor = mix( roughnessFactor, 0.1, pmbGlass );
+    roughnessFactor = mix( roughnessFactor, 0.14, pmbGlass );
   } else {
     // Toit-terrasse vu de dessous ou de dessus (rare) : rien de plus.
   }
+  // Le grain du crépi ne déforme pas les reflets des baies.
+  pmbSolN *= 1.0-pmbGlass;
 }
 #endif
 #ifdef PMB_ROOF
@@ -1104,6 +1193,26 @@ const OUTPUT_PATCH = /* glsl */ `
   pmbExtra *= 1.0 + 0.15 * pmbSnowCover;
   #endif
   outgoingLight += pmbExtra;
+  #ifdef PMB_QUAI
+  if (vPmbQuai.y > 0.0) {
+    vec2 banc = abs(vec2(vPmbQuai.z,vPmbQuai.y-9.3));
+    vec2 pot = abs(vec2(vPmbQuai.z+1.94,vPmbQuai.y-9.36));
+    float bac = length(max(vec2(0.0),pot-vec2(0.42,0.39)));
+    float pied = length(vec2(abs(banc.x-0.88),max(0.0,banc.y-0.17)));
+    float assise = length(max(vec2(0.0),banc-vec2(0.91,0.18)));
+    outgoingLight *= 0.54+0.46*pmbJour;
+    outgoingLight *= (0.32+0.68*smoothstep(0.0,0.39,min(bac,pied))) *
+                     (0.58+0.42*smoothstep(0.0,0.54,assise));
+  }
+  #endif
+  #ifdef PMB_REBOND
+  // Au pied des commerces, le mur masque progressivement la lumière du ciel.
+  // Les bandes sous les auvents éclairent la pierre, même en dehors de la
+  // liste des six enseignes proches. Garder les reliefs et les joints.
+  float pied = vPmbRebond.a * vPmbRebond.a;
+  outgoingLight *= 1.0 - 0.62 * pied * (0.32 + 0.68*pied);
+  outgoingLight += vPmbRebond.rgb * pmbGlow * (0.055 + 0.4*diffuseColor.rgb) * (0.48 + 0.52*pied);
+  #endif
   #if defined( PMB_ROAD ) && defined( PMB_REFLECT )
   // La caisse occulte le ciel sous le châssis, y compris sans miroir planaire.
   vec3 rel = pW - pmbHeadPos;
@@ -1130,6 +1239,14 @@ const OUTPUT_PATCH = /* glsl */ `
   #endif
   // Éblouissement borné : le reflet des phares sur le mouillé, vu de face, ne doit pas saturer
   // toute l'image (le bloom l'étalerait) ; une valeur invalide retombe au noir.
+  #if defined(PMB_FOLIAGE) || (defined(PMB_RETRO) && defined(PMB_SKY))
+  // La tôle et le feuillage réfléchissent les phares sans prendre le
+  // blanc d’une lampe. Compression continue, teinte du reflet conservée.
+  float pic = max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+  float seuil = mix(0.26,1.8,pmbJour);
+  float excedent = max(0.0,pic-seuil);
+  outgoingLight *= (seuil+excedent/(1.0+2.6*excedent))/(seuil+excedent);
+  #endif
   outgoingLight = clamp( outgoingLight, 0.0, PMB_GLARE_MAX );
   if ( any( isnan( outgoingLight ) ) ) outgoingLight = vec3( 0.0 );
 }
@@ -1175,6 +1292,9 @@ export interface NightPatch {
   retro?: number;
   windows?: boolean;
   emit?: boolean;
+  /** Dallage du port, UV métriques. */
+  quai?: boolean;
+  mat?: boolean;
   /** Enrobé de la chaussée (grain procédural). */
   grain?: boolean;
   /** Eau : force des rides du reflet calculé. */
@@ -1197,6 +1317,8 @@ export interface NightPatch {
   sky?: { gain: number; metal: number };
   /** Textures du sol et du bâti (sol.ts) : enrobé, marquage, bas-côté, terrain, façade. */
   sol?: SolUse;
+  /** Éclairage calculé par sommet du trottoir et du terrain lors de la fabrication. */
+  rebond?: boolean;
   /** Arbres et palmiers (attribut `pmbTrunk`) : teinte par arbre, touffes et écorce, de jour. */
   foliage?: boolean;
 }
@@ -1213,7 +1335,7 @@ if ( vPmbTrunk < 0.5 ) {
   // Normale de la masse de feuillage, indépendante de la face qui porte le dessin.
   vec3 dir = vec3( vPmbWorld.x - vPmbTree.x, 0.58, vPmbWorld.z - vPmbTree.y );
   vec3 mass = normalize( dir ) + pmbFd * 0.95;
-  normal = normalize( normal * 0.32 + ( viewMatrix * vec4( mass, 0.0 ) ).xyz );
+  normal = normalize( normal * (vPmbBranch.x < 1.5 ? 0.06 : 0.32) + ( viewMatrix * vec4( mass, 0.0 ) ).xyz );
 }
 #endif
 `;
@@ -1248,6 +1370,8 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.retro !== undefined) defines.PMB_RETRO = fixed(patch.retro);
   if (patch.windows) defines.PMB_WINDOWS = '';
   if (patch.emit) defines.PMB_EMIT = '';
+  if (patch.quai) defines.PMB_QUAI = '';
+  if (patch.mat) defines.PMB_MAT = '';
   if (patch.grain) defines.PMB_GRAIN = '';
   if (patch.water !== undefined) defines.PMB_WATER = fixed(patch.water);
   if (patch.road) defines.PMB_ROAD = '';
@@ -1261,6 +1385,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
     defines.PMB_SKY = fixed(patch.sky.gain);
     defines.PMB_SKY_METAL = fixed(patch.sky.metal);
   }
+  if (patch.rebond) defines.PMB_REBOND = '';
   if (patch.sol) Object.assign(defines, solDefines(patch.sol));
   defines.PMB_HEAD_DIFFUSE = fixed(patch.head?.diffuse ?? 1);
   defines.PMB_HEAD_SPEC = fixed(patch.head?.spec ?? 1);
@@ -1315,11 +1440,11 @@ export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
   toit: { color: '#1c1a1a', roughness: 0.85, envMapIntensity: 0, patch: { lamps: { diffuse: 3, spec: 0.1 }, roof: true, snow: 0.25 } },
   fenetre: { color: '#20242c', roughness: 0.12, envMapIntensity: 0, patch: { windows: true } },
   ouvrage: { color: '#3a3b40', roughness: 0.85, envMapIntensity: 0, patch: { lamps: { diffuse: 5, spec: 0.2 }, retro: 2, snow: 0.6, road: true } },
-  glissiere: { color: '#8d9196', roughness: 0.35, metalness: 0.75, envMapIntensity: 0, patch: { retro: 6, head: { diffuse: 1, spec: 2 }, sky: { gain: 0.5, metal: 1 }, snow: 0.7 } },
+  glissiere: { color: '#8d9196', roughness: 0.35, metalness: 0.75, envMapIntensity: 0, patch: { retro: 1.5, head: { diffuse: 0.055, spec: 0.15 }, sky: { gain: 0.5, metal: 1 }, snow: 0.7 } },
 };
 
 /** Les matières des rôles, une par rôle, partagées par tous les tronçons. */
-export function createRoleMaterials(uniforms: NightUniforms): Map<string, MeshStandardMaterial> {
+export function createRoleMaterials(uniforms: NightUniforms, terrasses = false): Map<string, MeshStandardMaterial> {
   const out = new Map<string, MeshStandardMaterial>();
   for (const [role, look] of Object.entries(ROLE_LOOKS) as Array<[MapMaterialRole, RoleLook]>) {
     const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, metalness: look.metalness ?? 0, envMapIntensity: look.envMapIntensity ?? 1 });
@@ -1329,7 +1454,8 @@ export function createRoleMaterials(uniforms: NightUniforms): Map<string, MeshSt
       m.polygonOffsetFactor = -1;
       m.polygonOffsetUnits = -4;
     }
-    patchNight(m, uniforms, { ...look.patch, sol: SOL_ROLES[role] });
+    const rebond = terrasses && (role === 'terrain' || role === 'accotement');
+    patchNight(m, uniforms, { ...look.patch, sol: SOL_ROLES[role], rebond });
     if (SOL_ROLES[role]) m.addEventListener('dispose', releaseSolTextures);
     out.set(role, m);
   }

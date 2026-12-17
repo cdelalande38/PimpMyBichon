@@ -314,6 +314,8 @@ export interface DriveTelemetry {
   progress: number;
   /** Vitesse conseillée dans le virage en km/h, nulle en dehors du freinage. */
   cibleVirage?: number;
+  /** Inviter à relâcher les gaz après plusieurs impacts sans correction. */
+  relance?: boolean;
   finished: boolean;
   /** Départ arrêté (src/drive/depart.ts) : « attente », « feux », « parti » ou « arrive » ; absent : « attente ». */
   depart?: PhaseDepart;

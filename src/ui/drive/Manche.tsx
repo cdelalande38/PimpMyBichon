@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { useDrive } from '../../state/drive.ts';
 import { appuyer, avancerClavier, etatClavierVide, relacher, TOUCHES_LANCEMENT, toutRelacher } from './clavier.ts';
 import { useBoucleImage } from './CompteTours.tsx';
-import { boutonDeLancement, boutonManche, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
+import { boutonDeLancement, boutonManche, directionSouris, SOURIS, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
 import { premiereManette } from './manette.ts';
 
 /** Ce que tiennent les doigts, à la main. */
@@ -32,19 +32,15 @@ export const MANUEL: { stick: LectureManche; pad: LectureManche & { nos: boolean
   frein: false,
 };
 
-/**
- * Écrit dans le store ce que tiennent les doigts ; `steer` absent quand rien ne braque (pédales en
- * direction assistée : le placement passe par `lane`).
- */
-export function appliquerManuel(manche: boolean): void {
+/** Les pédales et le manche partagent la même direction analogique. */
+export function appliquerManuel(): void {
   const m = MANUEL;
-  // Le clavier braque aussi aux pédales en direction assistée, tant qu'il tient quelque chose.
   const steer = m.stick.steer !== 0 ? m.stick.steer : m.pad.steer !== 0 ? m.pad.steer : m.clavier.steer;
   useDrive.getState().setManual({
     throttle: Math.max(m.stick.throttle, m.pad.throttle, m.clavier.throttle, m.gaz ? 1 : 0),
     brake: Math.max(m.stick.brake, m.pad.brake, m.clavier.brake, m.frein ? 1 : 0),
     reverse: m.frein || m.pad.brake > 0.1 || m.clavier.brake > 0 || undefined,
-    steer: manche || m.clavier.tenu || m.pad.steer !== 0 ? steer : undefined,
+    steer,
   });
 }
 
@@ -69,7 +65,7 @@ export function lacherManuel(): void {
  * Manette physique (API Gamepad) : lue à chaque image tant qu'une est branchée et qu'on conduit à la
  * main ; rien n'est écrit tant qu'elle ne donne rien. Aucune marque n'est nommée.
  */
-export function useManettePhysique(main: boolean, manche: boolean): void {
+export function useManettePhysique(main: boolean): void {
   const etat = useRef({ branchee: false, vide: true, nos: false });
   useEffect(() => {
     const suivre = () => {
@@ -78,7 +74,7 @@ export function useManettePhysique(main: boolean, manche: boolean): void {
       if (!etat.current.branchee && !etat.current.vide) {
         Object.assign(MANUEL.pad, { throttle: 0, brake: 0, steer: 0, nos: false });
         etat.current.vide = true;
-        appliquerManuel(manche);
+        appliquerManuel();
       }
     };
     suivre();
@@ -88,7 +84,7 @@ export function useManettePhysique(main: boolean, manche: boolean): void {
       window.removeEventListener('gamepadconnected', suivre);
       window.removeEventListener('gamepaddisconnected', suivre);
     };
-  }, [manche]);
+  }, []);
   useBoucleImage(() => {
     const e = etat.current;
     if (!e.branchee) return;
@@ -102,7 +98,7 @@ export function useManettePhysique(main: boolean, manche: boolean): void {
     const lu = lireManettePhysique(pad, MANUEL.pad);
     const vide = lu.throttle === 0 && lu.brake === 0 && lu.steer === 0;
     // Écrit tant qu'elle donne quelque chose, et une fois encore quand elle retombe à zéro.
-    if (!vide || !e.vide) appliquerManuel(manche);
+    if (!vide || !e.vide) appliquerManuel();
     e.vide = vide;
     if (lu.nos && !e.nos) useDrive.getState().fireNos();
     e.nos = lu.nos;
@@ -128,7 +124,7 @@ export function toucheAilleurs(event: KeyboardEvent, enCourse = false): boolean 
  * gaz, le frein et la direction, Espace ou Maj pour le NOS (./clavier.ts). Le braquage monte et revient
  * dans la boucle d'image ; rien n'est écrit tant que le clavier ne donne rien.
  */
-export function useClavier(main: boolean, manche: boolean): void {
+export function useClavier(main: boolean): void {
   const etat = useRef(etatClavierVide());
   const suivi = useRef({ vide: true, avant: 0 });
   const aLaMain = useRef(main);
@@ -191,7 +187,7 @@ export function useClavier(main: boolean, manche: boolean): void {
     const tenu = avancerClavier(etat.current, dt, MANUEL.clavier);
     MANUEL.clavier.tenu = tenu;
     // Écrit tant qu'il donne quelque chose, et une fois encore quand tout est revenu à zéro.
-    if (tenu || !s.vide) appliquerManuel(manche);
+    if (tenu || !s.vide) appliquerManuel();
     s.vide = !tenu;
   });
 }
@@ -269,6 +265,7 @@ const POS: [number, number] = [0, 0];
 
 /** Le manche tenu par un doigt : base sous le pouce, bouton dans le rayon. */
 export interface MancheTenu {
+  souris: boolean;
   id: number;
   /** Base, dans la zone des gestes (px). */
   x: number;
@@ -285,8 +282,13 @@ export function poserManche(el: HTMLElement | null, x: number, y: number): void 
 }
 
 /** Le bouton suit le doigt (dx, dy depuis la base) ; les commandes lues vont dans `MANUEL.stick`. */
-export function bougerManche(el: HTMLElement | null, dx: number, dy: number): void {
-  lireManche(dx, dy, MANCHE.rayon, MANCHE.morte, MANUEL.stick);
+export function bougerManche(el: HTMLElement | null, dx: number, dy: number, souris = false): void {
+  lireManche(dx, dy, souris ? SOURIS.vertical : MANCHE.rayon, MANCHE.morte, MANUEL.stick);
+  if (souris) {
+    MANUEL.stick.steer = directionSouris(dx);
+    dx = MANCHE.rayon * MANUEL.stick.steer;
+    dy = MANCHE.rayon * (MANUEL.stick.brake - MANUEL.stick.throttle);
+  }
   if (!el) return;
   const [bx, by] = boutonManche(dx, dy, MANCHE.rayon, POS);
   el.style.setProperty('--bx', `${bx.toFixed(1)}px`);

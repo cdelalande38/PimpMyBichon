@@ -4,8 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 import { oceanDrive } from './oceanDrive.ts';
 import { amenagerPort } from './port.ts';
-import type { Relief } from './relief.ts';
-import type { MapChunk, Promenade } from '../../data/mapTypes.ts';
+import type { MapChunk, MapRoute, Promenade } from '../../data/mapTypes.ts';
 
 const CREME = '#fff2d6';
 const BOIS = '#b38056';
@@ -18,11 +17,11 @@ export interface Lot {
   ici(s: number): boolean;
   placer(s: number, r: number, niveau?: number): void;
   bloc(x: number, y: number, z: number, w: number, h: number, d: number, teinte: string, pente?: number, lumiere?: number): void;
-  face(points: Point[], teinte: string, lumiere?: number): void;
+  face(points: Point[], teinte: string, lumiere?: number, dallage?: boolean): void;
 }
 
 /** Un seul lot opaque par tronçon, évacué avec le reste du décor. */
-export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc: Promenade, relief?: Pick<Relief, 'ground'>): BufferGeometry | null {
+export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc: Promenade, route?: Pick<MapRoute, 'rail' | 'step'>, arbres: [number,number][] = []): BufferGeometry | null {
   const ici = (s: number) => s >= chunk.from && s < chunk.to;
   if (chunk.from >= parc.fin || chunk.to <= parc.debut) return null;
   const [tx, tz] = parc.direction;
@@ -30,24 +29,41 @@ export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc:
   const points: number[] = [];
   const couleurs: number[] = [];
   const lumieres: number[] = [];
+  const pave: number[] = [];
   const indices: number[] = [];
   const color = new Color();
   const [ox, oy, oz] = chunk.origin;
-  let sud = 0, plage = 0, altitude = py;
+  // Le tablier se raccorde au trottoir (+14 cm), avec une petite lèvre en
+  // pierre. Le rail complet est disponible même si le tronçon voisin manque.
+  const niveauQuai = (s: number) => {
+    if (!route) return py;
+    const t = s / route.step;
+    const i = Math.floor(t) * 3 + 1;
+    const a = route.rail[i] ?? py, b = route.rail[i + 3] ?? a;
+    return a + (b - a) * (t - Math.floor(t)) + 0.175;
+  };
+  let sud = 0, plage = 0, altitude = py, surQuai = false;
   function placer(s: number, r: number, niveau?: number) {
     sud = parc.repere - s;
     plage = r;
-    if (parc.port) {
-      const sol = niveau ?? relief?.ground(px - sud * tx - r * tz, pz - sud * tz + r * tx, py);
-      altitude = sol !== undefined && Number.isFinite(sol) ? sol : py;
-    }
+    surQuai = !!parc.port && niveau === undefined;
+    altitude = niveau ?? py;
   }
-  function face(p: Point[], teinte: string, lumiere = 0) {
+  function face(p: Point[], teinte: string, lumiere = 0, dallage = false) {
     const k = points.length / 3;
     color.set(teinte);
+    // Le banc et sa jardinière couvrent [s-2,5 ; s+1,1]. Le même
+    // décalage sur les quatre coins évite un glissement des ombres.
+    let banc = -100;
+    if (dallage && parc.port) {
+      const centre = parc.repere - sud + 2.8;
+      for (const b of parc.port.bancs) if (Math.abs(b-centre)<Math.abs(banc-centre)) banc = b;
+    }
     for (const [x, y, z] of p) {
       const u = x + sud, v = plage - z;
-      points.push(px - ox - u * tx - v * tz, altitude + y - oy, pz - oz - u * tz + v * tx);
+      const s = parc.repere - u;
+      if (parc.port) pave.push(dallage ? s - parc.debut : 0, dallage ? v : 0, dallage ? s - banc : 0);
+      points.push(px - ox - u * tx - v * tz, (surQuai ? niveauQuai(s) : altitude) + y - oy, pz - oz - u * tz + v * tx);
       couleurs.push(color.r, color.g, color.b);
       lumieres.push(lumiere);
     }
@@ -110,7 +126,7 @@ export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc:
     }
   }
   if (parc.port) {
-    amenagerPort(parc, parc.port, { bloc, face, ici, placer });
+    amenagerPort(parc, parc.port, { bloc, face, ici, placer }, arbres);
   } else {
     if (parc.hotels) oceanDrive(parc.hotels, { bloc, face, ici, placer });
     const postes = parc.postes ?? [];
@@ -138,6 +154,7 @@ export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc:
   geo.setAttribute('position', new BufferAttribute(new Float32Array(points),3));
   geo.setAttribute('color', new BufferAttribute(new Float32Array(couleurs),3));
   geo.setAttribute('pmbEmit', new BufferAttribute(new Float32Array(lumieres),1));
+  if (parc.port) geo.setAttribute('pmbQuai', new BufferAttribute(new Float32Array(pave),3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();

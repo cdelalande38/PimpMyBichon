@@ -2,16 +2,35 @@
 
 Document de passation, tenu à jour à chaque étape. Il dit, pour quelqu'un qui arrive à froid : ce que le commanditaire a demandé (avec ses mots), ce qui est en ligne, ce qui reste faux dans ce qui est livré, et ce qui vient. Le détail technique de chaque lot est dans le message de son commit ; les règles de travail sont dans `CLAUDE.md` ; le périmètre est dans `CAHIER_DES_CHARGES.md` (§ 5.5 pour la sortie, § 11 pour ce que la publication attend) ; les substituts et ce qui manque sont dans `TODO_ASSETS.md`.
 
-Dernière mise à jour le 16 décembre 2026.
+Dernière mise à jour le 17 décembre 2026.
 
 ## 1. Où on en est
 
 - La version du 15 décembre réunit les améliorations de conduite, les quatre circuits, les menus, les finitions de la Cox et du van. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
 - Prépublication du 16 décembre, version du jeu `256c88f`. Sur les 29 parcours essentiels, 27 ont réussi au premier passage. Les deux tests de défilement ciblaient encore l’ancien catalogue. Ils passent sur la rangée des pièces du moteur, à la souris et au toucher. Le test clavier vérifie aussi que la grille des véhicules tient dans la largeur du panneau sur ordinateur.
-- À la reprise, vérifier la fin des cinq parcours complets sur GitHub puis, si un téléphone est disponible, essayer le concept et le van en paysage et en portrait. Surveiller en particulier la stabilité en virage à Monaco et les reflets sous la pluie à Miami.
-- Le [comparatif autonome](../captures/decembre/Comparatif.html#calandre) contient 51 chapitres et 71 vues. La touche **9** ouvre le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
+- La [douzième passe](#jouabilite-virage) modifie la conduite en local. Prochain essai sur téléphone, les petites corrections au pouce à 90 km/h, puis les contacts en sortie de virage.
+- La [treizième passe](#facades) améliore les façades de Miami et Monaco et les raccords d’éclairage des quatre cartes. Elle reste en local.
+- La [quatorzième passe](#promenade-port) reprend la promenade de Monaco, les pins et les massifs de bord de route en local.
+- La [quinzième passe](#direction-pouce) corrige en local la réponse du manche, le contre-braquage assisté et le ralentissement au bord. Prochaine vérification sur téléphone physique en portrait puis en paysage.
+- La [seizième passe](#direction-souris) corrige en local les écarts à la souris, la perte de vitesse au contact et le tangage. La sortie attend la lecture des réglages sauvegardés.
+- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 66 chapitres et 89 vues. La touche **P** ouvre la promenade, **L** les façades, **S** lance le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 
 ## 2. Journal des demandes
+
+### 17 décembre
+
+- Reprise après la vidéo de Monaco du 16 décembre à 20 h 01. Le joueur décrit un écart brutal au moindre mouvement de souris, suivi d’un quasi-arrêt et de tangage. [Essai reproduit et corrections](#direction-souris).
+
+### 16 décembre
+
+- Le joueur signale un manche trop sensible et l’impression que le véhicule change de direction en virage. L’arrêt est devenu plus rare, mais le ralentissement reste excessif. Priorité donnée à la conduite avant de reprendre les décors.
+
+- La suite du rendu du littoral porte sur le relief des quais de Monaco, les pins et les plantations aux abords des circuits. Les cinq nouveaux chapitres incluent une vue en poursuite sur ordinateur et en portrait.
+
+- Suite du plan de rendu 3D. Les cinq nouveaux chapitres du comparatif montrent les entrées d’hôtel, les vitrines et les reflets des néons sur le sol, dont une vue en conduite au format téléphone.
+
+- En virage, un simple contact avec le bord arrête parfois le véhicule. Le joueur demande un léger ralentissement, une caisse stable dès les petites corrections au joystick et des étincelles au contact. Ces trois points sont réalisés en local et détaillés au § 4.
+- La version `eb8a566` est [en ligne](https://cdelalande38.github.io/PimpMyBichon/). Le contrôle des 29 parcours essentiels et la publication ont réussi. La suite du plan de rendu commence en local par les murs du garage et la réflexion du sol. Voir la onzième passe ci-dessous.
 
 ### 15 décembre
 
@@ -183,6 +202,27 @@ Un second essai de 40 s part de 1 350 m sur le circuit de Monaco. Il croise cinq
 | Standard | Jour sec | 60,0 | 16,7 ms ou moins | 137 | 266 969 |
 | Max | Nuit sous la pluie | 60,0 | 16,8 ms ou moins | 154 | 282 039 |
 
+**Onzième passe, éclairage du garage du 16 décembre**
+
+- Les six spots du fond et les trois du rail éclairent les panneaux peints. Les teintes suivent les ambiances Bichon, Néon et Atelier. Les volumes fixes proches des murs assombrissent les zones de contact. Le calcul exclut les petits objets et les meubles qui disparaissent selon le véhicule.
+- Le garage calcule le grain, les joints et les ombres une fois à sa création. Au changement d’ambiance, seules les couleurs des deux textures sont recalculées. Le canal alpha contient l’atténuation de la peinture. Une lecture par pixel de mur restitue le tout. Les deux cartes RGBA de 512 × 192 et 400 × 192 occupent 684 Kio en mémoire centrale et environ 912 Kio sur la carte graphique avec les niveaux de détail. Aucun fichier image supplémentaire à télécharger.
+- Le filtre du reflet répartit trois lectures autour du point du miroir et une sur le reflet déjà flouté. Les joints mats atténuent le reflet du véhicule. En Économie, la sonde seule éclaire le sol.
+- La touche **0** du [comparatif local](../captures/decembre/Comparatif.html#spots) ouvre le garage. Le coupé est présenté en Bichon sur ordinateur et en portrait, puis en Néon sur ordinateur. La Cox permet de voir le relief sous la lumière blanche de l’atelier.
+
+Relevés de « Sous le capot » sur le coupé immobile à l’ouverture du jeu, ambiance Bichon, Chromium avec ANGLE Vulkan, 390 × 844 et densité 1. Chaque colonne compare la version publiée et la version locale. Les compteurs décrivent une image du garage, sans mesure de cadence sur téléphone.
+
+| Qualité | Appels de dessin | Triangles | Programmes de nuanceur | Reflet du sol |
+| --- | ---: | ---: | ---: | --- |
+| Économie | 82 → 81 | 284 478 → 284 434 | 48 → 50 | Sonde |
+| Standard | 163 → 161 | 543 745 → 543 657 | 54 → 56 | 195 × 422 |
+| Max | 179 → 176 | 554 250 → 554 118 | 61 → 63 | 390 × 844 |
+
+**Contrôles de la onzième passe**
+
+- 2 258 tests réussis, dont 23 en ligne de commande. Deux mesures facultatives ignorées. Le parcours tactile des trois ambiances sur le site compilé vérifie que la sonde de réflexion reste au repos entre les changements.
+- Compilation, analyse statique, garde du dépôt, contrôle des modèles et des quatre cartes sans erreur. Avertissements déjà connus sur les 109 primitives du modèle brut du concept et six hôtes externes dans les fichiers compilés.
+- Comparatif autonome vérifié hors ligne sur 54 chapitres et 75 vues. Aucun téléphone Android détecté par ADB. Il reste à chronométrer sur appareil le premier affichage, le changement de palette et la rotation en continu.
+
 **Mesure de conduite** avec le concept de série au premier départ de chaque carte, sur le sec, direction assistée, sans NOS, au pas de 0,1 s. On compare deux stratégies sur le nouveau tracé. Les durées sont des simulations, pas des records de joueurs.
 
 | Parcours | Avec freinage anticipé | Gaz à fond sans freiner |
@@ -278,6 +318,105 @@ Les contrôles visuels de décembre ont été faits dans Chromium en rendu logic
 
 ## 4. Lots à venir
 
+<a id="jouabilite-virage"></a>
+### Douzième passe — jouabilité en virage du 16 décembre
+
+- **Frôlement.** La perte varie avec l’angle par rapport au bord. Jusqu’à 5°, seul le frottement agit. Une pression continue coûte davantage après 250 ms et cesse de coûter dès que le conducteur se dégage. La composante de choc dépend de la vitesse vers le mur au-delà d’un seuil de 8° qui descend à 5° à grande vitesse. La perte prolongée de motricité augmente avec la vitesse d’entrée et dépend de l’adhérence. Pour le coupé de série, elle apparaît progressivement entre 17 et 20 m/s. La décélération due au choc cesse sous 6 à 6,65 m/s selon le véhicule de série. Le frein manuel, la marche arrière et les règles de comptage des chocs restent inchangés.
+- **Stabilité.** Les ressorts de roulis et de plongée ont un amortissement critique. Le roulis des voitures à la limite d’adhérence passe à 2,5–3°. La vue embarquée en reprend 32 %. L’inclinaison des motos est conservée. Le déplacement assisté près du neutre dépend moins de la largeur de la route et reprend la course initiale à mi-manche.
+- **Étincelles.** Les deux côtés des glissières sont repérés par travée dans la route générée. Au contact d’un bord dur, les particules quittent le flanc qui frotte et poursuivent leur trajectoire dans le monde, indépendamment de la voiture. Pas de gerbe sur un accotement herbeux ni sous 2 m/s. Un seul appel de dessin mesuré en Standard pendant l’effet, pour 72 particules au plus. Économie et mouvement réduit en utilisent 24. La pause fige les particules et le redémarrage les efface.
+
+**Relevé de conduite.** Deux passages de quatre secondes à Monaco, 24 pas par seconde, départ à 90 km/h, gaz à 55 %, sans freinage. Deux petites corrections de sens opposés puis maintien du manche au centre. Les deux tests comportent un appui prolongé. Le roulis est relevé avant le contact, sur les 22 premières images. Les vitesses sont des minima sur le passage entier.
+
+| Véhicule | Contact | Vitesse avant → après | Roulis maximal avant → après |
+| --- | --- | ---: | ---: |
+| Coupé de nuit | Gauche, vers 155 m | 14,4 → 70,7 km/h | 0,85° → 0,08° |
+| Van de jour | Droite, vers 421 m | 18,2 → 72,4 km/h | 0,93° → 0,09° |
+
+- À 50, 90 et 130 km/h, sur chaque bord, au sec et sous la pluie, le test à 4,8° limite la perte à 5 % par rapport à la même conduite hors contact, seconde suivante comprise. Le test de réponse du volant utilisait une piste de 7 m où la Cox touchait le bord après 153 pas. Sur une piste dégagée de 40 m, les deux versions atteignent 63 % du braquage après 25 pas à 120 Hz.
+- En simulation sur le premier départ des quatre cartes avec les cinq véhicules, anticiper les virages bat le plein gaz sans freinage. Les temps de référence et les scores de drift sont recalculés. Les 24 rendez-vous de carrière passent le contrôle de faisabilité. La dernière série locale sur la conduite, les duels, les courses et la carrière couvre 40 fichiers, avec 490 tests réussis et une mesure facultative ignorée.
+- Au départ du Plateau en direction libre, le coupé passe la deuxième en 3,3 s au sec et 4,1 s sous la pluie malgré le contact dans la première courbe. Sous Chromium en émulation mobile, la caméra embarquée de la Cox de nuit en Balade et le pilotage tactile en paysage avec gaz et direction simultanés passent sur la version compilée. Aucun téléphone physique testé. Vérifier la tenue après plusieurs tours, le dégagement du bord et la lisibilité des étincelles au soleil sur appareil réel.
+
+<a id="facades"></a>
+
+### Treizième passe — façades et raccords du 16 décembre
+
+- À Miami, les marquises éclairent les portes en laiton et les dalles en Standard et Max. Les vitrines ont deux plans de profondeur et des reflets lisses. À Monaco, les phares éblouissent moins sur les glissières et les mâts proches de la caméra en orbite s’effacent pour dégager la vue.
+- À la fabrication des trois cartes urbaines, les façades des tronçons voisins contribuent à la couleur et à l’ombre du sol dans un rayon de 8 m. Les données occupent quatre octets par sommet de terrain ou d’accotement. Les quatre cartes restent chacune sous 12 Mo.
+- Sur les quatre cartes, la chaussée, les accotements et le terrain partagent leurs normales de part et d’autre des limites de tronçon, à rôle et position identiques au millimètre. Ce réglage porte sur la lumière. La géométrie et les collisions restent inchangées.
+
+| Carte | Points communs vérifiés dans les GLB | Écarts supérieurs à 0,01° avant → après | Octets ajoutés aux tronçons |
+| --- | ---: | ---: | ---: |
+| Miami Beach | 664 | 155 → 0 | 170 712 |
+| Monaco Circuit | 388 | 341 → 0 | 125 800 |
+| Monaco Ville | 570 | 541 → 0 | 160 616 |
+| Plateau matheysin | 1 948 | 1 829 → 0 | 0 |
+
+- Sur les six paires de vues, le nombre d’appels de dessin reste identique. À Monaco en portrait 390 × 844 sous Chromium en Standard, le décor reste à 42 appels et 39 596 triangles. La vue complète atteint 98 appels et 264 705 triangles. À Miami en Max, les entrées ajoutent 608 à 1 444 triangles selon le cadrage.
+- Les quatre cartes ont été régénérées et contrôlées. Les 253 tests ciblés passent, le tableau de diagnostic facultatif reste désactivé. Compilation PWA, lint et vérification hors ligne du comparatif réussis. Le contrôle du dépôt signale six avertissements. Aucun téléphone Android connecté pour mesurer le temps d’image réel.
+
+<a id="promenade-port"></a>
+
+### Quatorzième passe — promenade du port et végétation du 16 décembre
+
+- Entre 1 160 et 1 268 m à Monaco Ville, le tablier en pierre, les garde-corps et le mobilier suivent la hauteur du rail. Le joint entre les tronçons à 1 236 m ne dépend plus de leur ordre de chargement. Les voiliers restent au niveau du bassin. Les dalles portent les ombres des bancs et des jardinières, avec des reflets chauds près des lanternes.
+- L’allée devant les bancs est dégagée. Les massifs bordent la balustrade et les troncs reçoivent une grille. Les chevrons très proches de la caméra en orbite s’effacent comme les lampadaires. Les panneaux en conduite restent visibles. La trajectoire et les collisions sont inchangées.
+- En Standard et Max, les pins des cartes côtières ont trois branches et plusieurs étages de feuillage. Le profil Éco conserve la silhouette à 16 triangles et laisse de côté le mobilier du quai et les massifs. Les terrains urbains accueillent 653 massifs bas supplémentaires, dont 331 à Miami, 170 à Monaco Ville et 152 à Monaco Circuit.
+- Les quatre cartes passent le contrôle de construction. Les 275 tests ciblés passent, le tableau facultatif de mesure du tremblement est désactivé. L’album autonome a été contrôlé sous Chromium hors ligne. Les chiffres ci-dessous concernent le décor visible. Ils ne mesurent pas la cadence sur téléphone physique, aucun appareil Android connecté.
+
+| Vue | Profil | Appels de dessin avant → après | Triangles avant → après |
+| --- | --- | ---: | ---: |
+| Promenade à l’aurore | Max | 75 → 75 | 81 171 → 84 923 |
+| Jardinières | Max | 89 → 89 | 97 835 → 105 691 |
+| Lanternes | Max | 48 → 48 | 63 734 → 66 280 |
+| Bord du circuit | Max | 65 → 65 | 61 546 → 64 030 |
+| Poursuite à 1 190 m | Max | 68 → 69 | 89 367 → 95 261 |
+| Même poursuite en 390 × 844 | Standard | 41 → 41 | 57 060 → 59 606 |
+
+<a id="direction-pouce"></a>
+
+### Quinzième passe — direction et reprise en virage du 16 décembre
+
+- En portrait, la réduction au cercle touchait aussi les commandes. À 56 px en haut et 56 px de côté, le conducteur perdait près de 35 % des gaz. Les deux axes sont maintenant indépendants. Le dessin reste dans le cercle, la base du geste reste au point de contact initial. La courbe adoucit le braquage au pouce, à la souris, au glissé sur les pédales et à la manette physique. À 25 px sur les 56 px du rayon, la consigne passe de 34 % à 20 %. La butée reste accessible.
+- En assistée, le premier geste et le contre-braquage partent de la position réelle si la visée précédente est du mauvais côté. Au lâcher, l’avance résiduelle de la consigne est limitée à 15 cm. En direction libre, le joueur reste responsable du cap.
+- Un contact léger coûte moins de vitesse. La perte de motricité en appui rapide augmente progressivement sur 250 ms. Braquer vers l’intérieur de la piste lève cette part de pénalité. Le frottement décroît en revenant parallèle au mur et les impacts francs gardent leur coût. Une entrée beaucoup trop rapide sans correction peut toujours fortement ralentir le véhicule.
+
+| Essai | Mesure |
+| --- | --- |
+| Simulation à 90 km/h, incidence de 10°, correction immédiate | Minimum de 37,5 km/h avant cette passe et 86,7 km/h après |
+| Simulation à 130 km/h, même angle, correction après 150 ms | Minimum de 112,5 km/h après, essai des deux côtés |
+| [Film à Monaco](../captures/decembre/conduite.mp4), coupé de nuit | Minimum depuis le premier contact de 70,7 à 102,2 km/h entre les passes 12 et 15 |
+| Même film, van de jour | Minimum depuis le premier contact de 72,4 à 87,0 km/h entre les passes 12 et 15 |
+
+Le film conserve à gauche la référence antérieure à la passe 12. Les deux véhicules rejouent quatre secondes à 24 Hz, avec les mêmes commandes de direction libre et 55 % de gaz. Les essais à 10° utilisent une piste synthétique et la direction assistée. Les tests de virage à 70 km/h couvrent les deux directions avec des gestes opposés de 25 px.
+
+Les 252 tests ciblés passent, seul le tableau facultatif de diagnostic reste désactivé. Les chronos des médailles et les scores de drift sont recalculés. En simulation au sec depuis le premier départ des quatre cartes avec les cinq véhicules, anticiper les virages bat le plein gaz dans les 20 cas. Les 24 rendez-vous de carrière passent le contrôle de faisabilité. Compilation PWA et lint réussis.
+
+Les deux parcours tactiles sur la version compilée passent sous Chromium en émulation mobile. Ils couvrent le manche en portrait, les gestes hors zone et à deux doigts, la reprise de capture, les commandes séparées en paysage, le recul et la pause. La lecture du film de 192 images et les 89 vues du comparatif sont vérifiées hors ligne. Aucun téléphone Android connecté pendant ces essais.
+
+<a id="direction-souris"></a>
+### Seizième passe — conduite à la souris à Monaco des 16 et 17 décembre
+
+Dans la capture du joueur, le compteur descend d’environ 158 à 25 km/h alors que GAZ reste allumé. Le pointeur est invisible. Les indications gauche et droite permettent de reconstituer le sens des gestes, sans connaître leur amplitude en millimètres.
+
+- À la souris, un écart horizontal de 36 px CSS ou moins garde le volant au neutre. À 44 px, premier seuil qui envoyait la voiture sur le côté en mode Pédales, la commande vaut désormais environ 2 %. La pleine direction arrive à 240 px. La course verticale du manche reste indépendante. Le tactile conserve sa propre échelle.
+- En assisté, un geste maintenu fixe un décalage par rapport au début du geste. Sur une ligne droite de 16 m de large, 44 px pendant six secondes décalent le coupé de moins de 8 cm. Un clic sur GAZ reste sur GAZ même si la souris traverse la moitié gauche.
+- Au contact, la résistance diminue avec la vitesse et l’angle du choc. La voiture garde de la motricité. Après deux forts chocs distincts en assisté, à plein gaz sans braquer, le jeu limite la relance et affiche « Relâche les gaz puis réaccélère ». Lever le pied ou braquer rétablit la poussée. Les chronos et scores de drift sont recalculés.
+- Le roulis et le tangage de la voiture ainsi que les mouvements de la caméra de poursuite diminuent. L’ouverture directe de `#/sortie` attend les préférences enregistrées avant d’initialiser la conduite.
+
+[Film de 12 secondes](../captures/decembre/monaco-souris.mp4) · [Mesures avant](../captures/decembre/conduite/souris/avant.json) · [Mesures après](../captures/decembre/conduite/souris/apres.json). Monaco Ville, départ à 3 510 m, coupé concept, pédales et assistance, gaz maintenus sans freiner. Le scénario de `tests/unit/drive-direction.test.ts` rejoue les gestes à ±44 px ou au neutre pendant 15 s. Le film à 24 images/s commence après 3 s. Les tests répètent le parcours à 10, 30 et 60 Hz.
+
+| Mesure dans le film | Avant | Après |
+| --- | ---: | ---: |
+| Vitesse minimale après la borne 3 700 m | 23,9 km/h | 88,8 km/h |
+| Roulis maximal en valeur absolue | 2,56° | 1,23° |
+| Tangage maximal en valeur absolue | 1,99° | 1,01° |
+
+Les sept parcours sous Chromium passent sur la version compilée, dont les essais à la souris, au clavier, en émulation tactile et la réouverture directe de la balade. Ce dernier essai échouait avant la correction du démarrage. Les deux films et les 89 vues du comparatif ont été vérifiés hors ligne.
+
+Pour la démonstration, ouvrir le comparatif et taper **S** pour les corrections à la souris ou **V** pour les contacts. Les films et leurs mesures restent locaux. À valider en main avec la souris du joueur et sur téléphone physique.
+
+### Autres lots
+
 Les commandes en paysage, la pause, les routes et une première passe de rendu ont été traitées localement. Les points ouverts du 14 décembre figurent au § 3.
 
 0. **Menus** — Les choix de véhicule, de mode, de lieu, de circuit et de départ ont été revus le 14 décembre. Restent les autres panneaux en paysage, la porte de garage et la disposition générale sur ordinateur. Voir aussi les décisions du 22 novembre au § 5 et `docs/AUDIT_MENUS.md`.
@@ -285,7 +424,7 @@ Les commandes en paysage, la pause, les routes et une première passe de rendu o
 2. **Rendu : aller vers une qualité « vitrine »** (demande du 21 novembre : « J'aime bien tes propositions d'amélioration, alimente le plan avec tout ça pour que ça soit travaillé à la suite » ; probablement la semaine du 25 novembre, selon le quota). Pas un rendu de jeu de console sur téléphone (le GPU d'un téléphone est 3 à 5 fois moins puissant et chauffe, et le vrai fossé est celui des assets), mais le garage au niveau des meilleurs jeux de voiture sur mobile, et une nuit néon fluide en course. Dans l'ordre :
    1. *État des lieux du rendu* (Opus, analyse, comme l'audit des menus) : image par image, ce qui fait « amateur », ce que chaque chantier ci-dessous apporterait, son coût en temps d'image sur le téléphone de référence et en quota ; des paliers de qualité (bas, haut) et une résolution qui s'adapte.
    2. *De vrais modèles de véhicules* : le premier levier, de loin (la voiture est dans chaque image) ; la Cox et le van sont encore des substituts générés par code. Licence ouverte vérifiée seulement (CC0, CC-BY : décision du 22 novembre, aucun budget) : commencer par le sourcing (recherche par la boucle principale, avec le réseau).
-   3. *Éclairage précalculé* (Opus, un à deux lots) : la lumière du garage puis de chaque carte calculée une fois (réflexions, ombres douces, rebonds des néons) et seulement affichée par l'app ; gros gain pour presque rien en temps d'image.
+   3. *Éclairage précalculé*. Les deux murs peints du garage sont traités depuis le 16 décembre. Les ombres au pied des façades et la diffusion des néons sont en place sur les trois cartes urbaines. Mesurer le temps d’image sur téléphone pendant plusieurs tours de nuit sous la pluie, puis travailler la jonction du bassin avec les berges et la profondeur des arrière-plans du port.
    4. *Passage à WebGPU* (Opus, deux ou trois lots) : le moteur de rendu WebGPU de three.js, avec repli WebGL pour les téléphones qui ne l'ont pas ; meilleurs reflets, brouillard volumétrique, anticrénelage propre, plus d'objets à l'écran.
    5. *Cartes habillées* (gros, carte par carte ; rejoint « Textures des cartes ») : textures de chaussée et de façades (les immeubles sont aujourd'hui des boîtes tirées d'OpenStreetMap), mobilier urbain, végétation modélisée, lumière précalculée par tronçon.
    6. *Mode photo en rendu de film* (moyen) : un moteur de lancer de rayons qui affine l'image en quelques secondes pour les captures du garage ; c'est là qu'on approche le plus le photoréalisme.
@@ -326,10 +465,11 @@ Encore en attente : ses retours après essai de chaque publication (en particuli
 
 ### Conserver les comparaisons pour le direct
 
-Pour chaque écran retouché, conserver son premier état et actualiser la vue après dans le même album. Les raccourcis sont **3** pour les vues 3D, **4** pour la conduite et les circuits, **5** pour la série lumière, **6** pour le port et les détails du véhicule, **7** pour Ocean Drive, **8** pour la Cox, **9** pour le van, **F** pour le plein écran, **←** et **→** pour les chapitres, **A** puis **B** pour basculer entre les deux versions, **C** pour le séparateur, **D** pour les deux vues côte à côte et **Z** pour le zoom sur les menus en portrait. Quand le curseur a le focus, les flèches règlent la séparation.
+Pour chaque écran retouché, conserver son premier état et actualiser la vue après dans le même album. Les raccourcis sont **3** pour les vues 3D, **4** pour la conduite et les circuits, **5** pour la série lumière, **6** pour le port et les détails du véhicule, **7** pour Ocean Drive, **8** pour la Cox, **9** pour le van, **0** pour l’éclairage du garage, **V** pour la conduite en vidéo, **L** pour les façades, **P** pour la promenade du port, **F** pour le plein écran, **←** et **→** pour les chapitres, **A** puis **B** pour basculer entre les deux versions, **C** pour le séparateur, **D** pour les deux vues côte à côte et **Z** pour le zoom sur les menus en portrait. Quand le curseur a le focus, les flèches règlent la séparation.
 
 1. Avant le changement, sauvegarder la référence dans `captures/decembre/avant-<nom>-<format>.png`. Utiliser `portrait`, `paysage` ou `pc`. Garder la première référence si le fichier existe. Conserver les mêmes dimensions, le même parcours et le même état de sauvegarde.
 2. Pour les menus, compiler avec `npm run build`, lancer `npm run preview` sur le port 4173, puis exécuter `node tools/captures/comparatif/menus.mjs avant`. Ce script ne remplace jamais une référence. Après modification, recompiler et utiliser `node tools/captures/comparatif/menus.mjs apres`. Le sélecteur du ciel se reprend avec `node tools/captures/comparatif/menus.mjs apres ciel` sur les trois formats. Pour un nouvel écran, étendre le parcours de capture ou déposer sa paire de PNG selon la même convention.
-3. Pour les deux vues du garage sur le site compilé, utiliser `node tools/captures/comparatif/menus.mjs apres garage`. Pour les parcours 3D, lancer `npm run dev -- --port 4916 --strictPort`, puis `node tools/captures/comparatif/scenes.mjs avant`. Après modification, utiliser `node tools/captures/comparatif/scenes.mjs apres`. On peut préciser une ou plusieurs vues, par exemple `apres deco neons bitume dunes`, ou indiquer un autre serveur avec `PMB_PORT`. La commande `essai` laisse les deux versions intactes. Attendre la fin des prises avant de modifier le moteur ou de reconstruire les données.
-4. Ajouter le titre et la légende dans `tools/captures/comparatif/build.mjs`. Lancer `npm run comparatif`. Le constructeur détecte les paires et refuse d’écraser l’album si une vue déjà présentée manque ou si les dimensions diffèrent.
-5. Lancer `node tools/captures/comparatif/verifier.mjs` et regarder les vues produites. Le fichier `Comparatif.html` embarque les images et la police du jeu. Lui seul suffit pour la démo hors ligne. Conserver aussi les PNG sur le poste pour les mises à jour suivantes.
+3. Pour les deux vues du garage sur le site compilé, utiliser `node tools/captures/comparatif/menus.mjs apres garage`. Pour les quatre vues des éclairages du garage, lancer `PMB_ANGLE=vulkan node tools/captures/comparatif/atelier.mjs apres` sur le même serveur au port 4173. Pour les parcours 3D, lancer `npm run dev -- --port 4916 --strictPort`, puis `node tools/captures/comparatif/scenes.mjs avant`. Après modification, utiliser `node tools/captures/comparatif/scenes.mjs apres`. On peut préciser une ou plusieurs vues, par exemple `apres deco neons bitume dunes`, ou indiquer un autre serveur avec `PMB_PORT`. La commande `essai` laisse les deux versions intactes. Pour les façades, lancer `PMB_ANGLE=vulkan node tools/captures/comparatif/scenes.mjs apres marquises galerie arcades vitrines pavage` puis `PMB_ANGLE=vulkan PMB_PORTRAIT=1 PMB_QUALITE=standard node tools/captures/comparatif/scenes.mjs apres pavage`. Pour la promenade, reprendre ces deux commandes avec `apres corniche jardin lanternes pineraie balade` sur ordinateur et `apres balade` en portrait. Attendre la fin des prises avant de modifier le moteur ou de reconstruire les données.
+4. Pour la [vidéo de conduite](../captures/decembre/conduite.mp4), servir Vite au port 4916 et lancer `PMB_ANGLE=vulkan node tools/captures/comparatif/conduite.mjs avant` sur la version de référence équipée de la prise de diagnostic `driveDebug.pas`. Les fichiers de référence existants sont conservés. Refaire la commande avec `apres` sur la version modifiée, puis lancer `node tools/captures/comparatif/film.mjs` avec FFmpeg et libass. Le film et les deux paires de captures restent hors du site.
+5. Ajouter le titre et la légende dans `tools/captures/comparatif/build.mjs`. Lancer `npm run comparatif`. Le constructeur détecte les paires et refuse d’écraser l’album si une vue déjà présentée manque ou si les dimensions diffèrent.
+6. Lancer `node tools/captures/comparatif/verifier.mjs` et regarder les vues produites. Le fichier `Comparatif.html` embarque les images et la police du jeu. Lui seul suffit pour la démo hors ligne. Conserver aussi les PNG sur le poste pour les mises à jour suivantes.

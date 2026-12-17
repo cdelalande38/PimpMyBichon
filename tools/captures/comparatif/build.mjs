@@ -14,6 +14,18 @@ const sujets = new Map([
   ['van', ['Monaco · Circuit du port', 'Le soleil éclaire les flancs du van. Observe les ombres sur la chaussée et les façades vitrées au fond du virage.']],
   ['bobber', ['Miami · Bobber', 'En plein jour, les palmiers laissent passer la lumière entre leurs feuilles. Les reflets sur la moto suivent la courbe du réservoir.']],
   ['sportive', ['Plateau · Sportive', 'Le soleil découpe les reliefs du plateau. Les reflets dessinent les arêtes du carénage de la moto.']],
+  ['corniche', ['Monaco · La promenade du port', 'Au lever du soleil, suis les dalles du trottoir à la balustrade. Les bancs et les jardinières projettent une ombre à leurs pieds.']],
+  ['jardin', ['Monaco · Jardinières en fleurs', 'Le panneau au premier plan s’efface en orbite. Regarde les lauriers roses et les voiliers derrière le coupé.']],
+  ['lanternes', ['Monaco · Les lanternes du quai', 'De nuit, les lanternes éclairent la pierre et se reflètent sur le bitume mouillé.']],
+  ['pineraie', ['Monaco · Au bord du circuit', 'Derrière la glissière, regarde les massifs bas et les branches des pins au-dessus des bâtiments.']],
+  ['balade', ['Monaco · Sous les pins', 'En conduite, compare la silhouette du pin à droite et les grilles au pied des arbres. La vue portrait utilise le profil Standard.']],
+  ['marquises', ['Miami · Marquises de nuit', 'Regarde le turquoise et le rose descendre des enseignes sur les portes en laiton et les dalles, puis se refléter dans la rue.']],
+  ['galerie', ['Miami · Hall à l’aurore', 'Les vantaux, les impostes et le métal du portique prennent la lumière du matin.']],
+  ['arcades', ['Monaco · Vitrines de nuit', 'Derrière les vitres éclairées, repère les rayonnages et les comptoirs. La couleur des bandeaux se prolonge au pied des immeubles.']],
+  ['vitrines', ['Monaco · Vue dégagée', 'En orbite, le lampadaire au premier plan s’efface. Observe la façade et les montants des fenêtres derrière le van.']],
+  ['pavage', ['Monaco · Sortie du virage', 'Suis la glissière à droite du coupé sous les phares et les vitrines à gauche. La version portrait utilise le profil Standard.']],
+  ['contact-concept', ['Monaco · Contact de nuit', 'Le coupé frôle le bord gauche. Regarde les étincelles, puis lance la vidéo pour comparer les vitesses au fil du virage.']],
+  ['contact-van', ['Monaco · Contact de jour', 'Même geste sur le van, du côté droit. Les gerbes suivent le point de contact et s’éteignent après le virage.']],
   ['poursuite', ['Monaco · Caméra en virage', 'À 1 470 m, la caméra de poursuite rencontrait une façade. Compare la hauteur du regard et la portion de route visible derrière le coupé.']],
   ['quai', ['Monaco · Les quais', 'Entre les bâtiments bas à gauche du van, la pelouse rejoint maintenant la rue voisine. Regarde aussi les plis de la glissière.']],
   ['versants', ['Plateau · Les versants', 'Au-dessus des panneaux à chevrons, les deux versants se rejoignent. Le relief et les bois se détachent dans la vallée.']],
@@ -39,6 +51,9 @@ const sujets = new Map([
   ['hayon', ['Van · Hayon', 'Les barrettes rouges se prolongent sur les ailes. Sous la lunette, repère le bras de l’essuie-glace, la poignée et le cadre satiné de la plaque.']],
   ['fourgon', ['Van · Flanc tôlé', 'Suis le reflet du ciel sur le bord du panneau embouti. La protection de porte se termine au joint de la carrosserie.']],
   ['atelier-van', ['Van · Au garage', 'Le van blanc de série sous les éclairages du garage. Compare le flanc, le raccord du bouclier et le retour des clignotants.']],
+  ['spots', ['Garage · Sous les spots', 'Suis les faisceaux au-dessus de l’établi, puis le reflet des roues du coupé dans les joints du carrelage.']],
+  ['ambiance-neon', ['Garage · Néon', 'Les spots roses et bleus éclairent les panneaux du fond. À droite, regarde la lumière du bandeau sur le mur.']],
+  ['ambiance-atelier', ['Garage · Blanc neutre', 'La lumière blanche révèle le grain des panneaux et les ombres derrière les meubles. Observe le reflet de la Cox au sol.']],
   ['deco', ['Miami · Ocean Drive', 'Regarde les entrées en retrait, les marquises arrondies et les éventails au sommet des portes. Les deux vues conservent le même soleil levant.']],
   ['neons', ['Miami · Néons sous la pluie', 'Suis les tubes des façades et leurs reflets sur la route mouillée, derrière la Cox.']],
   ['bitume', ['Miami · Au volant', 'Même trajectoire en poursuite. Compare le grain de la chaussée, les lignes de rive et les trottoirs au pied des hôtels.']],
@@ -115,6 +130,8 @@ const police = readFileSync('node_modules/@fontsource/russo-one/files/russo-one-
 const licence = readFileSync('node_modules/@fontsource/russo-one/LICENSE', 'utf8');
 const html = modele
   .replace('/*LICENCE*/', licence)
+  .replace('/*FILM*/', () => lire('conduite.mp4').toString('base64'))
+  .replace('/*SOURIS*/', () => lire('monaco-souris.mp4').toString('base64'))
   .replace('/*INDEX*/', JSON.stringify(references))
   .replace('/*POLICE*/', police.toString('base64'))
   .replace('/*ALBUM*/', () => JSON.stringify(album).replaceAll('<', '\\u003c'));

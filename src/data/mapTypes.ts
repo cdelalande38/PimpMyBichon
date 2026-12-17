@@ -198,6 +198,8 @@ export type MapRoute = {
   rail: number[];
   /** Sections du parcours, jointives, de 0 à `length`. */
   sections: RailSection[];
+  /** Masque des glissières par intervalle de rail en mètres, 1 à gauche, 2 à droite. */
+  glissieres?: { pas: number; cotes: number[] };
   /** Tronçons de décor, dans l'ordre du parcours. */
   chunks: MapChunk[];
   starts: MapStart[];

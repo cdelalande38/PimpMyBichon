@@ -650,7 +650,7 @@ describe('coupe : garage réel', () => {
     expect(supportsOf(structure, 'placeholder_evier')).toContain('placeholder_meubles_atelier');
     GARAGE.spots.forEach((spot, index) => {
       const name = `spot_${index + 1}`;
-      if (spot.wallHalo) expect(supportsOf(structure, name), name).toContain('retombee_1');
+      if (spot.wallHalo === '+z') expect(supportsOf(structure, name), name).toContain('retombee_1');
       if (spot.beam) expect(supportsOf(structure, `cone_${index + 1}`)).toEqual([name]);
       if (spot.color === 'left') expect(supportsOf(structure, name), name).toContain('placeholder_casiers_casques');
     });
@@ -822,7 +822,7 @@ describe('coupe : balayage autour du véhicule', () => {
       'placeholder_caisses',
       'retombee_1',
       'retombee_2',
-      ...GARAGE.spots.flatMap((spot, index) => (spot.wallHalo ? [`spot_${index + 1}`, `cone_${index + 1}`] : [])),
+      ...GARAGE.spots.flatMap((spot, index) => (spot.wallHalo === '+z' ? [`spot_${index + 1}`, `cone_${index + 1}`] : [])),
     ];
     expect(kept.filter((name) => hidden.has(name))).toEqual([]);
     // Et le coin salon du premier plan, devant la voiture, est bien retiré.

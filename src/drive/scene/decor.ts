@@ -51,6 +51,7 @@ import { ATMOSPHERE_LAYER, NO_MIRROR_LAYER } from '../../render/layers.ts';
 import { createPose } from '../rail.ts';
 import { cyclistes, surPiste } from './cyclistes.ts';
 import { promenade } from './littoral.ts';
+import { lumiereMarquises } from './oceanDrive.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
@@ -68,12 +69,33 @@ function trunkAttribute(g: BufferGeometry, trunk: boolean): BufferGeometry {
   return g;
 }
 
-export function treeGeometry(maritime = false): BufferGeometry {
+export function treeGeometry(maritime = false, detail = false): BufferGeometry {
   // Trois plans croisés vus des deux côtés. Le fût descend légèrement dans le talus.
   // Les UV de la couronne occupent [2,3], distincts du tronc et des palmiers.
   const trunk = trunkAttribute(new CylinderGeometry(0.12, 0.22, maritime ? 5 : 2.3, 5, 1, true).translate(0, maritime ? 2 : 0.65, 0), true);
   const parts = [trunk];
-  for (let i = 0; i < 3; i++) {
+  if (maritime && detail) {
+    // Pin parasol. Les trois branches obliques portent des bouquets de
+    // tailles différentes. Les cimes se chevauchent sans axe commun.
+    for (let k=0; k<3; k++) {
+      const angle = k*2.39, h = 2.85 + k*0.36, l = 2.35 - k*0.19;
+      const branche = new CylinderGeometry(0.055,0.135,l,4,1,true)
+        .translate(0,l/2,0).rotateZ(-0.88).translate(0,h,0).rotateY(angle);
+      parts.push(trunkAttribute(branche,true));
+      for (let j=0; j<2; j++) {
+        const touffe = new PlaneGeometry(4.6-k*0.28,2.7+k*0.1)
+          .rotateX(j ? -0.41 : 0.32).rotateY(j*1.53+0.29)
+          .translate(l*0.73,h+l*0.63+0.48,0).rotateY(angle);
+        parts.push(trunkAttribute(touffe,false));
+      }
+    }
+    for (let j=0;j<3;j++) {
+      const cime = new PlaneGeometry(5.5,2.95).rotateX(0.26).rotateY(j*Math.PI/3).translate(0,6.14,0);
+      parts.push(trunkAttribute(cime,false));
+    }
+  }
+  const plans = maritime && detail ? 0 : 3;
+  for (let i = 0; i < plans; i++) {
     if (maritime) {
       parts.push(trunkAttribute(new PlaneGeometry(7.5, 4.2).translate(0, 5.2, 0).rotateY(i * Math.PI / 3), false));
       continue;
@@ -509,7 +531,7 @@ class OmbreDecor {
 /** Matières et géométries partagées par tous les tronçons. */
 export class DecorKit {
   readonly tree = treeGeometry();
-  readonly maritime = treeGeometry(true);
+  readonly maritime: BufferGeometry;
   readonly lamp = lampGeometry();
   readonly balise = baliseGeometry();
   readonly panneaux = [panneauGeometry(false), panneauGeometry(true)] as const;
@@ -528,6 +550,7 @@ export class DecorKit {
   readonly treeMaterial: MeshStandardMaterial;
   readonly beachMaterial: MeshStandardMaterial;
   readonly lampMaterial: MeshStandardMaterial;
+  readonly poleMaterial: MeshStandardMaterial;
   readonly baliseMaterial: MeshStandardMaterial;
   /** Lentilles allumées des feux : teinte par instance, au-delà de 1. */
   readonly lensMaterial = new MeshBasicMaterial({ color: '#ffffff' });
@@ -539,14 +562,19 @@ export class DecorKit {
   /** Uniformes de la sortie (l'ombre du décor les lit et les pose). */
   readonly uniforms: NightUniforms;
 
-  constructor(uniforms: NightUniforms, fogFar: number) {
+  constructor(uniforms: NightUniforms, fogFar: number, quai = false) {
+    this.maritime = treeGeometry(true, fogFar >= 600);
     this.palm = palmGeometry(fogFar >= 600);
     this.uniforms = uniforms;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
     this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true });
     this.treeMaterial.name = 'nuit_arbre';
-    this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 } });
-    this.lampMaterial = patchNight(new MeshStandardMaterial({ color: '#4a4d52', roughness: 0.5, metalness: 0.6, envMapIntensity: 0 }), uniforms, { emit: true, sky: { gain: 0.35, metal: 1 }, snow: 0.7 });
+    this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, quai, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 } });
+    // Les lampadaires peuvent disparaître au premier plan. Les feux
+    // et panneaux restent solidaires de leur propre support.
+    const acier = (mat: boolean) => patchNight(new MeshStandardMaterial({ color: '#4a4d52', roughness: 0.5, metalness: 0.6, envMapIntensity: 0 }), uniforms, { emit: true, mat, sky: { gain: 0.35, metal: 1 }, snow: 0.7 });
+    this.lampMaterial = acier(true);
+    this.poleMaterial = acier(false);
     this.lampMaterial.name = 'nuit_lampadaire';
     this.baliseMaterial = patchNight(new MeshStandardMaterial({ color: '#d9d8d2', roughness: 0.6, envMapIntensity: 0 }), uniforms, { retro: 14 });
     this.baliseMaterial.name = 'nuit_balise';
@@ -632,7 +660,7 @@ export class DecorKit {
 
   dispose(): void {
     for (const g of [this.tree, this.maritime, this.lamp, this.balise, ...this.panneaux, this.palm, this.shrub, this.feu, this.lens, this.halo, this.pole, this.signBox]) g.dispose();
-    for (const m of [this.treeMaterial, this.beachMaterial, this.lampMaterial, this.baliseMaterial, this.lensMaterial, this.haloMaterial, this.farMaterial, this.signDayMaterial]) m.dispose();
+    for (const m of [this.treeMaterial, this.beachMaterial, this.lampMaterial, this.poleMaterial, this.baliseMaterial, this.lensMaterial, this.haloMaterial, this.farMaterial, this.signDayMaterial]) m.dispose();
   }
 }
 
@@ -907,26 +935,40 @@ export class Decor {
     };
     const { arbre, lampadaire, balise, feu, palmier, massif } = chunk.instances;
     const parc = this.route.promenade;
-    const degager = (data: readonly number[]) => {
-      if (!this.piste || !parc) return data;
+    const arbresQuai: [number,number][] = [];
+    const degager = (data: readonly number[], arbuste = false) => {
+      if (!parc || (!this.piste && !parc.port) || this.profile.treeEvery !== 1) return data;
       const libres: number[] = [];
       const [tx,tz] = parc.direction;
       for (let k=0;k<data.length;k+=MAP_INSTANCE_STRIDE) {
         const x = chunk.origin[0]+data[k]!, z = chunk.origin[2]+data[k+2]!;
-        if (surPiste(parc,x,z)) continue;
+        if (this.piste && surPiste(parc,x,z)) continue;
         const dx = x-parc.origine[0], dz = z-parc.origine[2];
         const s = parc.repere+dx*tx+dz*tz, r = -dx*tz+dz*tx;
+        if (parc.port && s >= parc.debut && s < parc.fin && r > 6.5 && r < 13.3) {
+          // Laisser libre l'allée devant les bancs. Les buissons forment
+          // une rangée basse derrière les sièges, le long de la balustrade.
+          if (arbuste) {
+            const d = 11.84-r;
+            const y = this.route.rail[3*Math.round(s/this.route.step)+1] ?? parc.origine[1];
+            libres.push(data[k]!-d*tz, y+0.18-chunk.origin[1], data[k+2]!+d*tx,
+              Math.min(data[k+3]!,0.84), Math.atan2(-tz,tx));
+            continue;
+          }
+          if (parc.port.bancs.some(b => s>b-2.65 && s<b+1.4 && r<10.15)) continue;
+          if (r > 7.3 && r < 11.6) arbresQuai.push([s,r]);
+        }
         if (r < -6 && parc.hotels?.some(([u,b]) => r>b-0.8 && Math.abs(u-s)<2.05)) continue;
         libres.push(...data.slice(k,k+MAP_INSTANCE_STRIDE));
       }
       return libres;
     };
-    if (massif && this.profile.treeEvery === 1) put(instanced(degager(massif), 1, this.kit.shrub, this.kit.treeMaterial), true);
+    if (massif && this.profile.treeEvery === 1) put(instanced(degager(massif,true), 1, this.kit.shrub, this.kit.treeMaterial), true);
     if (arbre) put(instanced(degager(arbre), this.profile.treeEvery, this.maritime ? this.kit.maritime : this.kit.tree, this.kit.treeMaterial), true);
     if (palmier) put(instanced(degager(palmier), this.profile.treeEvery, this.kit.palm, this.kit.treeMaterial), true);
     let feuxLights: number[] = [];
     if (feu) {
-      put(instanced(feu, 1, this.kit.feu, this.kit.lampMaterial), true);
+      put(instanced(feu, 1, this.kit.feu, this.kit.poleMaterial), true);
       const lenses = feuLenses(feu, chunk.origin, this.kit.lens, this.kit.lensMaterial);
       put(lenses.mesh);
       feuxLights = lenses.lights;
@@ -945,8 +987,9 @@ export class Decor {
     // l'autre) : fondus en un seul maillage par tronçon, un seul appel de dessin.
     const roadside = this.roadside(chunk);
     const details: Object3D[] = [];
+    const marquises = parc?.hotels && this.profile.treeEvery === 1 ? lumiereMarquises(parc, chunk.from, chunk.to) : [];
     if (this.route.promenade && this.profile.treeEvery === 1) {
-      const plage = promenade(chunk, this.route.promenade, this.relief);
+      const plage = promenade(chunk, this.route.promenade, this.route, arbresQuai);
       if (plage) {
         const parc = new Mesh(plage, this.kit.beachMaterial);
         parc.layers.enable(SUN_CASTER_LAYER);
@@ -969,7 +1012,7 @@ export class Decor {
       put(boxes);
     }
     if (placed && placed.poles.length > 0) {
-      const poles = new InstancedMesh(this.kit.pole, this.kit.lampMaterial, placed.poles.length);
+      const poles = new InstancedMesh(this.kit.pole, this.kit.poleMaterial, placed.poles.length);
       placed.poles.forEach((m, i) => poles.setMatrixAt(i, m));
       poles.instanceMatrix.needsUpdate = true;
       poles.computeBoundingSphere();
@@ -993,7 +1036,7 @@ export class Decor {
     }
     this.root.add(group);
     details.push(...instancedMeshes);
-    this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...feuxLights]), details });
+    this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...marquises, ...feuxLights]), details });
     this.status.loaded = this.loaded.size;
     this.status.complete = this.wanted.every((i) => this.loaded.has(i));
     this.collectLamps();
@@ -1072,6 +1115,10 @@ export class Decor {
   private prepare(o: Mesh, role: string, chunk: MapChunk): void {
     const g = o.geometry as BufferGeometry;
     const origin = [chunk.origin[0] + o.position.x, chunk.origin[1] + o.position.y, chunk.origin[2] + o.position.z];
+    // Compatibilité avec un tronçon de l'ancien cache hors ligne.
+    if (this.route.terrasses && (role === 'terrain' || role === 'accotement') && !g.hasAttribute('_pmbrebond')) {
+      g.setAttribute('_pmbrebond', new BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
+    }
     if (role === 'chaussee' || role === 'voie' || role === 'accotement' || role === 'ouvrage') {
       const attr = roadAttribute(g.getAttribute('position').array, origin, this.route.rail, this.route.step, chunk.from, chunk.to, this.route.sections, this.spans);
       g.setAttribute('pmbRoad', new BufferAttribute(attr, 4));

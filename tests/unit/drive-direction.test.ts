@@ -22,6 +22,7 @@ import {
   PILOT,
   type PilotWithProfile,
 } from '../../src/drive/pilote.ts';
+import { directionSouris, lireManche } from '../../src/ui/drive/manche.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 
 type Segment = { line: number } | { arc: number; turn: number };
@@ -414,4 +415,179 @@ describe('jouable au pouce : un joueur raisonnable boucle chaque carte', () => {
       }
     });
   }
+});
+
+describe('contacts rasants en conduite manuelle', () => {
+  it.each([
+    { kmh: 90, delai: 0, minimum: 86 },
+    { kmh: 130, delai: 0.15, minimum: 123 },
+  ])('touche à 10° à $kmh km/h, dégagement après $delai s des deux côtés', ({ kmh, delai, minimum }) => {
+    const rail = createRail(makeRoute([{line:400}],12));
+    for (const cote of [-1,1]) {
+      // À 130 km/h le véhicule générique est déjà au-dessus de son
+      // limiteur (120). Mesurer la reprise sur le coupé de la capture.
+      const p = createPilot(rail, performanceDe(VEHICLES.find((v) => v.id === 'concept')!));
+      expect(p.performance.topKmh).toBeGreaterThan(kmh);
+      p.reset(20);
+      const angle = cote * Math.PI/18;
+      p.motion.speed = kmh / 3.6;
+      p.motion.travelYaw = p.motion.yaw = angle;
+      p.motion.offset = cote * (6 - p.performance.halfWidth - PILOT.lane.clearanceCar
+        - debordCap(angle,p.performance.halfWidth,p.performance.halfLength));
+      let mini = p.motion.speed;
+      for (let i=0;i<180;i++) {
+        const redresser = i * DT >= delai && i * DT < delai + 1;
+        const m = p.step(DT, main(1, redresser ? cote * 0.6 : 0, { assist: true }), 'car');
+        if (i===0) expect(p.contact).toBe(cote);
+        mini = Math.min(mini,m.speed);
+      }
+      expect(mini * 3.6).toBeGreaterThan(minimum);
+      expect(p.motion.speed).toBeGreaterThan(mini);
+      expect(p.contact).toBe(0);
+    }
+  });
+
+  it('un petit geste au pouce à 70 km/h reste dosable dans les deux sens de virage', () => {
+    for (const sens of [-1,1]) {
+      const rail = createRail(makeRoute([{line:50},{arc:160,turn:sens*1.1},{line:80}]));
+      for (const cote of [-1,1]) {
+        const p = createPilot(rail);
+        p.reset(90);
+        p.motion.speed = 70/3.6;
+        p.motion.offset = 0;
+        let avantCorrection = 0;
+        for (let i=0; i<90; i++) {
+          const pouce = lireManche(i<30 ? cote*25 : i<60 ? -cote*25 : 0,-70);
+          const m = p.step(DT,{...pouce,auto:false,lane:0,assist:true},'car');
+          expect(p.contact).toBe(0);
+          expect(Math.abs(m.offset)).toBeLessThan(0.55);
+          if (i === 29) avantCorrection = m.offset * cote;
+        }
+        expect(avantCorrection).toBeLessThan(-0.02);
+        expect(p.motion.offset * cote).toBeGreaterThan(avantCorrection + 0.02);
+      }
+    }
+  });
+
+  it('un impact oblique ralentit plus, sans immobiliser ni coder un freinage du joueur', () => {
+    const rail = createRail(makeRoute([{ line: 400 }], 12));
+    const p = createPilot(rail);
+    function minimum(angle: number) {
+      p.reset(20);
+      p.motion.speed = 25;
+      p.motion.travelYaw = p.motion.yaw = angle;
+      p.motion.offset = 6 - p.performance.halfWidth - PILOT.lane.clearanceCar
+        - debordCap(angle, p.performance.halfWidth, p.performance.halfLength);
+      let mini = p.motion.speed;
+      for (let i = 0; i < 180; i++) {
+        const m = p.step(DT, main(0.55, i < 15 ? 0.65 : 0), 'car');
+        if (i === 0) expect(p.contact).toBe(1);
+        expect(m.braking).toBe(false);
+        mini = Math.min(mini, m.speed);
+      }
+      return mini;
+    }
+    const choc = minimum(0.4);
+    expect(choc).toBeGreaterThan(4);
+    expect(choc).toBeLessThan(minimum(0.06) * 0.7);
+  });
+
+
+  for (const kmh of [50, 90, 130]) {
+    it(`à ${kmh} km/h, décrocher du bord sans pénalité résiduelle`, () => {
+      for (const cote of [-1, 1]) {
+        for (const meteo of ['sec', 'pluie'] as const) {
+          const rail = createRail(makeRoute([{ line: 400 }], 12));
+          const perf = performanceDe(VEHICLES.find((v) => v.id === 'concept')!);
+          const essai = (bord: boolean) => {
+            const p = createPilot(rail, perf);
+            p.setWeather(meteo);
+            p.reset(20);
+            const angle = 4.8 * Math.PI / 180;
+            p.motion.speed = kmh / 3.6;
+            p.motion.travelYaw = cote * angle;
+            p.motion.yaw = cote * angle;
+            const limite = 6 - perf.halfWidth - PILOT.lane.clearanceCar;
+            p.motion.offset = bord ? cote * (limite - debordCap(angle, perf.halfWidth, perf.halfLength)) : 0;
+            const vitesses: number[] = [];
+            let duree = 0;
+            for (let i = 0; i < 75; i++) {
+              const m = p.step(DT, main(0.35, i < 12 ? cote : 0), 'car');
+              if (p.contact) {
+                expect(p.contact).toBe(cote);
+                duree += DT;
+              }
+              vitesses.push(m.speed);
+            }
+            if (bord) expect(duree).toBeGreaterThan(0);
+            expect(duree).toBeLessThanOrEqual(bord ? 0.25 : 0);
+            return vitesses;
+          };
+          const libre = essai(false);
+          const frotte = essai(true);
+          expect(Math.min(...frotte.map((v, i) => v / libre[i]!))).toBeGreaterThanOrEqual(0.95);
+        }
+      }
+    });
+  }
+});
+
+describe('souris et pédales en direction assistée', () => {
+  const concept = performanceDe(VEHICLES.find((v) => v.id === 'concept')!);
+  const ville = 'public/assets/maps/monaco-ville/route.json';
+  it('un mouvement maintenu au seuil de l’ancien changement de file reste une correction de quelques centimètres', () => {
+    const rail = createRail(makeRoute([{ line: 800 }], 16));
+    for (const sens of [-1, 1]) {
+      const p = createPilot(rail, concept);
+      p.motion.speed = 90 / 3.6;
+      for (let i = 0; i < 360; i++) {
+        const m = p.step(DT, main(1, directionSouris(sens * 44), { assist: true }), 'car');
+        expect(Math.abs(m.offset)).toBeLessThan(0.08);
+        expect(p.contact).toBe(0);
+        expect(m.braking).toBe(false);
+      }
+      expect(p.motion.offset * sens).toBeLessThan(0);
+    }
+  });
+
+  it.skipIf(!existsSync(ville))('Monaco, enchaînement du bord de mer de la capture, GAZ maintenu', () => {
+    const rail = createRail(JSON.parse(readFileSync(ville, 'utf8')));
+    for (const dt of [1 / 60, 1 / 30, 0.1]) {
+      const p = createPilot(rail, concept);
+      p.reset(3510);
+      let pointe = 0;
+      let minimum = Infinity;
+      let contacts = 0;
+      for (let i = 0; i < 15 / dt; i++) {
+        // Indications du HUD ramenées au premier déplacement qui les déclenchait.
+        const t = i * dt;
+        const sens = t < 1 ? 1 : t < 2.6 ? 0 : t < 3.6 ? -1 : t < 4.2 ? 0 : t < 6.7 ? -1 : t < 7.3 ? 0 : t < 9.5 ? -1 : t < 12 ? 1 : -1;
+        const m = p.step(dt, main(1, directionSouris(44 * sens), { assist: true }), 'car');
+        if (m.s < 3730) pointe = Math.max(pointe, m.speed * 3.6);
+        if (m.s > 3700) {
+          minimum = Math.min(minimum, m.speed * 3.6);
+          if (p.contact) contacts++;
+        }
+        expect(m.braking).toBe(false);
+        expect(Math.abs(m.roll)).toBeLessThan(0.024);
+        expect(Math.abs(m.dive)).toBeLessThan(0.02);
+      }
+      expect(pointe).toBeGreaterThan(150);
+      expect(contacts).toBeGreaterThan(0);
+      expect(minimum).toBeGreaterThan(75);
+      expect(p.motion.s).toBeGreaterThan(3900);
+      expect(p.motion.speed * 3.6).toBeGreaterThan(110);
+    }
+  });
+
+  it.skipIf(!existsSync(ville))('après plusieurs chocs sans intervention, lever le pied ou braquer rétablit la pleine relance', () => {
+    const rail = createRail(JSON.parse(readFileSync(ville, 'utf8')));
+    for (const geste of [main(0, 0), main(1, -0.1)]) {
+      const p = createPilot(rail, concept);
+      for (let i = 0; i < 1500 && !p.relance; i++) p.step(0.1, main(1, 0, { assist: true }), 'car');
+      expect(p.relance).toBe(true);
+      p.step(DT, { ...geste, assist: true }, 'car');
+      expect(p.relance).toBe(false);
+    }
+  });
 });

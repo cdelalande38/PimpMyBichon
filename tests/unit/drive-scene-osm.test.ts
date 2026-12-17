@@ -3,10 +3,25 @@
 
 import { describe, expect, it } from 'vitest';
 import { MAP_SHOP_KINDS } from '../../src/data/mapTypes.ts';
-import { palmGeometry, shrubGeometry } from '../../src/drive/scene/decor.ts';
+import { palmGeometry, shrubGeometry, treeGeometry } from '../../src/drive/scene/decor.ts';
 import { DECOR_SIGN_CELLS, SHOP_SIGNS, shopSignCell, SIGN_ITEMS } from '../../src/drive/scene/enseignes.ts';
 
 describe('décor des cartes enrichies par OpenStreetMap', () => {
+  it('réserve les branches et les couronnes décalées du pin aux profils détaillés', () => {
+    const eco = treeGeometry(true), pin = treeGeometry(true,true);
+    expect(eco.index!.count/3).toBe(16);
+    expect(pin.index!.count/3).toBeLessThanOrEqual(54);
+    const p = pin.getAttribute('position'), t = pin.getAttribute('pmbTrunk');
+    let rameaux = 0;
+    for (let i=0;i<p.count;i++) {
+      if (t.getX(i) === 1 && Math.hypot(p.getX(i),p.getZ(i)) > 1) rameaux++;
+      expect(Math.hypot(p.getX(i),p.getZ(i))).toBeLessThan(4.3);
+    }
+    expect(rameaux).toBeGreaterThan(8);
+    eco.dispose();
+    pin.dispose();
+  });
+
   it('pose un massif sur 18 triangles, avec les UV réservés aux arbustes', () => {
     const g = shrubGeometry();
     expect(g.index!.count / 3).toBe(18);
