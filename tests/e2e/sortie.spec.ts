@@ -160,16 +160,19 @@ test.describe('sortie de nuit', () => {
     await attendreRoute(page);
     // La route, puis les réglages ouverts : chaque bouton visible offre 48 px au doigt.
     const tailles = async () => {
-      const controls = page.locator('.app button:visible');
-      const count = await controls.count();
-      for (let i = 0; i < count; i += 1) {
-        const control = controls.nth(i);
-        const label = ((await control.getAttribute('aria-label')) ?? (await control.innerText())).trim();
-        const size = await control.boundingBox();
-        expect(size?.height ?? 0, label).toBeGreaterThanOrEqual(48);
-        expect(size?.width ?? 0, label).toBeGreaterThanOrEqual(48);
+      // Au départ, une commande peut disparaître entre le comptage et la
+      // mesure. Lire tous les boutons visibles sur la même image.
+      const mesures = await page.locator('.app button:visible').evaluateAll((boutons) =>
+        boutons.map((bouton) => {
+          const { width, height } = bouton.getBoundingClientRect();
+          return { width, height, label: (bouton.getAttribute('aria-label') ?? bouton.textContent ?? '').trim() };
+        }),
+      );
+      for (const { width, height, label } of mesures) {
+        expect(height, label).toBeGreaterThanOrEqual(48);
+        expect(width, label).toBeGreaterThanOrEqual(48);
       }
-      return count;
+      return mesures.length;
     };
     expect(await tailles()).toBeGreaterThanOrEqual(2);
     await ouvrirReglages(page);
