@@ -58,7 +58,7 @@ import { bodyPoint, STILL_BODY, useBodyPose } from '../../scene/vehicle/wheels.t
 import { TableauVivant } from '../../scene/vehicle/tableau.ts';
 import { cockpit, COCKPIT, cockpitView, type CockpitView } from '../cameras.ts';
 import { bikeSteering, follow, liftStands, rollingWheels, steeringWheelPart, steerParts, wheelSteer, type SteeringPart, type Wheel } from './roues.ts';
-import { eclairerCaisse } from './eclairageCaisse.ts';
+import { eclairerCaisse, ombrerAccessoires } from './eclairageCaisse.ts';
 import type { NightUniforms } from './materiaux.ts';
 import { PILOT } from '../pilote.ts';
 import { DRIVER_POSE, driverSpecOf } from '../../data/conducteur.ts';
@@ -278,6 +278,7 @@ export function prepareForDrive(source: Group, vehicle: VehicleManifest, pluie?:
     for (const zone of vehicle.zones) {
       const peinture = prepared.zones.get(zone.id);
       if (peinture && zone.group === 'carrosserie') eclairerCaisse(peinture, eclairage, !pluie);
+      else if (peinture && pluie && zone.id === vehicle.wheels?.fit?.zone) eclairerCaisse(peinture, eclairage, false);
     }
     // Seuls les vitrages copiés pour la pluie appartiennent à cette sortie.
     if (pluie) for (const vitre of prepared.glass) eclairerCaisse(vitre.material, eclairage, false);
@@ -512,6 +513,10 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
   useEchappementSortie(drive.prepared.root, vehicle, invalidate);
   // Néons du build : tubes dans la caisse, lueur sur la chaussée la nuit (./neons.ts).
   useNeonsSortie(drive.prepared, vehicle, rig, invalidate);
+  useLayoutEffect(() => {
+    if (!rig.pluie || !rig.eclairage) return;
+    return ombrerAccessoires(drive.prepared.root, rig.eclairage);
+  }, [drive, rig, stamp, pieces, capot.signature]);
   const wheels = useMemo(() => rollingWheels(drive.prepared.root, spins, vehicle.kind), [drive, spins, vehicle.kind]);
   // Direction d'une moto : fourche, guidon et poignées tournent avec la roue avant ; remis droits au départ.
   const steering = useMemo(() => bikeSteering(drive.prepared.root, wheels, vehicle.kind), [drive, wheels, vehicle.kind]);

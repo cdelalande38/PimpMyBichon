@@ -526,6 +526,11 @@ test.describe('carrière : les saisons', () => {
     const etiquette = page.locator('.drive-rendez-vous');
     await expect(etiquette).toContainText(`Saison 2 · rendez-vous 1 sur ${S2.length}`);
     await expect(etiquette).toContainText(/Objectif : argent, sous \d+:\d\d\.\d · sans NOS/);
+    await expect(page.getByRole('button', { name: 'NOS', exact: true })).toHaveCount(0);
+    await page.setViewportSize(PAYSAGE);
+    await expect(page.locator('.drive-pave')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'NOS', exact: true })).toHaveCount(0);
+    await page.setViewportSize(PORTRAIT);
     const reglages = await ouvrirReglages(page);
     for (const groupe of ['Météo', 'Moment']) await expect(reglages.getByRole('group', { name: groupe }).getByRole('button').first()).toBeDisabled();
     await expect(reglages.getByText('imposé par le rendez-vous 1')).toBeVisible();

@@ -28,6 +28,8 @@ export class Assembleur {
     this.pos = [];
     /** @type {number[]} */
     this.idx = [];
+    /** @type {number[] | undefined} */
+    this.uv = undefined;
     /** @type {Uint8Array | undefined} */
     this.rebond = undefined;
     /** @type {Float32Array | undefined} */
@@ -36,7 +38,16 @@ export class Assembleur {
   /** @param {number} x @param {number} y @param {number} z */
   sommet(x, y, z) {
     this.pos.push(x, y, z);
+    this.uv?.push(0, 0);
     return this.pos.length / 3 - 1;
+  }
+  /** @param {number} x @param {number} y @param {number} z @param {number} u @param {number} v */
+  sommetUV(x, y, z, u, v) {
+    this.uv ??= Array(this.pos.length / 3 * 2).fill(0);
+    const i = this.sommet(x, y, z);
+    this.uv[i * 2] = u;
+    this.uv[i * 2 + 1] = v;
+    return i;
   }
   /** @param {number} a @param {number} b @param {number} c */
   tri(a, b, c) {
@@ -116,7 +127,7 @@ export function ecrireGlb(nom, parRole, origine) {
         if (v > /** @type {number} */ (max[k])) max[k] = v;
       }
     materials.push({ name: role, ...ROLES[role] });
-    meshes.push({ name: `fusion_${role}`, primitives: [{ material: materials.length - 1, positions, normals: a.normales(), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
+    meshes.push({ name: `fusion_${role}`, primitives: [{ material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && Float32Array.from(a.uv), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
     nodes.push({ name: `fusion_${role}`, mesh: meshes.length - 1 });
     nodes[0].children.push(nodes.length - 1);
     triangles += a.triangles;

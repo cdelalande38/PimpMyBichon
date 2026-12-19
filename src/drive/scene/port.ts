@@ -9,12 +9,31 @@ const BLANC = '#fff6db';
 
 export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port']>, lot: Lot, arbres: [number,number][]) {
   const { ici, placer, face, bloc } = lot;
+  // À plus de 80 m, les petites pièces du gréement ne couvrent que
+  // quelques pixels. Une face double suit le bordé, sans boîte cachée.
+  const profil = (x:number,y:number,z:number,w:number,h:number,teinte:string,lumiere=0) => {
+    const a = x-w/2, b = x+w/2, bas = y-h/2, haut = y+h/2;
+    face([[a,bas,z],[b,bas,z],[b,haut,z],[a,haut,z]],teinte,lumiere);
+  };
   for (const [i, [s,r]] of port.voiliers.entries()) {
     if (!ici(s)) continue;
     placer(s, r, port.niveau);
     const voile = ['#225570','#941e28','#e9d8b0','#147880'][i%4]!;
     const taille = 0.87 + ((s*3)%11)*0.024;
     const sommet = 16.8*taille;
+    // Ponton flottant côté terre. Les filins et les défenses rejoignent
+    // le bordé dans le repère du voilier, au niveau constant du bassin.
+    bloc(0,0.31,3.98,14.4,0.49,1.92,'#57463d');
+    bloc(0,0.60,3.98,14.5,0.13,2.0,TECK);
+    for (const x of [-6.85,-3.4,3.4,6.85]) {
+      profil(x,0.45,3.25,0.32,2.12,FONTE);
+      profil(x,1.48,3.28,0.36,0.21,BLANC);
+      face([[x,1.17,3.05],[x,1.23,3.05],[x*0.78,1.35,1.53],[x*0.78,1.29,1.53]],'#eee1c5');
+    }
+    for (const x of [-2.9,0,3.9]) {
+      profil(x,0.63,2.23,0.35,1.04,BLANC);
+      profil(x,1.20,2.23,0.13,0.16,FONTE);
+    }
     // Coque effilée en cinq couples et liston de couleur le long du pont.
     const couples = [[-6.1,0.12],[-3.4,1.64],[0,2.1],[4.5,1.96],[5.9,1.71]] as const;
     for (let k=1; k<couples.length; k++) {
@@ -26,13 +45,16 @@ export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port'
       }
       face([[x,1.32,a],[y,1.32,b],[y,1.32,-b],[x,1.32,-a]],CALCAIRE);
     }
+    for (const [x, largeur] of [[-6.1,0.12],[5.9,1.71]] as const) {
+      face([[x,-0.6,-largeur*0.52],[x,-0.6,largeur*0.52],[x,1.32,largeur],[x,1.32,-largeur]],BLANC);
+    }
     bloc(0.52,1.66,0,6.1,0.72,3.15,BLANC);
     bloc(0.6,2.28,0,5.4,0.62,2.87,'#1c3747');
     bloc(0.55,2.64,0,5.8,0.15,3.12,BLANC);
     for (const x of [-1.4,0.65,2.8]) bloc(x,2.24,0,0.1,0.64,2.93,BLANC);
-    bloc(-1.35,sommet/2+1.3,0,0.18,sommet-2.6,0.18,BLANC);
-    bloc(-1.35,sommet,0,0.14,0.21,0.14,BLANC,0,1.8);
-    bloc(1.43,3.36,0,5.7,0.42,0.46,voile);
+    profil(-1.35,sommet/2+1.3,0,0.18,sommet-2.6,BLANC);
+    profil(-1.35,sommet,0.04,0.14,0.21,BLANC,1.8);
+    profil(1.43,3.36,0.09,5.7,0.42,voile);
     for (const h of [0.55,0.75]) bloc(-1.35,h*sommet,0,0.09,0.11,4.7,BLANC);
     for (const x of [-5.95,5.8]) {
       face([[x,1.3,0],[x+0.07,1.3,0],[-1.31,sommet-0.26,0],[-1.38,sommet-0.26,0]],FONTE);
@@ -55,10 +77,19 @@ export function amenagerPort(parc: Promenade, port: NonNullable<Promenade['port'
         face([[x,-1.25,-0.23],[x,-1.25,6.45],[x,0,6.45],[x,0,-0.23]], CALCAIRE);
       }
     }
-    bloc(-fin/2, 0.13, 0, fin-0.18, 0.3, 0.46, CALCAIRE);
-    bloc(-fin/2, 0.33, 0, fin-0.18, 0.1, 0.54, BLANC);
-    bloc(-fin/2, 1.17, 0, fin-0.18, 0.09, 0.11, FONTE);
-    bloc(-fin/2, 0.61, 0, fin-0.18, 0.046, 0.074, FONTE);
+    // Extrémités noyées dans les piliers. Garder les quatre faces
+    // longitudinales, avec des normales distinctes sur chaque arête.
+    const lisse = (y:number,h:number,d:number,teinte:string) => {
+      const a = -fin+0.09, b = -0.09, z = d/2, bas = y-h/2, haut = y+h/2;
+      profil(-fin/2,y,z,fin-0.18,h,teinte);
+      profil(-fin/2,y,-z,fin-0.18,h,teinte);
+      face([[a,haut,z],[b,haut,z],[b,haut,-z],[a,haut,-z]],teinte);
+      face([[a,bas,-z],[b,bas,-z],[b,bas,z],[a,bas,z]],teinte);
+    };
+    lisse(0.13,0.3,0.46,CALCAIRE);
+    lisse(0.33,0.1,0.54,BLANC);
+    lisse(1.17,0.09,0.11,FONTE);
+    lisse(0.61,0.046,0.074,FONTE);
     for (let k = 1; k < 10; k++) {
       const x = -fin*k/10;
       face([[x,0.37,0],[x+0.043,0.37,0],[x+0.043,1.14,0],[x,1.14,0]], FONTE);

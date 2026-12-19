@@ -131,8 +131,17 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
   const defilement = useDefilement({ notifications, anime, onSon });
   const defile = !defilement.fini;
   const drift = r.format === 'drift' ? (r.drift ?? { score: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1 }) : null;
+  const battu = drift && r.ancienScore !== undefined && drift.score > r.ancienScore;
+  const marque = !drift || !r.ancienScore ? '' : battu
+    ? `Nouveau record (+${formatPoints(drift.score - r.ancienScore)})`
+    : `Record du départ · ${formatPoints(r.ancienScore)}`;
   const record = drift
-    ? { texte: drift.nombre > 0 ? `Meilleur drift ${formatPoints(drift.meilleur)}, le plus long ${formatEcart(drift.plusLong)}, ×${drift.multMax} au plus.` : 'Aucun drift compté : un coup de frein, braqué, puis le gaz.', record: false }
+    ? {
+        texte: [marque, drift.nombre > 0
+          ? `Meilleur drift ${formatPoints(drift.meilleur)}, le plus long ${formatEcart(drift.plusLong)}, ×${drift.multMax} au plus.`
+          : 'Aucun drift compté : un coup de frein, braqué, puis le gaz.'].filter(Boolean).join(' · '),
+        record: !!battu,
+      }
     : ligneRecord(r.temps, r.ancienRecord);
   const meilleurTour = r.tours.length > 1 ? Math.min(...r.tours) : -1;
   const prochaine = prochaineMedaille(bilan);

@@ -78,7 +78,7 @@ export function pasMesures(m: MesuresCourse, dt: number, motion: Pick<DriveMotio
 }
 
 /** Ce que la scène sait de la course à l'arrivée ; le store y ajoute le record d'avant et la médaille. */
-export type CourseFinie = Omit<ResultatCourse, 'ancienRecord' | 'medaille'>;
+export type CourseFinie = Omit<ResultatCourse, 'ancienRecord' | 'ancienScore' | 'medaille'>;
 
 /** Ce qu'il faut de la scène pour clore une course. */
 export interface ContexteCourse {

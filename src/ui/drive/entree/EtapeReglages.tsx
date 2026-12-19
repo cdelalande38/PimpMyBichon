@@ -6,6 +6,7 @@
 // ce qui défile : il est sous le corps de l'étape, entier, sur toute la largeur du menu, sous le pouce, et
 // redit le mode.
 
+import { cleScore } from '../../../data/drift.ts';
 import { useState } from 'react';
 import { openSheet } from '../../../app/useRoute.ts';
 import { AIDES_FORMAT, FORMATS, formatCouru, formatPossible, formatSpec } from '../../../data/courses.ts';
@@ -27,6 +28,7 @@ import { ChoixAdversaire, reditDuel, useDuelChoisi } from '../Duel.tsx';
 const RAISON_SANS_BOUCLE = 'Sur un circuit fermé seulement';
 
 export function EtapeReglages() {
+  const meilleurs = useDrive((state) => state.meilleurs);
   const map = mapById(useDrive((state) => state.choice.map));
   const chosen = useDrive((state) => state.choice.start);
   const chooseMap = useDrive((state) => state.chooseMap);
@@ -39,7 +41,8 @@ export function EtapeReglages() {
   const setMoment = useDrive((state) => state.setMoment);
   const setLevels = useDock((state) => state.setLevels);
   const starts = useDeparts(map);
-  const start = starts?.list.find((item) => item.id === chosen) ?? starts?.list[0];
+  const conseil = format === 'drift' ? starts?.list.find((item) => item.id === 'drift') : undefined;
+  const start = starts?.list.find((item) => item.id === chosen) ?? conseil ?? starts?.list[0];
   const boucle = starts?.loop === true;
   const couru = formatCouru(format, boucle);
   const formatRow = useRevealPressed<HTMLDivElement>(couru);
@@ -62,6 +65,7 @@ export function EtapeReglages() {
   const aide = AIDES_FORMAT[couru];
   const redit = (duel ? reditDuel() : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
   const departs = starts?.status === 'pret' && starts.list.length > 1 ? starts.list : [];
+  const choix = conseil ? [conseil, ...departs.filter(d => d !== conseil)] : departs;
   const meteo = WEATHERS.find((item) => item.id === weather)?.label ?? '';
   const momentLabel = MOMENTS.find((item) => item.id === moment)?.label ?? '';
 
@@ -93,13 +97,17 @@ export function EtapeReglages() {
         <ChoixAdversaire />
         {departs.length > 0 && (
           <div className="entree-departs" role="group" aria-label="Départ">
-            {departs.map((item) => (
-              <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} onClick={() => chooseStart(item.id)}>
-                <b>{item.label}</b>
-                {/* Longueur de course, pas la borne du départ : « km 0,0 » se lisait « 0 km ». */}
-                <small>{starts?.loop ? `${kilometres(starts.length)} le tour` : kilometres((starts?.length ?? 0) - item.at)}</small>
-              </button>
-            ))}
+            {choix.map((item) => {
+              const record = format === 'drift' && meilleurs[cleScore(map.id, item.id)];
+              const longueur = starts?.loop ? `${kilometres(starts.length)} le tour` : kilometres((starts?.length ?? 0) - item.at);
+              const conseilDrift = item === conseil ? 'Conseillé en drift' : longueur;
+              return (
+                <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} onClick={() => chooseStart(item.id)}>
+                  <b>{item.label}</b>
+                  <small>{record ? `Record · ${record.toLocaleString('fr-FR')} pts` : conseilDrift}</small>
+                </button>
+              );
+            })}
           </div>
         )}
         <div className="entree-options">

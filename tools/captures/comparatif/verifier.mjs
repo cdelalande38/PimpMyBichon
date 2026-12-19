@@ -120,6 +120,14 @@ try {
       return video instanceof HTMLVideoElement && !video.paused && video.currentTime > 0.1;
     }, id, { timeout: 10000 });
   };
+  for (const [touche, titre] of /** @type {const} */ ([['m', 'Plateau · Entrée du pont'], ['g', 'Drift · Les premiers gestes']])) {
+    await page.keyboard.press(touche);
+    assert.equal(await page.locator('#sujets option:checked').innerText(), titre);
+    await page.keyboard.press('d');
+    await mesurer();
+    await page.screenshot({path:resolve(dossier,'presentation-' + touche + '.png')});
+    await page.keyboard.press('c');
+  }
   await page.keyboard.press('t');
   assert.equal(await page.locator('#sujets option:checked').innerText(), 'Plateau · Direction assistée');
   await page.locator('#lecture').click();
@@ -232,7 +240,19 @@ try {
       }
     }
   }
+  await page.goto(pathToFileURL(resolve(dossier, 'Nouveautes.html')).href);
+  assert.equal(await page.locator('video[src]').count(), 0);
+  assert.equal(await page.locator('#format').inputValue(), 'pc');
+  const nouveaux = await chapitres.count();
+  for (const [width, height] of tailles) {
+    await page.setViewportSize({ width, height });
+    for (let i=0; i<nouveaux; i++) {
+      await page.locator('#sujets').selectOption({index:i});
+      await mesurer();
+    }
+  }
   assert.deepEqual(errors, []);
+  console.log(nouveaux, 'chapitres légers vérifiés sur cinq formats.');
   console.log(nombre, 'chapitres et', total, 'vues hors ligne. Navigation, écran entier, curseur et cadrages vérifiés.');
 } finally {
   await browser.close();

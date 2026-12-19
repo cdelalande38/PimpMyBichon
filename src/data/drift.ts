@@ -41,11 +41,17 @@ export const POINTS_DRIFT = {
   affichage: 15,
 } as const;
 
+// Les anciennes sauvegardes peuvent contenir un chrono de drift en ms.
+// Un espace de clés distinct évite de le comparer à des points.
+export function cleScore(carte: string, depart: string): string {
+  return `score|${carte}|${depart}`;
+}
+
 /**
  * Ligne d'aide du format, au départ et jusqu'au premier drift compté (retour du 19 novembre 2026 : « j'ai pas
  * compris comment ») : le geste qui fait glisser en direction libre (src/data/adherence.ts, `DRIFT`).
  */
-export const AIDE_DRIFT = 'En virage\u00a0: braque, un coup sec sur FREIN, puis plein gaz\u00a0: l’arrière glisse.';
+export const AIDE_DRIFT = 'Braque, donne un coup de FREIN, puis remets les gaz.';
 
 /** Part du score de référence (conduite simulée) qu'il faut pour chaque médaille, de la plus haute à la plus basse. */
 export const MEDAILLES_DRIFT: readonly { id: Medaille; part: number }[] = [

@@ -151,9 +151,19 @@ describe('fabrication d’une carte', () => {
       const mi = (j.meshes as Array<{ name: string }>).findIndex((m) => m.name === nom);
       const acc = j.accessors[j.meshes[mi].primitives[0].attributes.NORMAL];
       const view = j.bufferViews[acc.bufferView];
-      const n = new Float32Array(p.container.bin?.buffer ?? new ArrayBuffer(0), (p.container.bin?.byteOffset ?? 0) + view.byteOffset, acc.count * 3);
+      const compact = nom === 'fusion_terrain';
+      expect(acc.componentType).toBe(compact ? 5122 : 5126);
+      if (compact) {
+        expect(j.extensionsRequired).toContain('KHR_mesh_quantization');
+        expect(acc.normalized).toBe(true);
+        expect(view.byteStride).toBe(8);
+      }
+      const data = new DataView(p.container.bin!.buffer, p.container.bin!.byteOffset + view.byteOffset, view.byteLength);
       let haut = 0;
-      for (let i = 1; i < n.length; i += 3) if ((n[i] ?? 0) > 0) haut += 1;
+      for (let i = 0; i < acc.count; i++) {
+        const y = compact ? data.getInt16(i * 8 + 2, true) / 32767 : data.getFloat32(i * 12 + 4, true);
+        if (y > 0) haut++;
+      }
       expect(haut / acc.count).toBeGreaterThan(0.99);
     }
   });

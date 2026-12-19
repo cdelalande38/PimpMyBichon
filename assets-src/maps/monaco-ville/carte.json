@@ -117,6 +117,12 @@
       "rue": "BD ALBERT 1ER"
     },
     {
+      "id": "drift",
+      "label": "Épingle du Casino",
+      "debut": true,
+      "decalage": 1800
+    },
+    {
       "id": "casino",
       "label": "Place du Casino",
       "etape": 3,

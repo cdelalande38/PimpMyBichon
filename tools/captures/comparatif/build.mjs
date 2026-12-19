@@ -2,6 +2,15 @@
 // Suffixe facultatif par appareil, par exemple avant-lieux-portrait.png.
 import { readFileSync, readdirSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import sharp from 'sharp';
+
+// En complément de l’archive PNG et des films, une démo WebP autonome
+// limitée au dernier lot pour les téléphones. Les originaux restent intacts.
+const leger = process.argv.includes('--leger');
+const nouveautes = new Set([
+  'approche', 'parapet', 'arches', 'balises', 'passerelle', 'cretes', 'alpages',
+  'bassin', 'digue', 'jantes', 'chromes', 'glisse', 'contrat', 'epingle', 'lacs', 'palmares',
+]);
 
 const dossier = resolve('captures/decembre');
 const noms = readdirSync(dossier);
@@ -14,6 +23,22 @@ const sujets = new Map([
   ['van', ['Monaco · Circuit du port', 'Le soleil éclaire les flancs du van. Observe les ombres sur la chaussée et les façades vitrées au fond du virage.']],
   ['bobber', ['Miami · Bobber', 'En plein jour, les palmiers laissent passer la lumière entre leurs feuilles. Les reflets sur la moto suivent la courbe du réservoir.']],
   ['sportive', ['Plateau · Sportive', 'Le soleil découpe les reliefs du plateau. Les reflets dessinent les arêtes du carénage de la moto.']],
+  ['approche', ['Plateau · Entrée du pont', 'Suis le bord droit depuis le trottoir. Le muret commence avant le vide et suit la courbe. Même trajectoire à 230 m, en poursuite.']],
+  ['parapet', ['Plateau · Pierre au soleil levant', 'Le soleil rasant souligne le couronnement du mur et le chanfrein au-dessus des joints de pierre.']],
+  ['arches', ['Plateau · Traversée du pont', 'Au-delà du van, regarde le relief des versants et le raccord du pont à la pente.']],
+  ['balises', ['Plateau · Repères sous la pluie', 'À droite du coupé, les réflecteurs ambrés jalonnent le parapet tous les dix mètres.']],
+  ['passerelle', ['Monaco · Pont de la corniche', 'Le même profil de parapet suit le trottoir au-dessus de la mer. Compare le scintillement de l’eau à l’horizon.']],
+  ['cretes', ['Plateau · Crêtes de calcaire', 'Derrière la sportive, la pente fait apparaître les barres rocheuses et les masses boisées.']],
+  ['alpages', ['Plateau · Lisière', 'Observe les prés derrière les buissons et la courbe du talus au bord du trottoir.']],
+  ['bassin', ['Monaco · Les amarres', 'Entre les balustrades, repère la maçonnerie du quai, les pontons et les défenses blanches contre les coques.']],
+  ['digue', ['Monaco · Soleil sur le bassin', 'Compare les reflets des voiliers et les rides à la surface de l’eau au lever du jour.']],
+  ['jantes', ['Monaco · Passage à l’ombre', 'La jante et le flanc du pneu arrière passent dans la même ombre que le panneau de carrosserie.']],
+  ['chromes', ['Monaco · Métal et gomme', 'Observe la lumière sur les roues de la Cox au sortir de l’ombre des bâtiments.']],
+  ['glisse', ['Drift · Les premiers gestes', 'Sur téléphone, la consigne de freinage et le score laissent la carte du parcours dégagée.']],
+  ['contrat', ['Carrière · Sans NOS', 'Dans une course sans NOS, seule la commande autorisée reste à portée du pouce. Essaie les deux orientations.']],
+  ['epingle', ['Drift · Épingle du Casino', 'Monaco Ville propose de partir juste avant les lacets. Le record affiché est une donnée de démonstration.']],
+  ['lacs', ['Drift · Lacets des lacs', 'Le plateau propose une mise en route à 6 050 m du début du tracé. Le score de démonstration est propre à ce départ.']],
+  ['palmares', ['Drift · Record du départ', 'Bilan de démonstration à Miami. Avec 1 320 points contre 940 au précédent passage, le pilote améliore son record de 380 points.']],
   ['corde', ['Plateau · Direction assistée', 'À 40 km/h au départ, sans toucher au manche, la voiture frottait le bord intérieur du virage. Vidéo compare les contacts à accélération identique.']],
   ['asphalte', ['Plateau · En entrée de virage', 'Regarde la ligne discontinue au-dessus du toit et le grain de la chaussée derrière le coupé. Vidéo rejoue le virage puis le passage de nuit sous la pluie.']],
   ['averse', ['Monaco · Sous l’averse', 'Suis les deux traces plus mates dans la lumière, à droite du passage piéton. Les pointillés se prolongent dans la montée.']],
@@ -107,30 +132,36 @@ const formats = ['portrait', 'paysage', 'pc'];
 /** @param {string} nom */
 const lire = (nom) => readFileSync(join(dossier, nom));
 /** @param {Buffer} data */
-const png = (data) => 'data:image/png;base64,' + data.toString('base64');
+const encoder = async (data) => {
+  if (!leger) return 'data:image/png;base64,' + data.toString('base64');
+  const webp = await sharp(data).webp({quality: 90, smartSubsample: true}).toBuffer();
+  return 'data:image/webp;base64,' + webp.toString('base64');
+};
 /** @type {Array<{cle:string, titre:string, legende:string, prises:Array<{largeur:number, hauteur:number, appareil:string, avant:string | undefined, apres:string}>}>} */
 const album = [];
 /** @type {string[]} */
 const references = [];
 for (const [cle, [titre, legende]] of sujets) {
+  if (leger && !nouveautes.has(cle)) continue;
   const vues = images.get(cle);
   if (!vues) throw Error('Écran incomplet ou absent du comparatif : ' + cle);
-  const prises = vues.map(({ avant, apres, appareil }) => {
+  const prises = [];
+  for (const { avant, apres, appareil } of vues) {
     const b = lire(apres);
     const a = avant && lire(avant);
     const largeur = b.readUInt32BE(16);
     const hauteur = b.readUInt32BE(20);
     if (a && (a.readUInt32BE(16) !== largeur || a.readUInt32BE(20) !== hauteur)) throw Error('Tailles différentes : ' + apres);
     references.push(apres);
-    return { largeur, hauteur, appareil: appareil || (largeur > hauteur ? 'paysage' : 'portrait'), avant: a && png(a), apres: png(b) };
-  });
+    prises.push({ largeur, hauteur, appareil: appareil || (largeur > hauteur ? 'paysage' : 'portrait'), avant: a && await encoder(a), apres: await encoder(b) });
+  }
   prises.sort((a, b) => formats.indexOf(a.appareil) - formats.indexOf(b.appareil));
   album.push({ cle, titre, legende, prises });
 }
 const modele = readFileSync(new URL('modele.html', import.meta.url), 'utf8');
-const cible = join(dossier, 'Comparatif.html');
+const cible = join(dossier, leger ? 'Nouveautes.html' : 'Comparatif.html');
 // Refuser de perdre une vue déjà présentée, même pour les prochains lots.
-if (existsSync(cible)) {
+if (!leger && existsSync(cible)) {
   const index = lire('Comparatif.html')
     .toString('utf8', 0, 16384)
     .match(/<!--prises:(.*?)-->/);
@@ -140,7 +171,7 @@ if (existsSync(cible)) {
 }
 const police = readFileSync('node_modules/@fontsource/russo-one/files/russo-one-latin-400-normal.woff2');
 const licence = readFileSync('node_modules/@fontsource/russo-one/LICENSE', 'utf8');
-const html = modele
+const html = (leger ? modele.replaceAll(/ src="data:video[^"]+"/g, '').replace('<html lang="fr">','<html lang="fr" data-leger>') : modele)
   .replace('/*LICENCE*/', licence)
   .replace('/*FILM*/', () => lire('conduite.mp4').toString('base64'))
   .replace('/*SOURIS*/', () => lire('monaco-souris.mp4').toString('base64'))

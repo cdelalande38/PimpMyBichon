@@ -164,6 +164,45 @@ describe('une sortie', () => {
     expect(drive.getState()).toMatchObject({ apercu: true, input: AUTO_INPUT });
   });
 
+  it('garde le plus grand score de drift par départ, sans relire un ancien chrono en points', async () => {
+    const drive = await launch();
+    const { cleScore } = await import('../../src/data/drift.ts');
+    drive.setState({ meilleurs: { 'course|monaco-ville|drift|drift': 92000 } });
+    const arriver = (score: number, depart = 'drift') => {
+      drive.getState().terminerCourse({
+        carte: 'monaco-ville', depart, format: 'drift', temps: 91, tours: [91], moment: 'jour', meteo: 'sec', vehicule: 'concept',
+        stats: { distance: 2400, vitesseMax: 98, glisse: 6, nos: 0, chocs: 0 },
+        drift: { score, meilleur: score, nombre: 1, plusLong: 6, multMax: 1 },
+      });
+      return drive.getState().fin!.resultat;
+    };
+    expect(arriver(1234).ancienScore).toBeUndefined();
+    expect(arriver(880).ancienScore).toBe(1234);
+    expect(arriver(2300).ancienScore).toBe(1234);
+    expect(arriver(760, 'casino').ancienScore).toBeUndefined();
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift')]).toBe(2300);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'casino')]).toBe(760);
+  });
+
+  it('bloque chaque impulsion du NOS pendant le contrat, puis rend la commande au pilote', async () => {
+    const drive = await launch();
+    const { CARRIERE } = await import('../../src/data/carriere.ts');
+    const contrat = CARRIERE.find(r => r.contraintes.includes('sans-nos'))!;
+    drive.getState().lancerRendezVous(contrat, 1, 2);
+    drive.getState().enter();
+    expect(drive.getState().input.auto).toBe(false);
+    const avant = drive.getState().input.nos;
+    drive.getState().fireNos();
+    drive.getState().commencer();
+    drive.getState().fireNos();
+    expect(drive.getState().input.nos).toBe(avant);
+    drive.getState().leave();
+    drive.getState().enter();
+    drive.getState().commencer();
+    drive.getState().fireNos();
+    expect(drive.getState().input.nos).toBe(1);
+  });
+
   it('course, duel, drift : droit sur la grille, à la main ; la balade seule garde l’aperçu (vague X)', async () => {
     const drive = await launch();
     drive.getState().setDirection('assistee');

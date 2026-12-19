@@ -87,6 +87,28 @@
   display: none;
 }
 
+/* Réserver la colonne de la carte. Pendant les feux la ligne de points
+   vide disparaît pour laisser la place au bouton Mode manette. */
+@media (orientation: portrait) {
+  .drive-drift {
+    top: calc(var(--safe-t) + 14.5rem);
+    left: calc(var(--safe-l) + var(--gutter) + 138px);
+    right: calc(var(--safe-r) + var(--gutter));
+    transform: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drive-drift[data-etat='non'][data-aide='oui'] .drive-drift-en-cours {
+    display: none;
+  }
+
+  .drive-drift .drive-drift-aide {
+    max-width: min(17rem, 100%);
+    background: rgba(10, 9, 17, 0.8);
+    text-wrap: balance;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 540px) {
   /* Sous le chrono, tout en haut au milieu : le point de fuite de la route reste dégagé. */
   .drive-drift {

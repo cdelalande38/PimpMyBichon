@@ -34,7 +34,7 @@ import { clampOrbit, DEFAULT_ORBIT } from '../drive/cameras.ts';
 import type { EtatDepart } from '../drive/depart.ts';
 import type { CourseFinie } from '../drive/course.ts';
 import { cleRecord, estFormat, FORMAT_PAR_DEFAUT, indulgence, medailleDe, seuilsMedailles, tempsReference } from '../data/courses.ts';
-import { medailleDrift, scoreReference } from '../data/drift.ts';
+import { cleScore, medailleDrift, scoreReference } from '../data/drift.ts';
 import type { Bilan, FormatCourse, ResultatCourse } from '../jeu/contrat.ts';
 import { cloturerCourse } from '../jeu/bilan.ts';
 import { conclureRendezVous } from '../jeu/carriereCloture.ts';
@@ -167,10 +167,10 @@ export interface ArriveeSortie {
   precedent: number;
 }
 
-/** Meilleurs temps gardés au plus (les plus anciens partent d'abord). */
+/** Chronos et scores gardés au plus (les plus anciens partent d'abord). */
 export const MEILLEURS_MAX = 200;
 
-/** Meilleurs temps relus du stockage : seulement des temps plausibles (moins d'un jour), clés courtes. */
+/** Temps en ms et scores en points, valeurs positives bornées et clés courtes. */
 export function sanitizeMeilleurs(raw: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out;
@@ -355,6 +355,7 @@ export interface DriveState extends DriveStore {
 /** Bilan sans rien (économie absente ou en erreur) : l'écran de fin montre quand même le résultat. */
 /** Rendez-vous de carrière de la sortie en cours ; les choix libres (météo, moment, format) attendent à côté. */
 export interface RendezVousEnCours {
+  sansNos?: boolean;
   id: string;
   /** Numéro dans la suite (1 pour le premier) et nombre de rendez-vous. */
   numero: number;
@@ -375,7 +376,15 @@ export function bilanVide(resultat: ResultatCourse): Bilan {
 /** Résultat complet d'une course finie : le record d'avant (s, depuis `meilleurs` en ms) et la médaille. */
 export function resultatDe(course: CourseFinie, meilleurs: Readonly<Record<string, number>>): ResultatCourse {
   // Drift (src/data/drift.ts) : la médaille se prend sur le score, pas sur le temps ; pas de record de temps.
-  if (course.format === 'drift') return { ...course, ancienRecord: null, medaille: medailleDrift(course.drift?.score ?? 0, scoreReference(course.carte, course.depart, course.vehicule)) };
+  if (course.format === 'drift') {
+    const ancienScore = meilleurs[cleScore(course.carte, course.depart)];
+    return {
+      ...course,
+      ancienRecord: null,
+      ...(ancienScore && ancienScore > 0 ? { ancienScore } : {}),
+      medaille: medailleDrift(course.drift?.score ?? 0, scoreReference(course.carte, course.depart, course.vehicule)),
+    };
+  }
   const old = meilleurs[cleRecord(course.carte, course.depart, course.format)];
   const ancienRecord = typeof old === 'number' && old > 0 ? old / 1000 : null;
   const reference = tempsReference(course.carte, course.depart, course.format, course.vehicule);
@@ -502,7 +511,7 @@ export const useDrive = create<DriveState>()(
         }),
       setCommande: (commande) => set((state) => (state.commande === commande ? state : { commande })),
       setRegard: (regard) => set((state) => (!estRegard(regard) || state.regard === regard ? state : { regard })),
-      fireNos: () => set((state) => (state.input.auto ? state : { input: { ...state.input, nos: (state.input.nos ?? 0) + 1 } })),
+      fireNos: () => set((state) => (state.input.auto || state.rendezVous?.sansNos ? state : { input: { ...state.input, nos: (state.input.nos ?? 0) + 1 } })),
       setOrbit: (orbit) => set((state) => ({ orbit: clampOrbit({ ...state.orbit, ...orbit }) })),
       setSlow: (slow) => set((state) => (state.slow === slow ? state : { slow })),
       setPaused: (paused) => set((state) => (state.paused === paused ? state : { paused })),
@@ -535,13 +544,14 @@ export const useDrive = create<DriveState>()(
         }
         // Carrière : le rendez-vous est jugé, sa prime (une fois) s'ajoute au bilan.
         if (state.rendezVous) fin = conclureRendezVous(state.rendezVous.id, fin);
-        const cle = cleRecord(course.carte, course.depart, course.format);
-        const temps = Math.round(course.temps * 1000);
+        const drift = course.format === 'drift';
+        const cle = drift ? cleScore(course.carte, course.depart) : cleRecord(course.carte, course.depart, course.format);
+        const marque = drift ? (course.drift?.score ?? 0) : Math.round(course.temps * 1000);
         set((now) => {
           const meilleurs = { ...now.meilleurs };
           const old = meilleurs[cle];
           delete meilleurs[cle];
-          meilleurs[cle] = typeof old === 'number' && old > 0 ? Math.min(old, temps) : temps;
+          meilleurs[cle] = old && old > 0 ? (drift ? Math.max(old, marque) : Math.min(old, marque)) : marque;
           const nos = now.input.nos === undefined ? {} : { nos: now.input.nos };
           return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...nos }, director: true };
         });
@@ -549,7 +559,7 @@ export const useDrive = create<DriveState>()(
       rendezVous: null,
       lancerRendezVous: (rdv, numero, total) =>
         set((state) => ({
-          rendezVous: { id: rdv.id, numero, total, libre: state.rendezVous?.libre ?? { moment: state.moment, weather: state.weather, format: state.format } },
+          rendezVous: { id: rdv.id, numero, total, ...(rdv.contraintes.includes('sans-nos') && { sansNos: true }), libre: state.rendezVous?.libre ?? { moment: state.moment, weather: state.weather, format: state.format } },
           choice: { map: rdv.carte, start: rdv.depart },
           moment: rdv.moment,
           weather: rdv.meteo,

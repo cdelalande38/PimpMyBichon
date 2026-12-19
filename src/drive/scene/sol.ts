@@ -155,6 +155,7 @@ uniform vec4 pmbSolTuiles;
 uniform vec3 pmbPrairie;
 uniform vec4 pmbLittoral;
 uniform vec3 pmbParc;
+uniform vec3 pmbPort;
 // Deux lectures (tuile, puis tuile × 2,6 tournée de 37°), mêlées par un bruit lent : pas de motif
 // répété visible au loin. Le relief de la seconde est ramené dans le repère de la première.
 vec4 pmbSolTex( sampler2D t, vec2 p, float tile ) {
@@ -326,17 +327,19 @@ export const SOL_SURFACE = /* glsl */ `
     vec2 pr = abs( nW.x ) > abs( nW.z ) ? vPmbWorld.zy : vPmbWorld.xy;
     vec4 tf = pmbSolTex( pmbSolTerrain, q, pmbSolTuiles.z );
     vec4 ts = up < 0.86 ? texture( pmbSolTerrain, pr / pmbSolTuiles.z ) : tf;
-    float steep = smoothstep( 0.86, 0.7, up );
+    float steep = 1.0 - smoothstep( 0.7, 0.86, up );
     vec4 t = mix( tf, ts, steep );
     float macro = pmbNoise( q * 0.035 + 1.3 ) * 0.65 + pmbNoise( q * 0.11 ) * 0.35;
-    float rockM = smoothstep( 0.8, 0.62, up + 0.12 * ( macro - 0.5 ) );
-    float dirtM = max( smoothstep( 0.68, 0.85, macro ) * 0.55, smoothstep( 0.88, 0.78, up ) ) * ( 1.0 - rockM );
+    float strate = pmbNoise(vec2(dot(q,vec2(0.19,0.14)),vPmbWorld.y*1.18+macro*2.7));
+    float rockM = 1.0-smoothstep(0.64,0.856,up+0.15*(macro-0.5)+0.064*(strate-0.5));
+    float dirtM = max( smoothstep( 0.68, 0.85, macro ) * 0.55, 1.0 - smoothstep( 0.78, 0.88, up ) ) * ( 1.0 - rockM );
     vec3 base = diffuseColor.rgb;
     float lum = dot( base, vec3( 0.3, 0.59, 0.11 ) );
     vec3 grass = base * mix( vec3( 1.12, 1.0, 0.8 ), vec3( 0.9, 1.04, 1.15 ), macro ) * ( 0.4 + 1.2 * t.b );
     if ( pmbJour > 0.0 ) grass = mix( grass, grass * pmbDayGrass( q ), pmbJour );
     vec3 dirt = vec3( lum ) * vec3( 1.45, 1.1, 0.78 ) * ( 0.4 + 1.2 * t.a );
     vec3 rock = vec3( lum ) * vec3( 1.5, 1.48, 1.45 ) * ( 0.4 + 1.2 * t.a );
+    rock *= (0.68+0.58*strate)*mix(vec3(1.06,0.97,0.84),vec3(0.84,0.95,1.09),macro);
     diffuseColor.rgb = mix( mix( grass, dirt, dirtM ), rock, rockM );
     if (pmbParc.y > pmbParc.x) {
       // Même repère qu'au montage des postes de plage (littoral.ts).
@@ -361,6 +364,18 @@ export const SOL_SURFACE = /* glsl */ `
       galerie *= 0.52+0.48*smoothstep(-11.2,-7.0,r);
       diffuseColor.rgb = mix(diffuseColor.rgb,galerie,pave*park);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(sand,trail,path), park*max(dune,path));
+    }
+    if (pmbPort.y > pmbPort.x) {
+      vec2 delta = q - pmbLittoral.xy;
+      float s = pmbPort.z + dot(delta,pmbLittoral.zw);
+      float r = dot(delta,vec2(-pmbLittoral.w,pmbLittoral.z));
+      float zone = smoothstep(pmbPort.x-8.0,pmbPort.x+4.0,s)*(1.0-smoothstep(pmbPort.y-4.0,pmbPort.y+8.0,s));
+      zone *= smoothstep(10.0,13.0,r)*(1.0-smoothstep(84.0,90.0,r));
+      vec4 sol = texture(pmbSolDalles,vec2(s,r)/pmbSolTuiles.y);
+      float contact = smoothstep(13.0,17.0,r)*(1.0-smoothstep(76.0,82.0,r));
+      vec3 pave = mix(vec3(0.31,0.265,0.21),vec3(0.15,0.142,0.13),smoothstep(27.5,28.0,r));
+      pave *= (0.32+0.68*contact)*(0.46+1.06*sol.b+0.13*macro);
+      diffuseColor.rgb = mix(diffuseColor.rgb,pave,zone);
     }
     roughnessFactor = mix( roughnessFactor, 0.82, rockM );
     vec2 n = ( t.xy - 0.5 ) * 2.0 * mix( 0.35, 1.0, rockM );

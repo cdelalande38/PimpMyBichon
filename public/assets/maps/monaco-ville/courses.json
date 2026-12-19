@@ -64,6 +64,34 @@
         }
       }
     },
+    "drift": {
+      "tour1": {
+        "auto": 225.8,
+        "main": 98.1,
+        "vehicules": {
+          "bobber": {
+            "auto": 225.8,
+            "main": 98.1
+          },
+          "concept": {
+            "auto": 225.4,
+            "main": 81.3
+          },
+          "cox": {
+            "auto": 229.7,
+            "main": 121.6
+          },
+          "sportive": {
+            "auto": 225.8,
+            "main": 82.8
+          },
+          "van": {
+            "auto": 227.5,
+            "main": 117
+          }
+        }
+      }
+    },
     "casino": {
       "tour1": {
         "auto": 205.6,

@@ -325,13 +325,13 @@ export function MancheDessin({ el }: { el: RefObject<HTMLDivElement | null> }) {
 }
 
 /** Tant qu'on ne roule pas : où poser le pouce ; les côtés braquent (direction libre) ou placent (assistée). */
-export function Amorce({ libre, paysage }: { libre: boolean; paysage: boolean }) {
+export function Amorce({ libre, paysage, sansNos }: { libre: boolean; paysage: boolean; sansNos: boolean }) {
   return (
     <div className="drive-amorce" aria-hidden="true">
       <i className="drive-amorce-rond" />
       <b>{paysage ? '← Direction →' : 'Pose ton pouce'}</b>
       <small>{paysage ? 'Garde le frein à l’arrêt pour reculer' : `Haut · gaz / Bas · frein / Côtés · ${libre ? 'tourner' : 'placement'}`}</small>
-      <small className="drive-amorce-clavier">au clavier : les flèches ou Z Q S D · Espace : NOS</small>
+      <small className="drive-amorce-clavier">Flèches ou Z Q S D{!sansNos && ' · Espace pour le NOS'}</small>
     </div>
   );
 }

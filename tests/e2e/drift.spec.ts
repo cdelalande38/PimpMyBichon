@@ -16,6 +16,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { directionManche, MANCHE } from '../../src/ui/drive/manche.ts';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
 import { attendreSurLaRoute, auSec, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reloadSaved, waitForScene } from './helpers.ts';
@@ -125,8 +126,15 @@ async function redresser(page: Page, doigts: Doigts, x0: number, y0: number): Pr
   const cap = Number(await zone.getAttribute('data-cap')) || 0;
   const ecart = Number(await zone.getAttribute('data-ecart')) || 0;
   const braquage = Math.max(-1, Math.min(1, 0.04 * cap + 0.2 * ecart));
-  // Inverse de la zone morte du manche (src/ui/drive/manche.ts : rayon 56 px, zone morte 0,16).
-  const dx = Math.abs(braquage) < 0.05 ? 0 : Math.sign(braquage) * (0.16 + 0.84 * Math.abs(braquage)) * 56;
+  // Retrouver la position du pouce en tenant compte de la courbe
+  // progressive et de la zone morte, y compris pour le contre-braquage.
+  let bas = 0, haut = 1;
+  for (let i = 0; i < 10; i++) {
+    const milieu = (bas + haut) / 2;
+    if (directionManche(milieu) < Math.abs(braquage)) bas = milieu;
+    else haut = milieu;
+  }
+  const dx = Math.abs(braquage) < 0.05 ? 0 : Math.sign(braquage) * haut * MANCHE.rayon;
   await doigts.glisser(1, x0 + dx, y0, 1);
 }
 
@@ -208,6 +216,12 @@ test.describe('format « Drift »', () => {
     await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
     await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
 
+    await expect(page.locator('.drive-drift-aide')).toBeVisible();
+    const carte = await page.locator('.drive-minicarte-place').boundingBox();
+    const aide = await page.locator('.drive-drift-aide').boundingBox();
+    expect(carte && aide && carte.x + carte.width < aide.x).toBe(true);
+    await shot(page, '01a-ligne-d-aide-390x844');
+
     // Téléphone couché : la manette (manche à gauche, GAZ, FREIN et NOS à droite). Sa préférence est l'assistée : au
     // drift, la direction est libre d'office, le choix grisé dit pourquoi.
     await page.setViewportSize({ width: 844, height: 390 });
@@ -258,10 +272,10 @@ test.describe('format « Drift »', () => {
     await doigts.lever(3);
     // La glisse part : les points du drift en cours à l'écran.
     await attendreSurLaRoute(page, 'points du drift', () => compteur(page), (c) => c.points > 0, { secondes: 3, horloge: 120_000, intervalle: 100 });
+    // Tourner l’écran relâche les deux doigts. Contrôler le portrait
+    // avant les appuis et à l’arrivée, garder la manette pendant la glisse.
+    await redresser(page, doigts, x0, y0);
     await shot(page, '02-drift-en-cours-844x390');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await shot(page, '03-drift-en-cours-390x844');
-    await page.setViewportSize({ width: 844, height: 390 });
     // Contre-braquer, puis tenir l'axe : la caisse se remet droite, le drift compte, le score monte.
     await attendreSurLaRoute(
       page,

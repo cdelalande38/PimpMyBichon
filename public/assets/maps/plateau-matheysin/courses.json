@@ -64,6 +64,34 @@
         }
       }
     },
+    "drift": {
+      "tour1": {
+        "auto": 812.5,
+        "main": 378,
+        "vehicules": {
+          "bobber": {
+            "auto": 811.7,
+            "main": 378
+          },
+          "concept": {
+            "auto": 812.5,
+            "main": 276.3
+          },
+          "cox": {
+            "auto": 824.4,
+            "main": 463.8
+          },
+          "sportive": {
+            "auto": 811.2,
+            "main": 271.6
+          },
+          "van": {
+            "auto": 817.5,
+            "main": 427.7
+          }
+        }
+      }
+    },
     "petichet": {
       "tour1": {
         "auto": 518.3,

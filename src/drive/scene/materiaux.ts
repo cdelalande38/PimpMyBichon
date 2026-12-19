@@ -46,6 +46,7 @@ export const MAX_LAMPS = 16;
  * éclairent la caisse et font leur flaque elles-mêmes : le nuanceur n'en garde que le reflet.
  */
 export const REAL_LAMPS = 2;
+export const MAX_VOILIERS = 12;
 
 /**
  * Part de la distance de bord sur laquelle un lampadaire (ou une enseigne) entre et sort de la liste
@@ -116,6 +117,9 @@ export interface NightUniforms {
   pmbJour: { value: number };
   pmbLittoral: { value: Vector4 };
   pmbParc: { value: Vector3 };
+  pmbPort: { value: Vector3 };
+  pmbAmarres: { value: Vector2[] };
+  pmbVoiliers: { value: number };
   pmbPrairie: { value: Color };
   /**
    * Ombre du décor au soleil (decor.ts, OmbreDecor) : carte de profondeur vue du soleil, matrice du
@@ -191,6 +195,9 @@ export function createNightUniforms(): NightUniforms {
     pmbJour: { value: 0 },
     pmbLittoral: { value: new Vector4(0, 0, 0, 0) },
     pmbParc: { value: new Vector3() },
+    pmbPort: { value: new Vector3() },
+    pmbAmarres: { value: Array.from({ length: MAX_VOILIERS }, () => new Vector2()) },
+    pmbVoiliers: { value: 0 },
     pmbPrairie: { value: new Color(ROLE_LOOKS.terrain.color) },
     pmbSunMap: { value: null },
     pmbSunMatrix: { value: new Matrix4() },
@@ -286,6 +293,9 @@ const VERTEX_BODY = /* glsl */ `
   #endif
   #ifdef PMB_ROAD
   vPmbRoad = pmbRoad;
+  #ifdef PMB_OUVRAGE
+  vPmbRoad.xy = uv;
+  #endif
   #endif
   #ifdef PMB_FACADE
   vPmbFacade = pmbFacade;
@@ -434,6 +444,10 @@ varying float vPmbTrunk;
 varying vec2 vPmbBranch;
 varying vec3 vPmbTree;
 #endif
+#ifdef PMB_WATER
+uniform vec2 pmbAmarres[${MAX_VOILIERS}];
+uniform int pmbVoiliers;
+#endif
 uniform float pmbTime;
 uniform float pmbWet;
 uniform float pmbRain;
@@ -515,6 +529,37 @@ float pmbRainL = pmbRain * ( 1.0 - pmbDryL );
 float pmbSnowL = pmbSnow * ( 1.0 - pmbDryL );
 float pmbWetA = 0.0;
 ${SOL_SURFACE}
+#ifdef PMB_OUVRAGE
+// Tablier et parapets. Les tunnels restent à zéro, y compris dans les
+// tronçons qui contiennent les deux types d'ouvrage.
+if (vPmbRoad.y > 0.0) {
+  vec2 mur = vPmbRoad.xy - vec2(0.0,3.0);
+  vec2 pixel = max(fwidth(mur),vec2(0.001));
+  float chapeau = step(0.755,mur.y);
+  vec2 taille = mix(vec2(0.76,0.25),vec2(1.14,0.25),chapeau);
+  vec2 bloc = mur / taille;
+  bloc.x += 0.5 * mod(floor(bloc.y),2.0);
+  vec2 bord = abs(fract(bloc+0.5)-0.5)*taille;
+  vec2 joint = (1.0-smoothstep(vec2(0.0),0.014+pixel,bord))*0.014/(0.014+pixel);
+  float detail = 1.0-smoothstep(0.055,0.38,max(pixel.x,pixel.y));
+  float grain = pmbNoise(mur*18.0)-0.5;
+  float mousse = pmbNoise(mur*vec2(1.2,0.38));
+  float pied = smoothstep(-0.02,0.18+0.21*mousse,mur.y);
+  float gorge = 1.0-smoothstep(0.015,0.094,abs(mur.y-0.74));
+  vec3 pierre = mix(vec3(0.27,0.242,0.209),vec3(0.41,0.39,0.35),chapeau);
+  pierre *= 0.76+0.24*mousse + detail*(0.27*grain+0.28*(pmbHash(floor(bloc))-0.5));
+  pierre *= (0.54+0.46*pied)*(1.0-0.42*gorge)*(1.0-0.62*max(joint.x,joint.y));
+  vec2 marque = abs(vec2(mod(mur.x+5.0,10.0)-5.0,mur.y-0.57));
+  vec2 boitier = 1.0-smoothstep(vec2(0.084,0.116),vec2(0.087,0.119)+pixel,marque);
+  vec2 ambre = 1.0-smoothstep(vec2(0.047,0.079),vec2(0.050,0.082)+pixel,marque);
+  float plot = ambre.x*ambre.y*min(1.0,0.12/pixel.x);
+  pierre = mix(pierre,vec3(0.019),boitier.x*boitier.y*min(1.0,0.18/pixel.x));
+  vec3 orange = vec3(1.0,0.32,0.023);
+  diffuseColor.rgb = mix(pierre*(1.0-0.36*pmbWetL),orange,plot);
+  totalEmissiveRadiance += orange*plot*pmbHeadOn*1.6/(1.0+0.002*dot(vViewPosition,vViewPosition));
+  roughnessFactor = 0.88-0.18*chapeau-0.26*pmbWetL;
+}
+#endif
 #ifdef PMB_QUAI
 // Les UV du tablier sont en mètres depuis le premier pilier. Toutes les
 // autres faces du port portent (0,0), y compris le mobilier et les coques.
@@ -1175,16 +1220,38 @@ const OUTPUT_PATCH = /* glsl */ `
     // sombre) et chemin de lune qui scintille.
     vec2 q = pW.xz;
     float t = pmbTime;
+    // Au large, filtrer les rides plus petites que le pixel évite
+    // le scintillement de la mer au ras de la route.
+    float largeur = length(fwidth(q));
+    float pres = 1.0-smoothstep(0.25,3.8,largeur);
     vec2 e = vec2( 0.6, 0.0 );
-    #define PMB_RIPPLE( p ) ( pmbNoise( ( p ) * 0.3 + vec2( t * 0.07, t * 0.04 ) ) + 0.5 * pmbNoise( ( p ) * 1.3 - vec2( t * 0.13, -t * 0.09 ) ) + 0.25 * pmbNoise( ( p ) * 4.1 + vec2( t * 0.3, t * 0.21 ) ) )
+    #define PMB_RIPPLE( p ) ( pmbNoise( ( p ) * 0.3 + vec2( t * 0.07, t * 0.04 ) ) + 0.5 * pmbNoise( ( p ) * 1.3 - vec2( t * 0.13, -t * 0.09 ) ) + 0.25 * pres * pmbNoise( ( p ) * 4.1 + vec2( t * 0.3, t * 0.21 ) ) )
     float r0 = PMB_RIPPLE( q );
     float gx = PMB_RIPPLE( q + e.xy ) - r0;
     float gz = PMB_RIPPLE( q + e.yx ) - r0;
-    vec3 Nw = normalize( vec3( -gx * PMB_WATER, 1.0, -gz * PMB_WATER ) );
+    float force = PMB_WATER*(0.39+0.61*pres);
+    vec3 Nw = normalize( vec3( -gx * force, 1.0, -gz * force ) );
     vec3 R = reflect( -pmbV, Nw );
     R.y = abs( R.y );
     float Fw = 0.02 + 0.98 * pow( 1.0 - clamp( dot( Nw, pmbV ), 0.0, 1.0 ), 5.0 );
-    pmbExtra += pmbSky( R ) * ( Fw + 0.26 * ( 1.0 - pmbJour ) );
+    vec3 reflet = pmbSky(R)*(Fw+0.26*(1.0-pmbJour));
+    if (pmbVoiliers > 0) {
+      // Projection courte des coques et des mâts depuis leurs amarres,
+      // dans l'axe du regard. Les rides déforment le reflet, jamais la coque.
+      vec2 axe = pmbV.xz / max(length(pmbV.xz),0.001);
+      float coque = 0.0, matVoile = 0.0;
+      for (int i=0; i<${MAX_VOILIERS}; i++) {
+        if (i>=pmbVoiliers) break;
+        vec2 d = q-pmbAmarres[i];
+        float avant = dot(d,axe);
+        float cote = abs(dot(d,vec2(-axe.y,axe.x))+gx*3.1+gz);
+        float bande = smoothstep(-1.0,1.3,avant);
+        coque = max(coque,bande*(1.0-smoothstep(2.6,6.0,cote))*(1.0-smoothstep(2.0,12.0,avant+5.0*gz)));
+        matVoile = max(matVoile,bande*(1.0-smoothstep(0.08,0.42+largeur*0.1,cote))*(1.0-smoothstep(4.0,28.0,avant)));
+      }
+      reflet = mix(reflet,vec3(0.024,0.08,0.098)*(0.26+pmbJour),0.57*max(coque,matVoile));
+    }
+    pmbExtra += reflet;
   }
   #endif
   #ifdef PMB_REFLECT
@@ -1359,6 +1426,7 @@ export interface NightPatch {
   mark?: number;
   /** Accotement herbeux : touffes et terre nue par plaques. */
   grass?: boolean;
+  ouvrage?: boolean;
   /** Ciel réfléchi calculé : force, et part métallique (1 : reflet teinté plein, sans Fresnel). */
   sky?: { gain: number; metal: number };
   /** Textures du sol et du bâti (sol.ts) : enrobé, marquage, bas-côté, terrain, façade. */
@@ -1423,6 +1491,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.road) defines.PMB_ROAD = '';
   if (patch.facade) defines.PMB_FACADE = '';
   if (patch.roof) defines.PMB_ROOF = '';
+  if (patch.ouvrage) defines.PMB_OUVRAGE = '';
   if (patch.grass) defines.PMB_GRASS = '';
   if (patch.foliage) defines.PMB_FOLIAGE = '';
   if (patch.snow !== undefined) defines.PMB_SNOW = fixed(patch.snow);
@@ -1485,7 +1554,7 @@ export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
   mur: { color: '#3a3530', roughness: 0.9, envMapIntensity: 0, patch: { lamps: { diffuse: 5, spec: 0.1 }, facade: true } },
   toit: { color: '#1c1a1a', roughness: 0.85, envMapIntensity: 0, patch: { lamps: { diffuse: 3, spec: 0.1 }, roof: true, snow: 0.25 } },
   fenetre: { color: '#20242c', roughness: 0.12, envMapIntensity: 0, patch: { windows: true } },
-  ouvrage: { color: '#3a3b40', roughness: 0.85, envMapIntensity: 0, patch: { lamps: { diffuse: 5, spec: 0.2 }, retro: 2, snow: 0.6, road: true } },
+  ouvrage: { color: '#3a3b40', roughness: 0.85, envMapIntensity: 0, patch: { ouvrage: true, lamps: { diffuse: 5, spec: 0.2 }, retro: 2, snow: 0.6, road: true } },
   glissiere: { color: '#8d9196', roughness: 0.35, metalness: 0.75, envMapIntensity: 0, patch: { retro: 1.5, head: { diffuse: 0.055, spec: 0.15 }, sky: { gain: 0.5, metal: 1 }, snow: 0.7 } },
 };
 

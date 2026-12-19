@@ -1,7 +1,7 @@
-import { MeshStandardMaterial, ShaderLib, type WebGLProgramParametersWithUniforms } from 'three';
+import { Group, Mesh, MeshStandardMaterial, ShaderLib, type WebGLProgramParametersWithUniforms } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createNightUniforms, createRoleMaterials } from '../../src/drive/scene/materiaux.ts';
-import { eclairerCaisse } from '../../src/drive/scene/eclairageCaisse.ts';
+import { eclairerCaisse, ombrerAccessoires } from '../../src/drive/scene/eclairageCaisse.ts';
 import { createPaintMaterial } from '../../src/render/paint.ts';
 import { gouttes } from '../../src/render/gouttes.ts';
 
@@ -35,6 +35,33 @@ describe('éclairage des véhicules en piste', () => {
     expect(compiler(createPaintMaterial()).uniforms.pmbSunMap).toBeUndefined();
     for (const m of roles.values()) m.dispose();
     peinture.dispose();
+  });
+
+  it('isole le caoutchouc du garage et du second pilote, puis libère la copie commune aux pneus', () => {
+    const pneu = new MeshStandardMaterial();
+    pneu.name = 'rubber.001';
+    const feu = new MeshStandardMaterial();
+    feu.name = 'tail';
+    const racine = new Group();
+    const a = new Mesh(undefined, pneu), b = new Mesh(undefined, pneu), optique = new Mesh(undefined, feu);
+    racine.add(a, b, optique);
+    const u = createNightUniforms();
+    const enlever = ombrerAccessoires(racine, u);
+    expect(a.material).not.toBe(pneu);
+    expect(a.material).toBe(b.material);
+    expect(optique.material).toBe(feu);
+    expect(compiler(a.material, ShaderLib.standard).uniforms.pmbSunMap).toBe(u.pmbSunMap);
+    expect(compiler(pneu, ShaderLib.standard).uniforms.pmbSunMap).toBeUndefined();
+    const autre = new Mesh(undefined, pneu);
+    const liberer = ombrerAccessoires(autre, createNightUniforms());
+    expect(autre.material).not.toBe(a.material);
+    let libere = 0;
+    a.material.addEventListener('dispose', () => libere++);
+    enlever();
+    expect(libere).toBe(1);
+    expect(a.material).toBe(pneu);
+    expect(b.material).toBe(pneu);
+    liberer();
   });
 
   it('sépare le profil économique et le verre du programme de peinture', () => {

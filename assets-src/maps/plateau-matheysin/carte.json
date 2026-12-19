@@ -68,6 +68,12 @@
       "debut": true
     },
     {
+      "id": "drift",
+      "label": "Lacets des lacs",
+      "debut": true,
+      "decalage": 6050
+    },
+    {
       "id": "petichet",
       "label": "Lac de Pétichet",
       "pres": "Lac de Pétichet"

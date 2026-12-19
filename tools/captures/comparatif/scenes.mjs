@@ -8,6 +8,17 @@ import assert from 'node:assert/strict';
 
 /** @type {Array<[string, string, string, number, string, string, number, number, number, string?]>} */
 const vues = [
+  ['cretes', 'plateau-matheysin', 'sportive', 236, 'jour', 'sec', -0.84, 0.13, 6.4],
+  ['alpages', 'plateau-matheysin', 'concept', 6230, 'jour', 'sec', -0.44, 0.16, 7.6, 'metallise:427bff'],
+  ['bassin', 'monaco-ville', 'cox', 1208, 'jour', 'sec', 1.68, 0.20, 15.6, 'metallise:b42a24'],
+  ['digue', 'monaco-ville', 'concept', 1220, 'aurore', 'sec', 1.77, 0.255, 10.6, 'metallise:007f8f'],
+  ['jantes', 'monaco-ville', 'concept', 1190, 'jour', 'sec', -0.85, 0.125, 4.4, 'metallise:007e92'],
+  ['chromes', 'monaco-ville', 'cox', 1192, 'jour', 'sec', 3.74, 0.12, 4.5, 'metallise:b42a24'],
+  ['approche', 'plateau-matheysin', 'concept', 230, 'jour', 'sec', 0, 0, 0, 'metallise:007e92'],
+  ['parapet', 'plateau-matheysin', 'cox', 260, 'aurore', 'sec', -1.02, 0.225, 7.8, 'metallise:b42a24'],
+  ['arches', 'plateau-matheysin', 'van', 265, 'jour', 'sec', 1.26, 0.25, 16, 'metallise:007e92'],
+  ['balises', 'plateau-matheysin', 'concept', 260, 'nuit', 'pluie', 0, 0, 0, 'metallise:427bff'],
+  ['passerelle', 'monaco-ville', 'concept', 3850, 'jour', 'sec', 0.76, 0.24, 8.3, 'metallise:007e92'],
   ['asphalte', 'plateau-matheysin', 'concept', 230, 'jour', 'sec', 0, 0, 0, 'metallise:007e92'],
   ['averse', 'monaco-circuit', 'concept', 1470, 'jour', 'pluie', 0, 0, 0, 'metallise:007e92'],
   ['chaussees', 'miami-beach', 'cox', 560, 'aurore', 'sec', -0.65, 0.26, 7.8, 'metallise:ad1821'],
@@ -82,7 +93,8 @@ try {
     const page = await browser.newPage({ viewport: { width: 384, height: 216 }, locale: 'fr-FR' });
     /** @type {string[]} */
     const erreurs = [];
-    page.on('pageerror', (e) => erreurs.push(e.message));
+    page.on('pageerror', (e) => { erreurs.push(e.message); console.error(nom, e.message); });
+    page.on('requestfailed', (r) => console.error(nom, r.url(), r.failure()));
     page.on('console', (m) => {
       if (m.type() === 'error') {
         erreurs.push(m.text());
@@ -92,7 +104,7 @@ try {
     const params = new URLSearchParams({ carte, vehicule, qualite: process.env.PMB_QUALITE ?? 'max', propre: '', camera: 'orbite', moment, meteo, peinture: peinture ?? '' });
     await page.goto(origine + 'src/dev/sortie/index.html?' + params, { timeout: 90000 });
     await page.locator('body[data-sortie-prete],body[data-sortie-erreur]').waitFor({ state: 'attached', timeout: 120000 });
-    assert.equal(await page.getAttribute('body', 'data-sortie-erreur'), null);
+    if (await page.getAttribute('body', 'data-sortie-erreur')) throw Error(await page.locator('body').innerText());
     console.log(nom, 'scène chargée');
     await page.locator('.drive-stage[data-conducteur="assis"]').waitFor({ state: 'attached', timeout: 120000 });
     console.log(nom, 'pilote à bord');
@@ -124,7 +136,7 @@ try {
       },
       { s, peinture, moment, meteo, orbite: { yaw, pitch, distance } },
     );
-    if (['poursuite', 'bitume', 'pavage', 'balade', 'passage', 'asphalte', 'averse', 'ruban'].includes(nom)) {
+    if (['poursuite', 'bitume', 'pavage', 'balade', 'passage', 'approche', 'balises', 'asphalte', 'averse', 'ruban'].includes(nom)) {
       // La caméra dépend des secondes précédentes. Rejouer l’approche du
       // virage à 30 Hz avec le vrai pilote et son rail, décor déjà chargé.
       const distance = await page.evaluate(async (point) => {

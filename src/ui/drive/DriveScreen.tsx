@@ -234,6 +234,7 @@ function usePedalsFaded(auto: boolean): boolean {
 
 function DriveGestures({ paysage }: { paysage: boolean }) {
   const auto = useDrive((state) => state.input.auto);
+  const sansNos = useDrive((state) => !!state.rendezVous?.sansNos);
   const throttle = useDrive((state) => state.input.throttle);
   const brake = useDrive((state) => state.input.brake);
   const placement = useDrive((state) => Math.sign(state.input.steer ?? 0));
@@ -473,7 +474,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           Ralenti
         </p>
       )}
-      {manche && !finished && !tenu && !faded && <Amorce libre={libre} paysage={paysage} />}
+      {manche && !finished && !tenu && !faded && <Amorce libre={libre} paysage={paysage} sansNos={sansNos} />}
       {manche && !finished && <MancheDessin el={mancheEl} />}
       {!auto && !manche && !finished && (
         <div className="drive-pedals" aria-hidden="true" data-estompe={faded}>
@@ -490,8 +491,8 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           </span>
         </div>
       )}
-      {paysage && !auto && !finished && <PaveManette />}
-      {!paysage && !auto && !finished && (
+      {paysage && !auto && !finished && <PaveManette sansNos={sansNos} />}
+      {!paysage && !auto && !finished && !sansNos && (
         <div className="drive-nos-coin" onPointerDown={(event) => event.stopPropagation()}>
           <NosButton />
         </div>
@@ -504,14 +505,14 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
  * Manette en paysage, sous le pouce droit : GAZ en grand, FREIN, NOS. Chaque bouton tient à son
  * doigt, en même temps que le manche sous le pouce gauche.
  */
-function PaveManette() {
+function PaveManette({ sansNos }: { sansNos: boolean }) {
   const tenir = (cle: 'gaz' | 'frein') => (on: boolean) => {
     MANUEL[cle] = on;
     appliquerManuel();
   };
   return (
     <div className="drive-pave" onPointerDown={(event) => event.stopPropagation()}>
-      <NosButton />
+      {!sansNos && <NosButton />}
       <BoutonTenu nom="Frein" className="drive-pave-btn" onChange={tenir('frein')}>
         Frein
       </BoutonTenu>

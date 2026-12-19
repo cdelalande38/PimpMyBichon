@@ -17,6 +17,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { apercu } from './apercu.mjs';
 import { plafonner, semer } from './arbres.mjs';
 import { eclairerAbords, raccorderNormales } from './eclairage.mjs';
+import { preparerPonts } from './ponts.mjs';
 import { repartirEau } from './eau.mjs';
 import { chausseeCouverte, gardeChaussee, indexTriangles, PLAFOND_TUNNEL, resumerCouverture, resumerSolSurChaussee, solSurChaussee } from './couverture.mjs';
 import { aire, boite, dansPolygone, hasard, indexPolyligne, simplifier } from './geom2d.mjs';
@@ -35,6 +36,14 @@ const OUT = join(ROOT, 'public', 'assets', 'maps');
 const DECALAGES = [0, 1.5, 3.5, 6, 9, 13, 18, 24, 32, 42, 54, 68, 85, 105, 127];
 /** Pente des talus (déblai et remblai) : 2 de haut pour 3 de long. */
 const TALUS = 2 / 3;
+/** Adoucir la lèvre du talus aux deux premiers rangs, puis retrouver
+ * exactement la pente et les seuils de pose des glissières à six mètres.
+ * Interpolation linéaire entre rangs identique pour les arbres et le sol.
+ * @param {number} d @param {number} hauteur @param {number} naturel */
+function talus(d, hauteur, naturel) {
+  const limite = d < 1.5 ? d * 0.3 : d < 3.5 ? 0.45 + (d - 1.5) * 0.75 : d < 6 ? 1.95 + (d - 3.5) * 0.82 : d * TALUS;
+  return hauteur + Math.max(-limite, Math.min(limite, naturel - hauteur));
+}
 /** Retrait des bâtiments rognés au-delà du bord du trottoir, en mètres. */
 const RETRAIT_BATI = 0.5;
 /**
@@ -549,7 +558,7 @@ export function buildMap(id, o = {}) {
         const hn = H(x, z);
         let y;
         if (pr.ground === 'sol') {
-          y = pr.ye + Math.max(-dk * TALUS, Math.min(dk * TALUS, hn - pr.ye));
+          y = talus(dk, pr.ye, hn);
           if (k === 0) talusMax = Math.max(talusMax, Math.abs(hn - pr.ye));
         } else if (pr.ground === 'tunnel') y = Math.max(hn, pr.y + TUNNEL.dessus - dk * 0.5);
         else y = Math.min(hn, pr.y - 2.5 + dk * 0.3);
@@ -577,7 +586,7 @@ export function buildMap(id, o = {}) {
     if (pr.d <= pf.e) return pf.ye;
     const dk = pr.d - pf.e;
     if (pf.ground !== 'sol') return H(x, z);
-    return pf.ye + Math.max(-dk * TALUS, Math.min(dk * TALUS, H(x, z) - pf.ye));
+    return talus(dk, pf.ye, H(x, z));
   };
 
   // --- 5. Glissières : le long de l'eau ou d'un vide, hors agglomération et hors pont ; partout au sol
@@ -657,6 +666,11 @@ export function buildMap(id, o = {}) {
   /** Commerces d'OSM par tronçon : abscisse, x, y, z (repère de la carte), genre. @type {number[][]} */
   const commercesParTroncon = bornes.map(() => []);
 
+  // Un mur en aile prolonge chaque parapet côté talus, sauf si une
+  // glissière protège déjà ce bord ou si le terrain revient à niveau.
+  const tracerPont = preparerPonts(profils, step, (s, c) =>
+    !glis[c]?.[s] && (terY[at(s, c, 3)] ?? 0) < (profils[s]?.ye ?? 0) - 1.65,
+  );
   // --- 7. Ruban de route, accotements, terrain, ouvrages, glissières, marquage : par tronçon.
   bornes.forEach(([a, b], c) => {
     const ch = asm(c, 'chaussee');
@@ -725,34 +739,7 @@ export function buildMap(id, o = {}) {
       }
       prevRoute.push(/** @type {any} */ ([r, acc, ter]));
     }
-    // Ponts : parapets et tablier, par suites de stations sur un ouvrage.
-    for (let s = a; s < b; s += 1) {
-      const p0 = /** @type {typeof profils[0]} */ (profils[s]);
-      const p1 = /** @type {typeof profils[0]} */ (profils[s + 1]);
-      if (p0.ground !== 'pont' && p1.ground !== 'pont') continue;
-      const coupe = (/** @type {typeof profils[0]} */ pr) => {
-        const n = pr.n;
-        const P = (/** @type {number} */ u, /** @type {number} */ y) => /** @type {[number, number, number]} */ ([(pr.p[0] ?? 0) + (n[0] ?? 0) * u, y, (pr.p[2] ?? 0) + (n[1] ?? 0) * u]);
-        return [-1, 1].map((cote) => [P(cote * pr.e, pr.ye), P(cote * pr.e, pr.ye + 0.9), P(cote * (pr.e + 0.35), pr.ye + 0.9), P(cote * (pr.e + 0.35), pr.y - 1.2)]);
-      };
-      const c0 = coupe(p0);
-      const c1 = coupe(p1);
-      for (const cote of [0, 1]) {
-        const A = (/** @type {number[][]} */ (c0[cote])).map((v) => ou.sommet(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0));
-        const B = (/** @type {number[][]} */ (c1[cote])).map((v) => ou.sommet(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0));
-        for (let k = 0; k < 3; k += 1) {
-          if (cote === 0) ou.quad(/** @type {number} */ (A[k]), /** @type {number} */ (B[k]), /** @type {number} */ (B[k + 1]), /** @type {number} */ (A[k + 1]));
-          else ou.quad(/** @type {number} */ (A[k + 1]), /** @type {number} */ (B[k + 1]), /** @type {number} */ (B[k]), /** @type {number} */ (A[k]));
-        }
-      }
-      // Dessous du tablier.
-      const g0 = /** @type {number[][]} */ (c0[0])[3] ?? [];
-      const d0 = /** @type {number[][]} */ (c0[1])[3] ?? [];
-      const g1 = /** @type {number[][]} */ (c1[0])[3] ?? [];
-      const d1 = /** @type {number[][]} */ (c1[1])[3] ?? [];
-      const v = [g0, g1, d1, d0].map((q) => ou.sommet(q[0] ?? 0, q[1] ?? 0, q[2] ?? 0));
-      ou.quad(/** @type {number} */ (v[0]), /** @type {number} */ (v[1]), /** @type {number} */ (v[2]), /** @type {number} */ (v[3]));
-    }
+    for (let s = a; s < b; s += 1) tracerPont(ou, s);
     // Tunnels : piédroits, voûte, réglettes de lumière au plafond (rôle « fenetre », éclairé la nuit),
     // dessus recouvert de terrain et fronton aux têtes. Faces doubles : vues du dedans et du dehors.
     const fe = asm(c, 'fenetre');
@@ -910,7 +897,7 @@ export function buildMap(id, o = {}) {
             const x = (pr.p[0] ?? 0) + dx * (pr.e + dk);
             const z = (pr.p[2] ?? 0) + dz * (pr.e + dk);
             const hn = H(x, z);
-            const y = pr.ground === 'sol' ? pr.ye + Math.max(-dk * TALUS, Math.min(dk * TALUS, hn - pr.ye)) : Math.min(hn, pr.y - 2.5 + dk * 0.3);
+            const y = pr.ground === 'sol' ? talus(dk, pr.ye, hn) : Math.min(hn, pr.y - 2.5 + dk * 0.3);
             return te.sommet(x, y, z);
           }),
         );

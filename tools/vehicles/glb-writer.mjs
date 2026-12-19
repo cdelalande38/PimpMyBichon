@@ -8,6 +8,8 @@
  * @property {number} material      rang dans materials
  * @property {Float32Array} positions
  * @property {Float32Array} normals
+ * @property {Float32Array} [uv]
+ * @property {boolean} [compactNormals]
  * @property {Uint32Array} indices
  * @property {Uint8Array} [rebond] Lumière indirecte du décor et proximité des murs, quatre octets par sommet.
  */
@@ -78,6 +80,7 @@ export function writeGlb(scene) {
     return bufferViews.length - 1;
   };
 
+  let quantized = false;
   const meshes = scene.meshes.map((mesh) => ({
     name: mesh.name,
     primitives: mesh.primitives.map((p) => {
@@ -95,11 +98,28 @@ export function writeGlb(scene) {
       const posView = pushView(p.positions, ARRAY_BUFFER);
       accessors.push({ bufferView: posView, componentType: FLOAT, count, type: 'VEC3', min: min.map(f32), max: max.map(f32) });
       const position = accessors.length - 1;
-      const norView = pushView(p.normals, ARRAY_BUFFER);
-      accessors.push({ bufferView: norView, componentType: FLOAT, count, type: 'VEC3' });
+      if (p.compactNormals) {
+        // KHR_mesh_quantization. Quatrième composante de bourrage pour
+        // aligner chaque normale sur quatre octets, sans décompression JS.
+        const packed = new Int16Array(count * 4);
+        for (let i = 0; i < count; i++) {
+          for (let k = 0; k < 3; k++) packed[i * 4 + k] = Math.round((p.normals[i * 3 + k] ?? 0) * 32767);
+        }
+        const bufferView = pushView(packed, ARRAY_BUFFER);
+        bufferViews[bufferView].byteStride = 8;
+        accessors.push({ bufferView, componentType: 5122, normalized: true, count, type: 'VEC3' });
+        quantized = true;
+      } else {
+        accessors.push({ bufferView: pushView(p.normals, ARRAY_BUFFER), componentType: FLOAT, count, type: 'VEC3' });
+      }
       const normal = accessors.length - 1;
       /** @type {Record<string, number>} */
       const attributes = { POSITION: position, NORMAL: normal };
+      if (p.uv) {
+        if (p.uv.length !== count * 2) throw Error('Coordonnées de surface incomplètes');
+        attributes.TEXCOORD_0 = accessors.length;
+        accessors.push({ bufferView: pushView(p.uv, ARRAY_BUFFER), componentType: FLOAT, count, type: 'VEC2' });
+      }
       if (p.rebond) {
         if (p.rebond.length !== count * 4) throw Error('Éclairage incomplet');
         attributes._PMBREBOND = accessors.length;
@@ -127,6 +147,7 @@ export function writeGlb(scene) {
 
   const json = {
     asset: { version: '2.0', generator: scene.generator ?? 'tools/vehicles/glb-writer.mjs' },
+    ...(quantized ? { extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'] } : {}),
     scene: 0,
     scenes: [{ name: scene.nodes[0]?.name ?? 'scene', nodes: [0] }],
     nodes: scene.nodes,

@@ -55,7 +55,7 @@ import { lumiereMarquises } from './oceanDrive.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
-import { BRUIT_DECOR, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
+import { BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { chunkAt, chunkPlan, wantedChunks, type DriveProfile } from './profil.ts';
 import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
@@ -629,20 +629,31 @@ export class DecorKit {
           // calée sur les reliefs réels, même en panoramique ou dans un reflet.
           vec3 terrain = cameraPosition - vViewPosition * mat3( viewMatrix );
           vec3 normale = normal * mat3( viewMatrix );
-          vec2 q = terrain.xz + terrain.y * vec2( 0.37, 0.58 );
-          float fin = 1.0 - smoothstep( 0.45, 2.2, length(fwidth(q)) * 0.14 );
-          float bois = pmbNoise( q * 0.007 ) * 0.58 + pmbNoise( q * 0.026 ) * 0.42;
-          bois += (pmbNoise(q * 0.14) - 0.5) * 0.28 * fin;
-          bois = smoothstep(0.18, 0.86, bois);
-          float roche = 1.0 - smoothstep( 0.57, 0.93, normale.y + (bois - 0.5) * 0.39 );
-          vec3 teinte = mix( vec3(0.28,0.54,0.5), vec3(1.16,1.13,0.71), bois );
-          teinte = mix( teinte, vec3(1.48,1.03,1.6), roche );
-          outgoingLight *= mix( vec3(1.0), teinte, uDay );
-          // Les premiers versants restent contrastés, la brume augmente dans
-          // les vallées et gagne progressivement les crêtes au second plan.
-          float brume = 1.0 - smoothstep( -120.0, 340.0, terrain.y - cameraPosition.y );
-          float distanceVoile = smoothstep( 0.0, 1.0, log2( 1.0 + portee * 0.001 ) / 3.8 );
-          float jour = mix( uHazeMin * (0.13 + 0.28 * brume), 0.84, distanceVoile );
+          // Deux directions obliques cassent les traînées verticales
+          // sur les versants qui font face à la caméra.
+          vec2 q = mat2(0.8,0.6,-0.6,0.8)*terrain.xz;
+          vec2 pente = q + terrain.y * vec2(-0.24,0.17);
+          float px = length(fwidth(pente));
+          float fin = 1.0-smoothstep(2.5,12.0,px);
+          float massif = pmbNoise(pente*0.0043);
+          float combe = pmbNoise(pente*0.013 + 2.8*massif);
+          float futaie = pmbNoise(pente*0.046 + combe);
+          float aiguille = (pmbNoise(pente*0.19)-0.5)*fin;
+          float bois = smoothstep(0.27,0.74,0.48*massif+0.32*combe+0.2*futaie+0.21*aiguille);
+          float penteRoche = 1.0-smoothstep(0.70,0.95,normale.y+0.22*(combe-0.5)+0.1*aiguille);
+          vec2 strate = vec2(q.x*0.012,terrain.y*0.078+q.y*0.009+combe*1.6);
+          float cassure = abs(2.0*pmbNoise(strate)-1.0);
+          float roche = smoothstep(0.27,0.84,penteRoche + 0.26*(futaie-0.5) + 0.13*cassure);
+          // La matière de base est verte. Rééquilibrer le calcaire en
+          // lumière linéaire et laisser les fonds de vallée dans le bleu.
+          vec3 teinte = mix(vec3(0.115,0.27,0.285),vec3(0.92,0.96,0.49),bois);
+          teinte *= (0.73+0.48*futaie+0.55*aiguille);
+          vec3 calcaire = vec3(1.48,0.91,1.76)*(0.50+0.39*combe+0.29*cassure+0.20*aiguille);
+          teinte = mix(teinte,calcaire,roche);
+          outgoingLight *= mix(vec3(1.0),teinte,uDay);
+          float brume = 1.0 - smoothstep(-90.0,420.0,terrain.y-cameraPosition.y);
+          float distanceVoile = smoothstep(0.0,1.0,log2(1.0+portee*0.0007)/4.2);
+          float jour = mix(uHazeMin*(0.075+0.36*brume),0.88,distanceVoile);
           voile = mix( voile, jour, uDay );
         }
         outgoingLight = mix( outgoingLight, uHaze, voile );
@@ -761,9 +772,18 @@ export class Decor {
 
   constructor(base: string, route: MapRoute, roles: ReadonlyMap<string, Material>, kit: DecorKit, profile: DriveProfile) {
     const parc = route.promenade;
-    if (parc && !parc.port) {
+    if (parc) {
       kit.uniforms.pmbLittoral.value.set(parc.origine[0], parc.origine[2], ...parc.direction);
-      kit.uniforms.pmbParc.value.set(parc.debut, parc.fin, parc.repere);
+      if (!parc.port) kit.uniforms.pmbParc.value.set(parc.debut, parc.fin, parc.repere);
+      else {
+        const [tx, tz] = parc.direction;
+        kit.uniforms.pmbPort.value.set(parc.debut, parc.fin, parc.repere);
+        kit.uniforms.pmbVoiliers.value = Math.min(MAX_VOILIERS, parc.port.voiliers.length);
+        parc.port.voiliers.slice(0, MAX_VOILIERS).forEach(([s,r], i) => {
+          const u = s - parc.repere;
+          kit.uniforms.pmbAmarres.value[i]!.set(parc.origine[0] + tx*u - tz*r, parc.origine[2] + tz*u + tx*r);
+        });
+      }
     }
     if (parc?.hotels?.length && profile.treeEvery === 1) {
       this.piste = cyclistes(parc, kit.beachMaterial);
@@ -1120,6 +1140,9 @@ export class Decor {
     // Compatibilité avec un tronçon de l'ancien cache hors ligne.
     if (this.route.terrasses && (role === 'terrain' || role === 'accotement') && !g.hasAttribute('_pmbrebond')) {
       g.setAttribute('_pmbrebond', new BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
+    }
+    if (role === 'ouvrage' && !g.hasAttribute('uv')) {
+      g.setAttribute('uv', new BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
     }
     if (usesRoadAttribute(role)) {
       const attr = roadAttribute(g.getAttribute('position').array, origin, this.route.rail, this.route.step, chunk.from, chunk.to, this.route.sections, this.spans);

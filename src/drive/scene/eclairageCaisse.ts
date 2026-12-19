@@ -1,7 +1,8 @@
 // La carrosserie lit la même carte d'ombre et les mêmes enseignes que la
 // chaussée. Le point est reconstruit en coordonnées monde à partir de la
 // vue courante, y compris dans le reflet planaire et pour le second pilote.
-import { ShaderChunk, type MeshStandardMaterial } from 'three';
+import { Mesh, ShaderChunk, MeshStandardMaterial, type Object3D, type Material } from 'three';
+import { materialRole } from '../../data/materialRoles.ts';
 import { MAX_NEONS, OMBRE_SOLEIL, type NightUniforms } from './materiaux.ts';
 
 const SOLEIL = /* glsl */ `
@@ -68,5 +69,33 @@ export function eclairerCaisse(m: MeshStandardMaterial, u: NightUniforms, eco: b
     shader.fragmentShader = (eco ? '#define PMB_OMBRE_ECO\n' : ENSEIGNES) + OMBRE_SOLEIL + shader.fragmentShader
       .replace('#include <lights_fragment_begin>', SOLEIL)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + REFLETS);
+  };
+}
+
+/** Les pneus et les garnitures viennent souvent du cache du garage.
+ * Une copie par matière et par pilote, même pour quatre roues identiques.
+ * Les feux, les vitrages et les zones peintes ont déjà leur propre montage. */
+export function ombrerAccessoires(root: Object3D, u: NightUniforms): () => void {
+  const copies = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+  const poses: [Mesh, Material, Material][] = [];
+  root.traverse(obj => {
+    if (!(obj instanceof Mesh)) return;
+    const source = obj.material as Material | Material[];
+    if (!(source instanceof MeshStandardMaterial) || source.transparent) return;
+    const role = materialRole(source.name)?.id;
+    if (role !== 'alu' && role !== 'chrome' && role !== 'rubber' && role !== 'black') return;
+    let copie = copies.get(source);
+    if (!copie) {
+      copie = source.clone();
+      // Un seul échantillon de la carte d'ombre, sans les six enseignes.
+      eclairerCaisse(copie, u, true);
+      copies.set(source, copie);
+    }
+    obj.material = copie;
+    poses.push([obj, source, copie]);
+  });
+  return () => {
+    for (const [mesh, source, copie] of poses) if (mesh.material === copie) mesh.material = source;
+    for (const copie of copies.values()) copie.dispose();
   };
 }
