@@ -90,6 +90,8 @@
 // Tout est déterministe : l'intégration se fait en sous-pas d'au plus 1/120 s, quel que soit `dt`.
 // `step` n'alloue rien.
 
+import { familleOf } from '../data/moteurs.ts';
+import { optimisationMoteur } from '../data/optimisation.ts';
 import { adherenceMeteo, DRIFT, FREINAGE, MOTRICITE, PREPARATION_ORIGINE, PRUDENCE_AUTO, SURVIRAGE, TRANSMISSION_PAR_DEFAUT, type PreparationRoute, type Transmission } from '../data/adherence.ts';
 import { boiteDuVehicule, vitesseMaxBoite } from '../data/boites.ts';
 import { computePrep } from '../data/enginePrep.ts';
@@ -130,6 +132,8 @@ export const PILOT = {
    * adhérence d'un véhicule sans performances déclarées, freinage prévu par l'enveloppe, à-coups.
    */
   manual: { brake: 10, coast: 0.45, topKmh: 120, lateral: 4.5, jerk: 24 },
+  /** Grille sans contact : distance observée (m), part de l'adhérence latérale, dosage des gaz (s). */
+  departPropre: { distance: 60, marge: 0.92, dosage: 0.38 },
   // Délai à l'arrêt (s), vitesse de recul (m/s), accélération et arrêt (m/s²).
   reverse: { delay: 0.42, maxSpeed: 3.3, accel: 2.4, stop: 5.5 },
   /**
@@ -264,18 +268,27 @@ export function performanceDe(
   const spec = vehicle.performance;
   const gearbox = boiteDuVehicule(vehicle);
   const prep = computePrep(vehicle, build);
+  const famille = familleOf(vehicle);
+  const masseSerie = spec?.mass ?? DEFAULT_BODY[kind].mass;
+  const allege = famille && build?.parts ? optimisationMoteur(famille, build).allege : 0;
   const hp = prep?.prepared ?? DEFAULT_BODY[kind].power;
-  const top = Math.min(spec?.topKmh ?? PILOT.manual.topKmh, vitesseMaxBoite(gearbox) / PILOT.nos.topRatio);
+  const boiteMax = vitesseMaxBoite(gearbox);
+  const serie = Math.min(spec?.topKmh ?? PILOT.manual.topKmh, boiteMax / PILOT.nos.topRatio);
+  const origine = prep?.origin ?? hp;
+  // La puissance requise contre l'air croît comme le cube de la vitesse.
+  // Une préparation peut exploiter la marge du dernier rapport, sans dépasser le rupteur.
+  const top = Math.min(boiteMax, serie * Math.cbrt(hp / origine));
   return {
     kind,
-    mass: spec?.mass ?? DEFAULT_BODY[kind].mass,
+    mass: masseSerie - allege,
     power: hp,
+    origine: { power: origine, topKmh: serie, mass: masseSerie },
     topKmh: top,
     grip: spec?.grip ?? PILOT.manual.lateral,
     gearbox,
     halfWidth: PILOT.halfWidth[kind],
     halfLength: PILOT.halfLength[kind],
-    nosBoost: prep && prep.nitro > 0 ? Math.min(1, Math.max(PILOT.nos.boost, prep.nitro / Math.max(1, hp))) : PILOT.nos.boost,
+    nosBoost: PILOT.nos.boost + (prep?.nitro ?? 0) / hp,
     // Une moto pousse toujours par l'arrière.
     transmission: kind === 'bike' ? 'propulsion' : (spec?.transmission ?? TRANSMISSION_PAR_DEFAUT[kind]),
     preparation: preparationDe({ kind, wheels: vehicle.wheels }, build),
@@ -690,7 +703,7 @@ function newMotion(): DriveMotion {
 /** Accélération du moteur à plein gaz, avant la résistance de l'air (m/s²), et ce qui freine (m/s²). */
 export interface EngineModel {
   /** À la vitesse `v` (m/s), au régime `rpm` (tr/min ; absent : puissance pleine), NOS envoyé ou non. */
-  thrust(v: number, nos: boolean, rpm?: number): number;
+  thrust(v: number, nos: boolean, rpm?: number, motricite?: number): number;
   resist(v: number): number;
   /** Vitesse que le limiteur ne laisse pas dépasser, m/s. */
   cap(nos: boolean): number;
@@ -711,26 +724,34 @@ export function engineModel(performance: DrivePerformance): EngineModel {
   const watts = performance.power * HP * E.efficiency;
   const mass = Math.max(50, performance.mass);
   const top = kmh(performance.topKmh);
-  // Résistance de l'air : l'équilibre avec la puissance disponible sur le dernier rapport tombe juste
-  // au-dessus de la vitesse de pointe.
-  const equilibrium = top * E.dragMargin;
+  // Caler la traînée une fois pour la carrosserie de série. La recalculer avec les
+  // chevaux achetés absorbait une partie du gain, même en roue libre.
+  const serie = performance.origine ?? performance;
+  const wattsSerie = serie.power * HP * E.efficiency;
+  const equilibrium = kmh(serie.topKmh) * E.dragMargin;
   const lastGear = box.kmhPar1000[box.kmhPar1000.length - 1] ?? 30;
   const topShare = powerShare((equilibrium * 3.6 * 1000) / lastGear, box);
-  const drag = (watts * topShare) / (mass * equilibrium * equilibrium * equilibrium) - E.rolling / (equilibrium * equilibrium);
-  const launch = E.launch[performance.kind];
+  const drag = (wattsSerie * topShare) / (mass * equilibrium * equilibrium * equilibrium) - E.rolling / (equilibrium * equilibrium);
+  // Un peu plus de couple au départ, toujours borné par la motricité du train moteur.
+  // Le départ dépend du rapport poids/puissance, toujours sous la limite des pneus.
+  const rapport = (performance.power / serie.power) * ((serie.mass ?? mass) / mass);
+  const launch = E.launch[performance.kind] * Math.min(1.12, Math.cbrt(rapport));
   const boxTop = kmh(vitesseMaxBoite(box));
   const cap = (nos: boolean) => Math.min(boxTop, top * (nos ? PILOT.nos.topRatio : 1));
   return {
     cap,
     resist: (v) => Math.max(0, drag) * v * v + (v > 0.05 ? E.rolling : 0),
-    thrust(v, nos, rpm) {
+    thrust(v, nos, rpm, motricite = Infinity) {
       const parPuissance = (watts * (rpm === undefined ? 1 : powerShare(rpm, box))) / (mass * Math.max(v, 0.5));
       let a = Math.min(launch, parPuissance);
       if (nos) {
         // NOS : sa part de puissance (et un départ un peu plus fort) ; ou, si c'est plus, `pousseeMin` de plus
         // que sans lui, plus ce qu'un kit nitro ajoute au-delà de la part de base. Limiteur et motricité bornent.
         const part = performance.nosBoost ?? PILOT.nos.boost;
-        a = Math.max(Math.min(launch * 1.08, parPuissance * (1 + part)), a + PILOT.nos.pousseeMin + parPuissance * Math.max(0, part - PILOT.nos.boost));
+        const serieNos = Math.max(Math.min(launch * 1.08, parPuissance * (1 + PILOT.nos.boost)), a + PILOT.nos.pousseeMin);
+        // Une électrovanne dose le supplément du kit selon ce que les pneus peuvent
+        // encore passer au sol. À saturation, on garde au moins la poussée de série.
+        a = serieNos + Math.min(Math.max(0, motricite - serieNos), a * Math.max(0, part - PILOT.nos.boost));
       }
       // Limiteur : la poussée s'éteint en approchant de la vitesse de pointe.
       const limit = cap(nos);
@@ -997,6 +1018,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   let appuiManche = 0;
   let appuiFrein = 0;
   let glisseCote = 0;
+  let freinMain = false;
+  let sortieGrille = 0;
+  let departPropre = 0;
   let amorce = 0;
   let cibleGlisse = 0;
   let gazMain = 0;
@@ -1015,16 +1039,19 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   let appuiBord = 0;
   let arretFreine = 0;
 
-  function reset(s: number): void {
+  function reset(s: number, grille?: 'centre' | 'sans-choc'): void {
     const start = rail.loop ? s : Math.min(rail.length, Math.max(0, Number.isFinite(s) ? s : 0));
     rail.poseAt(start, pose);
     motion.s = pose.s;
+    sortieGrille = grille ? 24 : 0;
+    departPropre = grille === 'sans-choc' ? PILOT.departPropre.distance : 0;
+    freinMain = false;
     motion.reversing = false;
     arretFreine = 0;
     motion.speed = 0;
     motion.accel = 0;
     laneLimits(pose, kind0, halfWidth, halfLength, here);
-    motion.offset = Math.max(here[0], Math.min(here[1], sampleLine(line.offset, line, pose.s)));
+    motion.offset = Math.max(here[0], Math.min(here[1], grille ? 0 : sampleLine(line.offset, line, pose.s)));
     motion.roll = 0;
     motion.dive = 0;
     motion.steer = 0;
@@ -1217,6 +1244,16 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       }
       appui = -1;
     }
+    if (freinMain && speed >= D.freinMain.vitesse && !input.brake && bordTenu <= 0) {
+      // En conduite assistée on peut déjà être en courbe, manche au neutre.
+      const cote = Math.abs(manche) >= D.freinMain.manche ? -Math.sign(manche)
+        : Math.abs(lateralNow) >= D.freinMain.appui ? Math.sign(lateralNow) : 0;
+      if (cote) {
+        glisseCote = cote;
+        amorce = D.freinMain.duree;
+      }
+    }
+    freinMain = false;
     if (glisseCote === 0) return;
     if (speed < D.vitesseFin || (!bike && Math.abs(drift) > D.lache)) {
       glisseCote = 0;
@@ -1244,6 +1281,8 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
 
   function substep(h: number, input: DriveInput, kind: 'car' | 'bike'): void {
     const v = motion.speed;
+    sortieGrille = Math.max(0, sortieGrille - v * h);
+    if (departPropre > 0) departPropre = Math.max(0, departPropre - v * h);
     rail.poseAt(motion.s, pose);
     const E = PILOT.free.edge;
     const gazContinu = input.assist && input.throttle >= 0.9 && !input.steer && !input.lane && !input.brake && nosLeft <= 0;
@@ -1288,14 +1327,29 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     } else {
       const brake = Math.min(1, Math.max(0, input.brake));
       // Le NOS, c'est plein gaz.
-      const throttle = nos ? 1 : Math.min(1, Math.max(0, input.throttle));
-      gazMain = throttle;
-      // Motricité : ce que les roues motrices transmettent, moins ce que la courbe leur prend déjà ; au-delà,
-      // elles patinent et transmettent un peu moins.
-      const push = throttle * engine.thrust(v, nos, train.rpm) * cut;
+      let throttle = nos ? 1 : Math.min(1, Math.max(0, input.throttle));
+      const resist = engine.resist(v);
       const mu = Math.max(0.5, performance.grip * wetGrip);
       const latUse = Math.min(0.95, Math.abs(lateralNow) / mu);
       const tenue = traction * Math.sqrt(1 - latUse * latUse);
+      const force = engine.thrust(v, nos, train.rpm, tenue);
+      // Si la grille précède immédiatement une épingle, laisser aux pneus de quoi tourner.
+      // L'horizon se réduit jusqu'à disparaître. Pas de frein automatique ni de contact effacé.
+      if (departPropre > 0 && input.assist && !nos && !freinMain && !glisseCote && throttle > 0 && force > 0) {
+        let courbe = 0;
+        for (let d = 0; d <= departPropre; d += line.step) {
+          courbe = Math.max(courbe, Math.abs(sampleLine(line.curvature, line, motion.s + d)));
+        }
+        if (courbe > 0) {
+          const cible = Math.sqrt(mu * PILOT.departPropre.marge / courbe);
+          const reprise = Math.max(0, (cible - v) / PILOT.departPropre.dosage);
+          throttle = Math.min(throttle, (resist + reprise) / force);
+        }
+      }
+      gazMain = throttle;
+      // Motricité : ce que les roues motrices transmettent, moins ce que la courbe leur prend déjà ; au-delà,
+      // elles patinent et transmettent un peu moins.
+      const push = throttle * force * cut;
       // Excès de poussée sur la motricité (part, lissé) : il fait le patinage (plein à `MOTRICITE.plein`) et
       // la poussée perdue, qui croît avec lui sans plafond avant `perteMax` (plus de puissance sur la neige :
       // plus de roues qui patinent, moins de poussée transmise).
@@ -1307,7 +1361,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       if (exces < 1e-4) exces = 0;
       driveUse = push / traction;
       brakeUse = brake;
-      wanted = Math.min(push, tenue * (1 - Math.min(MOTRICITE.perteMax, (MOTRICITE.perte * exces) / MOTRICITE.plein))) - engine.resist(v) - brake * PILOT.manual.brake * wetGrip;
+      wanted = Math.min(push, tenue * (1 - Math.min(MOTRICITE.perteMax, (MOTRICITE.perte * exces) / MOTRICITE.plein))) - resist - brake * PILOT.manual.brake * wetGrip;
       if (chocsConsecutifs >= 2) {
         // La relance reste franche à basse vitesse. Au-delà, seule la
         // poussée est plafonnée, la voiture continue d’accélérer.
@@ -1367,6 +1421,8 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         const right = sampleLine(line.right, line, lead);
         const inset = Math.min(PILOT.lane.assistInset, (left - right) * 0.25);
         let target = Math.max(right + inset, Math.min(left - inset, sampleLine(line.offset, line, lead)));
+        // Départ de campagne au centre. Rejoindre la ligne progressivement sur les premiers mètres.
+        if (sortieGrille > 0) target *= 1 - sortieGrille / 24;
         if (input.steer !== undefined) target = pasPlacement(manche, input.steer, target, here[0], here[1], speed, h, free.offset);
         else {
           manche.weight = 0;
@@ -1591,6 +1647,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   function step(dt: number, input: DriveInput, kind: 'car' | 'bike'): DriveMotion {
     const span = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
     if (span > 0) touched = 0;
+    if (held || motion.finished || motion.reversing || input.auto) freinMain = false;
     if (span > 0 && !motion.finished && !held) {
       const count = Math.max(1, Math.ceil(span / PILOT.substep - 1e-9));
       const h = span / count;
@@ -1671,6 +1728,12 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     },
     get relance() {
       return chocsConsecutifs >= 2;
+    },
+    demanderDrift() {
+      if (!held && !motion.finished && !motion.reversing) freinMain = true;
+    },
+    get gripDisponible() {
+      return performance.grip * wetGrip;
     },
     get lateral() {
       return lateralNow;

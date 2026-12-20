@@ -16,7 +16,7 @@ import { vehicleById } from '../data/vehicles.ts';
 import { etatDe, useJeu } from '../state/jeu.ts';
 import { carriereBouclee, enregistrerCourse, indexCourant, jugerRendezVous, primeDue, saisonBouclee, saisonEnOr, type Jugement } from './carriere.ts';
 import { accorder } from './cloture.ts';
-import type { Bilan, ResultatCourse } from './contrat.ts';
+import type { Bilan, Medaille, ResultatCourse } from './contrat.ts';
 import { visible } from './hautsFaits.ts';
 
 export interface VerdictRendezVous extends Jugement {
@@ -39,6 +39,8 @@ export interface VerdictRendezVous extends Jugement {
   suivantSaison: number;
   /** Vrai : cette course vient de boucler la saison du rendez-vous. */
   saisonBouclee: boolean;
+  /** Meilleure médaille par épreuve, figée au passage de la ligne. Une arrivée peut suffire. */
+  podium?: Record<Medaille | 'sans', number>;
   /** Vrai : cette course vient de boucler la carrière (la dernière saison). */
   bouclee: boolean;
 }
@@ -109,6 +111,10 @@ export function conclureRendezVous(id: string, bilan: Bilan, saisons: readonly S
       hautsFaits: defs.length > 0 ? [...bilan.hautsFaits, ...defs.map(visible)] : bilan.hautsFaits,
       deblocages,
     };
+    const podium = { or: 0, argent: 0, bronze: 0, sans: 0 };
+    if (saisonFinie) {
+      for (const epreuve of place.saison.rendezVous) podium[apres.resultats[epreuve.id]?.medaille ?? 'sans'] += 1;
+    }
     verdicts.set(complet, {
       ...jugement,
       rendezVous: rdv,
@@ -123,6 +129,7 @@ export function conclureRendezVous(id: string, bilan: Bilan, saisons: readonly S
       suivantTotal: placeSuivant?.saison.rendezVous.length ?? 0,
       suivantSaison: (placeSuivant?.indexSaison ?? place.indexSaison) + 1,
       saisonBouclee: saisonFinie,
+      podium: saisonFinie ? podium : undefined,
       bouclee,
     });
     return complet;

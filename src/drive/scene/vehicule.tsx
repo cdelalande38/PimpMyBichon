@@ -57,6 +57,7 @@ import { DEFAULT_SEAT, placeEye, seatMetrics, type PlacedSeat } from '../../scen
 import { bodyPoint, STILL_BODY, useBodyPose } from '../../scene/vehicle/wheels.ts';
 import { TableauVivant } from '../../scene/vehicle/tableau.ts';
 import { cockpit, COCKPIT, cockpitView, type CockpitView } from '../cameras.ts';
+import { creerRefletVoiture } from './refletVoiture.ts';
 import { bikeSteering, follow, liftStands, rollingWheels, steeringWheelPart, steerParts, wheelSteer, type SteeringPart, type Wheel } from './roues.ts';
 import { eclairerCaisse, ombrerAccessoires } from './eclairageCaisse.ts';
 import type { NightUniforms } from './materiaux.ts';
@@ -111,6 +112,7 @@ function ktx2Loader(gl: WebGLRenderer): KTX2Loader {
 
 /** Ce que la boucle de la scène pilote, image par image. */
 export interface DriveRig {
+  reflet: ReturnType<typeof creerRefletVoiture>;
   readonly pluie?: { value: number };
   readonly eclairage?: NightUniforms;
   /** Posé sur le rail : position, cap et pente. */
@@ -120,6 +122,8 @@ export interface DriveRig {
   wheels: Wheel[];
   /** Fourche, guidon et poignées d'une moto, tournés avec sa roue avant (vide pour une voiture). */
   steering: SteeringPart[];
+  /** Même braquage pour le moyeu et ses accessoires, rotation du pneu exclue. */
+  braquage: number;
   /** Angle de roulement cumulé, en radians par mètre de rayon (distance parcourue). */
   distance: number;
   /** Distance de plus des roues motrices qui patinent (m, src/drive/scene/roues.ts, `roueEnPlus`). */
@@ -187,10 +191,12 @@ export function createRig(pluie?: { value: number }, eclairage?: NightUniforms):
   return {
     group,
     body,
+    reflet: null,
     pluie,
     eclairage,
     wheels: [],
     steering: [],
+    braquage: 0,
     distance: 0,
     spun: 0,
     measure: null,
@@ -218,6 +224,7 @@ const steerWork = new Quaternion();
  * (aucune allocation).
  */
 export function rollWheels(rig: DriveRig, meters: number, steer = 0, spun = 0): void {
+  rig.braquage = steer;
   rig.distance += meters;
   rig.spun += spun;
   for (let i = 0; i < rig.wheels.length; i += 1) {
@@ -442,6 +449,7 @@ function publishEye(stage: HTMLElement | null, bike: boolean): void {
 
 /** Ce que le modèle posé donne au moteur de la scène (src/drive/scene/moteur.ts, setModel). */
 export interface DriveModel {
+  reflet: DriveRig['reflet'];
   wheels: Wheel[];
   /** Fourche, guidon et poignées d'une moto, tournés avec sa roue avant (vide pour une voiture). */
   steering: SteeringPart[];
@@ -672,9 +680,13 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
   useLayoutEffect(() => compileHidden(cast.mesh, gl, camera, scene), [cast, gl, camera, scene]);
 
   useLayoutEffect(() => {
-    onModel({ wheels, steering, tails: drive.tails, tailLight: lights.tail, measure: { halfLength, halfWidth, height }, head: new Vector3(lights.x, lights.y, 0), headSpread: lights.spread, cast, headColor });
-    return () => onModel(null);
-  }, [drive, wheels, steering, lights, halfLength, halfWidth, height, onModel, cast, headColor, phares]);
+    const reflet = rig.pluie ? creerRefletVoiture(drive.prepared, vehicle, wheels) : null;
+    onModel({ reflet, wheels, steering, tails: drive.tails, tailLight: lights.tail, measure: { halfLength, halfWidth, height }, head: new Vector3(lights.x, lights.y, 0), headSpread: lights.spread, cast, headColor });
+    return () => {
+      onModel(null);
+      reflet?.dispose();
+    };
+  }, [rig.pluie, vehicle, drive, wheels, steering, lights, halfLength, halfWidth, height, onModel, cast, headColor, phares]);
 
   return (
     <primitive object={rig.group} dispose={null}>

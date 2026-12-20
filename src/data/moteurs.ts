@@ -8,7 +8,7 @@
 // d'aucun véhicule ni d'aucune famille, le traitement et l'option de chaque pièce (pur, testé sans
 // navigateur). Ce n'est pas une simulation mécanique : rien ici ne change le son ni la puissance ; les
 // niveaux d'optimisation d'une pièce (genre `optimisation` du catalogue), qui eux comptent pour la
-// puissance, sont dans src/data/optimisation.ts.
+// puissance ou la masse, sont dans src/data/optimisation.ts.
 //
 // Dans le build, sans champ nouveau : parts.moteur_<pièce> pour un échange (l'option ; l'origine n'est
 // pas écrite), partPaints.moteur_<pièce> pour un traitement. Un Paint ne sait porter qu'une finition de
@@ -124,7 +124,7 @@ export interface Echange {
  * les pièces moteur aussi ») : le catalogue dit lequel chaque pièce reçoit (`optimisation`) ; les niveaux,
  * leurs prix et leurs gains sont dans src/data/optimisation.ts.
  */
-export const GENRES_OPTIMISATION = ['filtre', 'admission', 'carburation', 'culasses', 'echappement', 'allumage'] as const;
+export const GENRES_OPTIMISATION = ['filtre', 'admission', 'carburation', 'culasses', 'echappement', 'allumage', 'cylindree', 'carter', 'couvercle', 'rotation', 'lubrification', 'faisceau'] as const;
 export type GenreOptimisation = (typeof GENRES_OPTIMISATION)[number];
 
 export interface MoteurPiece {

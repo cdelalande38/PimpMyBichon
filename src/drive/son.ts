@@ -16,7 +16,7 @@
 //   elle reprend son volume en pause, au bout du parcours et au garage. Au ralenti d'image, moteur et
 //   route baissent, la hauteur ne bouge pas.
 // - Bruitages de route (src/audio/sfx/route.ts, qui joue quoi : src/data/bruitages.ts ; la glisse des
-//   pneus vient de `DriveMotion.slip` ou, à défaut, du braquage et de l’adhérence), relus dix
+//   pneus suit l’appui réel en virage et la dérive de la caisse), relus dix
 //   fois par seconde avec le pilote : coupés en pause, au garage et moteur coupé.
 // - Aucun son avant un geste dans la page (ouverture directe de #/sortie comprise) : le moteur
 //   attend le premier appui.
@@ -25,7 +25,7 @@
 import { create } from 'zustand';
 import { baisserRadio } from '../audio/radio/player.ts';
 import { meteoSon } from '../audio/sfx/meteo.ts';
-import { glisseMesuree, type EtatRoute } from '../audio/sfx/regles.ts';
+import { intensiteDrift, virageSerre, type EtatRoute } from '../audio/sfx/regles.ts';
 import { instantRepos, LecteurBruitages } from '../audio/sfx/route.ts';
 import { boiteDuVehicule } from '../data/boites.ts';
 import { resolveVehicle } from '../data/vehicles.ts';
@@ -64,8 +64,8 @@ export const useSonSortie = create<SonSortie>(() => ({ ...REPOS }));
 /** Glissé du régime entre deux mesures : l'intervalle de la télémétrie (quatre par seconde), en s. */
 const GLISSE = 0.25;
 /** Mesures lues sur le pilote : intervalle (ms) et glissé (s), assez courts pour entendre les passages. */
-const PAS_PILOTE = 100;
-const GLISSE_PILOTE = 0.1;
+const PAS_PILOTE = 50;
+const GLISSE_PILOTE = PAS_PILOTE / 1000;
 /** Au-dessus de cette vitesse (km/h), on remet le moteur en marche sans le démarreur. */
 const VITESSE_LANCEE = 2;
 /** Un appui sur « Moteur » dans cette fenêtre après le premier geste de la page ne compte pas (ms). */
@@ -106,15 +106,6 @@ export function brancherSonSortie(): () => void {
 
   const famille = () => soundFamilyOf(resolveVehicle(useBuilds.getState().current));
   let familleCourante = famille();
-  // Genre et adhérence du véhicule, pour estimer la glisse des pneus quand le pilote ne la publie pas.
-  let genre: 'car' | 'bike' = 'car';
-  let grip: number | undefined;
-  const lireVehicule = () => {
-    const vehicule = resolveVehicle(useBuilds.getState().current);
-    genre = vehicule.kind;
-    grip = vehicule.performance?.grip;
-  };
-  lireVehicule();
   bruitages ??= new LecteurBruitages((emplacement) => useSonSortie.setState((state) => ({ bruitage: emplacement, bruitages: state.bruitages + 1 })));
   const lecteur = bruitages;
   // Ce que les bruitages écoutent, réécrit sur place à chaque relecture.
@@ -140,7 +131,6 @@ export function brancherSonSortie(): () => void {
   /** Démarre ou coupe selon les conditions, règle le mélange, publie l'état. */
   const evaluer = () => {
     familleCourante = famille();
-    lireVehicule();
     const c = conditions();
     roule = moteurVoulu(c);
     const moteur = useEngineSound.getState();
@@ -185,13 +175,15 @@ export function brancherSonSortie(): () => void {
       const train = pilote.train;
       etatRoute.vitesseKmh = motion.speed * 3.6;
       etatRoute.nos = train?.nos === true;
-      // `slip` : glisse publiée par le pilote (facultative) ; à défaut, estimée d'après le braquage et l'adhérence.
-      const pneus = motion as { slip?: number };
-      etatRoute.glisse = glisseMesuree({ slip: pneus.slip, vitesse: motion.speed, braquage: motion.steer, grip, genre });
+      const angle = motion.drift ?? 0;
+      const libre = !pilote.contact && !motion.reversing;
+      etatRoute.glisse = libre ? intensiteDrift(angle, motion.speed) : 0;
+      etatRoute.enAppui = libre && virageSerre(motion.speed, pilote.lateral ?? 0, pilote.gripDisponible ?? Infinity, angle);
       // Patinage des roues motrices (boucle `burnout`).
       etatRoute.patinage = motion.spin ?? 0;
       instant.vitesseKmh = etatRoute.vitesseKmh;
       instant.accel = motion.accel;
+      instant.frein = motion.braking && libre && !etatRoute.enAppui && Math.abs(angle) < 0.07;
       instant.shifting = train?.shifting === true;
       instant.charge = train ? train.load : 0;
       instant.regime = train && train.redline > 0 ? train.rpm / train.redline : 0;

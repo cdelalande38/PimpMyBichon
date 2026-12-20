@@ -134,6 +134,9 @@ test('deux onglets : ce que l’un enregistre survit aux gestes de l’autre, qu
   await expect.poll(async () => (await readKey<SavedBuilds>(b, 'pmb-builds'))?.current).toBe(otherVehicle);
   expect((await readKey<SavedBuilds>(b, 'pmb-builds'))?.builds, 'les peintures survivent au choix d’un véhicule dans B').toEqual(builds);
   await setting(b, 'Texte', 'Grand');
+  // Le catalogue s'agrandit d'office. La peinture, elle, laisse choisir et mémorise la taille.
+  await openColors(b);
+  await expect(dock(b)).toHaveAttribute('data-taille', 'compact');
   await dock(b).getByRole('button', { name: 'Agrandir le menu' }).tap();
   await expect(dock(b)).toHaveAttribute('data-taille', 'agrandi');
 

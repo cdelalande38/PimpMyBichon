@@ -226,6 +226,10 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     useDrive.getState().terminerCourse(courseDe(S1.at(-1)!, 1, 'concept'));
     let html = rendre();
     expect(html).toContain('Saison 1 bouclée');
+    expect(html).toContain('L’échauffement terminé');
+    expect(html).not.toContain('Carrière bouclée');
+    expect(verdictDe(useDrive.getState().fin)?.podium).toEqual({ or: 1, argent: 0, bronze: 0, sans: S1.length - 1 });
+    expect(html).toContain('Sans médaille');
     expect(html).toContain(`La saison 2, « ${SAISONS[1]!.titre} », s’ouvre`);
     expect(html).toContain('Saison 2, premier rendez-vous');
     expect(html).toContain(S2[0]!.titre);
@@ -237,6 +241,8 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     useDrive.getState().terminerCourse(courseDe(S2.at(-1)!, 1, vehiculeDe(S2.at(-1)!)));
     html = rendre();
     expect(html).toContain('Carrière bouclée');
+    expect(html).toContain('Meilleures médailles de la saison 2');
+    expect(verdictDe(useDrive.getState().fin)?.podium).toEqual({ or: 1, argent: 0, bronze: 0, sans: S2.length - 1 });
     expect(html).toContain('Une suite viendra');
     expect(html).not.toContain('Course suivante');
   });

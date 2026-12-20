@@ -431,17 +431,19 @@ test.describe('étiquette du véhicule', () => {
   // Sans service worker, le modèle passe par la page : on peut le couper.
   test.use({ serviceWorkers: 'block' });
 
-  test('modèle introuvable : l’étiquette ne recouvre aucun bouton, deux tailles d’écran, trois tailles de texte', async ({ page }) => {
+  test('modèle introuvable : l’étiquette ne recouvre aucun bouton, quatre tailles d’écran, trois tailles de texte', async ({ page }) => {
     test.setTimeout(180_000);
     await page.route('**/assets/vehicles/van/body.glb', (route) => route.abort('internetdisconnected'));
     await openApp(page);
     await openEntry(page, 'Véhicule');
     await dock(page).getByRole('group', { name: 'Véhicule' }).locator('[data-vehicle="van"]').tap();
     await expect(page.locator('.stage')).toHaveAttribute('data-bench', 'erreur', { timeout: 30_000 });
-    await expect(page.locator('.tag')).toContainText('introuvable, relance avec du réseau');
+    await expect(page.locator('.tag')).toContainText('introuvable Vérifie ta connexion.');
     for (const [width, height] of [
       [390, 844],
       [360, 780],
+      [320, 568],
+      [844, 390],
     ] as const) {
       await page.setViewportSize({ width, height });
       for (const size of ['normal', 'grand', 'tres-grand']) {
@@ -466,11 +468,26 @@ test.describe('étiquette du véhicule', () => {
             { message: `${width} × ${height}, texte ${size} : boutons sous l’étiquette` },
           )
           .toEqual([]);
-        // Le « ? » reste dans l'écran, au-dessus de « Réessayer ».
-        const aide = await page.getByRole('button', { name: 'Aide', exact: true }).boundingBox();
-        const retry = await page.getByRole('button', { name: 'Réessayer', exact: true }).boundingBox();
-        expect((aide?.y ?? 0) + (aide?.height ?? 0)).toBeLessThan(retry?.y ?? 0);
+        // Le cache, l’aide et le menu laissent aussi le bouton de reprise accessible.
+        const retry = page.getByRole('button', { name: 'Réessayer', exact: true });
+        await expect(retry).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => retry.evaluate((button) => {
+          const box = button.getBoundingClientRect();
+          return [...document.querySelectorAll('.tuto-aide, .pill, footer.dock, .quick-btn')].filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+          }).map(el => el.className);
+        }), { message: `${width} × ${height}, texte ${size} : obstacles à la reprise` }).toEqual([]);
+        if (height > 700) {
+          const aide = await page.getByRole('button', { name: 'Aide', exact: true }).boundingBox();
+          expect((aide?.y ?? 0) + (aide?.height ?? 0)).toBeLessThan((await retry.boundingBox())?.y ?? 0);
+        }
       }
     }
+    await page.unroute('**/assets/vehicles/van/body.glb');
+    await page.getByRole('button', { name: 'Réessayer', exact: true }).tap();
+    await expect(page.locator('.stage')).toHaveAttribute('data-bench', 'pret', { timeout: 30_000 });
+    await expect(page.locator('.stage')).toHaveAttribute('data-vehicle', 'van');
+    await expect(page.locator('.mid-retry')).toHaveCount(0);
   });
 });

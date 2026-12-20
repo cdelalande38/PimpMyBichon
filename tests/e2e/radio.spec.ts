@@ -805,7 +805,7 @@ test('trois tailles de texte : cibles de 48 px, rien ne déborde en largeur', as
   }
 });
 
-test('sans stockage privé : un message clair, pas d’erreur', async ({ page }) => {
+test('sans stockage privé : la station intégrée joue sans pack, les imports sont masqués', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -813,6 +813,9 @@ test('sans stockage privé : un message clair, pas d’erreur', async ({ page })
   });
   await openRadio(page);
   await expect(page.getByText('Le stockage privé n’est pas disponible')).toBeVisible();
+  await expect(page.getByTestId('radio-fichier-pack')).toHaveCount(0);
+  await expect(page.getByTestId('radio-titre')).toHaveText('Midnight Cruise');
+  await expect.poll(() => clockSeconds(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
   expect(errors).toEqual([]);
 });
 
@@ -1124,19 +1127,15 @@ test('hors ligne : un morceau d’accueil déjà entendu rejoue, les autres sont
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('./');
-  await waitOfflineReady(page);
-  // Page sous le contrôle du service worker : le morceau qui joue est gardé à sa première écoute.
-  await reloadSaved(page);
+  // Une seule visite, sans recharger pour laisser le service worker intercepter la lecture.
   await openRadio(page);
+  await waitOfflineReady(page);
   await expect(page.getByTestId('radio-titre')).toHaveText('Midnight Cruise');
   const kept = () =>
     page.evaluate(async () => {
       if (!(await caches.has('pmb-radio-accueil'))) return null;
       return (await (await caches.open('pmb-radio-accueil')).keys()).map((request) => new URL(request.url).pathname.split('/').pop());
     });
-  await page.waitForTimeout(3000);
-  test.skip((await kept()) === null, 'service worker sans la route de la musique d’accueil (patch accueil-sw.ts.patch pas encore appliqué)');
   await expect.poll(kept, { timeout: 30_000 }).toEqual(['midnight-cruise.mp3']);
 
   await context.setOffline(true);

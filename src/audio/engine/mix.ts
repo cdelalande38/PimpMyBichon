@@ -129,3 +129,47 @@ export function rpmFromSpeed(
   const rpm = low + (options.maxRpm - low) * Math.min(1, Math.max(0, within));
   return { rpm: Math.max(options.idle, rpm), gear };
 }
+
+/** Fréquence de coupure des prises moteur en conduite. Le papillon fermé
+ * étouffe les harmoniques hautes, qui reviennent sous charge et dans les tours. */
+export function ouvertureAdmission(charge: number, regimeRelatif: number): number {
+  const gaz = Math.max(0, Math.min(1, charge));
+  const tours = Math.max(0, Math.min(1, regimeRelatif));
+  return 1350 + 2400 * tours + gaz * (3900 + 6900 * tours);
+}
+
+// Corrections des prises actuelles, en dB. Le diesel et le quatre à plat ont beaucoup
+// de bruit entre 1,5 et 5 kHz. Les V, très graves, ont besoin de présence sur téléphone.
+// On travaille des bandes larges du son enregistré, avant la ligne d’échappement.
+interface Timbre {
+  centre: number;
+  corps: number;
+  aigus: number;
+}
+
+const TIMBRES: Readonly<Record<string, Timbre>> = {
+  'diesel-turbo': { centre: 235, corps: 4, aigus: -4.5 },
+  'quatre-a-plat': { centre: 205, corps: 2.5, aigus: -3 },
+  'bicylindre-v': { centre: 305, corps: 2, aigus: -1.5 },
+  'quatre-en-ligne-moto': { centre: 840, corps: 2.5, aigus: -1 },
+  v8: { centre: 315, corps: 3, aigus: -1 },
+};
+
+const NEUTRE: Timbre = { centre: 300, corps: 0, aigus: 0 };
+
+export function timbreMoteur(famille: string): Timbre {
+  return Object.hasOwn(TIMBRES, famille) ? TIMBRES[famille]! : NEUTRE;
+}
+
+/** Toutes les 40 ms, la charge tombe plus vite qu’elle ne remonte. La brève
+ * coupure de transmission reste audible, sans marche dans le gain Web Audio. */
+export function suivreCharge(actuelle: number, cible: number): number {
+  const gaz = Number.isFinite(cible) ? Math.min(1, Math.max(0, cible)) : 0;
+  return actuelle + (gaz - actuelle) * (gaz < actuelle ? 0.72 : 0.46);
+}
+
+/** Au lever de pied dans les tours, le son se referme. Ralenti inchangé. */
+export function gainRetenue(charge: number, tours: number): number {
+  const regime = Math.min(1, Math.max(0, (tours - 0.22) / 0.45));
+  return dbToGain(-3.5 * regime * (1 - charge) ** 2);
+}

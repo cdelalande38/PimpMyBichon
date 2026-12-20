@@ -299,6 +299,8 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
     await commencerCourse(page, { parti: true });
     // Arrêté sur la ligne, le temps de dépasser le bronze ; puis jusqu'au bout.
     await attendreSurLaRoute(page, 'temps du bronze dépassé', () => tempsDeRoute(page), (t) => t > seuil + 3, { secondes: seuil + 30, horloge: 900_000, intervalle: 1000 });
+    await expect(page.locator('.drive-echec [role="alert"]')).toContainText('Temps dépassé');
+    await expect(page.locator('.drive-echec').getByRole('button', { name: 'Retenter' })).toBeVisible();
     const lacher = await tenirLeGaz(page);
     const fin = page.locator('.fin-course');
     await attendreSurLaRoute(page, 'écran de fin', () => fin.isVisible(), (vu) => vu, { secondes: 60, horloge: 480_000, intervalle: 500 });

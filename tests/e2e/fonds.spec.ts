@@ -108,11 +108,14 @@ test.describe('fonds des écrans de chargement', () => {
     const ecran = page.locator('.tuto-chargement');
     await releverLesDeux(page, ecran, 'lancement');
 
-    await page.route('**/assets/fonds/**', (route) => route.abort());
+    await page.route('**/assets/fonds/garage-portrait.webp', (route) => route.abort());
     await page.reload();
     await expect(ecran).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Ouverture du garage' })).toBeVisible();
     await expect(ecran.locator('.fond-chargement')).toHaveCount(0, { timeout: 30_000 });
+    // Une seule des deux photos manque. Le paysage doit revenir quand on tourne le téléphone.
+    await page.setViewportSize(PAYSAGE);
+    await fondAffiche(ecran, 'paysage');
   });
 
   test('au chargement d’une sortie : le fond de chaque carte, le texte lisible ; sans image, l’écran d’aujourd’hui', async ({ page }) => {

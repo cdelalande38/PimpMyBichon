@@ -83,6 +83,27 @@ test.describe('écran de chargement', () => {
 });
 
 test.describe('tutoriels', () => {
+  test('préparation sur petit écran : toutes les étapes restent accessibles au pouce', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 400, height: 689 });
+    await page.goto('./?tuto=1');
+    await chargementParti(page);
+    await page.getByRole('dialog').getByRole('button', { name: 'Passer' }).tap();
+    await openEntry(page, 'Préparation');
+    const tuto = page.getByRole('dialog', { name: 'La préparation moteur' });
+    const etapes = TUTOS.find((t) => t.id === 'preparation')!.etapes;
+    for (const [i, etape] of etapes.entries()) {
+      await expect(tuto.getByText(etape.texte)).toBeVisible();
+      const dernier = i === etapes.length - 1;
+      if (!dernier) await expect(tuto.getByRole('button', { name: 'Passer' })).toBeInViewport({ ratio: 1 });
+      const action = tuto.getByRole('button', { name: dernier ? 'C’est parti' : 'Suivant' });
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await action.tap();
+    }
+    await expect(tuto).toHaveCount(0);
+  });
+
+
   test('l’accueil se propose au premier passage, se déroule, ne revient pas ; « ? » le rouvre et liste les autres ; Peinture propose le sien', async ({ page }) => {
     test.setTimeout(300_000);
     expect(ACCUEIL).toBeDefined();
@@ -225,4 +246,29 @@ test.describe('tutoriels', () => {
       await expect(page.getByRole('dialog')).toHaveCount(0);
     }
   });
+});
+
+test('première course : le tutoriel laisse voir le chargement puis attend le joueur aux feux', async ({ page }) => {
+  test.setTimeout(180_000);
+  let liberer!: () => void;
+  const attente = new Promise<void>((resolve) => { liberer = resolve; });
+  await page.route('**/assets/maps/*/chunks/**', async (route) => {
+    await attente;
+    await route.continue();
+  });
+  await page.goto('./?tuto=1#/sortie');
+  const affiche = page.locator('.drive-chargement');
+  const route = page.locator('.drive-stage');
+  const passer = page.getByRole('dialog').getByRole('button', { name: 'Passer' });
+  await expect(affiche.locator('.fond-chargement[data-vu]')).toBeVisible();
+  await page.waitForTimeout(1400);
+  await expect(passer).toHaveCount(0);
+  liberer();
+  await expect(passer).toBeVisible({ timeout: 100_000 });
+  await expect(affiche).toHaveCount(0);
+  await expect(route).toHaveAttribute('data-depart', 'feux');
+  await page.waitForTimeout(3600);
+  await expect(route).toHaveAttribute('data-depart', 'feux');
+  await passer.tap();
+  await expect(route).toHaveAttribute('data-depart', 'parti', { timeout: 45_000 });
 });

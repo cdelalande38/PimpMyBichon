@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest';
 import {
   RATE_MAX,
   RATE_MIN,
+  gainRetenue,
+  suivreCharge,
+  timbreMoteur,
   loadGain,
   loopLevels,
   playbackRateFor,
@@ -155,4 +158,21 @@ describe('aucune source synthétique dans src/audio/engine/', () => {
       }
     });
   }
+});
+
+describe('réponse du moteur aux gaz', () => {
+  it('marque la coupure de charge sans étouffer le ralenti ni le plein gaz', () => {
+    const relache = suivreCharge(1, 0.1);
+    expect(relache).toBeLessThan(0.4);
+    expect(suivreCharge(relache, 1)).toBeGreaterThan(relache);
+    expect(gainRetenue(0, 0.15)).toBe(1);
+    expect(gainRetenue(1, 1)).toBe(1);
+    expect(gainRetenue(0, 0.8)).toBeLessThan(0.75);
+    expect(gainRetenue(0, 0.8)).toBeGreaterThan(0.6);
+  });
+
+  it('corrige les bandes du diesel et laisse intacte une nouvelle famille', () => {
+    expect(timbreMoteur('diesel-turbo').aigus).toBeLessThan(timbreMoteur('v8').aigus);
+    expect(timbreMoteur('inconnue')).toMatchObject({ corps: 0, aigus: 0 });
+  });
 });

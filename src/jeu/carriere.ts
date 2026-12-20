@@ -149,6 +149,15 @@ export function contraintesManquees(rdv: Pick<RendezVous, 'contraintes'>, result
   return manquees;
 }
 
+export type EchecEnCourse = 'bord' | 'nos' | 'temps';
+
+/** Même chrono et mêmes compteurs que le bilan. L’égalité donne encore la médaille. */
+export function echecEnCourse(rdv: Pick<RendezVous, 'contraintes' | 'objectif'>, stats: Pick<ResultatCourse['stats'], 'chocs' | 'nos'>, chronoMs: number, seuil: number | null): EchecEnCourse | null {
+  if (stats.chocs && rdv.contraintes.includes('sans-choc')) return 'bord';
+  if (stats.nos && rdv.contraintes.includes('sans-nos')) return 'nos';
+  return rdv.objectif !== 'finir' && seuil !== null && chronoMs / 1000 > seuil ? 'temps' : null;
+}
+
 export type RaisonVerdict = 'fini' | 'medaille' | 'trop-lent' | 'contrainte' | 'non-conforme' | 'pas-encore';
 
 export interface Jugement {

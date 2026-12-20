@@ -20,6 +20,7 @@ import {
   welcomeTouched,
 } from './accueil.ts';
 import {
+  EMPTY_CATALOG,
   loadCatalog,
   newId,
   onCatalogChange,
@@ -191,20 +192,15 @@ export function initRadio(): Promise<void> {
 }
 
 async function start(): Promise<void> {
-  if (!opfsSupported()) {
-    useRadio.setState({ status: 'indisponible' });
-    return;
-  }
-  try {
-    const [catalog, prefs] = await Promise.all([loadCatalog(), loadPrefs()]);
-    useRadio.setState({ ...prefs, status: 'pret' });
-    adoptCatalog(catalog);
-    onCatalogChange(() => void reloadCatalog());
-    void cleanOrphans();
-    void refreshStorage();
-  } catch {
-    useRadio.setState({ status: 'indisponible' });
-  }
+  // Les stations intégrées se lisent depuis le site, même sans stockage des packs.
+  // loadPrefs fournit les réglages par défaut si IndexedDB est inaccessible.
+  const [prefs, catalog] = await Promise.all([loadPrefs(), opfsSupported() ? loadCatalog().catch(() => null) : null]);
+  useRadio.setState({ ...prefs, status: catalog ? 'pret' : 'indisponible' });
+  adoptCatalog(catalog ?? EMPTY_CATALOG);
+  if (!catalog) return;
+  onCatalogChange(() => void reloadCatalog());
+  void cleanOrphans();
+  void refreshStorage();
 }
 
 /** Un autre onglet a changé l'index : on le relit ; une station disparue s'arrête ici aussi. */

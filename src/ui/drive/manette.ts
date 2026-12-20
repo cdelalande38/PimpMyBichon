@@ -24,66 +24,78 @@ export function manettePossible(): boolean {
   );
 }
 
-let actif = false;
+// Chrome Android peut déjà afficher le paysage alors que lock() attend toujours.
+// La sortie doit pouvoir annuler la demande dès le premier appui, même dans ce cas.
+let session: { ouvrePleinEcran: boolean; verrouDemande: boolean } | null = null;
 const abonnes = new Set<() => void>();
 const prevenir = () => abonnes.forEach((fn) => fn());
 
 function surPleinEcran(): void {
-  // Plein écran quitté d'un geste du téléphone (retour) : le mode manette s'arrête avec lui.
-  if (actif && !document.fullscreenElement) {
-    actif = false;
-    orientation()?.unlock?.();
-  }
-  prevenir();
+  if (!document.fullscreenElement) void quitterManette();
 }
 
-/** Le mode manette est-il en cours ? Suit le plein écran. */
+/** L’appui a lancé le mode manette, y compris si le navigateur n’a pas encore confirmé la rotation. */
 export function useManette(): boolean {
   return useSyncExternalStore(
     (fn) => {
       abonnes.add(fn);
-      if (abonnes.size === 1) document.addEventListener('fullscreenchange', surPleinEcran);
-      return () => {
-        abonnes.delete(fn);
-        if (abonnes.size === 0) document.removeEventListener('fullscreenchange', surPleinEcran);
-      };
+      return () => abonnes.delete(fn);
     },
-    () => actif,
+    () => session !== null,
     () => false,
   );
 }
 
-/** Plein écran puis paysage verrouillé ; faux (et tout défait) si le navigateur refuse. */
-export async function entrerManette(): Promise<boolean> {
+async function fermerPleinEcran(): Promise<void> {
   try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (document.fullscreenElement === document.documentElement) await document.exitFullscreen();
+  } catch {
+    // Le navigateur a déjà commencé à sortir du plein écran.
+  }
+}
+
+/** Faux en cas de refus, sans résultat si le joueur a annulé entre-temps. */
+export async function entrerManette(): Promise<boolean | undefined> {
+  if (session) return;
+  const demande = { ouvrePleinEcran: !document.fullscreenElement, verrouDemande: false };
+  session = demande;
+  document.addEventListener('fullscreenchange', surPleinEcran);
+  prevenir();
+  try {
+    if (demande.ouvrePleinEcran) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (session !== demande) {
+      // Retour au garage pendant l'ouverture. Ne pas fermer une nouvelle partie.
+      if (!session && demande.ouvrePleinEcran) await fermerPleinEcran();
+      return;
+    }
     const o = orientation();
     if (typeof o?.lock !== 'function') throw new Error('verrou absent');
+    demande.verrouDemande = true;
     await o.lock('landscape');
-    actif = true;
-    prevenir();
-    return true;
+    if (session === demande) return true;
   } catch {
-    await quitterManette(true);
+    // unlock() peut rejeter l'ancienne promesse après le début d'une autre course.
+    if (session !== demande) return;
+    await quitterManette();
     return false;
   }
 }
 
-/** Verrou levé, plein écran quitté (s'il était à nous, ou `force`). */
-export async function quitterManette(force = false): Promise<void> {
-  if (!actif && !force) return;
-  actif = false;
-  try {
-    orientation()?.unlock?.();
-  } catch {
-    // Rien à lever.
-  }
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-  } catch {
-    // Déjà sorti.
+/** Libère uniquement ce que la session de jeu a demandé. */
+export async function quitterManette(): Promise<void> {
+  const demande = session;
+  if (!demande) return;
+  session = null;
+  document.removeEventListener('fullscreenchange', surPleinEcran);
+  if (demande.verrouDemande) {
+    try {
+      orientation()?.unlock?.();
+    } catch {
+      // Même si le verrou n'existe plus, il reste à quitter le plein écran.
+    }
   }
   prevenir();
+  if (demande.ouvrePleinEcran) await fermerPleinEcran();
 }
 
 /** Première manette physique branchée (API Gamepad), ou `null`. Chrome n'en montre une qu'après un appui sur un de ses boutons. */

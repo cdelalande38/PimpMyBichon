@@ -185,6 +185,9 @@ function checkExhaust(raw: unknown, problems: string[]): void {
       problems.push(`exhaust.outlets n° ${index + 1} : position et direction (trois nombres, direction non nulle), radius facultatif (en mètres, sous 0,2)`);
     }
   });
+  if (raw.tips !== undefined && (raw.nodes !== undefined || (raw.tips !== 'oval' && raw.tips !== 'round'))) {
+    problems.push('exhaust.tips doit être oval ou round et ne se combine pas avec exhaust.nodes');
+  }
   if (raw.nodes !== undefined && (!strings(raw.nodes) || raw.nodes.length === 0 || raw.nodes.some((name) => name.trim() === ''))) problems.push('exhaust.nodes doit être une liste de noms de nœuds');
 }
 

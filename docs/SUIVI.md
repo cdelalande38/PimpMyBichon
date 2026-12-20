@@ -2,12 +2,12 @@
 
 Document de passation, tenu à jour à chaque étape. Il dit, pour quelqu'un qui arrive à froid : ce que le commanditaire a demandé (avec ses mots), ce qui est en ligne, ce qui reste faux dans ce qui est livré, et ce qui vient. Le détail technique de chaque lot est dans le message de son commit ; les règles de travail sont dans `CLAUDE.md` ; le périmètre est dans `CAHIER_DES_CHARGES.md` (§ 5.5 pour la sortie, § 11 pour ce que la publication attend) ; les substituts et ce qui manque sont dans `TODO_ASSETS.md`.
 
-Dernière mise à jour le 19 décembre 2026.
+Dernière mise à jour le 21 décembre 2026.
 
 ## 1. Où on en est
 
-- [Publication du 19 décembre](https://github.com/cdelalande38/PimpMyBichon/actions/runs/50538779292) vérifiée sur [GitHub Pages](https://cdelalande38.github.io/PimpMyBichon/). Le script d’entrée annonce `5cff6e8`. Le service worker référence ce même script. Cette livraison contient les passes 19 et 20.
-- **En local** [passes 21 à 23](#relief-ponts). [Démo légère](../captures/decembre/Nouveautes.html#approche) de 5,3 Mo, 16 chapitres et 19 paires de vues. **M** ouvre la montagne, **G** le drift et **D** le mode côte à côte. Les scores du comparatif sont des exemples.
+- **Version du 21 décembre, passes 24 à 36** — [passes 24 et 25](#embouts-podium), [reprise du garage](#reprise-garage), [reflets en conduite](#miroir-route), [virages et campagne](#tunnel-drift), [cadence des reflets](#sonde-route), [départ de Monaco](../captures/decembre/Nouveautes.html#tunnel-virage), [commandes au pouce](../captures/decembre/Nouveautes.html#pouce), [retour en portrait](#retour-manette), [garage et performances](#banc-moteurs), son sans pack, nouveaux [écrans de chargement](#photos-chargement) et [améliorations par pièce](#booster-moteur). Ouvrir la [démo légère](../captures/decembre/Nouveautes.html#prepa-banc) de 17 Mo, 46 chapitres et 60 vues. **E** ouvre les échappements, **K** les saisons, **M** la montagne, **G** le drift et **D** le mode côte à côte. Les scores et les bilans sont des exemples.
+- [Publication du 19 décembre](https://github.com/cdelalande38/PimpMyBichon/actions/runs/50549975184) vérifiée sur [GitHub Pages](https://cdelalande38.github.io/PimpMyBichon/). Le script `index-DEJE45qD.js` annonce `b7b7d69` et le service worker référence ce même fichier. Les [passes 21 à 23](#relief-ponts) sont en ligne. Les départs de drift figurent dans les deux tracés publics à 1 800 m et 6 050 m.
 
 - Le [premier déploiement du 17 décembre](https://github.com/cdelalande38/PimpMyBichon/actions/runs/50127746202) a publié `5ca86c3` sur GitHub Pages. Le script et le cache hors ligne ont été vérifiés à la publication. Cette version regroupe les passes 12 à 18, de la conduite en virage aux ombres sur les véhicules. Le workflow [Pages](https://github.com/cdelalande38/PimpMyBichon/actions/workflows/pages.yml) publie depuis `main`. Dans [le jeu](https://cdelalande38.github.io/PimpMyBichon/), « Sous le capot » affiche le commit installé.
 - Prépublication du 16 décembre, version du jeu `256c88f`. Sur les 29 parcours essentiels, 27 ont réussi au premier passage. Les deux tests de défilement ciblaient encore l’ancien catalogue. Ils passent sur la rangée des pièces du moteur, à la souris et au toucher. Le test clavier vérifie aussi que la grille des véhicules tient dans la largeur du panneau sur ordinateur.
@@ -19,9 +19,17 @@ Dernière mise à jour le 19 décembre 2026.
 - Le commit `6c67ee3` conserve la conduite validée le 17 décembre. La [dix-septième passe](#immersion-vitesse) reprend la caméra et le son à partir de cette version.
 - La [dix-huitième passe](#ombres-caisse) ajoute les ombres et les reflets des enseignes sur les véhicules en circulation. [Voir le film de huit secondes](../captures/decembre/monaco-ombres.mp4).
 - La version préparée le 17 décembre et publiée le 19 regroupe les passes [19 sur le revêtement](#asphalte) et [20 sur la trajectoire assistée](#corde). Elle inclut les chronos de référence recalculés sur les quatre cartes.
-- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 94 chapitres, 123 vues et six films. La touche **T** ouvre la trajectoire, **R** le revêtement, **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
+- Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 124 chapitres, 164 vues et six films. La touche **T** ouvre la trajectoire, **R** le revêtement, **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 
 ## 2. Journal des demandes
+
+### 20 décembre
+
+- Reprise du travail et du suivi horaire après une nuit sans déclenchement. La tâche de la session Linux doit produire un bilan et reprendre le prochain lot vérifiable. Elle conserve les changements locaux et laisse la publication à une demande explicite.
+- Correction locale des trois parcours complémentaires en échec lors de la dernière publication. Voir la [passe 26](#reprise-garage).
+- En attendant la reprise horaire, optimisation des [reflets sur route mouillée](#miroir-route) et mesure à Monaco sur le coupé.
+- [Campagne et virages](#tunnel-drift). Recentrer la grille, indiquer aussitôt la cause d’un objectif perdu, permettre le drift sous les gaz et distinguer à l’oreille la courbe normale, le virage serré et la glisse.
+- Suivi de midi lancé à 12 h 14 après la passe 28. L’accès local fonctionne de nouveau. La [passe 29](#sonde-route) réduit les pointes de calcul des reflets sous la pluie à Monaco.
 
 ### 19 décembre
 
@@ -320,13 +328,13 @@ Les contrôles visuels de décembre ont été faits dans Chromium en rendu logic
 
 - **Duel** — À écouter et à revoir sur téléphone, notamment le moteur adverse, le NOS et les mains du pilote. Le dernier virage du sprint nord de Miami et les sorties sur neige restent à équilibrer. Voir les mesures du 14 décembre.
 - **Drift** : sans coup sec sur le frein, seul le concept glisse, et sous la pluie seulement ; les paliers des médailles ont bougé de −39 % à +59 % au dernier recalcul et l'or reste calé sur un pilote simulé ; les épingles de Monaco restent à essayer après élargissement ; les nouveaux départs sont à essayer avec le manche en mode libre. La ligne d’aide et les records par départ sont traités localement.
-- **NOS** : le concept et le van n'ont pas d'embout d'échappement modelé (le dard sort de sous le bouclier) et le van a deux sorties ; vu de dos en paysage, le dard reste petit ; de jour contre le ciel, les traits restent discrets ; la poussée plus forte rend un record au NOS plus facile, et sous NOS les roues patinent un peu plus au départ par temps de pluie ou de neige.
-- **Néons** : les arcs des roues sont un liseré fin, presque caché quand le pneu remplit l'arche ; celui du van se voit à peine (sa voûte modelée est plus basse que le jeu déclaré : réglage `wheels.gap` à décider) ; les cercles des motos ne braquent pas avec la fourche ; la lueur reste à plat et n'a pas été vue contre un trottoir de ville ; LED d'habitacle invisibles en caméra embarquée ; ciel étoilé du concept jamais vu à l'image ; pulsation sur la musique (§ 5.4) pas faite.
-- **Carrière** : la commande est désormais coupée dans les épreuves sans NOS en local. L’annonce de fin de saison n'a ni parcours ni capture ; la finale dure environ neuf minutes ; le haut fait de la saison 1 garde son ancienne description.
+- **NOS** : les deux embouts du concept et du van sont ajoutés en local. Vu de dos en paysage, le dard reste petit ; de jour contre le ciel, les traits restent discrets ; la poussée plus forte rend un record au NOS plus facile, et sous NOS les roues patinent un peu plus au départ par temps de pluie ou de neige.
+- **Néons** : les arcs des roues sont un liseré fin, presque caché quand le pneu remplit l'arche ; celui du van se voit à peine (sa voûte modelée est plus basse que le jeu déclaré : réglage `wheels.gap` à décider) ; la lueur reste à plat et n'a pas été vue contre un trottoir de ville ; LED d'habitacle invisibles en caméra embarquée ; ciel étoilé du concept jamais vu à l'image ; pulsation sur la musique (§ 5.4) pas faite.
+- **Carrière** — Le NOS est coupé dans les épreuves concernées en ligne. Les deux bilans de saison sont couverts en local sur résultats simulés. Reste à conduire la finale complète sur téléphone, environ neuf minutes.
 - **Capot** : la Cox seulement (le van n'a pas de modèle de moteur, le pivot du capot du concept n'est pas à la charnière, les motos ont leur moteur dans leur carrosserie) ; de dos, la vitre montre peu le moteur ; pas d'ouverture en pause pendant une sortie.
 - **Décisions du 22 novembre** : personne n'a écouté les nouveaux sons (gain, échappement, adversaire) ; après +5 dB, trois sons de gain dépassent 0 dBFS dans le fichier et seul le limiteur de la chaîne tient la sortie.
 - **Menus** (21 novembre) : en paysage, la boutique de l'Atelier est plus serrée qu'avant (la rangée des rubriques prend 48 px ; feuille latérale à faire) ; texte très grand en paysage : le contenu de l'Atelier passe sous le « ? » en défilant ; le fondu des rangées ne marche que sous Chrome ; le choix du lieu défile encore (Miami caché en portrait) ; la liste des saisons de la carrière est repliée sous sa fiche, pas un écran à elle ; phares.spec:199 a échoué une fois sur cinq (rangée des départs qui bouge pendant l'appui).
-- **Fonds de chargement** : les affiches précalculées restent celles de novembre. Au lancement en paysage, le titre est centré par-dessus le véhicule (le voile le cache presque) ; sur le plateau matheysin, l'eau est noire de nuit et aucun lac ne se lit ; le concept est en vedette partout (les substituts de la Cox et du van montrent une plaque vierge de face) : à refaire par l'outil quand les vrais modèles arriveront ; les fonds de carte ne sont pas au précache.
+- **Fonds de chargement** remplacés le 21 décembre, voir la trente-cinquième passe. Les vues des cartes se chargent à la demande.
 - **Fin de course** : en paysage et très grand texte, le bouton du garage s'écrit sur plusieurs lignes ; l'écran d'un rendez-vous manqué n'a pas de capture.
 - **Clavier** — Échap et P disponibles, essai sur clavier physique à faire.
 - **Tests** : `sortie-pilotage.spec.ts:204` est trop lourd (à couper en deux) ; `drift.spec.ts` a besoin de quinze minutes en CI, et le 19 novembre à 18 h 39 sa tranche (parcours complets 5/5) a atteint la limite de 60 min avec un échec à `drift.spec.ts:257` (`data-placement` du manche sous 0,5), alors que le test passe en local : la publication n'en dépend pas, mais la CI est rouge ; `carriere.spec.ts:310` a échoué une fois sur un chargement de modèle (« Failed to fetch »), vert rejoué seul ; le parcours d'échec de la carrière est à réécrire.
@@ -491,7 +499,198 @@ Pour la démonstration, ouvrir le comparatif et taper **S** pour les corrections
 - Compilation de production, TypeScript et ESLint réussis. L’[aperçu local](http://localhost:4173/PimpMyBichon/) a servi les scripts, les deux tracés et le premier tronçon du plateau identiques au build. Garde-fous du dépôt sans erreur, six avertissements liés aux dépendances. Les quatre cartes passent les contrôles de géométrie et de poids. Tests unitaires après optimisation des pontons, 2 293 réussis, deux ignorés.
 - Les 29 parcours essentiels passent en local sur le jeu compilé. Trois essais complémentaires ont validé la première course sans NOS de la saison 2, le clavier et la souris. La trace d’un essai de drift à Miami a montré que la rotation du téléphone en pleine glisse relâchait le manche. Le test contrôle maintenant les deux orientations avant et après le geste. Il inverse la courbe réelle du manche pour contre-braquer. Deux passages successifs du parcours tactile se terminent avec un score positif. La rotation en pleine glisse reste à tester sur téléphone physique.
 - Comparatif local testé hors ligne dans Chromium. La version légère utilise les mêmes prises et une compression WebP. La version intégrale reste en PNG et contient six films. Aucun des fichiers HTML de démonstration n’est inclus dans le jeu mobile.
-- Pour la suite, essayer la tenue des deux épingles au pouce, puis profiler les ombres et la pluie après plusieurs tours sur appareil réel. Reprendre ensuite les objets d’échappement et les arcs des motos, le bilan de saison, puis les lots de fond ci-dessous. Le moteur des courses reste WebGL, le banc WebGPU est isolé.
+- Pour la suite, essayer la tenue des deux épingles au pouce, puis profiler les ombres et la pluie après plusieurs tours sur appareil réel. Poursuivre les lots de fond ci-dessous après ces essais. Le moteur des courses reste WebGL, le banc WebGPU est isolé.
+
+<a id="embouts-podium"></a>
+### Vingt-quatrième passe — embouts et fourche, en local
+
+- Le concept reçoit deux sorties ovales et le van deux sorties rondes. Le profil `exhaust.tips` complète un modèle dépourvu de tuyaux. Le désactiver si le GLB fournit ses propres nœuds `exhaust.nodes`. Le bord, la gorge et les jets prennent le même repère sur la caisse. Les deux géométries sont libérées avec le véhicule. La finition reste au choix dans Mécanique → Échappement.
+- À Miami, les deux embouts ensemble coûtent 2 appels de dessin et 1 440 triangles par véhicule. [Démo](../captures/decembre/Nouveautes.html#embouts), touche **E** puis deux fois → pour les jets. Le banc fixe leur intensité et leur phase pour comparer la position, sans modifier la conduite.
+- [Bobber](../captures/decembre/Nouveautes.html#fourche). Les néons suivent la cote des roues montées et la direction du moyeu avant sur les deux motos. Leur lumière pivote au sol. À braquage identique sur le bobber, le passage de 20 à 32 segments ajoute 576 triangles pour les quatre anneaux. Le nombre d’appels de dessin reste à 84 sur cette vue.
+- Tests des menus mis à jour en local. Le catalogue des véhicules est agrandi automatiquement. Le test des deux onglets passe par Peinture pour manipuler la poignée. Les commandes de place sont contrôlées au-dessus du menu compact et du catalogue ouvert.
+
+### Vingt-cinquième passe — bilans de saison, en local
+
+- [Saison 1](../captures/decembre/Nouveautes.html#saison) et [fin de carrière](../captures/decembre/Nouveautes.html#finale), touche **K** puis →. À la fin du défilé, le bilan de saison précède les gains. Les meilleures médailles sont comptées une seule fois par épreuve, y compris les arrivées validées sans médaille. La première saison conserve la clé de sauvegarde de son haut fait et les récompenses existantes.
+- Rejouer les captures avec `node tools/captures/comparatif/pilotage.mjs apres saison finale` sur Vite (port défini par `PMB_PORT`). Le banc utilise une session vierge, des résultats simulés et les fonctions de clôture du jeu. Il vérifie le passage à « L’argent, sans NOS » et l’absence de course suivante à la fin de la carrière. Les captures ne mesurent ni un chrono réel ni la fluidité sur téléphone.
+
+### Vérifications des passes 24 et 25, le 20 décembre
+
+- Compilation, TypeScript et ESLint réussis. 2 297 tests unitaires réussis et 2 ignorés. Les 29 parcours essentiels passent en émulation tactile Chromium. Neuf parcours complémentaires ont vérifié les onglets, les places, les finitions, les flammes et les néons. Sept scénarios de capture à la demande du fichier `neons.spec.ts` sont restés désactivés.
+- Les contrôles du dépôt et des assets ne signalent aucune erreur. Il reste les six avertissements du contrôle du dépôt et le dépassement du concept d’origine, 109 primitives dans le GLB pour une cible de 80 avant fusion. Les essais sur un téléphone physique restent à faire.
+- [Comparatif intégral](../captures/decembre/Comparatif.html#embouts) vérifié hors ligne avec ses 100 chapitres, 131 vues et six vidéos. L’album léger de 22 chapitres reste autonome et tient sur les cinq formats de test.
+
+<a id="reprise-garage"></a>
+### Vingt-sixième passe — reprise du garage le 20 décembre, en local
+
+- Si le modèle ne se charge pas, le garage nomme le véhicule indisponible. Les raccourcis sur les objets de la scène s’effacent pendant l’erreur. La radio reste disponible dans la colonne de commandes. Le bouton Réessayer évite l’aide et la pastille du cache, y compris en très gros caractères. [Voir le garage avant et après](../captures/decembre/Nouveautes.html#reseau).
+- Test avec le modèle du van coupé puis rétabli. Vérification des commandes en 320 × 568, 360 × 780, 390 × 844 et 844 × 390, avec trois tailles de texte. Après rotation, le nouvel essai charge le van sans perdre la sélection. Les trois parcours de reprise après erreur passent aussi.
+- Deux tests de route utilisaient des commandes obsolètes. Le test du jour attend l’aperçu en balade avant de mesurer les 20 m de déplacement. Après une balade puis une rotation, celui de l’arrivée en course maintient Gaz en paysage et vérifie l’appui. Les deux arrivent au bout. Conduite et chronométrage inchangés.
+- 37 parcours Chromium réussis en local, dont les 29 essentiels, les six vérifications du garage et de la route ci-dessus et les deux accès à la radio. Compilation, TypeScript et ESLint réussis. Contrôle du dépôt sans erreur avec les six avertissements connus. Comparatif intégral vérifié hors ligne avec 101 chapitres et 132 vues. Les 23 chapitres du fichier léger passent sur cinq formats.
+
+<a id="miroir-route"></a>
+### Vingt-septième passe — coût des reflets sous la pluie, en local
+
+- Le 20 décembre, le miroir de la route redessinait jusque dans les flaques le volant, le pilote et les étriers de frein du coupé. En poursuite et en vue embarquée, les roues d’une voiture se dessinent désormais en un appel dans ce miroir, à la taille et à l’angle de chaque roue. Les pièces intérieures et le conducteur sont masqués uniquement pendant ce calcul. Le joueur et son adversaire utilisent le même mécanisme. Les motos conservent leur silhouette complète.
+- [Poursuite à Monaco](../captures/decembre/Nouveautes.html#miroir), [gros plan du coupé](../captures/decembre/Nouveautes.html#miroir-roues) et [chromes du van](../captures/decembre/Nouveautes.html#miroir-van). Le premier essai perdait le reflet clair des enjoliveurs du van en vue de côté. En orbite et pour les autres plans extérieurs hors poursuite, le miroir conserve donc les vraies jantes. Une coupe de caméra force la mise à jour immédiate du reflet. Ces prises figent les gouttes pour isoler le sol. Les mesures suivantes incluent la pluie animée sur le trajet.
+- Reproduire sur le serveur Vite de développement du port 4916 avec `node tools/captures/reflet-route.mjs`. Chromium, Vulkan sur Intel Iris Xe, 390 × 844, qualité standard, de nuit à Monaco Ville. Départ à 1 190 m, vitesse initiale 85 km/h. Le banc compare les deux modes dans la même page, sur 72 images de conduite à pas fixe, dont 36 rendus du miroir. Le temps GPU est relevé séparément sur 96 images au même point fixe.
+
+| Mesure locale | Sec | Pluie, avant | Pluie, après |
+| --- | ---: | ---: | ---: |
+| Appels par rendu du miroir | 0 | 77 | 41 |
+| Appels moyens par image, toutes passes | 186,2 | 228,8 | 210,8 |
+| Triangles moyens par image, toutes passes | 352 082 | 491 496 | 442 961 |
+| Temps GPU médian au point fixe | 4,25 ms | 5,07 ms | 4,79 ms |
+| Intervalle médian en mouvement | 16,7 ms | 16,7 ms | 16,7 ms |
+
+- Sur ce relevé, 46,8 % d’appels en moins dans le miroir et 9,9 % de triangles en moins sur l’image complète sous la pluie. La passe principale garde ses 105 appels et 291 203 triangles. La cadence sur ce PC reste proche de 60 images/s. Le gain sur téléphone physique reste à mesurer.
+- Un duel sous la pluie entre le concept et le van a confirmé quatre roues par voiture dans le miroir allégé et le retour au reflet détaillé en orbite. Les maillages simplifiés sont invisibles dans la passe principale après chaque rendu. Nouvelle suite de tests sur la direction, les pièces retirées, le conducteur et les motos.
+- Compilation, TypeScript et ESLint réussis. 2 300 tests unitaires réussis et deux ignorés, puis 19 contrôles ciblés après intégration du reflet au modèle. Contrôle du dépôt sans erreur avec six avertissements connus. Comparatif complet de 104 chapitres et 135 vues vérifié hors ligne, version légère de 26 chapitres vérifiée sur cinq formats.
+- En parallèle, une trace du duel a révélé un appui sur la météo pendant le chargement du tracé. Le test attend désormais le plan du départ avant de toucher Météo. La route interceptée par ce test arrive après les crédits qui servaient de repère. Les trois parcours Chromium de jour, de nuit et en duel passent en série et en parallèle.
+- Suite proposée au prochain passage. Mesurer la sonde de carrosserie à Monaco, en priorité les pointes lors des passages devant les façades et les transitions entre tronçons. Vérifier les variations sur plusieurs cycles de six faces et préserver les reflets des enseignes. Les 109 primitives du concept brut sont déjà fusionnées au chargement.
+
+<a id="tunnel-drift"></a>
+### Vingt-huitième passe — campagne, glisse et sons de conduite, en local
+
+- [La grille du tunnel](../captures/decembre/Nouveautes.html#tunnel-grille). Au départ de « Le tunnel sans une égratignure » à Monaco, le coupé était à 3,29 m du centre, sans contact dans la capture initiale. En carrière, la grille se place maintenant au centre et l’aide rejoint sa trajectoire sur les 24 premiers mètres. Les contacts comptent dès le vert. Les grilles de duel restent inchangées.
+- [Alerte de campagne](../captures/decembre/Nouveautes.html#tunnel-alerte). Le premier échec irréversible remplace le rappel de mission. Le suivi s’appuie sur les chocs et les poussées de NOS du bilan ainsi que le seuil exact de la médaille pour le véhicule et la météo. On peut continuer ou toucher **Retenter** pour revenir aux feux. Le NOS interdit reste indisponible.
+- [Virage ou drift](../captures/decembre/Nouveautes.html#tunnel-drift). Dès 26 km/h, braquer et toucher **Drift** ou appuyer sur **X**. En appui, la direction assistée permet aussi de le déclencher manche au neutre. Maintenir les gaz pour prolonger, relâcher pour reprendre l’axe. L’impulsion dure 0,56 s et utilise la physique de la glisse, avec frottement et angle entre caisse et trajectoire. Le geste historique au frein bref reste disponible. Au même braquage de 23 %, la comparaison sur le mouillé montre 0° avant et 16,7° de dérive avec le bouton.
+- La commande du volant, le patinage au départ ou un contact ne lancent plus à eux seuls le crissement. Le son court demande au moins 36 km/h, 93 % de l’adhérence en appui et une courbe de rayon inférieur à 150 m pendant 160 ms. Le son long suit la dérive mesurée et la vitesse. Il prend le dessus sur le son court, avec un délai de retour de 0,6 s. Le bruit de frein demande un freinage réel. Les harmoniques des prises moteur s’adoucissent au lever de pied.
+- Les deux boutons sonores du comparatif permettent de changer de version au même instant. Séquence de démonstration de 12,5 s à mesures imposées, enregistrée avec les lecteurs Web Audio du jeu. V8, courbe à 2,4 s, virage serré à 5 s, drift à 7,3 s et freinage à 10,6 s. Les prises provisoires et leurs licences restent inchangées. Recréer avec `node tools/captures/comparatif/sons-virage.mjs 4917 4916` sur deux serveurs Vite locaux, ancien et nouveau, puis régénérer les deux albums.
+- Vérification directe sur Chromium en portrait et paysage. Le coupé a touché le bord en direction libre après le départ, l’alerte est apparue, puis la relance a effacé l’échec. La commande tactile et la touche X ont déclenché une glisse. Le parcours de carrière long vérifie aussi le délai de médaille dépassé avant la ligne. Les 12 parcours Chromium ciblés ont réussi avec le contrôle du son, du clavier, du tactile, du drift et des deux saisons.
+- Compilation, TypeScript, ESLint et contrôle audio réussis. 2 312 tests unitaires réussis et 2 ignorés. Garde du dépôt sans erreur avec six avertissements. Vérification hors ligne réussie sur les 107 chapitres et 140 vues du comparatif, ainsi que les 29 chapitres légers dans cinq formats. Les deux extraits V8 mesurent −17,3 et −17,9 LUFS intégrés.
+- Suite proposée. Essai sur téléphone physique au casque puis sur haut-parleur, notamment sur le mouillé et avec la moto. Prévoir des prises en charge et en décélération par régime pour remplacer les banques encore provisoires. Reprendre ensuite la mesure de la sonde de carrosserie de la passe 27.
+
+<a id="sonde-route"></a>
+### Vingt-neuvième passe — répartition des reflets sous la pluie, en local
+
+- La passe 28 était terminée à la reprise. Le journal de test indiquait 2 312 réussites, 2 tests ignorés et 12 parcours Chromium réussis. La dernière publication consignée et la référence Git locale `origin/main` sont à `b7b7d69`. Aucun accès distant pendant ce suivi.
+- [Port en poursuite](../captures/decembre/Nouveautes.html#sonde-port) et [gros plan en ville](../captures/decembre/Nouveautes.html#sonde-ville). La sonde de carrosserie rend les six directions depuis le même point. Le filtrage du cube entier termine maintenant le cycle sur le ciel, avec moins de géométrie à dessiner. Le miroir de la chaussée travaille sur les pas 1, 3 et 5, ou 1 et 4 lorsque le rendu de pluie est allégé. Le premier affichage et les changements de caméra gardent la priorité. Si la sonde ralentit ou est désactivée, le miroir conserve sa cadence indépendante.
+- Mesure par `node tools/captures/sonde-route.mjs`, Vite local sur 4916, Chromium Vulkan en 390 × 844, coupé, nuit, pluie, qualité standard. Deux chargements par version, 144 images par passage, simulation à 30 Hz, départ lancé à 85 km/h. Le chronomètre GPU couvre toute l’image. Pour la référence, lancer sur la copie précédente avec `PMB_AVANT=1 PMB_PORT=4917`. Les fichiers de mesure de cette passe sont dans `/tmp/pmb29-{avant,temoin,apres2,final}`.
+
+| Portion | Pic d’appels avant | Pic après | Temps GPU au 95ᵉ centile avant | Après |
+| --- | ---: | ---: | ---: | ---: |
+| Port, 1 190 m | 296 puis 255 | 226 puis 226 | 14,31 puis 13,08 ms | 13,25 puis 12,29 ms |
+| Ville, 360 m | 350 puis 311 | 284 puis 284 | 13,10 puis 12,94 ms | 12,29 puis 12,03 ms |
+
+- Sur le premier chargement de référence, les 24 filtrages coïncidaient avec le miroir. Sur le second, aucun. Après modification, aucun chevauchement sur les quatre passages, toujours 72 miroirs et 24 cubes par passage. Le nombre moyen d’appels varie peu. Le gain porte sur les pointes et dépend de la machine. La mesure de la passe 27 confirme toujours 41 appels pour le miroir allégé contre 77 pour le modèle complet.
+- 85 tests ciblés réussis. Le contrôle des six caméras vérifie leur orientation, l’amorçage en milieu de cycle et les cadences normale, allégée et économique. Les images du comparatif sont prises avec la même caméra pour chaque paire, après stabilisation de la sonde.
+- Compilation, TypeScript, ESLint et 11 parcours Chromium réussis, dont le duel sous la pluie en paysage, les changements de météo et les mises à jour simulées localement. Le contrôle du dépôt conserve les six avertissements sur les hôtes externes, sans erreur. Vérification hors ligne réussie pour 109 chapitres et 142 vues, dont 31 chapitres légers vérifiés sur cinq formats.
+- Aucun téléphone détecté par ADB. Prochain point sur appareil physique, vérifier les temps d’image sous la pluie à la sortie du tunnel. En local, mesurer le coût de la sonde à l’arrêt et étudier une mise à jour moins fréquente lorsque la voiture et l’éclairage restent fixes.
+
+#### Essais du 20 décembre sur Xiaomi 17 Ultra
+
+Compilation locale de la passe 29, Chrome Android, qualité standard. Parcours de la mission de Monaco S2, rendez-vous 4, sous la pluie avec le concept. Profil de campagne de test isolé sur un autre port local. Commandes tactiles envoyées par le débogueur à Chrome sur le téléphone. Captures et mesures brutes dans `captures/decembre/xiaomi-20/`.
+
+- Le départ au centre et l’alerte « Objectif raté » avec « Retenter » fonctionnent. Avec la direction assistée au neutre, contact après 51 à 54 m à plein gaz en portrait et en paysage, également à 43 % de gaz maintenus en portrait. En levant le pied et en plafonnant à 45 km/h, 118 m parcourus sans contact. Ce premier virage mérite une indication de freinage plus précoce ou un réglage de la vitesse d’approche. La direction seule ne suffit pas à expliquer les échecs.
+- À 33 km/h maximum, 73 m sans crissement ni contact. À 45 km/h maximum, un crissement bref en courbe et aucune glisse prolongée. En portrait, le deuxième doigt déclenche le drift sans couper les gaz, glisse mesurée dès 49 km/h. La caisse pivote et la boucle de glisse monte en volume. Vérification des événements et du gain Web Audio, sans évaluation du timbre au haut-parleur.
+- Cadence des rappels `requestAnimationFrame` de Chrome, distincte du nombre d’images effectivement présentées par le GPU. En portrait, 58 Hz sur 15,3 s. En paysage plein écran, 114,2 Hz sur 31 s avec 8 intervalles supérieurs à 50 ms, dont un de 275 ms. Dans les deux secondes de part et d’autre de la sortie du tunnel, deux interruptions de 142 ms environ. Pluie complète conservée. Prochain contrôle utile, corréler ces pics avec le chargement des tronçons et le travail du GPU.
+
+- Pour les prochains tests USB, exécuter le contenu du script local `captures/decembre/xiaomi-20/veille-debug.js` dans la console du seul onglet de test sur localhost. Chrome garde l’écran allumé tant que le jeu est visible, pendant 45 minutes au maximum. Terminer par `await window.finVeillePMB?.()`. Essai en pause au-delà du délai habituel de 60 s réussi, libération vérifiée côté Android. Aucun changement de verrouillage système.
+
+### Trentième passe — départ assisté et fluidité à Monaco sur téléphone
+
+Essais locaux du 20 décembre sur Xiaomi 17 Ultra, avec les commandes tactiles envoyées par le débogueur à Chrome. L'onglet de test sur localhost utilise une sauvegarde de démonstration isolée. Aucun changement de la version en ligne. [Avant et après sur le téléphone](../captures/decembre/Nouveautes.html#tunnel-virage).
+
+- En campagne, seulement pour une mission sans contact avec direction assistée, le jeu dose la poussée en fonction de la courbure et de l’adhérence sur les 60 premiers mètres. La marge se libère dès que la courbe s’ouvre. Le jeu ne freine pas et comptabilise tous les chocs. Le NOS, le drift et la direction libre restent à la main.
+- En portrait, sur le départ du tunnel sous la pluie, vitesse au point de corde ramenée de 70 à 38 km/h pour le concept. Plus de contact dans le premier virage, à fond comme à 43 % des gaz. En provoquant un drift à deux doigts le coupé pivote, le gain de la boucle augmente et un contact fait toujours échouer l’objectif. Sur la manette en paysage, à fond sans jamais freiner, premier échec après environ 325 m. Les cinq véhicules passent 120 m en simulation. Le test s’arrêtait à 30 m avant cette passe.
+- En portrait, si la rotation automatique échoue, l’instruction de tourner le téléphone apparaît dans le bouton du mode manette. Elle s’efface au vert et ne recouvre plus le NOS.
+- Les fichiers de décor arrivaient en quelques millisecondes, puis la construction de la grille de hauteurs du sol bloquait le fil principal. Chaque tronçon du port répétait une grande surface de mer. La grille stocke les deux niveaux dans une seule tuile et remplit les grands triangles à la première consultation de chaque tuile. Contrôle avant et après sur les quatre cartes en demandant toutes les tuiles en attente. Les niveaux hauts et bas sont identiques octet par octet sur les 100 tronçons, soit 99 044 352 cases allouées, cases vides comprises.
+
+Mesures de Chrome en plein écran paysage, 869 × 400, rendu standard, pluie complète, gaz à fond pendant 31 s depuis la grille. Les valeurs sont les intervalles entre rappels d’animation du navigateur. La fenêtre de sortie du tunnel couvre deux secondes avant et après la sortie. Les trois parcours utilisent le nouveau dosage des gaz.
+
+| Calcul du relief | Intervalles > 50 ms | Maximum | Maximum à la sortie du tunnel |
+|---|---:|---:|---:|
+| Initial, prise 21 | 10 | 166,5 ms | 125 ms |
+| À la demande, prise 24 | 0 | 50 ms | 33,3 ms |
+| À la demande, prise 25 | 0 | 41,8 ms | 25 ms |
+
+Les traces sont dans `captures/decembre/xiaomi-20/`. La prise 24 conserve une tâche de 53 ms au départ. Le gain concerne surtout les à-coups, la cadence moyenne se situe entre 111 et 115 Hz. Une seule machine testée. Prochain contrôle utile sur mobile, refaire le trajet à Miami et évaluer le moment de l’avertissement de freinage pour le virage dans le tunnel. Au retour de la course, le plein écran est resté actif sur le Xiaomi et a été quitté manuellement.
+
+Validation de cette passe en local le 20 décembre à 13 h 29. Compilation Vite, TypeScript, ESLint ciblé et 124 tests unitaires réussis. Le parcours de 15 km, initialement hors délai de 5 s sous charge, passe avec deux workers et un délai de 60 s. Quatre parcours Chromium réussis, dont le refus de rotation et le drift en direction libre. Le dernier parcours, texte agrandi en paysage, a été relancé seul après interruption du processus. Comparatif hors ligne contrôlé avec 110 chapitres et 143 vues, dont 32 chapitres dans la version légère. Sur le téléphone, retour à la fiche de la mission et fermeture de la connexion de débogage. Le port USB de test 49189 reste redirigé vers la prévisualisation locale 4173.
+
+### Trente et unième passe — commandes au pouce en paysage
+
+Le 20 décembre, en local. [Avant et après sur le Xiaomi](../captures/decembre/Nouveautes.html#pouce). Les captures de départ 24 et 29, le drift à deux doigts et la séquence à un seul doigt sont dans `captures/decembre/xiaomi-20/`.
+
+- Gaz est le point d'appui. Glisser à gauche coupe l'accélération et freine. En diagonale vers le haut à gauche, Drift garde les gaz. Vers le haut, NOS fait de même. Les deux actions sont ponctuelles. Repasser par une pédale ou lever le pouce avant de passer de Drift à NOS évite le déclenchement accidentel. Un appui direct fonctionne également. En mission sans NOS, les autres boutons gardent leur place.
+- Les commandes de droite suivent le même doigt pendant le glissement. La direction reste indépendante à gauche. En portrait le manche conserve ses deux axes et les pédales séparées restent disponibles. La pause, l'annulation du geste et la sortie du pavé relâchent les pédales tactiles.
+- Sur Xiaomi 17 Ultra, 869 × 400 pixels CSS, les centres sont à 88 px de Gaz pour NOS, 95 pour Frein et 104 pour Drift, auparavant à environ 185 px pour Drift. Sur sept tailles vérifiées de 568 × 320 à 960 × 540, aucune intersection entre les quatre boutons et au moins 51 px de diamètre.
+- Chrome Android, commandes tactiles envoyées par le débogueur. À Monaco sous la pluie, une seule touche en conduite assistée a lancé la glisse en courbe à 39 km/h. Avec le pouce gauche sur le manche, sa valeur de 0,23 est restée stable pendant toute la séquence de droite. Le passage direct de Drift à NOS n'a rien consommé, le passage par Gaz a bien déclenché le NOS. Annulation pendant le freinage et mise en pause pendant l'accélération vérifiées. Reste à juger le confort en main et à tester la prise en main d'un gaucher.
+
+- Compilation, TypeScript, ESLint ciblé et 51 tests unitaires réussis. Deux parcours Chromium validés en paysage, dont la marche arrière, la pause et le passage en portrait après relance du parcours interrompu. Albums vérifiés hors ligne avec 111 chapitres et 144 vues, dont 33 chapitres dans la version légère.
+
+<a id="retour-manette"></a>
+
+### Trente-deuxième passe — retour au garage après le mode manette
+
+Suivi de 14 h le 20 décembre, uniquement en local. Depuis le bilan de midi, les passes 30 et 31 ont traité le premier virage de Monaco, la fluidité du relief et le pavé du pouce droit. La dernière publication consignée reste `b7b7d69`. Le résultat de la CI du 19 décembre est celui déjà consigné, sans nouvelle consultation distante.
+
+- Régression reproduite sur le Xiaomi 17 Ultra avec Chrome Android en plein écran. Le téléphone basculait en paysage, mais la promesse de verrouillage restait en attente. Le jeu ne se considérait donc pas encore en mode manette. Dix secondes après le retour au garage, la fiche de carrière était toujours bloquée en paysage.
+- La session commence maintenant dès l'appui. Quitter la sortie libère l’orientation même si Chrome n’a pas encore répondu. Une réponse tardive de l’ancienne partie ne ferme plus la suivante. Si le navigateur était déjà en plein écran avant la demande, le jeu le laisse dans cet état.
+- Deux essais de retour avec le téléphone tenu droit, sur la fiche du tunnel à Monaco. Les deux fois, le jeu est revenu de 869 × 400 à 400 × 689 pixels CSS, avec le bouton Jouer visible. Annuler la sortie par « Rester sur la route » conserve le plein écran paysage. Traces locales 31 à 33 dans `captures/decembre/xiaomi-20/`.
+- [Comparer le retour au garage](../captures/decembre/Nouveautes.html#retour-manette). Même fiche et même échelle physique. La capture avant est orientée telle qu’elle se lit en tenant le téléphone droit. Les zones de Chrome absentes de la capture après sont représentées par des marges.
+- Les 34 tests unitaires ciblés, la compilation Vite, TypeScript, ESLint ciblé et le parcours portrait de Chromium passent. Le test simule désormais le refus de rotation au second départ pour que la durée de la capture initiale ne fasse pas manquer le décompte. Le comparatif complet compte 112 chapitres et 145 vues. Les 34 chapitres de la version légère ont été vérifiés sur cinq formats.
+- Prochaine étape sur mobile, mesurer si le conseil de freinage laisse assez de temps au pouce pour aborder la courbe dans le tunnel de Monaco sous la pluie.
+
+<a id="banc-moteurs"></a>
+
+### Trente-troisième passe — préparations et son des moteurs
+
+Le 20 décembre au soir, en local. Le suivi horaire est désactivé à la demande du joueur. Aucun changement de la version publiée.
+
+- La préparation augmentait aussi la traînée, avec une limite de vitesse inchangée. Le moteur utilise maintenant la résistance de série, une poussée de départ liée à la puissance et une limite qui progresse selon la racine cubique du rapport de puissance, jusqu’au rupteur. La boîte, les pneus et la météo gardent leurs effets. Les configurations de série et les temps de référence restent inchangés.
+- Les petits kits pouvaient se confondre avec le NOS gratuit, les gros entre eux. La dose achetée s’ajoute à la poussée commune pendant les trois secondes d’activation. Le supplément est dosé en fonction de la motricité disponible. Sur piste sèche, chaque niveau des deux postes améliore le kilomètre des cinq véhicules. Un essai ne garantit pas le même classement sur neige ou à la sortie d’une épingle.
+- [Avant l’achat](../captures/decembre/Nouveautes.html#prepa-choix), comparer la pièce proposée au montage du joueur. [Après montage](../captures/decembre/Nouveautes.html#prepa-banc), comparaison avec le véhicule de série. Le même pilote que sur les circuits accélère sur une ligne droite sèche. Pour un kit, les deux colonnes utilisent le NOS aux deux tiers de la pointe de série, au plus tôt à 100 km/h. La vitesse d’arrivée est mesurée au kilomètre. La [vignette du garage](../captures/decembre/Nouveautes.html#prepa-parc) indique la limite théorique hors NOS, arrondie au km/h.
+- Sur téléphone, la première étape du [tutoriel](../captures/decembre/Nouveautes.html#prepa-tuto) visait les boutons audio hors de la fenêtre. Elle montre désormais les trois valeurs de puissance. Les dialogues ignorent les cibles hors écran.
+- Son des cinq familles retravaillé sur les prises existantes. Correction du médium et des aigus, relâchement plus rapide des gaz, atténuation en retenue et suivi de la boîte toutes les 50 ms. Les prises restent provisoires. Lancer `node tools/captures/comparatif/sons-moteur.mjs apres 4916` avec Vite sur ce port pour refaire les cinq écoutes. Le comparatif conserve les dix extraits hors du jeu et permet de changer de version au même instant.
+- Sur le téléphone en USB, sauvegarde de démonstration isolée. Achat du Stage 3, retour après rechargement, démarrage du diesel, signal Web Audio au ralenti et en charge puis silence à la coupure. Sur Collins Avenue de jour au sec, plein gaz sans NOS, deux mesures de 2 à 99 km/h sur le chrono du jeu donnent 13,4 s de série et 8,4 s au Stage 3. Cette plage utilise des vitesses relevées sur les deux passages. Traces 34 à 36 dans `captures/decembre/xiaomi-20/`.
+
+| Van sur piste d’essai simulée | Série | Stage 3 |
+| --- | ---: | ---: |
+| Puissance hors NOS | 102 ch | 175 ch |
+| 0 à 100 km/h | 13,90 s | 8,40 s |
+| 1 km départ arrêté | 35,23 s | 29,55 s |
+| Vitesse au kilomètre | 146 km/h | 177 km/h |
+
+Contrôles réussis en local. Compilation Vite, TypeScript, ESLint ciblé, vérification des licences audio, 214 tests unitaires ciblés et cinq parcours Chromium distincts. Le garde du dépôt signale six avertissements de liens externes dans les bibliothèques et la licence du modèle. La démo légère passe sur cinq formats avec les cinq paires audio. Le comparatif complet contient 116 chapitres et 149 vues.
+
+À suivre, écoute au haut-parleur et au casque avec le joueur, puis dosage des reprises et conseil de freinage dans le tunnel de Monaco sous la pluie.
+
+### Trente-quatrième passe — son sans pack
+
+Le 21 décembre, en local. Sur le Xiaomi reconnecté, la redirection USB avait disparu. Le garage restait accessible hors ligne, avec seulement les sons du diesel en cache. Le Concept ne pouvait plus charger son V8.
+
+- L’installation garde les cinq moteurs, les sons de route et ceux de l’interface, soit 79 prises et sept manifestes pour environ 4,7 Mo. Les requêtes avec empreinte retrouvent la révision installée. Les prises se décodent à la demande. Une prise manquante laisse jouer les boucles disponibles et le lecteur réessaie au démarrage suivant.
+- [Atelier FM sans pack](../captures/decembre/Nouveautes.html#radio-integree) reste accessible quand le stockage des imports est indisponible. Le premier morceau entendu peut démarrer avant l’installation du service worker. La page en garde alors une copie complète dès la lecture si le réseau et le stockage le permettent. Les autres morceaux restent à la demande. Un pack déjà installé garde la priorité.
+- Essai sur une adresse locale vierge du Xiaomi, sans pack. Après le premier toucher et une seule visite, coupure de la liaison de ce site puis rechargement. « Midnight Cruise » rejoue et les 79 prises se décodent avec un signal non nul. Sur le V8, le signal en sortie du limiteur suit le ralenti, le coup de gaz puis la coupure. Cette mesure ne vérifie pas le volume matériel du haut-parleur.
+- Mise à jour de la session de démonstration vérifiée. Le mixage mémorisé reste à 100 % pour le moteur, 70 % pour la route et 0 % pour la radio en conduite. Dans les réglages de sortie, « Son » puis « Valeurs d’origine » remet la radio à 45 %.
+
+Vérifications locales réussies. Compilation Vite, TypeScript, ESLint ciblé, contrôle audio, 214 tests unitaires et 14 parcours Chromium distincts. La démo légère présente le panneau avant et après au chapitre 13 sur 39, vérifié en portrait, en paysage et sur ordinateur. Le comparatif complet contient 117 chapitres et 150 vues.
+
+<a id="photos-chargement"></a>
+
+### Trente-cinquième passe — photos de chargement et premier départ
+
+Le 21 décembre en local. Les dix WebP de novembre ont été remplacés par des prises du moteur actuel, en 1 080 × 1 920 et 1 920 × 1 080. Le [garage](../captures/decembre/Nouveautes.html#chargement-garage) montre le Concept de face en trois-quarts en portrait et de dos en paysage. La marque se place à gauche en paysage. Les prises utilisent le viseur affiné du mode photo, sans les commandes ni la limite de largeur du garage sur ordinateur.
+
+- [Plateau matheysin](../captures/decembre/Nouveautes.html#chargement-plateau) avec la sportive de jour, [Monaco en ville](../captures/decembre/Nouveautes.html#chargement-port) avec la Cox au port à l’aurore, [circuit de Monaco](../captures/decembre/Nouveautes.html#chargement-circuit) dans le tunnel et [Miami Beach](../captures/decembre/Nouveautes.html#chargement-miami) sous les palmiers de nuit.
+- Les cartes utilisent des adresses qui changent avec les images. Les fonds du garage sont révisés par le précache. Si une orientation manque, tourner le téléphone redonne accès à l’autre photo. Aucun délai supplémentaire pour afficher les fonds.
+- Essai sur Xiaomi en USB avec une partie vierge. Le premier tutoriel masquait le chargement et la course avait déjà consommé 46 secondes pendant la lecture. Il attend désormais que la route soit prête. Les feux, la simulation et le chrono restent suspendus pendant l’aide. L’essai a confirmé le maintien aux feux puis le départ après « Passer ». La session de démonstration a chargé la nouvelle version et décodé les dix photos.
+- Validation locale avec Vite, TypeScript, ESLint ciblé, vérification des cartes et des ressources, 40 tests unitaires et trois parcours Chromium. Sur les dix vues à 390 × 844 et 844 × 390, contraste minimal mesuré de 5,68 pour 1 et poids maximal de 231 Kio par photo. L’avertissement antérieur sur les 109 primitives du modèle du Concept reste présent.
+
+<a id="booster-moteur"></a>
+
+### Trente-sixième passe — booster les pièces du moteur
+
+Le 21 décembre en local. Dans **Mécanique → Moteur**, les [45 pièces des quatre moteurs de l’établi](../captures/decembre/Nouveautes.html#moteur-pieces) ouvrent d’abord « Booster ». Les 25 pièces auparavant limitées à la finition ont reçu une option de puissance ou d’allègement. Le van attend son modèle 3D et propose un raccourci vers sa préparation générale.
+
+- Les [jauges avant achat](../captures/decembre/Nouveautes.html#moteur-boost) comparent la pièce essayée au montage actuel. Hors achat, elles comparent le montage au véhicule de série. Les valeurs sont simulées sur le sec sans NOS. La barre du 0 à 100 représente l’accélération moyenne, donc un temps plus court la fait monter. La pointe est le plafond du pilote, limité par la boîte. L’adhérence en courbe suit les pneus et l’assiette.
+- Les pièces de puissance se cumulent avec la préparation. Les pièces allégées réduisent la masse utilisée par le pilote. Le départ tient compte du rapport poids/puissance. Le gain maximal des pièces seules varie de 18 à 21 % selon le moteur.
+- Un achat débloque le niveau pour toutes les pièces compatibles. Le montage reste propre à chaque pièce et à chaque véhicule. « Origine » dans Booster retire le niveau sans perdre l’achat. « D’origine » dans la liste remet les finitions et les échanges à zéro et conserve les améliorations.
+- Sur le Xiaomi en USB, avec une sauvegarde de test distincte, le V8 passe de 480 à 499 ch avec le gros alésage. Le carter en magnésium ramène la masse de 1 250 à 1 245 kg. Ensemble, ils font passer le 0 à 100 de 3,56 à 3,50 s et la pointe de 300 à 303,9 km/h. Après rechargement, les deux pièces sont restées montées. Dépose et remontage n’ont rien coûté.
+
+- Vérifications locales réussies avec Vite, TypeScript, ESLint ciblé et trois parcours Chromium. Sur 2 340 tests unitaires, 2 331 ont réussi au premier passage, deux étaient ignorés et sept ont dépassé cinq secondes. Les quatre fichiers concernés ont ensuite réussi leurs 100 tests avec deux processus et un délai étendu. Les chapitres 19 et 20 de la démo légère ont été vérifiés hors ligne dans les deux orientations. L’onglet de jeu du Xiaomi utilise la nouvelle version, avec le solde de 1 000 $ intact.
 
 ### Autres lots
 

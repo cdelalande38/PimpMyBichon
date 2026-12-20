@@ -249,6 +249,16 @@
     max-width: 100%;
   }
 
+  /* L’aide et l’état du cache sont en haut à droite en paysage. */
+  .app > .mid:has(> .mid-retry) {
+    justify-content: flex-end;
+    padding-bottom: var(--gutter);
+  }
+
+  .app > .mid > .btn.mid-retry {
+    margin-top: 0;
+  }
+
   /* Contenus du menu pensés pour la largeur d'un téléphone en portrait : ici, la colonne est plus
      étroite et haute de tout l'écran. */
   body:has(.app > .dock) .engine-figures {
@@ -441,7 +451,6 @@
 
   body:has(.app > .dock) .tuto-chargement-bas {
     gap: 0.625rem;
-    max-width: 30rem;
   }
 
   body:has(.app > .dock) .tuto-marque b {

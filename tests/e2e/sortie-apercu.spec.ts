@@ -216,12 +216,21 @@ test.describe('sortie de nuit : l’aperçu, puis la course', () => {
     const fige = await attr(page, 'data-chrono');
     await page.waitForTimeout(2000);
     expect(await attr(page, 'data-chrono')).toBe(fige);
+    // Tester le refus au second départ. Au premier, la capture peut durer jusqu'au vert.
+    await page.evaluate(() => {
+      document.documentElement.requestFullscreen = () => Promise.reject(new Error('Refus simulé'));
+    });
     await panneau.getByRole('button', { name: 'Repartir' }).tap();
     await expect(reglagesSortie(page)).toHaveCount(0);
     await expect(page.locator('.drive-pause')).toHaveAttribute('aria-pressed', 'false');
     await expect(stage(page)).toHaveAttribute('data-depart', /^(attente|feux)$/, { timeout: DELAI_ROUTE });
     await expect(page.locator('.drive-mid')).toHaveAttribute('data-conduite', 'main');
+    await offre.tap({ timeout: 15_000 });
+    await expect(offre).toContainText('Tourne ton téléphone à la main');
     await expect(stage(page)).toHaveAttribute('data-depart', 'parti', { timeout: DELAI_ROUTE });
+    await expect(offre).toHaveCount(0);
+    await expect(page.getByText('Tourne ton téléphone à la main')).toHaveCount(0);
+    await expect(page.locator('.drive-bas .drive-refus')).toHaveCount(0);
 
     // « Pilote automatique » : le pilote reprend où l'on est, le chrono continue ; un appui reprend la main.
     await (await ouvrirReglages(page)).getByRole('button', { name: 'Pilote automatique' }).tap();

@@ -185,14 +185,20 @@ export interface DriveTrain {
 /** Fait avancer le véhicule. Fourni par `createPilot` (src/drive/pilote.ts). */
 export interface Pilot {
   readonly motion: DriveMotion;
+  /** Accélération latérale réelle et plafond des pneus sur ce revêtement, en m/s². */
+  readonly lateral?: number;
+  readonly gripDisponible?: number;
+  /** Impulsion du frein à main, consommée au prochain pas. */
+  demanderDrift?(): void;
+  readonly contact?: number;
   /** Moteur et boîte (pilote de src/drive/pilote.ts) ; absent d'un pilote qui n'en tient pas. */
   readonly train?: DriveTrain;
   /** Roues motrices du véhicule (src/data/adherence.ts) : la scène fait tourner celles-là plus vite quand elles patinent. */
   readonly transmission?: Transmission;
   /** Demi-largeur et demi-longueur hors tout du véhicule posé, en mètres (marge au bord de la chaussée). */
   setSize?(halfWidth: number, halfLength: number): void;
-  /** Repart d'une abscisse, à l'arrêt. */
-  reset(s: number): void;
+  /** Départ arrêté. En campagne, grille centrée et départ dosé en assistée si le bord est interdit. */
+  reset(s: number, grille?: 'centre' | 'sans-choc'): void;
   /**
    * Départ arrêté (src/drive/depart.ts) : tenu (vrai), le véhicule reste à l'arrêt quoi que demandent
    * les commandes ; l'accélérateur à la main fait seulement monter le régime à vide. Absent d'un pilote
@@ -218,6 +224,8 @@ export interface DrivePerformance {
   mass: number;
   /** Puissance, en chevaux. */
   power: number;
+  /** Référence aérodynamique avant préparation. La carrosserie reste la même. */
+  origine?: { power: number; topKmh: number; mass?: number };
   /** Vitesse de pointe en ligne droite, en km/h. */
   topKmh: number;
   /** Accélération latérale la plus forte à la main, en m/s². */

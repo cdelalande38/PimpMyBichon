@@ -54,7 +54,7 @@ export const ARTICLES_MOTEUR: readonly ArticleBoutique[] = [
       famille: 'piece' as const,
       label: `${genre.label} · ${niveau.label}`,
       prix: niveau.prix,
-      description: `${niveau.effet} + ${niveau.puissance} % de puissance, sur tous tes moteurs.`,
+      description: `${niveau.effet} ${niveau.allege ? `− ${niveau.allege} kg` : `+ ${niveau.puissance} % de puissance`} par pièce équipée.`,
     })),
   ),
   // Fiche de préparation : chaque option d'un poste, hors origine, au prix de ses données.

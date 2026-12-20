@@ -129,6 +129,11 @@ export function useNeonsSortie(prepared: Prepared, vehicle: VehicleManifest, rig
   // Après le moteur de la scène (priorité 0), qui pose le véhicule ; avant la chaîne d'image (priorité 1).
   useFrame(({ camera }, delta) => {
     const drive = useDrive.getState();
+    if (vehicle.kind === 'bike' && neons.tubes.visible) {
+      for (const roue of rig.wheels) {
+        if (roue.steer) neons.braquer(roue.node.position, roue.steer, rig.braquage, prepared.wheels.body);
+      }
+    }
     lueur.frame(rig.group, camera.position, delta, drive.moment, drive.weather);
   }, 0.5);
 }

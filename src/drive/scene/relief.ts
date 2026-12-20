@@ -1,7 +1,7 @@
 // Sonde de terrain de la sortie : la hauteur du sol (chaussée, terrain, eau, ouvrages ; deux niveaux
 // sous un pont ou une voûte) et celle du bâti (toits) autour du véhicule, d'après la géométrie des tronçons chargés. Chaque tronçon est
-// tramé une fois, à son arrivée, dans une grille clairsemée (tuiles de 32 × 32 cases de 2 m, créées
-// seulement là où il y a de la géométrie) ; la grille part avec lui. La garde des caméras
+// tramé dans une grille clairsemée (tuiles de 32 × 32 cases de 2 m). Pour les grands triangles de mer,
+// seules les tuiles interrogées sont tramées. La grille part avec le tronçon. La garde des caméras
 // (src/drive/cameras.ts, guardShot) l'interroge à chaque image : quelques lectures de tableau.
 // Module pur, sans three : testé avec les vrais tronçons de la carte (tests/unit/drive-camera-sol.test.ts).
 
@@ -9,8 +9,10 @@ import type { GroundSampler } from '../cameras.ts';
 
 /** Côté d'une case, en mètres. */
 export const RELIEF_CELL = 2;
-const TILE = 32;
-const OFFSET = 1 << 15;
+const TILE_BITS = 5;
+const TILE = 1 << TILE_BITS;
+const MASK = TILE - 1;
+const AREA = TILE * TILE;
 /** Écart entre deux niveaux d'une case au-delà duquel ce sont deux sols (pont, voûte). */
 export const LAYER_GAP = 2.5;
 
@@ -31,8 +33,12 @@ function pickLayer(hi: number, lo: number, y: number): number {
  */
 export class HeightGrid {
   readonly cell: number;
+  // Les deux niveaux se remplissent ensemble. Les sommets voisins retombent presque
+  // toujours dans la même tuile, notamment pendant le balayage d'un grand triangle.
   private readonly tiles = new Map<number, Float32Array>();
-  private readonly lows = new Map<number, Float32Array>();
+  private lastKey = NaN;
+  private lastTile?: Float32Array;
+  private pending?: Map<number, Array<(x: number, z: number) => void>>;
 
   constructor(cell = RELIEF_CELL) {
     this.cell = cell;
@@ -43,25 +49,39 @@ export class HeightGrid {
     return this.tiles.size;
   }
 
-  private tile(ix: number, iz: number, create: boolean, low = false): Float32Array | undefined {
-    const key = (Math.floor(ix / TILE) + OFFSET) * 65536 + (Math.floor(iz / TILE) + OFFSET);
-    const map = low ? this.lows : this.tiles;
-    let t = map.get(key);
+  private tile(ix: number, iz: number, create: boolean): Float32Array | undefined {
+    // Décalage signé = division entière vers le bas, même à gauche de l'origine.
+    const key = (ix >> TILE_BITS) * 65536 + (iz >> TILE_BITS);
+    // Une tuile peut déjà contenir la chaussée mais attendre encore la mer sous le pont.
+    // Les écritures de la trame passent ici avec create=true et ne lancent aucun autre calcul.
+    if (!create && this.pending?.size) {
+      const tasks = this.pending.get(key);
+      if (tasks) {
+        this.pending.delete(key);
+        for (const draw of tasks) draw(ix & ~MASK, iz & ~MASK);
+      }
+    }
+    if (key === this.lastKey) return this.lastTile;
+    let t = this.tiles.get(key);
     if (!t && create) {
-      t = new Float32Array(TILE * TILE).fill(Number.NaN);
-      map.set(key, t);
+      t = new Float32Array(2 * AREA).fill(Number.NaN);
+      this.tiles.set(key, t);
+    }
+    if (t) {
+      this.lastKey = key;
+      this.lastTile = t;
     }
     return t;
   }
 
   private slot(ix: number, iz: number): number {
-    return (((iz % TILE) + TILE) % TILE) * TILE + (((ix % TILE) + TILE) % TILE);
+    return (iz & MASK) * TILE + (ix & MASK);
   }
 
   /** Hauteur de la case (ix, iz) : son niveau haut, ou son niveau bas si `low` ; NaN si rien n'y est posé. */
   at(ix: number, iz: number, low = false): number {
-    const t = this.tile(ix, iz, false, low);
-    return t ? (t[this.slot(ix, iz)] as number) : Number.NaN;
+    const t = this.tile(ix, iz, false);
+    return t ? (t[this.slot(ix, iz) + (low ? AREA : 0)] as number) : Number.NaN;
   }
 
   put(ix: number, iz: number, y: number): void {
@@ -69,9 +89,8 @@ export class HeightGrid {
     const t = this.tile(ix, iz, true) as Float32Array;
     const old = t[k] as number;
     if (!(old >= y)) t[k] = y;
-    const l = this.tile(ix, iz, true, true) as Float32Array;
-    const oldLow = l[k] as number;
-    if (!(oldLow <= y)) l[k] = y;
+    const oldLow = t[k + AREA] as number;
+    if (!(oldLow <= y)) t[k + AREA] = y;
   }
 
   /** Pose un triangle : chaque case dont le centre tombe dedans, et les cases de ses trois sommets. */
@@ -86,6 +105,28 @@ export class HeightGrid {
     const x1 = Math.floor(Math.max(ax, bx, cx) / c);
     const z0 = Math.floor(Math.min(az, bz, cz) / c);
     const z1 = Math.floor(Math.max(az, bz, cz) / c);
+    // Certains tronçons répètent la mer entière, soit plusieurs millions de cases.
+    // Garder les sommets ci-dessus, puis différer uniquement le remplissage des grandes surfaces.
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4 * AREA) {
+      const pending = this.pending ??= new Map();
+      const draw = (x: number, z: number) => this.raster(ax, ay, az, bx, by, bz, cx, cy, cz, det,
+        Math.max(x, x0), Math.min(x + MASK, x1), Math.max(z, z0), Math.min(z + MASK, z1));
+      for (let x = x0 >> TILE_BITS; x <= x1 >> TILE_BITS; x++) {
+        for (let z = z0 >> TILE_BITS; z <= z1 >> TILE_BITS; z++) {
+          const key = x * 65536 + z;
+          const tasks = pending.get(key);
+          if (tasks) tasks.push(draw);
+          else pending.set(key, [draw]);
+        }
+      }
+      return;
+    }
+    this.raster(ax, ay, az, bx, by, bz, cx, cy, cz, det, x0, x1, z0, z1);
+  }
+
+  private raster(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number,
+    det: number, x0: number, x1: number, z0: number, z1: number): void {
+    const c = this.cell;
     const eps = -1e-4;
     for (let iz = z0; iz <= z1; iz += 1) {
       const pz = (iz + 0.5) * c;

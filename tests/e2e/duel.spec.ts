@@ -90,6 +90,8 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
     await pickMap(page, 0, 'duel');
+    // La route interceptée arrive après les crédits. Son plan déplace le bouton Météo.
+    await expect(page.locator('footer.dock .plan-depart')).toBeVisible();
     await auSec(page);
     await choisirDuel(page, adversaire, niveau);
   }

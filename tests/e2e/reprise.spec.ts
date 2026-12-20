@@ -59,7 +59,7 @@ async function cutModel(page: Page): Promise<{ hits: () => number; restore: () =
 /** L'échec est dit à l'écran, avec un bouton « Réessayer » d'au moins 48 px de côté. */
 async function expectFailure(page: Page): Promise<void> {
   await expect(stage(page)).toHaveAttribute('data-bench', 'erreur', { timeout: 30_000 });
-  await expect(page.locator('.tag')).toContainText('introuvable, relance avec du réseau');
+  await expect(page.locator('.tag')).toContainText('introuvable Vérifie ta connexion.');
   await expect(retry(page)).toBeVisible();
   const box = await retry(page).boundingBox();
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(48);
@@ -76,7 +76,7 @@ test.describe('reprise après un modèle introuvable', () => {
 
     await chooseVehicle(page, CUT);
     await expect(stage(page)).toHaveAttribute('data-bench', 'erreur', { timeout: 30_000 });
-    await expect(page.locator('.tag')).toContainText('introuvable, relance avec du réseau');
+    await expect(page.locator('.tag')).toContainText('introuvable Vérifie ta connexion.');
     expect(route.hits()).toBe(1);
 
     // Le réseau revient : on passe par un autre véhicule, puis on revient.

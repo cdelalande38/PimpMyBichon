@@ -31,6 +31,7 @@ import { Achat } from '../jeu/Achat.tsx';
 import { dollars } from '../jeu/libelles.ts';
 import { nomNonAcquis, NoteNonAcquise } from '../nonAcquis.tsx';
 import { Padlock } from '../paint/Padlock.tsx';
+import { Banc } from './Banc.tsx';
 import { EngineSoundControls } from './EngineSoundControls.tsx';
 import './engine.css';
 
@@ -68,6 +69,7 @@ function SlotRow({
   // Ce qui est acheté (src/state/jeu.ts) : la fiche suit un achat sans qu'on ait à la rouvrir.
   const acquis = useJeu((state) => state.articles);
   const titleId = useId();
+  const modele = resolveVehicle(vehicle);
   const chosen = chosenOption(engine, build, slot.id);
   const article = (option: PrepOption) => articleParId(articlePrep(slot.id, option.id));
   const locked = (option: PrepOption) => {
@@ -96,6 +98,7 @@ function SlotRow({
         </button>
         {slot.options.map((option) => {
           const shut = locked(option);
+          const essai = computePrep(modele, { parts: { ...build?.parts, [slot.id]: option.id } });
           return (
             <button
               key={option.id}
@@ -118,12 +121,15 @@ function SlotRow({
             >
               {option.label}
               <small>{option.hint}</small>
-              {shut && (
-                <small className="engine-prix">
-                  <Padlock open={false} className="engine-lock" />
-                  {dollars(option.prix)}
-                </small>
-              )}
+              <span className="engine-offre">
+                {essai && <b>{slot.effect === 'shot' ? '+' + hp(essai.nitro) : hp(essai.prepared)}</b>}
+                {shut && (
+                  <small className="engine-prix">
+                    <Padlock open={false} className="engine-lock" />
+                    {dollars(option.prix)}
+                  </small>
+                )}
+              </span>
             </button>
           );
         })}
@@ -131,17 +137,20 @@ function SlotRow({
       {/* Une option montée sans être acquise reste en place : la fiche le dit (src/ui/nonAcquis.tsx). */}
       {chosen && locked(chosen) && <NoteNonAcquise label={chosen.label} prix={chosen.prix} />}
       {enAchat && enAchatArticle && (
-        <Achat
-          key={`${slot.id}-${enAchat.id}`}
-          article={enAchatArticle}
-          fait={`Payé, c’est monté : ${enAchatArticle.label}, sur tous tes véhicules.`}
-          onClose={() => setAchat(null)}
-          onDone={(text) => {
-            setAchat(null);
-            setMessage(text);
-            setPart(vehicle, slot.id, enAchat.id);
-          }}
-        />
+        <>
+          <Banc vehicle={modele} build={build} option={{ slot: slot.id, id: enAchat.id, label: enAchat.label }} />
+          <Achat
+            key={`${slot.id}-${enAchat.id}`}
+            article={enAchatArticle}
+            fait={`Payé, c’est monté sur ce véhicule. ${enAchatArticle.label} est disponible pour les autres.`}
+            onClose={() => setAchat(null)}
+            onDone={(text) => {
+              setAchat(null);
+              setMessage(text);
+              setPart(vehicle, slot.id, enAchat.id);
+            }}
+          />
+        </>
       )}
     </section>
   );
@@ -212,6 +221,8 @@ export function EnginePanel() {
         </p>
       )}
 
+      <Banc vehicle={vehicle} build={build} />
+
       {slots.map((slot) => (
         <SlotRow key={slot.id} slot={slot} vehicle={vehicle.id} build={build} engine={engine} achat={achat} setAchat={setAchat} setMessage={(text) => setMessage(text === null ? null : { vehicle: vehicle.id, text })} />
       ))}
@@ -239,7 +250,7 @@ export function EnginePanel() {
       </button>
 
       <p className="engine-note">
-        Chiffres d’atelier pour le plaisir, pas un passage au banc&nbsp;: on ne simule pas la mécanique.
+        Temps simulés avec la conduite du jeu sur piste sèche, pas un passage au banc réel.
       </p>
     </div>
   );

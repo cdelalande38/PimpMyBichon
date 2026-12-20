@@ -7,6 +7,7 @@
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { intensiteDrift, virageSerre } from '../../src/audio/sfx/regles.ts';
 import { DRIFT, SURVIRAGE } from '../../src/data/adherence.ts';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { vehicleById } from '../../src/data/vehicles.ts';
@@ -326,5 +327,47 @@ describe.skipIf(!existsSync(fichierCarte('monaco-ville')))('drift : le long du t
     expect(commences).toBeLessThan(30);
     expect(perdus).toBeLessThan(15);
     expect(allersRetours).toBeLessThan(3);
+  });
+});
+
+describe('Frein à main', () => {
+  it('un même geste léger au volant ne lance le crissement long qu’avec une vraie dérive', () => {
+    const { pilot, kind } = pilotOf('concept');
+    amener(pilot, kind, 60, 60, true);
+    const geste: DriveInput = { auto: false, steer: 0.18, assist: true, lane: 0, throttle: 0.6, brake: 0 };
+    for (let i = 0; i < 36; i++) {
+      pilot.step(DT, geste, kind);
+      expect(intensiteDrift(pilot.motion.drift!, pilot.motion.speed)).toBe(0);
+      expect(virageSerre(pilot.motion.speed, pilot.lateral, pilot.gripDisponible!, pilot.motion.drift!)).toBe(false);
+    }
+    pilot.demanderDrift?.();
+    for (let i = 0; i < 24; i++) pilot.step(DT, geste, kind);
+    expect(intensiteDrift(pilot.motion.drift!, pilot.motion.speed)).toBeGreaterThan(0.7);
+    expect(virageSerre(pilot.motion.speed, pilot.lateral, pilot.gripDisponible!, pilot.motion.drift!)).toBe(false);
+  });
+
+  it.each([true, false])('ouvre la caisse sans lâcher les gaz (aide %s), puis reprend le cap', (aide) => {
+    const { pilot, kind } = pilotOf('concept');
+    amener(pilot, kind, 60, 60, aide);
+    pilot.demanderDrift?.();
+    pas(pilot, kind, 1, 0, -0.35, aide);
+    for (let i = 0; i < 22; i++) pas(pilot, kind, 1, 0, 0, aide);
+    const m = pilot.motion;
+    expect(m.drift).toBeGreaterThan(0.3);
+    expect(m.yaw! - m.travelYaw!).toBeCloseTo(m.drift!, 4);
+    expect(m.braking).toBe(false);
+    for (let i = 0; i < 100; i++) pas(pilot, kind, 0, 0, 0, aide);
+    expect(Math.abs(m.drift!)).toBeLessThan(0.03);
+  });
+
+  it('ne mémorise aucun appui à l’arrêt ou en ligne droite', () => {
+    const { pilot, kind } = pilotOf('concept');
+    pilot.demanderDrift?.();
+    pas(pilot, kind, 1, 0, 1, true);
+    amener(pilot, kind, 50, 40, true);
+    pilot.demanderDrift?.();
+    pas(pilot, kind, 1, 0, 0, true);
+    for (let i = 0; i < 25; i++) pas(pilot, kind, 1, 0, 0.45, true);
+    expect(pilot.motion.drift).toBe(0);
   });
 });

@@ -6,9 +6,10 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOUCLES_ROUTE, ESTIMATION_GLISSE, FAMILLE_ROUTE, PONCTUELS_ROUTE, type BoucleRoute, type Glisse } from '../../src/data/bruitages.ts';
+import { ouvertureAdmission } from '../../src/audio/engine/mix.ts';
 import { PILOT } from '../../src/drive/pilote.ts';
 import { parseSfxManifest, sfxFileUrl } from '../../src/audio/sfx/manifeste.ts';
-import { COUPURE_OUVERTE, coupureBoucle, declenche, glisseMesuree, hauteurBoucle, niveauBoucle, ponctuelPart, suiviGlisseRepos, suivreGlisse, type EtatRoute, type InstantRoute } from '../../src/audio/sfx/regles.ts';
+import { COUPURE_OUVERTE, coupureBoucle, declenche, glisseMesuree, hauteurBoucle, intensiteDrift, virageSerre, niveauBoucle, ponctuelPart, suiviGlisseRepos, suivreGlisse, type EtatRoute, type InstantRoute } from '../../src/audio/sfx/regles.ts';
 import { instantRepos, LecteurBruitages } from '../../src/audio/sfx/route.ts';
 import { MIXAGE_ORIGINE } from '../../src/drive/mixage.ts';
 import { sanitizeMixage } from '../../src/state/mixage.ts';
@@ -237,6 +238,26 @@ describe('bruitages de route : dérapage long (les pneus qui glissent)', () => {
 });
 
 describe('bruitages de route : ponctuels', () => {
+  it('distingue la courbe ordinaire, la limite du train avant et la dérive de la caisse', () => {
+    const court = PONCTUELS_ROUTE.find(p => p.emplacement === 'derapage-court')!;
+    expect(virageSerre(20, 3, 8, 0)).toBe(false);
+    expect(virageSerre(5, 8, 8, 0)).toBe(false);
+    expect(virageSerre(20, -7.8, 8, 0)).toBe(true);
+    expect(declenche(court.declencheur, instant(), instant({ accel: -9 }), 0)).toBe(false);
+    expect(declenche(court.declencheur, instant(), instant({ virage: 0.1 }), 0)).toBe(false);
+    expect(declenche(court.declencheur, instant({ virage: 0.1 }), instant({ virage: 0.2 }), 0)).toBe(true);
+    expect(declenche(court.declencheur, instant({ virage: 0.2 }), instant({ virage: 0.4 }), 0)).toBe(false);
+    expect(virageSerre(20, 8, 8, 0.4)).toBe(false);
+    expect(intensiteDrift(0.04, 25)).toBe(0);
+    expect(intensiteDrift(-0.4, 25)).toBeGreaterThan(intensiteDrift(0.15, 25));
+    expect(intensiteDrift(-0.4, 25)).toBe(intensiteDrift(0.4, 25));
+  });
+
+  it('l’admission ouvre les harmoniques à l’accélération et les adoucit au lever de pied', () => {
+    expect(ouvertureAdmission(1, 0.8)).toBeGreaterThan(ouvertureAdmission(0, 0.8));
+    expect(ouvertureAdmission(1, 0.8)).toBeGreaterThan(ouvertureAdmission(1, 0.2));
+  });
+
   const freinage = PONCTUELS_ROUTE.find((p) => p.emplacement === 'freinage')!;
   const rapport = PONCTUELS_ROUTE.find((p) => p.emplacement === 'rapport')!;
   const flamme = PONCTUELS_ROUTE.find((p) => p.emplacement === 'backfire')!;
@@ -248,11 +269,12 @@ describe('bruitages de route : ponctuels', () => {
   });
 
   it('le freinage part sur une forte décélération au-dessus d’une vitesse, pas au petit freinage ni à l’arrêt', () => {
-    const fort = instant({ vitesseKmh: 80, accel: -7 });
+    const fort = instant({ vitesseKmh: 80, accel: -7, frein: true });
+    expect(declenche(freinage.declencheur, instant(), { ...fort, frein: false }, 0.5)).toBe(false);
     expect(declenche(freinage.declencheur, instant({ vitesseKmh: 80 }), fort, 0.5)).toBe(true);
     expect(declenche(freinage.declencheur, fort, fort, 0.5)).toBe(false);
-    expect(declenche(freinage.declencheur, instant({ vitesseKmh: 80 }), instant({ vitesseKmh: 80, accel: -2 }), 0.5)).toBe(false);
-    expect(declenche(freinage.declencheur, instant({ vitesseKmh: 10 }), instant({ vitesseKmh: 10, accel: -7 }), 0.5)).toBe(false);
+    expect(declenche(freinage.declencheur, instant({ vitesseKmh: 80 }), instant({ vitesseKmh: 80, accel: -2, frein: true }), 0.5)).toBe(false);
+    expect(declenche(freinage.declencheur, instant({ vitesseKmh: 10 }), instant({ vitesseKmh: 10, accel: -7, frein: true }), 0.5)).toBe(false);
   });
 
   it('le retour de flamme : le claquement part avec chaque jet de flammes de la scène, jamais sans', () => {

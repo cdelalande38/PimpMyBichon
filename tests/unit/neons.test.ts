@@ -28,7 +28,7 @@ import {
 } from '../../src/data/neons.ts';
 import { validateManifest } from '../../src/data/vehicles.ts';
 import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
-import { buildNeonGeometry } from '../../src/scene/vehicle/neons.ts';
+import { buildNeonGeometry, NeonsRig } from '../../src/scene/vehicle/neons.ts';
 import { sanitizeLevels } from '../../src/state/dock.ts';
 import { resolveWheels, WHEEL_TUNE } from '../../src/data/wheels.ts';
 import { Box3, Group, Mesh, Raycaster, Vector3, type Object3D } from 'three';
@@ -171,6 +171,28 @@ describe('géométrie', () => {
     expect(cercles).toHaveLength(2);
     expect(cercles[0]?.[0]?.[2]).toBeLessThan(0);
     expect(cercles[1]?.[0]?.[2]).toBeGreaterThan(0);
+  });
+
+  it('le cercle suit la fourche autour du moyeu, même avec une assiette inclinée, sans faire pivoter le sol', () => {
+    const rig = new NeonsRig();
+    const caisse = new Group();
+    caisse.position.y = 0.025;
+    caisse.rotation.z = 0.05;
+    caisse.updateMatrix();
+    const moyeu = new Vector3(0.82, 0.32, 0);
+    const axe = new Vector3(-0.2, 1, 0).normalize();
+    const point = new Vector3(0.98, 0.35, 0.07);
+    for (const angle of [0.15, -0.15, 0]) {
+      rig.braquer(moyeu, axe, angle, caisse);
+      const obtenu = point.clone().applyMatrix4(caisse.matrix.clone().invert()).applyMatrix4(rig.uniforms.uFourche.value).applyMatrix4(caisse.matrix);
+      const attendu = point.clone().sub(moyeu).applyAxisAngle(axe, angle).add(moyeu);
+      expect(obtenu.distanceTo(attendu)).toBeLessThan(1e-6);
+      const centre = new Vector3(moyeu.x, moyeu.z, 1);
+      expect(centre.clone().applyMatrix3(rig.uniforms.uFourcheSol.value).distanceTo(centre)).toBeLessThan(1e-6);
+      const avant = new Vector3(moyeu.x + 0.1, 0, 1).applyMatrix3(rig.uniforms.uFourcheSol.value);
+      expect(avant.y).toBeCloseTo(-0.1 * Math.sin(angle * axe.y), 4);
+    }
+    rig.dispose();
   });
 
   it('la lueur s’élargit et faiblit quand le tube monte', () => {

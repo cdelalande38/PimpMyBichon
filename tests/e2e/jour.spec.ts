@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, auSec, capture, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, rentrerAuGarage, waitForScene } from './helpers.ts';
+import { attendreApercu, attendreSurLaRoute, auSec, capture, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, rentrerAuGarage, waitForScene } from './helpers.ts';
 
 // La sortie se roule aussi de jour (vague S, src/data/moments.ts) : le moment se choisit au menu à
 // côté de la météo et dans les réglages (groupe « Route ») ; la scène le dit (data-moment) ; les
@@ -25,7 +25,8 @@ test.describe('sortie de jour', () => {
     const dock = page.locator('footer.dock');
     // Le moment n'apparaît qu'une carte touchée, à côté de la météo ; la nuit par défaut.
     await expect(dock.getByRole('group', { name: 'Moment' })).toHaveCount(0);
-    await pickMap(page);
+    // L’aperçu de la balade avance tout seul, la grille d’une course attend les gaz.
+    await pickMap(page, 0, 'balade');
     await auSec(page);
     const moments = dock.getByRole('group', { name: 'Moment' });
     await expect(moments.getByRole('button', { name: 'Nuit', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -46,6 +47,7 @@ test.describe('sortie de jour', () => {
     await expect(stage(page)).toHaveAttribute('data-moment', 'jour');
     await expect(stage(page)).toHaveAttribute('data-meteo', 'sec');
     // Quelques secondes de route de jour : décor, ciel, sonde, ombre portée.
+    await attendreApercu(page);
     const s0 = await numberAttr(page, 'data-s');
     await attendreSurLaRoute(page, 'route de jour', () => numberAttr(page, 'data-s'), (s) => s > s0 + 20, { secondes: 20 });
     await capture(page, 'jour-route');

@@ -51,7 +51,7 @@ export function cleScore(carte: string, depart: string): string {
  * Ligne d'aide du format, au départ et jusqu'au premier drift compté (retour du 19 novembre 2026 : « j'ai pas
  * compris comment ») : le geste qui fait glisser en direction libre (src/data/adherence.ts, `DRIFT`).
  */
-export const AIDE_DRIFT = 'Braque, donne un coup de FREIN, puis remets les gaz.';
+export const AIDE_DRIFT = 'Braque et appuie sur DRIFT ou donne un coup bref de FREIN.';
 
 /** Part du score de référence (conduite simulée) qu'il faut pour chaque médaille, de la plus haute à la plus basse. */
 export const MEDAILLES_DRIFT: readonly { id: Medaille; part: number }[] = [

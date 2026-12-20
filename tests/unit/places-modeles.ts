@@ -14,7 +14,7 @@ import { DEFAULT_SEAT, lookTarget, placeEye, seatMetrics, type PlacedSeat } from
 type Vec3 = [number, number, number];
 
 /** GLB → scène three, textures retirées (inutiles à la mesure, illisibles sans navigateur). */
-export async function parseModel(bytes: Uint8Array): Promise<Group> {
+export async function modeleSansTextures(bytes: Uint8Array): Promise<Group> {
   const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const jsonLength = buffer.readUInt32LE(12);
   const json = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString('utf8')) as Record<string, unknown> & { materials?: Array<Record<string, unknown>> };
@@ -41,9 +41,14 @@ export async function parseModel(bytes: Uint8Array): Promise<Group> {
   head.writeUInt32LE(0x4e4f534a, 16);
   const glb = Buffer.concat([head, text, bin]);
   const gltf = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength) as ArrayBuffer, '');
+  return gltf.scene;
+}
+
+export async function parseModel(bytes: Uint8Array): Promise<Group> {
+  const scene = await modeleSansTextures(bytes);
   // Pose de l'app (src/scene/vehicle/VehicleModel.tsx, prepare) : longueur sur X, au sol, centré.
   const turn = new Group();
-  turn.add(gltf.scene);
+  turn.add(scene);
   const size = new Box3().setFromObject(turn, true).getSize(new Vector3());
   turn.rotation.y = size.z > size.x ? Math.PI / 2 : 0;
   turn.updateMatrixWorld(true);

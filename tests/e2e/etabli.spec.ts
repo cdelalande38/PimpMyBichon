@@ -173,10 +173,11 @@ test.describe('Mécanique · Moteur', () => {
     await expect(panneau(page)).toHaveAttribute('data-etape', 'piece');
     await expect(panneau(page)).toHaveAttribute('data-famille', 'quatre-a-plat');
     await expect(panneau(page).locator('.moteur-note')).toContainText('4 cylindres à plat refroidi par air · modèle provisoire');
-    await expect(panneau(page).getByTestId('moteur-total')).toHaveText(/^Optimisé : \+\s0\s% sur \+\s15\s%$/);
+    await expect(panneau(page).getByTestId('moteur-total')).toHaveText(/^Optimisé : \+\s0\s% sur \+\s21\s%$/);
     await expect(panneau(page).locator('.moteur-traitement, .moteur-niveau, .moteur-volet')).toHaveCount(0);
-    await expect(piece(page, 'culasses').locator('.moteur-piece-niveau')).toHaveText('Optimisable');
-    await expect(piece(page, 'carters').locator('.moteur-piece-niveau')).toHaveCount(0);
+    await expect(piece(page, 'culasses').locator('.moteur-piece-niveau')).toHaveText('Booster · + 4 %');
+    await expect(piece(page, 'carters').locator('.moteur-piece-niveau')).toHaveText('Booster · − 5 kg');
+    await expect(panneau(page).locator('.perf-ligne dt')).toHaveText(['Puissance', '0–100 km/h', 'Pointe', 'Adhérence']);
     await etabliAuDessusDuDock(page);
     await expect(stage(page)).toHaveAttribute('data-eclate', '0');
     await expect(stage(page)).not.toHaveAttribute('data-etabli-piece', /.+/);
@@ -187,13 +188,17 @@ test.describe('Mécanique · Moteur', () => {
     await expect(stage(page)).toHaveAttribute('data-eclate', '80');
     await expect(panneau(page).locator('.moteur-eclate output')).toHaveText('80 %');
 
-    // Les cache-culbuteurs : leurs actions remplacent la liste ; une seule rubrique, la finition.
+    // Les cache-culbuteurs : allègement et finition sont indépendants.
     await ouvrirPiece(page, 'cache_culbuteurs', 'Cache-culbuteurs');
     await expect(page.locator('footer.dock .dock-crumbs-path')).toContainText('Mécanique');
     await expect(panneau(page).getByTestId('moteur-eclate')).toHaveCount(0);
     await expect(panneau(page).locator('.moteur-piece')).toHaveCount(0);
-    await expect(panneau(page).locator('.moteur-volet')).toHaveCount(0);
-    await expect(panneau(page).locator('.moteur-rubrique')).toHaveText('Finition');
+    await expect(volet(page, 'optimisation')).toHaveAttribute('aria-pressed', 'true');
+    await niveau(page, 'leger').tap();
+    await expect(panneau(page).locator('.perf-entete')).toContainText('839 kg');
+    await panneau(page).getByRole('button', { name: 'Pas maintenant' }).tap();
+    await expect(panneau(page).locator('.perf-entete')).toContainText('840 kg');
+    await volet(page, 'finition').tap();
     await pieceCadree(page, 'cache_culbuteurs');
     await expect(panneau(page)).toHaveAttribute('data-traitement', 'brut');
     await expect(traitement(page, 'brut')).toHaveAttribute('aria-pressed', 'true');
@@ -231,12 +236,21 @@ test.describe('Mécanique · Moteur', () => {
     await commandesA48(page);
 
     await niveau(page, 'sport').tap();
+    const jauges = panneau(page).locator('.perf-moteur');
+    await expect(jauges).toHaveAttribute('data-essai', 'apercu');
+    await expect(jauges.locator('dd b').first()).toHaveText('51 ch');
+    await expect(panneau(page)).toHaveAttribute('data-niveau', 'origine');
     await expect(confirmation).toContainText('Acheter les sièges repris pour 150 $ ? Il te restera 40 $.');
     await confirmation.getByRole('button', { name: 'Acheter' }).tap();
     await expect(panneau(page)).toHaveAttribute('data-niveau', 'sport');
     await expect(panneau(page).locator('.moteur-message')).toContainText('sièges repris');
-    await expect(panneau(page).locator('.moteur-effet')).toContainText('Sièges repris : Conduits polis');
+    await expect(panneau(page).locator('.moteur-effet')).toContainText('Sièges repris · Conduits polis');
     await expect(volet(page, 'optimisation')).toContainText('+ 2 %');
+    await expect(jauges).toHaveAttribute('data-essai', 'montage');
+    await niveau(page, 'origine').tap();
+    await expect(jauges.locator('dd b').first()).toHaveText('50 ch');
+    await niveau(page, 'sport').tap();
+    await expect(jauges.locator('dd b').first()).toHaveText('51 ch');
 
     // Les grosses soupapes coûtent 300 $ : il en reste 40, il manque 260 $.
     await niveau(page, 'course').tap();
@@ -249,10 +263,11 @@ test.describe('Mécanique · Moteur', () => {
     // Retour : la liste rappelle le niveau, le total du moteur a monté.
     await revenirALaListe(page, 'culasses');
     await expect(piece(page, 'culasses').locator('.moteur-piece-niveau')).toHaveText('Sièges repris · + 2 %');
-    await expect(panneau(page).getByTestId('moteur-total')).toHaveText(/^Optimisé : \+\s2\s% · \+\s1\sch sur \+\s15\s%$/);
+    await expect(panneau(page).getByTestId('moteur-total')).toHaveText(/^Optimisé : \+\s2\s% · \+\s1\sch sur \+\s21\s%$/);
 
     // La peinture haute température est libre : les tôles en rouge, puis une teinte de la palette.
     await ouvrirPiece(page, 'toles', 'Tôles de refroidissement');
+    await volet(page, 'finition').tap();
     await traitement(page, 'peinture').tap();
     await expect(panneau(page)).toHaveAttribute('data-traitement', 'peinture');
     const teintes = panneau(page).locator('.moteur-swatches button');
@@ -263,7 +278,7 @@ test.describe('Mécanique · Moteur', () => {
     // Le filtre à air : trois volets ; l'échange garde le boîtier d'origine, les deux autres s'achètent.
     await ouvrirPiece(page, 'filtres', 'Filtre à air');
     await expect(panneau(page).locator('.moteur-volet')).toHaveCount(3);
-    // Le volet choisi reste d'une pièce à l'autre : l'optimisation.
+    // Chaque pièce ouvre directement les améliorations, même après une peinture.
     await expect(panneau(page)).toHaveAttribute('data-volet', 'optimisation');
     await expect(niveau(page, 'sport')).toHaveAccessibleName('Haut débit, + 2 % · + 1 ch, verrouillé : 70 dollars');
     await volet(page, 'echange').tap();
@@ -298,6 +313,7 @@ test.describe('Mécanique · Moteur', () => {
     await expect(piece(page, 'culasses')).toContainText('Sièges repris');
     await ouvrirPiece(page, 'cache_culbuteurs', 'Cache-culbuteurs');
     await expect(panneau(page)).toHaveAttribute('data-traitement', 'chrome');
+    await volet(page, 'finition').tap();
     await expect(traitement(page, 'chrome')).not.toHaveAttribute('data-verrou', 'ferme');
 
     // Fermer l'entrée remet le véhicule.
@@ -312,7 +328,7 @@ test.describe('Mécanique · Moteur', () => {
     test.setTimeout(480_000);
     await openApp(page);
     await waitForScene(page);
-    const traite = { cox: { paints: {}, parts: { moteur_filtres: 'coniques', moteur_culasses_niveau: 'course', moteur_filtres_niveau: 'sport' }, partPaints: { moteur_carters: { finish: 'chrome' }, moteur_toles: { finish: 'brillant', color: '#00aa55' } } } };
+    const traite = { cox: { paints: {}, parts: { pneus: 'piste', moteur_filtres: 'coniques', moteur_culasses_niveau: 'course', moteur_filtres_niveau: 'sport' }, partPaints: { moteur_carters: { finish: 'chrome' }, moteur_toles: { finish: 'brillant', color: '#00aa55' } } } };
     await poserSauvegarde(page, { jeu: JEU(0), builds: { current: 'van', builds: traite, recents: [] } });
     await waitForBench(page);
 
@@ -328,6 +344,7 @@ test.describe('Mécanique · Moteur', () => {
     await openEntry(page, 'Moteur');
     await expect(stage(page)).toHaveAttribute('data-etabli', 'quatre-a-plat', { timeout: 120_000 });
     await expect(panneau(page).getByTestId('moteur-total')).toContainText('+ 6 %');
+    await expect(panneau(page).locator('.perf-ligne').last()).toHaveAttribute('data-mieux', 'true');
     const origine = panneau(page).getByRole('button', { name: 'D’origine' });
     await expect(origine).toBeEnabled();
     await origine.tap();
@@ -338,7 +355,7 @@ test.describe('Mécanique · Moteur', () => {
         const saved = (await readBuilds(page))?.builds.cox as { parts?: Record<string, string>; partPaints?: Record<string, unknown> } | undefined;
         return [Object.keys(saved?.parts ?? {}).sort(), Object.keys(saved?.partPaints ?? {}).length];
       })
-      .toEqual([['moteur_culasses_niveau', 'moteur_filtres_niveau'], 0]);
+      .toEqual([['moteur_culasses_niveau', 'moteur_filtres_niveau', 'pneus'], 0]);
 
     // Très grand texte, puis 360 × 780, puis paysage : 48 px au doigt, rien ne déborde, aux deux étapes.
     await tailleDuTexte(page, 'Très grand');

@@ -108,7 +108,7 @@ export function App() {
             {/* Panneau ouvert : le haut de l'écran et le dock passent derrière, hors d'atteinte. */}
             <Hud sceneFailed={sceneFailed} covered={isSheetRoute(route)} />
             {/* Ce qui se pose sur l'image sans toucher à ce fichier (pastilles de la pièce). */}
-            {!sceneFailed && <SceneOverlay covered={isSheetRoute(route)} />}
+            {!sceneFailed && <SceneOverlay covered={isSheetRoute(route) || benchStatus === 'erreur'} />}
 
             <div className="mid">
               {/* Où l'on est et le véhicule à l'écran, puis son chargement. Le mot « substitut » n'y est
@@ -118,14 +118,14 @@ export function App() {
                   revient que pour un état à dire (chargement, modèle absent) ou menu fermé ou descendu. */}
               {!sceneFailed && (!menuNommeLeVehicule || benchStatus !== 'pret') && (
                 <p className="tag" role="status">
-                  {`Garage · ${vehicle.name}`}
+                  {benchStatus === 'erreur' ? (
+                    <><strong>{vehicle.name} introuvable</strong> Vérifie ta connexion.</>
+                  ) : `Garage · ${vehicle.name}`}
                   {benchStatus === 'chargement' && ' · en route…'}
                   {benchStatus === 'absent' && ' · modèle absent de cette version'}
-                  {benchStatus === 'erreur' && ' · introuvable, relance avec du réseau'}
                 </p>
               )}
-              {/* Modèle tombé : nouvel essai sur le même véhicule (src/scene/GarageCanvas.tsx), en bas de
-                  la zone centrale, sous le pouce (le haut à gauche est pris par le bouton « ? », styles.css). */}
+              {/* Le nouvel essai conserve le véhicule choisi (src/scene/GarageCanvas.tsx). */}
               {!sceneFailed && benchStatus === 'erreur' && (
                 <button type="button" className="btn mid-retry" onClick={() => setBenchStatus('chargement')}>
                   Réessayer

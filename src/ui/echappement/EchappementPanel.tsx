@@ -74,7 +74,7 @@ export function EchappementPanel() {
   const ligne = ligneDe(build);
   const finition = finitionDe(build);
   const sorties = vehicle.exhaust?.outlets.length ?? 0;
-  const finitionPossible = (vehicle.exhaust?.nodes?.length ?? 0) > 0;
+  const finitionPossible = vehicle.exhaust?.tips !== undefined || (vehicle.exhaust?.nodes?.length ?? 0) > 0;
   // Posé sans être acquis (la règle commune) : l'article de ce qui est monté, s'il manque.
   const sansAchat = (id: string | undefined) => {
     const article = id ? articleParId(id) : undefined;

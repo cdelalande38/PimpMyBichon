@@ -139,7 +139,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
     ? {
         texte: [marque, drift.nombre > 0
           ? `Meilleur drift ${formatPoints(drift.meilleur)}, le plus long ${formatEcart(drift.plusLong)}, ×${drift.multMax} au plus.`
-          : 'Aucun drift compté : un coup de frein, braqué, puis le gaz.'].filter(Boolean).join(' · '),
+          : 'Pour drifter, braque au-dessus de 25 km/h et appuie sur DRIFT.'].filter(Boolean).join(' · '),
         record: !!battu,
       }
     : ligneRecord(r.temps, r.ancienRecord);
@@ -198,6 +198,8 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
 
         {/* La suite : les gains, ce qui est débloqué, le rendez-vous de carrière. */}
         <div className="fin-course-suite">
+          {/* Une finale mérite son bilan dès la fin du défilé, avant la liste des lots. */}
+          {verdict?.saisonBouclee && !defile && <ProchainRendezVous bilan={bilan} />}
           {defile ? (
             <div className="fin-course-bloc fin-course-notifs" aria-labelledby="fin-course-notifs-titre">
               <h3 id="fin-course-notifs-titre">Gains</h3>
@@ -256,8 +258,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
               </div>
             </>
           )}
-          {/* Sous les gains, défilé comme écran complet : le rendez-vous de carrière jugé et l'annonce du suivant (src/ui/carriere/). */}
-          <ProchainRendezVous bilan={bilan} />
+          {!verdict?.saisonBouclee && <ProchainRendezVous bilan={bilan} />}
           <AnnonceVocale notifications={notifications} actif={!anime} />
         </div>
       </div>

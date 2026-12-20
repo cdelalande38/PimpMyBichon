@@ -40,14 +40,14 @@ export interface BoucleRoute {
 
 /**
  * Boucle de glisse des pneus (le crissement long). La glisse brute (0 : les pneus tiennent, 1 : ils
- * glissent franchement ; publiée par le pilote ou estimée, cf. `ESTIMATION_GLISSE`) passe par une
+ * glissent franchement ; mesurée par l’angle de dérive) passe par une
  * hystérésis (elle s'allume au-dessus de `seuil`, ne s'éteint qu'au-dessous de `seuil - hysteresis` :
  * pas de mitraillage quand elle oscille autour du seuil), puis par une attaque et un relâchement doux.
  * Le niveau monte de 0 (à `seuil - hysteresis`) à 1 (glisse pleine) ; la hauteur suit la glisse.
  */
 export interface Glisse {
   /**
-   * Ce qui la pilote : la glisse des pneus en courbe (`DriveMotion.slip`, par défaut) ou le patinage
+   * Ce qui la pilote : la dérive de la caisse (`DriveMotion.drift`, par défaut) ou le patinage
    * des roues motrices (`DriveMotion.spin` : départ plein gaz, roues qui tournent plus vite que la route).
    */
   source?: 'glisse' | 'patinage';
@@ -79,6 +79,7 @@ export const ESTIMATION_GLISSE = {
 /** Ce qui fait partir un bruitage ponctuel. */
 export type Declencheur =
   /** Forte décélération (m/s², positive) au-dessus d'une vitesse (km/h). */
+  | { type: 'virage'; duree: number }
   | { type: 'freinage'; deceleration: number; vitesseMin: number }
   /** Passage de rapport : front montant de `train.shifting`. */
   | { type: 'rapport' }
@@ -122,8 +123,8 @@ export const BOUCLES_ROUTE: readonly BoucleRoute[] = Object.freeze([
   // sur la neige ; aucune dépendance au tunnel (c'est le véhicule qui crisse, pas le décor).
   {
     emplacement: 'derapage-long',
-    niveau: 0.8,
-    glisse: { seuil: 0.3, hysteresis: 0.12, vitesseMin: 20, attaque: 0.15, relache: 0.5, hauteur: [0.85, 1.2] },
+    niveau: 0.64,
+    glisse: { seuil: 0.3, hysteresis: 0.12, vitesseMin: 20, attaque: 0.12, relache: 0.29, hauteur: [0.82, 1.13] },
     mouille: { coupure: 2200, niveau: 0.7 },
     neige: { coupure: 1200, niveau: 0.1 },
   },
@@ -140,8 +141,8 @@ export const BOUCLES_ROUTE: readonly BoucleRoute[] = Object.freeze([
 ] satisfies BoucleRoute[]);
 
 export const PONCTUELS_ROUTE: readonly PonctuelRoute[] = Object.freeze([
-  { emplacement: 'freinage', famille: 'route', declencheur: { type: 'freinage', deceleration: 5, vitesseMin: 35 }, niveau: 0.75, attente: 2.5 },
-  { emplacement: 'derapage-court', famille: 'route', declencheur: { type: 'freinage', deceleration: 6.5, vitesseMin: 55 }, niveau: 0.7, attente: 3 },
+  { emplacement: 'freinage', famille: 'route', declencheur: { type: 'freinage', deceleration: 5, vitesseMin: 35 }, niveau: 0.32, attente: 2.5 },
+  { emplacement: 'derapage-court', famille: 'route', declencheur: { type: 'virage', duree: 0.16 }, niveau: 0.32, attente: 3 },
   { emplacement: 'rapport', famille: 'route', declencheur: { type: 'rapport' }, niveau: 0.55, attente: 0.25 },
   // Coup sec à l'instant où le NOS part, en plus de la boucle « nos » qui continue pendant la poussée.
   { emplacement: 'nos-depart', famille: 'route', declencheur: { type: 'nos' }, niveau: 0.85, attente: 0.8 },

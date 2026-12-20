@@ -38,6 +38,7 @@ import type { DuelEnCourse } from '../adversaire/course.ts';
 import type { RailPose } from '../contrat.ts';
 import { createGlare } from './ciel.ts';
 import { AU_DESSUS_DU_RAIL, creerDard, creerLueur } from './nos.ts';
+import { creerRefletVoiture } from './refletVoiture.ts';
 import { rollingWheels, wheelSteer, type Wheel } from './roues.ts';
 import { prepareForDrive, rollWheels, useLiberationModele, type DriveRig } from './vehicule.tsx';
 
@@ -116,6 +117,7 @@ function usePiloteAdversaire(prepared: Prepared, vehicle: VehicleManifest, tenue
 
 /** Ce que le modèle posé donne au moteur de la scène (moteur.ts, `setAdversaire`). */
 export interface ModeleAdversaire {
+  reflet: DriveRig['reflet'];
   wheels: Wheel[];
   tails: MeshStandardMaterial[];
   measure: { halfLength: number; halfWidth: number; height: number };
@@ -123,6 +125,7 @@ export interface ModeleAdversaire {
 
 /** Le modèle de l'adversaire posé (ou retiré, `null`) : roues, feux et mesures sur son rig, le duel prévenu. */
 export function poserModeleAdversaire(rig: DriveRig, duel: DuelEnCourse, model: ModeleAdversaire | null): void {
+  rig.reflet = model?.reflet ?? null;
   rig.wheels = model?.wheels ?? [];
   rig.distance = 0;
   rig.tails = model?.tails ?? [];
@@ -262,9 +265,13 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
   }, 0.5);
 
   useLayoutEffect(() => {
-    onModel({ wheels, tails: drive.tails, measure: { halfLength, halfWidth, height } });
-    return () => onModel(null);
-  }, [wheels, drive, halfLength, halfWidth, height, onModel]);
+    const reflet = rig.pluie ? creerRefletVoiture(drive.prepared, vehicle, wheels) : null;
+    onModel({ reflet, wheels, tails: drive.tails, measure: { halfLength, halfWidth, height } });
+    return () => {
+      onModel(null);
+      reflet?.dispose();
+    };
+  }, [rig.pluie, vehicle, wheels, drive, halfLength, halfWidth, height, onModel]);
 
   return (
     <primitive object={rig.group} dispose={null}>

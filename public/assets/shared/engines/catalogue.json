@@ -86,6 +86,7 @@
           "id": "carters",
           "label": "Carters",
           "phrase": "les carters",
+          "optimisation": "carter",
           "noeuds": {
             "carters": [
               0,
@@ -98,6 +99,7 @@
           "id": "cylindres",
           "label": "Cylindres",
           "phrase": "les cylindres",
+          "optimisation": "cylindree",
           "noeuds": {
             "cylindres_g": [
               0,
@@ -133,6 +135,7 @@
           "id": "cache_culbuteurs",
           "label": "Cache-culbuteurs",
           "phrase": "les cache-culbuteurs",
+          "optimisation": "couvercle",
           "noeuds": {
             "cache_culbuteurs_g": [
               0,
@@ -150,6 +153,7 @@
           "id": "toles",
           "label": "Tôles de refroidissement",
           "phrase": "les tôles de refroidissement",
+          "optimisation": "couvercle",
           "noeuds": {
             "toles": [
               0,
@@ -162,6 +166,7 @@
           "id": "turbine",
           "label": "Turbine",
           "phrase": "la turbine",
+          "optimisation": "rotation",
           "noeuds": {
             "turbine": [
               -0.26,
@@ -174,6 +179,7 @@
           "id": "alternateur",
           "label": "Alternateur",
           "phrase": "l’alternateur",
+          "optimisation": "rotation",
           "noeuds": {
             "alternateur": [
               0.06,
@@ -186,6 +192,7 @@
           "id": "poulies",
           "label": "Poulies",
           "phrase": "les poulies",
+          "optimisation": "rotation",
           "noeuds": {
             "poulies": [
               -0.24,
@@ -285,6 +292,7 @@
           "id": "fils",
           "label": "Fils de bougie",
           "phrase": "les fils de bougie",
+          "optimisation": "faisceau",
           "traitements": [
             "brut",
             "peinture"
@@ -314,6 +322,7 @@
           "id": "carters",
           "label": "Carters",
           "phrase": "les carters",
+          "optimisation": "carter",
           "noeuds": {
             "carters": [
               0,
@@ -326,6 +335,7 @@
           "id": "cylindres",
           "label": "Cylindres",
           "phrase": "les cylindres",
+          "optimisation": "cylindree",
           "noeuds": {
             "cylindre_avant": [
               0.054,
@@ -361,6 +371,7 @@
           "id": "cache_culbuteurs",
           "label": "Cache-culbuteurs",
           "phrase": "les cache-culbuteurs",
+          "optimisation": "couvercle",
           "noeuds": {
             "cache_culbuteurs_avant": [
               0.145,
@@ -378,6 +389,7 @@
           "id": "carter_distribution",
           "label": "Carter de distribution",
           "phrase": "le carter de distribution",
+          "optimisation": "couvercle",
           "noeuds": {
             "carter_distribution": [
               0,
@@ -390,6 +402,7 @@
           "id": "carter_primaire",
           "label": "Carter primaire",
           "phrase": "le carter primaire",
+          "optimisation": "couvercle",
           "noeuds": {
             "carter_primaire": [
               0,
@@ -476,6 +489,7 @@
           "id": "filtre_huile",
           "label": "Filtre à huile",
           "phrase": "le filtre à huile",
+          "optimisation": "lubrification",
           "noeuds": {
             "filtre_huile": [
               0.2,
@@ -518,6 +532,7 @@
           "id": "carters",
           "label": "Carters",
           "phrase": "les carters",
+          "optimisation": "carter",
           "noeuds": {
             "carters": [
               0,
@@ -530,6 +545,7 @@
           "id": "carter_huile",
           "label": "Carter d’huile",
           "phrase": "le carter d’huile",
+          "optimisation": "carter",
           "noeuds": {
             "carter_huile": [
               0,
@@ -542,6 +558,7 @@
           "id": "bloc",
           "label": "Bloc cylindres",
           "phrase": "le bloc cylindres",
+          "optimisation": "cylindree",
           "noeuds": {
             "bloc": [
               0.06,
@@ -567,6 +584,7 @@
           "id": "cache_culbuteurs",
           "label": "Couvre-culasse",
           "phrase": "le couvre-culasse",
+          "optimisation": "couvercle",
           "noeuds": {
             "cache_culbuteurs": [
               0.18,
@@ -670,6 +688,7 @@
           "id": "carter_alternateur",
           "label": "Carter d’alternateur",
           "phrase": "le carter d’alternateur",
+          "optimisation": "couvercle",
           "noeuds": {
             "carter_alternateur": [
               0,
@@ -682,6 +701,7 @@
           "id": "carter_embrayage",
           "label": "Carter d’embrayage",
           "phrase": "le carter d’embrayage",
+          "optimisation": "couvercle",
           "noeuds": {
             "carter_embrayage": [
               0,
@@ -707,6 +727,7 @@
           "id": "bloc",
           "label": "Bloc",
           "phrase": "le bloc",
+          "optimisation": "cylindree",
           "noeuds": {
             "bloc": [
               0,
@@ -719,6 +740,7 @@
           "id": "carter_huile",
           "label": "Carter d’huile",
           "phrase": "le carter d’huile",
+          "optimisation": "carter",
           "noeuds": {
             "carter_huile": [
               0,
@@ -749,6 +771,7 @@
           "id": "cache_culbuteurs",
           "label": "Couvre-culasses",
           "phrase": "les couvre-culasses",
+          "optimisation": "couvercle",
           "noeuds": {
             "cache_culbuteurs_g": [
               0,
@@ -867,6 +890,7 @@
           "id": "poulies",
           "label": "Poulies",
           "phrase": "les poulies",
+          "optimisation": "rotation",
           "noeuds": {
             "poulies": [
               0.24,
@@ -879,6 +903,7 @@
           "id": "alternateur",
           "label": "Alternateur",
           "phrase": "l’alternateur",
+          "optimisation": "rotation",
           "noeuds": {
             "alternateur": [
               0.12,

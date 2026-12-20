@@ -1,10 +1,10 @@
 // Optimisation des pièces du moteur (Mécanique · Moteur, vague U, retour du 18 novembre 2026 : « il
 // faudra pouvoir optimiser les pièces moteur aussi »). Le catalogue des moteurs dit ce que chaque pièce
-// optimise (`optimisation` : filtre, admission, carburation, culasses, échappement, allumage) ; ce
+// optimise (`optimisation`). Ce
 // fichier donne, par genre, les niveaux au-dessus de l'origine : un nom d'atelier inventé, une ligne qui
-// dit ce que ça fait, un prix, un gain de puissance en pour cent.
+// dit ce que ça fait, un prix, un gain de puissance ou de masse.
 //
-// Les gains s'additionnent sur le moteur (14 à 15 % au plus tout cumulé, selon la famille) et le total
+// Les gains de puissance s’additionnent sur le moteur et le total
 // multiplie la puissance préparée de Mécanique · Préparation (src/data/enginePrep.ts, computePrep) :
 // la conduite le lit là (src/drive/pilote.ts, performanceDe). Des chiffres d'atelier pour le plaisir,
 // pas une simulation. Les temps de référence des médailles restent ceux du véhicule d'origine.
@@ -19,7 +19,7 @@ import type { Build, EngineSpec } from './vehicleTypes.ts';
 
 export type { GenreOptimisation } from './moteurs.ts';
 
-export type NiveauId = 'sport' | 'course';
+export type NiveauId = 'sport' | 'course' | 'leger';
 
 export interface NiveauOptimisation {
   id: NiveauId;
@@ -33,6 +33,8 @@ export interface NiveauOptimisation {
   prix: number;
   /** Gain de puissance, en pour cent de la puissance du moteur. */
   puissance: number;
+  /** Masse retirée en kg, appliquée dans performanceDe indépendamment des chevaux. */
+  allege?: number;
 }
 
 export interface GenreSpec {
@@ -48,6 +50,42 @@ export const ORIGINE_NIVEAU = Object.freeze({ label: 'Origine', effet: 'Comme so
 
 /** Les genres et leurs niveaux. Repères de prix : une course d'un tour rapporte 40 $ à 125 $. */
 export const OPTIMISATIONS: Readonly<Record<GenreOptimisation, GenreSpec>> = Object.freeze({
+  cylindree: {
+    id: 'cylindree',
+    label: 'Bloc et cylindres',
+    niveaux: [
+      { id: 'sport', label: 'Pistons forgés', phrase: 'les pistons forgés', effet: 'Le taux de compression augmente.', prix: 170, puissance: 2 },
+      { id: 'course', label: 'Gros alésage', phrase: 'le kit gros alésage', effet: 'Des pistons plus larges augmentent la cylindrée.', prix: 340, puissance: 4 },
+    ],
+  },
+  carter: {
+    id: 'carter',
+    label: 'Carters',
+    niveaux: [
+      { id: 'leger', label: 'Alliage léger', phrase: 'le carter en alliage léger', effet: 'Un carter allégé réduit le poids à accélérer.', prix: 110, puissance: 0, allege: 3 },
+      { id: 'course', label: 'Magnésium', phrase: 'le carter en magnésium', effet: 'Des parois nervurées plus fines allègent le bas moteur.', prix: 190, puissance: 0, allege: 5 },
+    ],
+  },
+  couvercle: {
+    id: 'couvercle',
+    label: 'Capots et tôles',
+    niveaux: [{ id: 'leger', label: 'Paroi fine', phrase: 'la version à paroi fine', effet: 'Une coque plus légère réduit la masse du véhicule.', prix: 60, puissance: 0, allege: 1 }],
+  },
+  rotation: {
+    id: 'rotation',
+    label: 'Accessoires',
+    niveaux: [{ id: 'leger', label: 'Kit allégé', phrase: 'le kit de rotation allégé', effet: 'Moins de masse sur les accessoires entraînés par la courroie.', prix: 80, puissance: 0, allege: 1 }],
+  },
+  lubrification: {
+    id: 'lubrification',
+    label: 'Circuit d’huile',
+    niveaux: [{ id: 'sport', label: 'Débit optimisé', phrase: 'le kit de lubrification', effet: 'Filtre et pompe à huile réduisent les pertes par frottement.', prix: 115, puissance: 2 }],
+  },
+  faisceau: {
+    id: 'faisceau',
+    label: 'Faisceau',
+    niveaux: [{ id: 'sport', label: 'Haute tension', phrase: 'le faisceau haute tension', effet: 'Fils et bougies assurent un allumage plus régulier à haut régime.', prix: 95, puissance: 2 }],
+  },
   filtre: {
     id: 'filtre',
     label: 'Filtre à air',
@@ -111,14 +149,17 @@ export function resolveNiveau(piece: Pick<MoteurPiece, 'id' | 'optimisation'>, b
 }
 
 /** Ce que le build gagne sur ce moteur, en pour cent, et le plus qu'il pourrait gagner. */
-export function optimisationMoteur(famille: Pick<MoteurFamille, 'pieces'>, build: Pick<Build, 'parts'> | undefined): { pourcent: number; max: number } {
+export function optimisationMoteur(famille: Pick<MoteurFamille, 'pieces'>, build: Pick<Build, 'parts'> | undefined): { pourcent: number; max: number; allege: number } {
+  let allege = 0;
   let pourcent = 0;
   let max = 0;
   for (const piece of famille.pieces) {
-    pourcent += resolveNiveau(piece, build)?.puissance ?? 0;
+    const niveau = resolveNiveau(piece, build);
+    pourcent += niveau?.puissance ?? 0;
+    allege += niveau?.allege ?? 0;
     max += Math.max(0, ...niveauxDe(piece).map((niveau) => niveau.puissance));
   }
-  return { pourcent, max };
+  return { pourcent, max, allege };
 }
 
 /**

@@ -8,7 +8,7 @@
 //   « GAZ » en haut, « FREIN » en bas ; il s'efface quand le doigt se lève. Mis à jour par référence à
 //   chaque mouvement, sans rendu React.
 // - `Amorce` : tant qu'on ne roule pas, dit où poser le pouce.
-// - `BoutonTenu` : un bouton maintenu (GAZ, FREIN), à son doigt.
+// - `usePave` : glissés du pouce droit entre les pédales, le drift et le NOS.
 // - `useAppui` : un bouton qui répond aussi sous un second doigt (le navigateur n'envoie de « click »
 //   qu'au premier doigt posé).
 // - `useManettePhysique` : une manette branchée (API Gamepad) est lue à chaque image, à la main, dans
@@ -16,8 +16,8 @@
 // - `useClavier`, `useToucheLancement` : sur un ordinateur, les flèches ou le pavé Z Q S D conduisent,
 //   Espace ou Maj tire le NOS, Entrée lance la course (./clavier.ts ; demande du 19 novembre 2026).
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
-import { useDrive } from '../../state/drive.ts';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { livePilot, useDrive } from '../../state/drive.ts';
 import { appuyer, avancerClavier, etatClavierVide, relacher, TOUCHES_LANCEMENT, toutRelacher } from './clavier.ts';
 import { useBoucleImage } from './CompteTours.tsx';
 import { boutonDeLancement, boutonManche, directionSouris, SOURIS, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
@@ -142,6 +142,7 @@ export function useClavier(main: boolean): void {
         return;
       }
       event.preventDefault();
+      if (action === 'drift' && aLaMain.current && !event.repeat) livePilot.current?.demanderDrift?.();
       if (action === 'nos' && aLaMain.current && !event.repeat) useDrive.getState().fireNos();
     };
     const relachee = (event: KeyboardEvent) => {
@@ -326,12 +327,14 @@ export function MancheDessin({ el }: { el: RefObject<HTMLDivElement | null> }) {
 
 /** Tant qu'on ne roule pas : où poser le pouce ; les côtés braquent (direction libre) ou placent (assistée). */
 export function Amorce({ libre, paysage, sansNos }: { libre: boolean; paysage: boolean; sansNos: boolean }) {
+  const frein = useDrive((state) => state.input.brake > 0);
+  const conseil = frein ? 'Garde le frein à l’arrêt pour reculer' : 'Glisse depuis Gaz sans lever le pouce';
   return (
     <div className="drive-amorce" aria-hidden="true">
       <i className="drive-amorce-rond" />
       <b>{paysage ? '← Direction →' : 'Pose ton pouce'}</b>
-      <small>{paysage ? 'Garde le frein à l’arrêt pour reculer' : `Haut · gaz / Bas · frein / Côtés · ${libre ? 'tourner' : 'placement'}`}</small>
-      <small className="drive-amorce-clavier">Flèches ou Z Q S D{!sansNos && ' · Espace pour le NOS'}</small>
+      <small>{paysage ? conseil : `Haut · gaz / Bas · frein / Côtés · ${libre ? 'tourner' : 'placement'}`}</small>
+      <small className="drive-amorce-clavier">Flèches ou Z Q S D · X pour drifter{!sansNos && ' · Espace pour le NOS'}</small>
     </div>
   );
 }
@@ -364,40 +367,87 @@ export function useAppui(action: () => void) {
   };
 }
 
-/** Un bouton maintenu (GAZ, FREIN) : tenu tant que son doigt reste posé ; data-appui pour les parcours. */
-export function BoutonTenu({ nom, className, onChange, children }: { nom: string; className: string; onChange: (on: boolean) => void; children: ReactNode }) {
-  const [doigt, setDoigt] = useState<number | null>(null);
-  const lacher = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (doigt !== event.pointerId) return;
-    setDoigt(null);
-    onChange(false);
+type CommandePouce = 'gaz' | 'frein' | 'drift' | 'nos';
+type AppuiPouce = { zone: CommandePouce; gaz: boolean };
+
+function commandeSousLePouce(cible: Element | null): CommandePouce | undefined {
+  const zone = cible?.closest('button')?.dataset.pouce;
+  if (zone === 'gaz' || zone === 'frein' || zone === 'drift' || zone === 'nos') return zone;
+}
+
+function appliquerPedales(doigts: Map<number, AppuiPouce>) {
+  let gaz = false;
+  let frein = false;
+  for (const appui of doigts.values()) {
+    gaz ||= appui.gaz;
+    frein ||= appui.zone === 'frein';
+  }
+  MANUEL.gaz = gaz;
+  MANUEL.frein = frein;
+  appliquerManuel();
+}
+
+/** Les pédales suivent le pouce. Un détour vers Drift ou NOS conserve les gaz, sans répéter
+ * l'impulsion tant qu'on reste sur la touche. Le manche gauche est capturé indépendamment. */
+export function usePave() {
+  const touches = useRef(new Map<number, AppuiPouce>());
+  useEffect(() => {
+    const doigts = touches.current;
+    const vider = () => {
+      if (!doigts.size) return;
+      doigts.clear();
+      appliquerPedales(doigts);
+    };
+    const off = useDrive.subscribe((etat, avant) => {
+      if (etat.paused !== avant.paused || etat.direction !== avant.direction || etat.input.auto !== avant.input.auto) vider();
+    });
+    window.addEventListener('blur', vider);
+    return () => {
+      off();
+      window.removeEventListener('blur', vider);
+      vider();
+    };
+  }, []);
+
+  const choisir = (id: number, zone: CommandePouce) => {
+    const avant = touches.current.get(id);
+    if (avant?.zone === zone) return;
+    // Pour basculer du Drift au NOS (ou l'inverse), repasser par une pédale.
+    // Effleurer le bouton voisin en retirant le pouce ne doit pas consommer la réserve.
+    if ((avant?.zone === 'drift' || avant?.zone === 'nos') && (zone === 'drift' || zone === 'nos')) return;
+    const gaz = zone === 'gaz' || (zone !== 'frein' && !!avant?.gaz);
+    touches.current.set(id, { zone, gaz });
+    appliquerPedales(touches.current);
+    if (zone === 'drift') livePilot.current?.demanderDrift?.();
+    if (zone === 'nos') useDrive.getState().fireNos();
   };
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-label={nom}
-      aria-pressed={doigt !== null}
-      data-appui={doigt !== null}
-      onPointerDown={(event) => {
-        event.stopPropagation();
-        if (doigt !== null) return;
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-        setDoigt(event.pointerId);
-        onChange(true);
-      }}
-      onPointerUp={lacher}
-      onPointerCancel={lacher}
-      onLostPointerCapture={lacher}
-      onContextMenu={(event) => event.preventDefault()}
-      onKeyDown={(event) => {
-        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) onChange(true);
-      }}
-      onKeyUp={(event) => {
-        if (event.key === ' ' || event.key === 'Enter') onChange(false);
-      }}
-    >
-      {children}
-    </button>
-  );
+  const lever = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (touches.current.delete(event.pointerId)) appliquerPedales(touches.current);
+  };
+
+  return {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
+      event.stopPropagation();
+      const zone = commandeSousLePouce(event.target as Element);
+      if (!zone || event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      choisir(event.pointerId, zone);
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!touches.current.has(event.pointerId)) return;
+      // Sous capture, event.target reste le pavé. La cible réelle suit les contours CSS des boutons.
+      const cible = document.elementFromPoint(event.clientX, event.clientY);
+      if (!event.currentTarget.contains(cible)) {
+        lever(event);
+        return;
+      }
+      const zone = commandeSousLePouce(cible);
+      // Conserver l'appui pendant la traversée de l'espace entre deux boutons.
+      if (zone) choisir(event.pointerId, zone);
+    },
+    onPointerUp: lever,
+    onPointerCancel: lever,
+    onLostPointerCapture: lever,
+    onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
+  };
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { capture, openApp, openEntry, reloadSaved } from './helpers.ts';
+import { capture, openApp, openEntry, reloadSaved, waitOfflineReady } from './helpers.ts';
 
 // Son du moteur au garage (§ 9) : démarrer, ralenti, coup de gaz, couper ; changer de véhicule
 // coupe le moteur. L'état se lit dans data-moteur des commandes (Mécanique · Préparation).
@@ -131,6 +131,37 @@ test.describe('son du moteur', () => {
     await expect(panel).toHaveAttribute('data-moteur', 'coupe');
   });
 
+  test('sans pack, tous les moteurs et bruitages sont disponibles dès le premier départ hors ligne', async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await openApp(page);
+    await waitOfflineReady(page);
+    await context.setOffline(true);
+    await reloadSaved(page);
+    const missing = await page.evaluate(async () => {
+      const base = new URL('./assets/audio/', document.baseURI);
+      const engines = ['quatre-a-plat', 'diesel-turbo', 'bicylindre-v', 'quatre-en-ligne-moto', 'v8'];
+      const manifests = [...engines.map((id) => `engines/${id}/engine.json`), 'sfx/route/sfx.json', 'sfx/interface/sfx.json'];
+      const missing: string[] = [];
+      for (const path of manifests) {
+        const url = new URL(path, base);
+        type Sound = { fichier: string; empreinte: string };
+        const { boucles, ponctuels } = (await (await fetch(url)).json()) as { boucles: Sound[]; ponctuels: Sound[] };
+        for (const clip of [...boucles, ...ponctuels]) {
+          const file = new URL(`${clip.fichier}?v=${clip.empreinte}`, url);
+          const response = await fetch(file).catch(() => null);
+          if (!response?.ok || (await response.blob()).size === 0) missing.push(file.pathname);
+        }
+      }
+      return missing;
+    });
+    expect(missing).toEqual([]);
+    await openEntry(page, 'Préparation');
+    const panel = controls(page);
+    await panel.getByRole('button', { name: 'Démarrer' }).tap();
+    await expect(panel).toHaveAttribute('data-moteur', 'ralenti', { timeout: 30_000 });
+    await panel.getByRole('button', { name: 'Couper' }).tap();
+  });
+
   test('Chrome décode chaque boucle à sa longueur exacte : pas de trou ni de décalage au bouclage', async ({ page }) => {
     await openApp(page);
     const report = await page.evaluate(async () => {
@@ -155,6 +186,30 @@ test.describe('son du moteur', () => {
     for (const item of report) {
       expect(Math.abs(item.decoded - item.expected), item.file).toBeLessThanOrEqual(1);
       expect(item.first, `${item.file} : la boucle commence en plein son`).toBeGreaterThan(1e-4);
+    }
+  });
+});
+
+test.describe('chargement depuis le réseau avant installation', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('un démarreur manquant laisse le moteur tourner et se recharge au prochain démarrage', async ({ page }) => {
+    test.setTimeout(120_000);
+    let attempts = 0;
+    await page.route('**/assets/audio/engines/v8/start.ogg*', async (route) => {
+      attempts += 1;
+      if (attempts === 1) await route.abort();
+      else await route.continue();
+    });
+    await openApp(page);
+    await openEntry(page, 'Préparation');
+    const panel = controls(page);
+    for (const attempt of [1, 2]) {
+      await panel.getByRole('button', { name: 'Démarrer' }).tap();
+      await expect(panel).toHaveAttribute('data-moteur', 'ralenti', { timeout: 30_000 });
+      expect(attempts).toBe(attempt);
+      await panel.getByRole('button', { name: 'Couper' }).tap();
+      await expect(panel).toHaveAttribute('data-moteur', 'coupe');
     }
   });
 });

@@ -111,7 +111,7 @@ export interface MountedWheels {
   /** Pose de la caisse qui en résulte. */
   pose: BodyPose;
   /** Nœuds qui tournent (les ancres) et leur rayon, pour la sortie de nuit. */
-  spins: Array<{ node: Object3D; radius: number }>;
+  spins: Array<{ node: Object3D; radius: number; axle?: AxleWheel }>;
   dispose: () => void;
 }
 
@@ -183,7 +183,7 @@ export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind'
     wheel.add(rim);
     anchor.node.add(wheel);
     added.push(wheel);
-    spins.push({ node: anchor.node, radius: axle.outer });
+    spins.push({ node: anchor.node, radius: axle.outer, axle });
   }
   const pose = poseBody(rig, resolved);
   return {
@@ -221,7 +221,7 @@ export const STILL_BODY: Readonly<BodyPose> = Object.freeze({ y: 0, pitch: 0 });
 /** Roues posées d'un véhicule préparé (clé : sa racine) : tampon de pose et nœuds qui tournent. */
 export interface WheelMount {
   stamp: number;
-  spins: ReadonlyArray<{ node: Object3D; radius: number }>;
+  spins: Readonly<MountedWheels['spins']>;
 }
 
 export const useWheelMounts = create<{ mounts: Record<string, WheelMount>; publish: (key: string, spins: WheelMount['spins'] | null) => void }>()((set) => ({

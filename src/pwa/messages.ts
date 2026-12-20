@@ -1,6 +1,9 @@
 // Messages échangés entre le service worker et la page.
 // Fichier partagé par les deux mondes : aucun accès au DOM ni au worker ici.
 
+/** Morceaux intégrés écoutés, partagés entre la première page et le service worker. */
+export const WELCOME_CACHE = 'pmb-radio-accueil';
+
 /** Progression du précache pendant l'installation du service worker. */
 export interface PrecacheProgressMessage {
   type: 'pmb:precache';

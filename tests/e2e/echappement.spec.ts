@@ -95,11 +95,13 @@ test.describe('Mécanique · Échappement', () => {
     await openApp(page);
     await waitForScene(page);
 
-    // Le véhicule de départ (le concept) : ses sorties ne sont pas des pièces à part, il le dit.
+    // Le véhicule de départ (le concept) : les deux embouts ovales se personnalisent.
     await openEntry(page, 'Échappement');
     await expect(lignes(page).getByRole('button')).toHaveCount(4);
     await expect(lignes(page).getByRole('button', { name: /^Origine/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(panneau(page).locator('[data-finition="sans-sorties"]')).toBeVisible();
+    const sorties = panneau(page).getByRole('group', { name: 'Finition des sorties' });
+    await expect(sorties.getByRole('button')).toHaveCount(3);
+    await expect(sorties.getByRole('button', { name: /^Chrome/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(panneau(page).getByRole('region', { name: 'Son du moteur' })).toBeVisible();
 
     // Solde nul : la ligne libre se voit avec son cadenas et son prix ; l'appui explique ce qui manque.
@@ -128,7 +130,7 @@ test.describe('Mécanique · Échappement', () => {
     await expect(lignes(page).getByRole('button', { name: /^Libre/ })).not.toHaveAttribute('data-verrou', 'ferme');
     // 300 − 260, plus 25 $ du haut fait « Premier achat ».
     await expect(page.getByRole('button', { name: /Ton solde : 65 dollars/ })).toBeVisible();
-    // Ses sorties sont déclarées sous le bouclier (sans embout au modèle) : la ligne libre y crache.
+    // La ligne libre crache par les deux embouts.
     await expect(panneau(page).locator('[data-flammes="oui"]')).toBeVisible();
     await expect.poll(async () => ((await readBuilds(page))?.builds.concept as { parts?: Record<string, string> } | undefined)?.parts?.echappement).toBe('libre');
     // La sport reste verrouillée ; l'origine se remet d'un appui, gratuitement.

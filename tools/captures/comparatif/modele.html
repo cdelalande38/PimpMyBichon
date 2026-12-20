@@ -49,6 +49,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 footer{flex-direction:column;padding:0 0 12px;gap:9px}
 .commandes{justify-content:center;flex-wrap:wrap;width:100%;gap:16px}
 #curseur{width:clamp(120px,24vw,510px);height:34px;accent-color:var(--or);cursor:ew-resize}
+#ecoute:not([hidden]){display:flex;align-items:center;gap:6px;max-width:100%}
+#ecoute select{padding-inline:4px;max-width:28vw;min-height:40px}
+#ecoute button{min-height:40px;padding:0 10px}
+#ecoute button[aria-pressed=true]{color:#120e1c;background:var(--or)}
+#ecoute span{font-variant-numeric:tabular-nums;font-size:13px}
 #legende{margin:0;text-align:center;font-size:clamp(14px,1.1vw,18px);max-width:95ch;color:#edeaf5}
 #touches{font-size:12px;color:var(--muet);text-align:center;word-spacing:2px}
 kbd{font:600 12px system-ui;color:#fff}
@@ -74,6 +79,8 @@ kbd{font:600 12px system-ui;color:#fff}
   .choix{justify-content:center;width:100%}
   .choix button{flex:1;padding:0 5px}
   #legende{font-size:13px}
+  #ecoute button{padding-inline:5px}
+  #ecoute span{font-size:11px}
 }
 @media (max-height:550px){
   .marque,#touches,#legende{display:none}
@@ -119,8 +126,18 @@ html[data-leger] #touches{display:none}
     </div>
     <input id="curseur" type="range" min="0" max="100" step="1" value="50" aria-label="Part de l’image avant">
   </div>
+  <div id="ecoute" hidden>
+    <select id="motorisation" aria-label="Écouter le moteur" hidden>
+      <option>Van</option><option>Concept</option><option>Cox</option><option>Bobber</option><option>Sportive</option>
+    </select>
+    <button type="button" aria-pressed="false">Son avant</button>
+    <button type="button" aria-pressed="false">Son après</button>
+    <span>V8 · 12 s</span>
+    <audio preload="none"></audio>
+    <audio preload="none"></audio>
+  </div>
   <p id="legende" aria-live="polite"></p>
-  <div id="touches"><kbd>← →</kbd> Écrans　 <kbd>3</kbd> 3D　 <kbd>4</kbd> Circuits　 <kbd>5</kbd> Lumière　 <kbd>6</kbd> Détails　 <kbd>7</kbd> Miami　 <kbd>8</kbd> Cox　 <kbd>9</kbd> Van　 <kbd>0</kbd> Atelier　 <kbd>M</kbd> Montagne　 <kbd>G</kbd> Drift　 <kbd>T</kbd> Trajectoire　 <kbd>R</kbd> Route　 <kbd>O</kbd> Ombres　 <kbd>P</kbd> Port　 <kbd>L</kbd> Façades　 <kbd>V</kbd> Conduite　 <kbd>S</kbd> Souris　 <kbd>I</kbd> Immersion　 <kbd>A / B</kbd> Avant / Après　 <kbd>C</kbd> Comparer　 <kbd>D</kbd> Côte à côte　 <kbd>Z</kbd> Zoom menus　 <kbd>F</kbd> Plein écran</div>
+  <div id="touches"><kbd>← →</kbd> Écrans　 <kbd>3</kbd> 3D　 <kbd>4</kbd> Circuits　 <kbd>5</kbd> Lumière　 <kbd>6</kbd> Détails　 <kbd>7</kbd> Miami　 <kbd>8</kbd> Cox　 <kbd>9</kbd> Van　 <kbd>0</kbd> Atelier　 <kbd>E</kbd> Embouts　 <kbd>K</kbd> Carrière　 <kbd>M</kbd> Montagne　 <kbd>G</kbd> Drift　 <kbd>T</kbd> Trajectoire　 <kbd>R</kbd> Route　 <kbd>O</kbd> Ombres　 <kbd>P</kbd> Port　 <kbd>L</kbd> Façades　 <kbd>V</kbd> Conduite　 <kbd>S</kbd> Souris　 <kbd>I</kbd> Immersion　 <kbd>A / B</kbd> Avant / Après　 <kbd>C</kbd> Comparer　 <kbd>D</kbd> Côte à côte　 <kbd>Z</kbd> Zoom menus　 <kbd>F</kbd> Plein écran</div>
 </footer>
 <dialog id="film" aria-label="Conduite avant et après">
   <form method="dialog"><strong id="titre-film"></strong><button type="button" id="autre-film"></button><button type="button" id="voir-immersion">Vitesse et son</button><button>Fermer</button></form>
@@ -167,6 +184,39 @@ function afficher(action, part, manuel = true){
   boutons.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   ajuster();
 }
+const extraits = /*SONS*/;
+const moteurs = el('motorisation');
+const sons = [...el('ecoute').querySelectorAll('audio')];
+const ecouter = [...el('ecoute').querySelectorAll('button')];
+function arreterSons(){
+  sons.forEach(son => son.pause());
+  ecouter.forEach(b => b.setAttribute('aria-pressed','false'));
+  el('ecoute').querySelector('span').textContent = moteurs.hidden ? 'V8 · 12 s' : '8 s';
+}
+function chargerSons(){
+  arreterSons();
+  const paire = extraits[moteurs.hidden ? 0 : moteurs.selectedIndex + 1];
+  sons.forEach((son,i) => { son.src = 'data:audio/mpeg;base64,' + paire[i]; });
+}
+moteurs.onchange = chargerSons;
+sons.forEach((son,i) => {
+  son.onended = arreterSons;
+  son.ontimeupdate = () => {
+    if (son.paused) return;
+    const t = son.currentTime;
+    el('ecoute').querySelector('span').textContent = !moteurs.hidden ? (t < 1 ? 'Ralenti' : t < 3.5 ? 'Gaz' : t < 3.85 ? 'Rapport' : t < 5.5 ? 'Gaz' : 'Retenue') : t < 2.4 ? 'Gaz' : t < 5 ? 'Courbe' : t < 7.3 ? 'Serré' : t < 10.6 ? 'Drift' : 'Frein';
+  };
+  ecouter[i].onclick = () => {
+    const stop = !son.paused;
+    const autre = sons[1 - i];
+    const temps = autre.paused ? 0 : autre.currentTime;
+    arreterSons();
+    if (stop) return;
+    son.currentTime = temps;
+    ecouter[i].setAttribute('aria-pressed','true');
+    son.play().catch(arreterSons);
+  };
+});
 function ouvrir(i, format = appareil){
   position = (i + album.length) % album.length;
   const page = album[position];
@@ -178,6 +228,10 @@ function ouvrir(i, format = appareil){
   el('zoom').hidden = prise.appareil !== 'portrait' || page.prises.length < 2;
   el('compte').textContent = String(position + 1).padStart(2,'0') + ' / ' + album.length;
   el('legende').textContent = page.legende;
+  arreterSons();
+  moteurs.hidden = page.cle !== 'prepa-banc';
+  el('ecoute').hidden = moteurs.hidden && page.cle !== 'tunnel-drift';
+  if (!el('ecoute').hidden) chargerSons();
   const eclairage = ['ombrage', 'soleil', 'passage', 'tubes', 'enseigne', 'reflets'].includes(page.cle);
   const route = ['asphalte', 'averse', 'ruban', 'chaussees', 'zebres'].includes(page.cle);
   const id = page.cle === 'corde' ? 'corde' : route ? 'route' : eclairage ? 'ombres' : 'conduite';
@@ -276,6 +330,8 @@ document.onkeydown = e => {
   else if (key === '7') ouvrirChapitre('deco');
   else if (key === '8') ouvrirChapitre('phares');
   else if (key === '9') ouvrirChapitre('calandre');
+  else if (key === 'k') ouvrirChapitre('saison');
+  else if (key === 'e') ouvrirChapitre('embouts');
   else if (key === 'm') ouvrirChapitre('approche');
   else if (key === 'g') ouvrirChapitre('glisse');
   else if (key === 't') ouvrirChapitre('corde');

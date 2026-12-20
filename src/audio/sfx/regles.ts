@@ -10,6 +10,7 @@ import { ESTIMATION_GLISSE, type BoucleRoute, type Declencheur, type Glisse, typ
 /** Ce que les boucles écoutent, relu dix fois par seconde. */
 export interface EtatRoute {
   habitacle?: boolean;
+  enAppui?: boolean;
   vitesseKmh: number;
   /** Pluie qui tombe là où roule le véhicule, de 0 à 1 (0 sous la voûte). */
   pluie: number;
@@ -22,8 +23,7 @@ export interface EtatRoute {
   /** Poussée du NOS en cours. */
   nos: boolean;
   /**
-   * Glisse brute des pneus, de 0 (ils tiennent) à 1 (ils glissent franchement) : `DriveMotion.slip`
-   * du pilote, ou `glisseMesuree` à défaut. Absente : 0. Le lecteur la fait passer par `suivreGlisse`.
+   * Intensité de dérive de la caisse (`intensiteDrift`), de 0 à 1. Absente : 0. Le lecteur la fait passer par `suivreGlisse`.
    */
   glisse?: number;
   /**
@@ -35,9 +35,13 @@ export interface EtatRoute {
 
 /** Un instant du moteur et du véhicule, pour les déclencheurs (deux instants : avant, maintenant). */
 export interface InstantRoute {
+  /** Durée continue à la limite du train avant (secondes). */
+  virage?: number;
   vitesseKmh: number;
   /** Accélération, en m/s² ; négative au freinage. */
   accel: number;
+  /** Frein sollicité, sans autre bruit de pneus prioritaire. */
+  frein?: boolean;
   /** Passage de rapport en cours. */
   shifting: boolean;
   /** Charge du moteur, de 0 à 1. */
@@ -156,6 +160,19 @@ export function suivreGlisse(suivi: SuiviGlisse, brute: number, vitesseKmh: numb
   return suivi.valeur;
 }
 
+/** Le bruit long suit la dérive de la caisse par rapport à sa trajectoire.
+ * Le patinage au départ, un mur et une consigne de volant ne suffisent jamais. */
+export function intensiteDrift(angle: number, vitesse: number): number {
+  return unite((Math.abs(angle) - 0.045) / 0.23) * (0.72 + 0.28 * unite(vitesse / 30));
+}
+
+/** Un appui près de la limite réelle sur une courbe de rayon inférieur à 150 m.
+ * Un changement de file bref est filtré par la durée minimale du déclencheur. */
+export function virageSerre(vitesse: number, lateral: number, grip: number, angle: number): boolean {
+  const appui = Math.abs(lateral);
+  return vitesse >= 10 && Math.abs(angle) < 0.07 && appui >= 0.93 * Math.max(1, grip) && appui > vitesse * vitesse / 150;
+}
+
 /** Ce que le pilote dit des pneus, pour `glisseMesuree` (rien d'autre n'est lu du pilote). */
 export interface MesureGlisse {
   /** `DriveMotion.slip`, s'il est publié. */
@@ -189,8 +206,10 @@ export function glisseMesuree(m: MesureGlisse): number {
  */
 export function declenche(d: Declencheur, avant: InstantRoute, maintenant: InstantRoute, alea: number): boolean {
   switch (d.type) {
+    case 'virage':
+      return (maintenant.virage ?? 0) >= d.duree && (avant.virage ?? 0) < d.duree;
     case 'freinage': {
-      const fort = (i: InstantRoute) => -i.accel >= d.deceleration && i.vitesseKmh >= d.vitesseMin;
+      const fort = (i: InstantRoute) => i.frein === true && -i.accel >= d.deceleration && i.vitesseKmh >= d.vitesseMin;
       return fort(maintenant) && !fort(avant);
     }
     case 'rapport':
@@ -217,6 +236,8 @@ export function ponctuelPart(p: PonctuelRoute, avant: InstantRoute, maintenant: 
 export function copierInstant(de: InstantRoute, vers: InstantRoute): void {
   vers.vitesseKmh = de.vitesseKmh;
   vers.accel = de.accel;
+  vers.frein = de.frein;
+  vers.virage = de.virage;
   vers.shifting = de.shifting;
   vers.charge = de.charge;
   vers.regime = de.regime;

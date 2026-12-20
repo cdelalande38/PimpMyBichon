@@ -181,7 +181,7 @@ export const NEON_TUBE = Object.freeze({ rayon: 0.011, ruban: 0.006, min: 0.003,
  * posée au sol amène le pneu sous la voûte, il remonte dans l'arche, jamais dans le pneu (`jeu` : écart
  * gardé). Une moto a un cercle de chaque côté de la jante, à `jante` de son rayon, à `cote` du flanc du pneu.
  */
-export const NEON_ARCEAUX = Object.freeze({ de: 20, a: 160, pas: 14, jante: 0.82, cercle: 20, cote: 0.035, jeu: 0.002 });
+export const NEON_ARCEAUX = Object.freeze({ de: 20, a: 160, pas: 14, jante: 0.82, cercle: 32, cote: 0.005, jeu: 0.002 });
 
 /** Rayon et cote d'un passage de roue : bornes de la validation (m). */
 const PASSAGE = Object.freeze({ rayon: [0.15, 0.8] as const });

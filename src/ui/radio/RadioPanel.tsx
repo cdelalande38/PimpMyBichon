@@ -423,17 +423,6 @@ function RadioPanelBody() {
   const status = useRadio((state) => state.status);
   const stations = useRadio((state) => state.catalog.stations);
 
-  if (status === 'indisponible') {
-    return (
-      <div className="radio-panel">
-        <OfferCard />
-        <p className="radio-empty">
-          Le stockage privé n’est pas disponible dans ce navigateur, donc la radio ne peut rien garder. Ouvre
-          l’atelier dans Chrome, hors navigation privée, pour écouter ta musique.
-        </p>
-      </div>
-    );
-  }
   if (status === 'chargement') {
     return (
       <div className="radio-panel">
@@ -448,7 +437,7 @@ function RadioPanelBody() {
 
   return (
     <div className="radio-panel">
-      <OfferCard />
+      {status === 'pret' && <OfferCard />}
       <JobCard />
       <Player />
       {stations.length > 0 && (
@@ -463,8 +452,17 @@ function RadioPanelBody() {
           </ul>
         </section>
       )}
-      <AddMusic empty={!stations.some((station) => !station.builtin)} welcome={stations.find((station) => station.builtin)?.name ?? null} />
-      <StorageLine />
+      {status === 'pret' ? (
+        <>
+          <AddMusic empty={!stations.some((station) => !station.builtin)} welcome={stations.find((station) => station.builtin)?.name ?? null} />
+          <StorageLine />
+        </>
+      ) : (
+        <p className="radio-empty">
+          Le stockage privé n’est pas disponible dans ce navigateur. Tu peux écouter la radio intégrée.
+          Pour importer ta musique, ouvre l’atelier dans Chrome, hors navigation privée.
+        </p>
+      )}
     </div>
   );
 }

@@ -416,12 +416,14 @@ export interface ExhaustOutlet {
 /**
  * Ligne d'échappement (src/data/echappement.ts) : les sorties d'où partent les flammes en sortie de nuit
  * (src/drive/scene/flammes.ts), et les nœuds du modèle qui portent les sorties, dont les pièces de métal
- * prennent la finition choisie (src/scene/vehicle/echappement.ts). Sans `nodes` : pas de finition ;
+ * prennent la finition choisie (src/scene/vehicle/echappement.ts). Sans nœuds ni embouts : pas de finition ;
  * sans section : ni flammes ni finition (le son, lui, change toujours).
  */
 export interface ExhaustSpec {
   /** Une à quatre sorties. */
   outlets: readonly ExhaustOutlet[];
+  /** Profil des embouts à monter sur une caisse dépourvue de tuyaux. Exclusif de nodes. */
+  tips?: 'oval' | 'round';
   /** Nœuds du modèle qui portent les sorties (« echappement »). */
   nodes?: readonly string[];
 }

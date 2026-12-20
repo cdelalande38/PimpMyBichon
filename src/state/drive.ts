@@ -38,6 +38,7 @@ import { cleScore, medailleDrift, scoreReference } from '../data/drift.ts';
 import type { Bilan, FormatCourse, ResultatCourse } from '../jeu/contrat.ts';
 import { cloturerCourse } from '../jeu/bilan.ts';
 import { conclureRendezVous } from '../jeu/carriereCloture.ts';
+import type { EchecEnCourse } from '../jeu/carriere.ts';
 import type { RendezVous } from '../data/carriere.ts';
 import { mapById, MAPS } from '../data/maps.ts';
 import { MOMENT_PAR_DEFAUT, momentCourse, momentOf, type Moment } from '../data/moments.ts';
@@ -342,6 +343,7 @@ export interface DriveState extends DriveStore {
    */
   terminerCourse: (course: CourseFinie) => void;
   /** Rendez-vous de carrière en cours (tout imposé), ou `null` en sortie libre. Jamais sauvegardé. */
+  objectifRate: EchecEnCourse | null;
   rendezVous: RendezVousEnCours | null;
   /** Prépare la sortie d'un rendez-vous : carte, départ, format, météo et moment imposés ; l'appelant ouvre la sortie. */
   lancerRendezVous: (rdv: RendezVous, numero: number, total: number) => void;
@@ -426,7 +428,7 @@ export const useDrive = create<DriveState>()(
           if (state.map === null) return state;
           const nos = state.input.nos === undefined ? {} : { nos: state.input.nos };
           const input: DriveInput = { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...nos };
-          return { apercu: false, fondu: 'non', fin: null, course: state.course + 1, input, camera: CAMERA_A_LA_MAIN, director: false, slow: false, paused: false };
+          return { apercu: false, fondu: 'non', fin: null, objectifRate: null, course: state.course + 1, input, camera: CAMERA_A_LA_MAIN, director: false, slow: false, paused: false };
         }),
       laisserConduire: () =>
         set((state) => {
@@ -556,9 +558,11 @@ export const useDrive = create<DriveState>()(
           return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...nos }, director: true };
         });
       },
+      objectifRate: null,
       rendezVous: null,
       lancerRendezVous: (rdv, numero, total) =>
         set((state) => ({
+          objectifRate: null,
           rendezVous: { id: rdv.id, numero, total, ...(rdv.contraintes.includes('sans-nos') && { sansNos: true }), libre: state.rendezVous?.libre ?? { moment: state.moment, weather: state.weather, format: state.format } },
           choice: { map: rdv.carte, start: rdv.depart },
           moment: rdv.moment,

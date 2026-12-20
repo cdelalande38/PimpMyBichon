@@ -45,7 +45,7 @@ import { resolveWheels, TIRE_PAINT, WHEEL_SLOTS, wheelFiles } from '../../data/w
 import type { Build } from '../../data/vehicleTypes.ts';
 import { useHabitacle } from './habitacle.ts';
 import { usePieces } from './pieces.ts';
-import { separerEchappement, useFinitionEchappement } from './echappement.ts';
+import { monterEmbouts, separerEchappement, useFinitionEchappement } from './echappement.ts';
 import { useCapotScene } from './capot.ts';
 import { finirCapot, noterFusion, preparerCapot, type CapotRig } from './capotRig.ts';
 import { useFlammesGarage } from './flammes.ts';
@@ -440,6 +440,9 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
   size = box.getSize(new Vector3());
   const center = box.getCenter(new Vector3());
   turn.position.set(-center.x, -box.min.y, -center.z);
+
+  // Repère des manifestes, après centrage. Les embouts suivent la caisse comme les jets du NOS.
+  monterEmbouts(body, vehicle.exhaust, mergedGeometries, owned, VEHICLE_RENDER_ORDER);
 
   // Roues et pièces au sol rangées à part, à la même place.
   root.updateMatrixWorld(true);

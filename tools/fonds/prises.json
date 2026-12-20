@@ -1,25 +1,25 @@
 {
-  "garage": { "cadrage": "Trois-quarts avant" },
+  "garage": { "cadrage": "Trois-quarts arrière", "distance": 1.24, "champ": 1.18, "portrait": { "cadrage": "Trois-quarts avant" } },
   "cartes": {
     "monaco-ville": {
-      "vehicule": "concept", "peinture": "candy:00c2b8", "meteo": "pluie", "s": 1220, "camera": "orbite",
-      "orbite": { "yaw": 2.9, "pitch": 0.1, "distance": 8 },
-      "portrait": { "orbite": { "yaw": 2.9, "pitch": 0.1, "distance": 13 } }
+      "vehicule": "cox", "peinture": "metallise:b42a24", "moment": "aurore", "meteo": "sec", "s": 1214, "camera": "orbite",
+      "orbite": { "yaw": 2.10, "pitch": 0.16, "distance": 8.2 },
+      "portrait": { "orbite": { "yaw": 1.94, "pitch": 0.105, "distance": 15.5 } }
     },
     "monaco-circuit": {
-      "vehicule": "concept", "peinture": "candy:ff8a00", "meteo": "pluie", "s": 2650, "camera": "orbite",
-      "orbite": { "yaw": 2.9, "pitch": 0.08, "distance": 8.5 },
-      "portrait": { "orbite": { "yaw": 2.9, "pitch": 0.08, "distance": 13 } }
+      "vehicule": "concept", "peinture": "candy:ff8a00", "moment": "nuit", "meteo": "pluie", "s": 1630, "camera": "orbite",
+      "orbite": { "yaw": -0.34, "pitch": 0.12, "distance": 7 },
+      "portrait": { "orbite": { "yaw": -0.22, "pitch": 0.11, "distance": 11.6 } }
     },
     "miami-beach": {
-      "vehicule": "concept", "peinture": "candy:ff2d8a", "meteo": "pluie", "s": 600, "camera": "orbite",
-      "orbite": { "yaw": 2.9, "pitch": 0.1, "distance": 8.5 },
-      "portrait": { "orbite": { "yaw": 2.9, "pitch": 0.1, "distance": 13 } }
+      "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "pluie", "s": 600, "camera": "orbite",
+      "orbite": { "yaw": 2.64, "pitch": 0.1, "distance": 8.2 },
+      "portrait": { "orbite": { "yaw": 2.64, "pitch": 0.1, "distance": 13 } }
     },
     "plateau-matheysin": {
-      "vehicule": "concept", "peinture": "metallise:2f6bff", "meteo": "pluie", "s": 6300, "camera": "orbite",
-      "orbite": { "yaw": 3.4, "pitch": 0.1, "distance": 8.5 },
-      "portrait": { "orbite": { "yaw": 3.4, "pitch": 0.1, "distance": 13 } }
+      "vehicule": "sportive", "peinture": "metallise:e34513", "moment": "jour", "meteo": "sec", "s": 250, "camera": "orbite",
+      "orbite": { "yaw": -1.15, "pitch": 0.18, "distance": 5.7 },
+      "portrait": { "s": 241, "orbite": { "yaw": -0.84, "pitch": 0.10, "distance": 10.2 } }
     }
   }
 }

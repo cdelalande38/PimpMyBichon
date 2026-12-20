@@ -32,12 +32,12 @@ function secondes(s: number): string {
 /** Titre et phrase du verdict. */
 export function texteVerdict(v: VerdictRendezVous, temps: number): { titre: string; phrase: string } {
   const n = v.saisonNumero > 1 ? `${v.numero} (saison ${v.saisonNumero})` : `${v.numero}`;
-  if (v.bouclee) return { titre: 'Carrière bouclée', phrase: `Toutes les saisons sont réussies. Chapeau ! Une suite viendra ; d’ici là, rejoue tes épreuves pour l’or.` };
+  if (v.bouclee) return { titre: 'Carrière bouclée', phrase: `Tu as terminé la saison ${v.saisonNumero}, « ${v.saison.titre} ». Une suite viendra. D’ici là, tu peux améliorer tes chronos.` };
   if (v.saisonBouclee) {
     const suivante = SAISONS[v.suivantSaison - 1];
     return {
       titre: `Saison ${v.saisonNumero} bouclée`,
-      phrase: `${v.saison.titre} : les ${v.total} épreuves sont réussies.${v.prime > 0 ? ` La prime de ${dollars(v.prime)} est dans tes gains.` : ''}${suivante ? ` La saison ${v.suivantSaison}, « ${suivante.titre} », s’ouvre : ${suivante.sousTitre.charAt(0).toLowerCase()}${suivante.sousTitre.slice(1)}` : ''}`,
+      phrase: `Tu as réussi les ${v.total} épreuves de « ${v.saison.titre} ».${v.prime > 0 ? ` La prime de ${dollars(v.prime)} est dans tes gains.` : ''}${suivante ? ` La saison ${v.suivantSaison}, « ${suivante.titre} », s’ouvre.` : ''}`,
     };
   }
   switch (v.raison) {
@@ -68,11 +68,24 @@ export function ProchainRendezVous({ bilan }: { bilan?: Bilan }) {
   const v = verdictDe(source);
   if (!v || !source) return null;
   const { titre, phrase } = texteVerdict(v, source.resultat.temps);
+  const podium = v.podium;
   const annonce = v.reussi && !v.bouclee && v.suivant;
   const prochain = v.saisonBouclee ? `Saison ${v.suivantSaison}, premier rendez-vous` : 'Prochain rendez-vous';
   return (
     <div className="fin-course-bloc carriere-fin" aria-labelledby="carriere-fin-titre" data-verdict={v.reussi ? 'reussi' : 'manque'} data-bouclee={v.bouclee || undefined}>
       <h3 id="carriere-fin-titre">{titre}</h3>
+      {podium && (
+        <dl className="carriere-podium" aria-label={`Meilleures médailles de la saison ${v.saisonNumero}`}>
+          {(['or', 'argent', 'bronze', 'sans'] as const).map((rang) =>
+            rang === 'sans' && !podium.sans ? null : (
+              <div key={rang} data-rang={rang}>
+                <dt>{{ or: 'Or', argent: 'Argent', bronze: 'Bronze', sans: 'Sans médaille' }[rang]}</dt>
+                <dd>{podium[rang]}</dd>
+              </div>
+            ),
+          )}
+        </dl>
+      )}
       <p className="carriere-fin-phrase" role="status">
         {phrase}
       </p>

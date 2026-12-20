@@ -10,12 +10,72 @@ const dossier = process.env.PMB_CAPTURES ?? 'captures/decembre';
 mkdirSync(dossier, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-features=Vulkan', '--use-angle=vulkan'] });
 try {
-  for (const nom of ['glisse', 'contrat', 'epingle', 'lacs']) {
+  for (const nom of ['glisse', 'contrat', 'epingle', 'lacs', 'saison', 'finale']) {
     if (process.argv.length > 3 && !process.argv.slice(3).includes(nom)) continue;
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR', reducedMotion: 'reduce' });
     page.on('pageerror', e => console.error(e.message));
     page.setDefaultTimeout(90000);
     await page.goto('http://localhost:' + (process.env.PMB_PORT ?? '4916') + '/PimpMyBichon/');
+    if (nom === 'saison' || nom === 'finale') {
+      // Sauvegarde de démo dans un contexte neuf. Seuls les résultats sont simulés,
+      // la clôture, le calcul des récompenses et la navigation sont ceux du jeu.
+      await page.waitForSelector('[data-bench="pret"]');
+      await page.locator('.tuto-chargement').waitFor({ state: 'hidden' });
+      await page.evaluate(async (derniere) => {
+        const { useJeu } = await import(new URL('src/state/jeu.ts', location.href).href);
+        const { useDrive } = await import(new URL('src/state/drive.ts', location.href).href);
+        const { SAISONS } = await import(new URL('src/data/carriere.ts', location.href).href);
+        const saisons = SAISONS.slice(0, derniere ? SAISONS.length : 1);
+        const courses = saisons.at(-1).rendezVous;
+        const liste = saisons.flatMap((/** @type {any} */ s) => s.rendezVous).slice(0, -1);
+        const resultats = Object.fromEntries(liste.map((/** @type {any} */ r, /** @type {number} */ i) =>
+          [r.id, { reussi: true, essais: 2, meilleurTemps: 90, medaille: derniere || i % 2 || r.objectif === 'or' ? 'or' : r.objectif === 'argent' || i % 4 ? 'argent' : 'bronze' }]));
+        useJeu.setState({ carriere: { resultats }, solde: 900 });
+        useDrive.getState().lancerRendezVous(courses.at(-1), courses.length, courses.length);
+        location.hash = '#/sortie';
+      }, nom === 'finale');
+      await page.locator('.drive-stage[data-sortie="prete"]').waitFor();
+      await page.evaluate(async () => {
+        const { useDrive } = await import(new URL('src/state/drive.ts', location.href).href);
+        const { rendezVousParId } = await import(new URL('src/data/carriere.ts', location.href).href);
+        const { seuilObjectif } = await import(new URL('src/jeu/carriereCloture.ts', location.href).href);
+        const d = useDrive.getState();
+        const { carte, depart, format, meteo } = rendezVousParId(d.rendezVous.id);
+        const course = { carte, depart, format, meteo, vehicule: 'concept' };
+        const temps = seuilObjectif('or', course) - 0.6;
+        d.terminerCourse({ ...course, temps, tours: Array(3).fill(temps / 3), stats: { distance: 10010, vitesseMax: 212, glisse: 0, nos: 0, chocs: 0 } });
+      });
+      const bilan = page.locator('.carriere-fin');
+      await bilan.waitFor({ timeout: 60000 });
+      assert.equal(await bilan.locator('#carriere-fin-titre').textContent(), nom === 'saison' ? 'Saison 1 bouclée' : 'Carrière bouclée');
+      const suite = page.locator('[data-acte="suivante"]');
+      assert.equal(await suite.count(), nom === 'saison' ? 1 : 0);
+      await page.locator('.fin-course-notifs').waitFor({ state: 'hidden' });
+      for (const paysage of [false, true]) {
+        if (paysage) await page.setViewportSize({ width: 844, height: 390 });
+        // Même point de départ dans la colonne de droite, la première ligne du bilan de carrière.
+        await bilan.evaluate(el => el.scrollIntoView({block:'start'}));
+        await page.waitForTimeout(500);
+        const file = dossier + '/' + prise + '-' + nom + (paysage ? '-paysage' : '-portrait') + '.png';
+        if (prise !== 'avant' || !existsSync(file)) await page.screenshot({path:file});
+        console.log(file, await bilan.boundingBox());
+        if (prise === 'apres') {
+          const podium = bilan.locator('.carriere-podium');
+          assert.equal(await podium.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+          if (nom === 'finale') assert.match(await podium.innerText(), /12/);
+        }
+      }
+      if (nom === 'saison') {
+        await suite.tap();
+        await page.locator('.drive-stage[data-sortie="prete"]').waitFor();
+        assert.equal(await page.evaluate(async () => {
+          const { useDrive } = await import(new URL('src/state/drive.ts', location.href).href);
+          return useDrive.getState().rendezVous.id;
+        }), 'argent-sans-nos');
+      }
+      await page.close();
+      continue;
+    }
     if (nom === 'epingle' || nom === 'lacs') {
       // Même ancien score de démonstration et même résultat dans les deux
       // sessions. Aucun temps ni score n'est mesuré par cette capture.

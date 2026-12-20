@@ -6,10 +6,15 @@
 import { CubeCamera, HalfFloatType, WebGLCubeRenderTarget, type Camera, type Object3D, type Scene, type Vector3, type WebGLRenderer } from 'three';
 import { NO_MIRROR_LAYER, PROBE_ONLY_LAYER } from '../../render/layers.ts';
 
+// Garder le ciel (+Y, peu de géométrie) pour l’image du filtrage PMREM.
+// Le miroir standard partage ses images avec les faces −X, −Y et +Z.
+// Chaque caméra continue d’écrire dans sa propre face de la texture.
+const ORDRE_FACES = [1, 0, 3, 5, 4, 2] as const;
+
 export class MovingProbe {
   readonly target: WebGLCubeRenderTarget;
   private readonly cube: CubeCamera;
-  private face = 0;
+  private phase = 0;
   private frame = 0;
 
   constructor(size: number, far: number) {
@@ -22,11 +27,18 @@ export class MovingProbe {
   }
 
   private renderFace(gl: WebGLRenderer, scene: Scene): void {
-    const camera = this.cube.children[this.face] as Camera;
-    gl.setRenderTarget(this.target, this.face);
+    const face = ORDRE_FACES[this.phase]!;
+    const camera = this.cube.children[face] as Camera;
+    gl.setRenderTarget(this.target, face);
     gl.render(scene, camera);
-    this.face = (this.face + 1) % 6;
-    if (this.face === 0) this.target.texture.needsPMREMUpdate = true;
+    this.phase = (this.phase + 1) % ORDRE_FACES.length;
+    if (this.phase === 0) this.target.texture.needsPMREMUpdate = true;
+  }
+
+  /** Après un pas par image, réserver les pas 1, 3, 5 (ou 1, 4) au miroir.
+   * Au sixième pas, la phase revient à zéro et Three filtre le cube entier. */
+  miroirDu(periode: 2 | 3): boolean {
+    return this.phase % periode === 1;
   }
 
   /** Rend la face suivante (ou les six si `all`) depuis `position`, `hidden` masqués le temps du rendu. */
@@ -37,7 +49,7 @@ export class MovingProbe {
       this.cube.coordinateSystem = gl.coordinateSystem;
       this.cube.updateCoordinateSystem();
     }
-    if (this.face === 0 || all) {
+    if (this.phase === 0 || all) {
       this.cube.position.copy(position);
       this.cube.updateMatrixWorld(true);
     }
@@ -46,8 +58,8 @@ export class MovingProbe {
     const previousLevel = gl.getActiveMipmapLevel();
     for (let i = 0; i < hidden.length; i += 1) (hidden[i] as Object3D).visible = false;
     if (all) {
-      this.face = 0;
-      for (let i = 0; i < 6; i += 1) this.renderFace(gl, scene);
+      this.phase = 0;
+      for (let i = 0; i < ORDRE_FACES.length; i += 1) this.renderFace(gl, scene);
     } else this.renderFace(gl, scene);
     for (let i = 0; i < hidden.length; i += 1) (hidden[i] as Object3D).visible = true;
     gl.setRenderTarget(previous, previousFace, previousLevel);

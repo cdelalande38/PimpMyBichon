@@ -17,6 +17,7 @@ import {
   BufferGeometry,
   Color,
   Group,
+  Matrix3,
   Matrix4,
   Mesh,
   Object3D,
@@ -98,6 +99,7 @@ export const NEON_RENDU = Object.freeze({
 
 /** Bords de la chaussée « à l'infini » : au garage, rien ne coupe la lueur. */
 const SANS_BORD = 1e4;
+const AXE_Z = new Vector3(0, 0, 1);
 
 export interface NeonUniforms {
   [name: string]: { value: unknown };
@@ -113,6 +115,8 @@ export interface NeonUniforms {
   /** Distance du milieu du véhicule aux bords de la chaussée, à gauche (−Z) et à droite (+Z), en mètres. */
   uBords: { value: Vector2 };
   uAvance: { value: number };
+  uFourche: { value: Matrix4 };
+  uFourcheSol: { value: Matrix3 };
 }
 
 function createUniforms(): NeonUniforms {
@@ -128,6 +132,8 @@ function createUniforms(): NeonUniforms {
     uLarge: { value: NEON_RENDU.largeurGarage },
     uBords: { value: new Vector2(SANS_BORD, SANS_BORD) },
     uAvance: { value: 0 },
+    uFourche: { value: new Matrix4() },
+    uFourcheSol: { value: new Matrix3() },
   };
 }
 
@@ -138,6 +144,10 @@ uniform float uLevel[NEON_ZONES];
 uniform float uBreath[NEON_ZONES];
 uniform float uTime;
 attribute float aZone;
+// L'identité au garage et sur les voitures. Les roues avant sont du côté +X du véhicule.
+bool roueAvant() {
+  return position.x > 0.0 && int(aZone + 0.5) == ${NEON_ZONES.findIndex((zone) => zone.id === 'roues')};
+}
 float neonLevel( out vec3 color ) {
   int z = int( aZone + 0.5 );
   float breath = 0.5 + 0.5 * sin( uTime * ${(2 * Math.PI / NEON_RESPIRATION.periode).toFixed(5)} );
@@ -150,6 +160,7 @@ const TUBE_SHADER = {
   vertexShader: /* glsl */ `
 ${ZONE_HEAD}
 uniform float uGlow;
+uniform mat4 uFourche;
 varying vec3 vColor;
 varying vec3 vNormalV;
 varying vec3 vViewPos;
@@ -157,8 +168,14 @@ void main() {
   vec3 color;
   float level = neonLevel( color );
   vColor = color * level * uGlow;
-  vec4 mv = modelViewMatrix * vec4( position, 1.0 );
-  vNormalV = normalMatrix * normal;
+  vec4 p = vec4( position, 1.0 );
+  vec3 n = normal;
+  if (roueAvant()) {
+    p = uFourche * p;
+    n = mat3(uFourche) * n;
+  }
+  vec4 mv = modelViewMatrix * p;
+  vNormalV = normalMatrix * n;
   vViewPos = -mv.xyz;
   // Zone éteinte : ses sommets sortent du champ, rien n'est dessiné.
   gl_Position = level > 0.0 ? projectionMatrix * mv : vec4( 2.0, 2.0, 2.0, 1.0 );
@@ -185,6 +202,7 @@ uniform vec2 uCamDir;
 uniform float uLarge;
 uniform vec2 uBords;
 uniform float uAvance;
+uniform mat3 uFourcheSol;
 attribute vec2 aOut;
 attribute float aD;
 attribute float aForce;
@@ -197,6 +215,10 @@ void main() {
   float level = neonLevel( color ) * uHalo;
   vec3 p = position;
   vec2 out2 = aOut * uLarge;
+  if (roueAvant()) {
+    p.xz = (uFourcheSol * vec3(p.xz, 1.0)).xy;
+    out2 = mat2(uFourcheSol) * out2;
+  }
   p.xz += out2;
   // Sur un sol qui brille, la lueur file vers qui la regarde : le bord tourné vers la caméra s'éloigne.
   float l = length( out2 );
@@ -476,11 +498,20 @@ const work = { inverse: new Matrix4(), m: new Matrix4(), v: new Vector3() };
  * ou roue du modèle), mesurée sur ses sommets dans le repère du véhicule, puis portée dans celui de la
  * caisse au repos. Un sommet sur quatre suffit à la boîte.
  */
-export function measureWheels(prepared: Prepared, pose: BodyPose): RoueNeon[] {
+export function measureWheels(prepared: Prepared, pose: BodyPose, moto = false): RoueNeon[] {
+  // Sur une moto, les freins et la couronne débordent du pneu. Prendre le moyeu et les cotes
+  // de chaque roue montée, indépendamment de son braquage, de sa rotation et de ses accessoires.
+  const montage = moto ? useWheelMounts.getState().mounts[prepared.root.uuid] : undefined;
   prepared.root.updateMatrixWorld(true);
   work.inverse.copy(prepared.root.matrixWorld).invert();
   const roues: RoueNeon[] = [];
   for (const anchor of prepared.wheels.anchors) {
+    const essieu = montage?.spins.find((spin) => spin.node === anchor.node)?.axle;
+    if (essieu) {
+      const { x, y, z } = anchor.node.position;
+      roues.push({ centre: toBody([x, y, z], pose), rayon: essieu.outer, jante: essieu.rim, demiLargeur: essieu.width / 2000 });
+      continue;
+    }
     const min = [Infinity, Infinity, Infinity];
     const max = [-Infinity, -Infinity, -Infinity];
     anchor.node.traverse((object) => {
@@ -551,6 +582,27 @@ export class NeonsRig {
     this.sol.add(this.solMesh);
     this.tubes.visible = this.cabine.visible = this.sol.visible = false;
     this.regard.name = NEON_REGARD;
+  }
+
+  private readonly axe = new Vector3();
+  private readonly pivot = new Vector3();
+  private readonly decalage = new Vector3();
+
+  /** L’axe de fourche et le moyeu sont dans le repère du véhicule. Les tubes sont dans la caisse,
+   * les nappes restent sur la route et suivent la projection horizontale du braquage. */
+  braquer(moyeu: Vector3, direction: Vector3, angle: number, caisse: Object3D): void {
+    const rotation = this.uniforms.uFourche.value;
+    const sol = this.uniforms.uFourcheSol.value;
+    this.axe.copy(direction);
+    rotation.makeRotationAxis(this.axe, angle);
+    const cap = Math.atan2(-rotation.elements[2], rotation.elements[0]);
+    sol.setUvTransform(0, 0, 1, 1, cap, moyeu.x, moyeu.z);
+    const pitch = -caisse.rotation.z;
+    this.pivot.copy(moyeu).sub(caisse.position).applyAxisAngle(AXE_Z, pitch);
+    this.axe.applyAxisAngle(AXE_Z, pitch);
+    rotation.makeRotationAxis(this.axe, angle);
+    this.decalage.copy(this.pivot).applyMatrix4(rotation).negate().add(this.pivot);
+    rotation.setPosition(this.decalage);
   }
 
   /** Pose une géométrie neuve (l'ancienne est libérée). */
@@ -696,7 +748,7 @@ export function useNeons(prepared: Prepared, vehicle: VehicleManifest, invalidat
   useLayoutEffect(() => {
     if (!has || !lit) return;
     // Les arcs d'une voiture sont ancrés à la caisse (manifeste), écartés du pneu posé ; les cercles d'une moto suivent ses roues.
-    const roues = vehicle.neons?.roues?.arceaux ? measureWheels(prepared, pose) : [];
+    const roues = vehicle.neons?.roues?.arceaux ? measureWheels(prepared, pose, vehicle.kind === 'bike') : [];
     rig.setGeometry(buildNeonGeometry(vehicle, roues, pose));
     const stage = gl.domElement.closest<HTMLElement>(`.${stageClass}`);
     if (stage) stage.dataset.neonsTubes = String(rig.tubes.visible ? rig.compte.tubes : 0);

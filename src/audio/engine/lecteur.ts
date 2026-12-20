@@ -16,7 +16,7 @@
 // qu'il emprunte. Ses sons sont téléchargés et décodés pour lui (son propre cache).
 
 import { brancherEchappement, type ChaineEchappement } from './echappement.ts';
-import { dbToGain, loadGain, loopLevels, rpmRange, stepRpm } from './mix.ts';
+import { dbToGain, gainRetenue, loadGain, loopLevels, ouvertureAdmission, rpmRange, stepRpm, suivreCharge, timbreMoteur } from './mix.ts';
 import { engineFileUrl, parseEngineManifest, type EngineLoop, type EngineOneShot, type EngineSoundManifest } from './manifeste.ts';
 
 /** État du moteur, lu par l'interface et posé en attribut data-moteur. */
@@ -47,6 +47,9 @@ type Loaded = { manifest: EngineSoundManifest; buffers: Map<string, AudioBuffer>
 export class EngineSoundPlayer {
   private ctx: AudioContext | null = null;
   private bus: GainNode | null = null;
+  private corps: BiquadFilterNode | null = null;
+  private aigus: BiquadFilterNode | null = null;
+  private admission: BiquadFilterNode | null = null;
   /** Sortie commune (limiteur vers les haut-parleurs) : le moteur et les bruitages de route y passent. */
   private master: DynamicsCompressorNode | null = null;
   /** Ligne d'échappement entre le bus et le limiteur (./echappement.ts). */
@@ -123,6 +126,18 @@ export class EngineSoundPlayer {
       limiter.release.value = 0.2;
       const bus = ctx.createGain();
       bus.gain.value = BUS_GAIN * this.level;
+      // Seules les boucles passent par l’admission. Démarreur et coups de gaz restent intacts.
+      this.admission = ctx.createBiquadFilter();
+      this.admission.type = 'lowpass';
+      this.admission.Q.value = -3;
+      this.admission.frequency.value = 20000;
+      this.corps = ctx.createBiquadFilter();
+      this.corps.type = 'peaking';
+      this.corps.Q.value = 0.8;
+      this.aigus = ctx.createBiquadFilter();
+      this.aigus.type = 'highshelf';
+      this.aigus.frequency.value = 1550;
+      this.admission.connect(this.corps).connect(this.aigus).connect(bus);
       // Le bus passe par la ligne d'échappement choisie (égalisation, saturation douce), puis le limiteur.
       this.exhaust = brancherEchappement(ctx, bus, limiter);
       limiter.connect(ctx.destination);
@@ -160,13 +175,17 @@ export class EngineSoundPlayer {
           .map((shot) => [shot.fichier, shot.empreinte] as const),
       ]);
       const buffers = new Map<string, AudioBuffer>();
-      await Promise.all(
+      // Une prise manquante (démarreur, coupure…) ne doit pas rendre le véhicule muet.
+      await Promise.allSettled(
         [...files].map(async ([file, empreinte]) => {
           const res = await fetch(engineFileUrl(this.base, famille, file, empreinte));
           if (!res.ok) throw new Error(`${file} : ${res.status}`);
           buffers.set(file, await ctx.decodeAudioData(await res.arrayBuffer()));
         }),
       );
+      if (!manifest.boucles.some((loop) => buffers.has(loop.fichier))) throw new Error('Aucune boucle moteur lisible');
+      // Réessayer les prises absentes au prochain démarrage.
+      if (buffers.size < files.size) this.cache.delete(famille);
       return { manifest, buffers };
     })();
     // Un échec (hors ligne à la première écoute) n'est pas gardé : on pourra réessayer.
@@ -215,6 +234,7 @@ export class EngineSoundPlayer {
       voice?.gain.gain.linearRampToValueAtTime(0, now + handoff + START_FADE);
       voice?.source.stop(now + handoff + START_FADE + 0.05);
     }
+    this.loadLevel = 0.3;
     this.rpm = manifest.ralenti;
     this.pressed = false;
     this.voices = manifest.boucles.flatMap((loop) => {
@@ -228,7 +248,7 @@ export class EngineSoundPlayer {
       source.loopEnd = buffer.duration - loop.boucle[1] < 0.002 ? buffer.duration : loop.boucle[1];
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      source.connect(gain).connect(this.bus);
+      source.connect(gain).connect(this.admission ?? this.bus);
       source.start(now + handoff, loop.boucle[0]);
       return [{ loop, source, gain }];
     });
@@ -420,6 +440,9 @@ export class EngineSoundPlayer {
     } else void this.ctx?.close();
     this.ctx = null;
     this.bus = null;
+    this.admission = null;
+    this.corps = null;
+    this.aigus = null;
     this.master = null;
     this.exhaust = null;
     this.cache.clear();
@@ -454,7 +477,8 @@ export class EngineSoundPlayer {
     } else {
       gain.gain.value = level;
     }
-    source.connect(gain).connect(this.bus);
+    // Même timbre au coup de gaz enregistré qu’en roulant, sans filtrer le démarreur.
+    source.connect(gain).connect(shot.emplacement === 'rev' && this.corps ? this.corps : this.bus);
     this.shots.set(source, gain);
     source.onended = () => {
       this.shots.delete(source);
@@ -485,15 +509,28 @@ export class EngineSoundPlayer {
       this.rpm = stepRpm(this.rpm, target, TICK_MS / 1000);
       load = this.pressed ? 1 : 0.3;
     }
-    this.loadLevel += (load - this.loadLevel) * 0.3;
+    this.loadLevel = suivreCharge(this.loadLevel, load);
+    const tours = this.rpm / range.max;
+    if (this.corps && this.aigus) {
+      const timbre = timbreMoteur(manifest.famille);
+      this.corps.frequency.setTargetAtTime(timbre.centre * (0.8 + 0.45 * tours), now, 0.055);
+      this.corps.gain.setTargetAtTime(timbre.corps * (0.4 + 0.6 * this.loadLevel), now, 0.04);
+      this.aigus.gain.setTargetAtTime(timbre.aigus, now, 0.04);
+    }
+    if (this.admission) {
+      const ouverture = this.external ? ouvertureAdmission(this.loadLevel, this.rpm / range.max) : 20000;
+      this.admission.frequency.setTargetAtTime(ouverture, now, 0.045);
+    }
     // Coup de gaz enregistré : le ralenti s'efface le temps de la prise.
     const revving = this.revUntil > now;
     const duck = revving ? 0.2 : 1;
+    const gain = loadGain(this.loadLevel) * gainRetenue(this.loadLevel, tours) * duck;
+    const rampe = revving ? 0.08 : this.external && load < this.loadLevel ? 0.025 : smooth;
     const levels = loopLevels(this.rpm, this.voices.map((voice) => voice.loop), this.loadLevel);
     for (const level of levels) {
       const voice = this.voices[level.index];
       if (!voice) continue;
-      voice.gain.gain.setTargetAtTime(level.gain * dbToGain(voice.loop.gain) * loadGain(this.loadLevel) * duck, now, revving ? 0.08 : smooth);
+      voice.gain.gain.setTargetAtTime(level.gain * dbToGain(voice.loop.gain) * gain, now, rampe);
       voice.source.playbackRate.setTargetAtTime(level.rate * hauteur * this.pitch, now, smooth);
     }
     if (this.state === 'ralenti' || this.state === 'charge') {

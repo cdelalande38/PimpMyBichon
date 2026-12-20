@@ -15,8 +15,8 @@
 //   pas), ou les deux pédales (au choix dans les réglages, gardé) ; le NOS en bas à droite. Chaque
 //   doigt a le sien : le manche sous un pouce, le NOS ou la pause sous un autre ;
 // - en paysage (téléphone couché, ou « Manette (paysage) » : plein écran et orientation verrouillée,
-//   src/ui/drive/manette.ts), la manette : le manche sous le pouce gauche, GAZ, FREIN et NOS sous le
-//   pouce droit, le compte-tours en haut au milieu, le bandeau réduit ;
+//   src/ui/drive/manette.ts), le manche sous le pouce gauche. Le pouce droit glisse de Gaz vers
+//   Frein, Drift ou NOS sans se lever. Le bandeau du haut laisse la route visible ;
 // - les réglages (src/ui/drive/Reglages.tsx) rangent tout le reste : caméra, réalisateur, ralenti,
 //   météo, commande, direction, manette, son, pilote automatique, « Repartir », « Rentrer au garage ».
 //   « Pilote automatique » rend le volant au pilote sans rien perdre du parcours (position, chrono) ;
@@ -38,7 +38,7 @@ import { resolveVehicle } from '../../data/vehicles.ts';
 import { DRIVE_STAGE_CLASS } from '../../drive/contrat.ts';
 import { brancherSonSortie } from '../../drive/son.ts';
 import { useBuilds } from '../../state/builds.ts';
-import { directionDe, useDrive } from '../../state/drive.ts';
+import { directionDe, livePilot, useDrive } from '../../state/drive.ts';
 import { RadioButton } from '../radio/RadioButton.tsx';
 import { FondChargement } from '../tuto/Chargement.tsx';
 import '../tuto/tuto.css';
@@ -56,7 +56,7 @@ import {
   Amorce,
   appliquerManuel,
   bougerManche,
-  BoutonTenu,
+  usePave,
   lacherManuel,
   leverManche,
   MANUEL,
@@ -491,35 +491,80 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           </span>
         </div>
       )}
-      {paysage && !auto && !finished && <PaveManette sansNos={sansNos} />}
-      {!paysage && !auto && !finished && !sansNos && (
-        <div className="drive-nos-coin" onPointerDown={(event) => event.stopPropagation()}>
-          <NosButton />
-        </div>
+      {!auto && !finished && (
+        <PaveManette paysage={paysage} sansNos={sansNos} gaz={throttle > 0} frein={brake > 0} />
       )}
     </div>
   );
 }
 
-/**
- * Manette en paysage, sous le pouce droit : GAZ en grand, FREIN, NOS. Chaque bouton tient à son
- * doigt, en même temps que le manche sous le pouce gauche.
- */
-function PaveManette({ sansNos }: { sansNos: boolean }) {
-  const tenir = (cle: 'gaz' | 'frein') => (on: boolean) => {
+function Pedale({ gaz, appui }: { gaz: boolean; appui: boolean }) {
+  const cle = gaz ? 'gaz' : 'frein';
+  const tenir = (on: boolean) => {
     MANUEL[cle] = on;
     appliquerManuel();
   };
   return (
-    <div className="drive-pave" onPointerDown={(event) => event.stopPropagation()}>
+    <button
+      type="button"
+      className={gaz ? 'drive-pave-btn drive-pave-gaz' : 'drive-pave-btn'}
+      data-pouce={cle}
+      data-appui={appui}
+      aria-pressed={appui}
+      aria-label={gaz ? 'Gaz' : 'Frein'}
+      title={gaz ? 'Glisse vers les autres commandes' : 'Maintiens à l’arrêt pour reculer'}
+      onKeyDown={(event) => {
+        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) tenir(true);
+      }}
+      onKeyUp={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') tenir(false);
+      }}
+    >
+      <svg viewBox="0 0 28 20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {gaz ? <path d="M5 10 14 4l9 6M5 17l9-6 9 6" /> : <path d="M4 6h20M4 13h20" />}
+      </svg>
+      {gaz ? 'Gaz' : 'Frein'}
+    </button>
+  );
+}
+
+/** Même groupe de commandes en portrait, les pédales sont alors intégrées au manche ou à la route. */
+function PaveManette({ paysage, sansNos, gaz, frein }: { paysage: boolean; sansNos: boolean; gaz: boolean; frein: boolean }) {
+  const pave = usePave();
+  return (
+    <div className={paysage ? 'drive-pave' : 'drive-nos-coin'} {...pave}>
+      <DriftButton />
       {!sansNos && <NosButton />}
-      <BoutonTenu nom="Frein" className="drive-pave-btn" onChange={tenir('frein')}>
-        Frein
-      </BoutonTenu>
-      <BoutonTenu nom="Gaz" className="drive-pave-btn drive-pave-gaz" onChange={tenir('gaz')}>
-        Gaz
-      </BoutonTenu>
+      {paysage && <Pedale gaz={false} appui={frein} />}
+      {paysage && <Pedale gaz appui={gaz} />}
     </div>
+  );
+}
+
+/**
+ * Frein à main indépendant des pédales et du doigt qui tient le manche.
+ */
+function DriftButton() {
+  const ref = useRef<HTMLButtonElement>(null);
+  useBoucleImage((pilot) => {
+    const bouton = ref.current;
+    if (!bouton || !pilot) return;
+    const angle = Math.abs(pilot.motion.drift ?? 0);
+    const etat = angle >= 0.12 ? 'glisse' : pilot.motion.speed >= 7 ? 'pret' : 'lent';
+    if (bouton.dataset.drift !== etat) bouton.dataset.drift = etat;
+  });
+  const drift = () => livePilot.current?.demanderDrift?.();
+  return (
+    <button ref={ref} type="button" className="drive-drift-btn" aria-label="Drift" title="Braque dès 26 km/h et appuie sur Drift ou X"
+      data-pouce="drift"
+      onClick={(event) => { if (!event.detail) drift(); }}
+      onContextMenu={(event) => event.preventDefault()}>
+      <svg viewBox="0 0 32 19" width="32" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M2 17c0-6 13-1 10-7M10 18c1-3 15 0 11-7" />
+        <path d="m13 8 1-4 9-2 4 3 2 4-15 3zM16 12l.3 1M27 10l.3 1" />
+      </svg>
+      Drift
+    </button>
   );
 }
 
@@ -551,10 +596,7 @@ function NosButton() {
       className="drive-nos"
       aria-label="NOS"
       data-nos="pret"
-      onPointerDown={(event) => {
-        event.stopPropagation();
-        fire();
-      }}
+      data-pouce="nos"
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -565,6 +607,29 @@ function NosButton() {
     >
       <DriveIcon name="nos" />
       <span>NOS</span>
+    </button>
+  );
+}
+
+// En cas de refus, le conseil reste dans le bouton et disparaît avec lui au feu vert.
+function OffreManette() {
+  const [refus, setRefus] = useState(false);
+  if (useManette()) return null;
+  return (
+    <button
+      type="button"
+      className="drive-offre-manette"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={() => {
+        setRefus(false);
+        void entrerManette().then((ok) => setRefus(ok === false));
+      }}
+    >
+      <DriveIcon name="manette" />
+      <span>
+        <b>Mode manette</b>
+        <small role="status">{refus ? 'Tourne ton téléphone à la main' : 'plein écran, téléphone couché'}</small>
+      </span>
     </button>
   );
 }
@@ -581,9 +646,7 @@ function DriveBas({ apercu, paysage }: { apercu: boolean; paysage: boolean }) {
   const finished = useDrive((state) => state.telemetry.finished);
   const phase = useDrive((state) => state.telemetry.depart);
   const paused = useDrive((state) => state.paused);
-  const manette = useManette();
   const padBranche = useManetteBranchee();
-  const [refus, setRefus] = useState(false);
   // Fin de course : l'écran de fin prend tout le bas (src/ui/drive/FinCourse.tsx).
   const fin = useDrive((state) => state.fin !== null);
   if (!ready || failed || fin) return null;
@@ -601,31 +664,10 @@ function DriveBas({ apercu, paysage }: { apercu: boolean; paysage: boolean }) {
   }
   // Proposée à tout téléphone en portrait : là où le navigateur ne sait pas tourner l'écran, l'appui
   // dit de le coucher (la manette suit l'orientation).
-  const offreManette = !apercu && !auto && !paysage && !manette && (phase === 'attente' || phase === 'feux');
+  const offreManette = !apercu && !auto && !paysage && (phase === 'attente' || phase === 'feux');
   return (
     <div className="drive-bas">
-      {offreManette && (
-        <button
-          type="button"
-          className="drive-offre-manette"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => {
-            setRefus(false);
-            void entrerManette().then((ok) => setRefus(!ok));
-          }}
-        >
-          <DriveIcon name="manette" />
-          <span>
-            <b>Mode manette</b>
-            <small>plein écran, téléphone couché</small>
-          </span>
-        </button>
-      )}
-      {refus && !paysage && (
-        <p className="drive-refus" role="status">
-          Ton téléphone ne veut pas tourner l’écran : couche-le, la manette suit.
-        </p>
-      )}
+      {offreManette && <OffreManette />}
       {auto && !paused && !finished && (
         <p className="drive-invite" role="status" data-manette={padBranche || undefined}>
           {padBranche ? (apercu ? 'Touche l’écran ou un bouton de la manette pour commencer' : 'Touche l’écran ou un bouton de la manette pour reprendre la main') : apercu ? 'Touche l’écran pour commencer' : 'Touche l’écran pour reprendre la main'}

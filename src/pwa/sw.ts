@@ -15,8 +15,8 @@ import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { RangeRequestsPlugin } from 'workbox-range-requests';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst } from 'workbox-strategies';
-import { PRECACHE_PROGRESS, SKIP_WAITING, type PrecacheProgressMessage } from './messages.ts';
+import { CacheFirst } from 'workbox-strategies';
+import { PRECACHE_PROGRESS, SKIP_WAITING, WELCOME_CACHE, type PrecacheProgressMessage } from './messages.ts';
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -46,7 +46,17 @@ addPlugins([
 ]);
 
 cleanupOutdatedCaches();
-precacheAndRoute(manifest);
+// Les lecteurs ajoutent l'empreinte ?v=… aux prises. Le précache associe déjà chaque
+// fichier à la révision du manifeste installé. Ne retirer ce paramètre que pour ces sons.
+const SOUNDS_PATHS = ['assets/audio/engines/', 'assets/audio/sfx/'].map((dir) => new URL(dir, self.registration.scope).pathname);
+precacheAndRoute(manifest, {
+  urlManipulation: ({ url }) => {
+    if (!url.searchParams.has('v') || !SOUNDS_PATHS.some((path) => url.pathname.startsWith(path))) return [];
+    const file = new URL(url.href);
+    file.searchParams.delete('v');
+    return [file];
+  },
+});
 
 // Une seule page : toute navigation dans le périmètre de l'app retombe sur index.html,
 // y compris les liens partagés auxquels une messagerie a collé des paramètres.
@@ -57,7 +67,6 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 // L'élément audio demande des tranches (Range) : le morceau est demandé une fois en entier (réponse
 // 200, mise en cache), puis les tranches sont découpées dans la copie du cache. Hors ligne, un morceau
 // déjà entendu rejoue ; un morceau jamais entendu échoue, et la radio passe au suivant.
-const WELCOME_CACHE = 'pmb-radio-accueil';
 registerRoute(
   ({ url, request }) => url.origin === self.location.origin && request.destination === 'audio' && url.pathname.includes('/assets/audio/radio/'),
   new CacheFirst({
@@ -130,35 +139,6 @@ async function mapFile(request: Request, url: URL): Promise<Response> {
 registerRoute(
   ({ url, request }) => isMapFile(url, request),
   ({ url, request }) => mapFile(request, url),
-);
-
-// Sons des moteurs et bruitages (assets/audio/engines/<famille>/, assets/audio/sfx/<famille>/, hors
-// du précache) : demandés au premier démarrage du moteur, gardés pour rejouer hors ligne. Le
-// manifeste du réseau d'abord (un nouveau choix de prises arrive au déploiement suivant), le cache
-// en secours ; les sons du cache d'abord : leur adresse porte l'empreinte du fichier (?v=…), un son
-// refait a donc une autre adresse.
-const SOUNDS_CACHE = 'pmb-sons-v1';
-const SOUNDS_PATHS = ['assets/audio/engines/', 'assets/audio/sfx/'].map((dir) => new URL(dir, self.registration.scope).pathname);
-
-function isSoundFile(url: URL, request: Request): boolean {
-  return request.method === 'GET' && url.origin === self.location.origin && SOUNDS_PATHS.some((path) => url.pathname.startsWith(path));
-}
-
-registerRoute(
-  ({ url, request }) => isSoundFile(url, request) && url.pathname.endsWith('.json'),
-  new NetworkFirst({ cacheName: SOUNDS_CACHE, plugins: [new CacheableResponsePlugin({ statuses: [200] })] }),
-);
-registerRoute(
-  ({ url, request }) => isSoundFile(url, request) && !url.pathname.endsWith('.json'),
-  new CacheFirst({
-    cacheName: SOUNDS_CACHE,
-    plugins: [
-      new CacheableResponsePlugin({ statuses: [200] }),
-      // Cinq moteurs d'une douzaine de sons, les bruitages de route (une quarantaine de fichiers
-      // au plus, ≈ 1 Mo), et leurs versions passées qui finissent par partir.
-      new ExpirationPlugin({ maxEntries: 200 }),
-    ],
-  }),
 );
 
 // Mise à jour : la nouvelle version attend que la page le demande (geste de l'utilisateur)

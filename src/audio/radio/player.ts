@@ -22,6 +22,7 @@ import type { Station, Track } from './catalog.ts';
 import { trackUrl } from './opfs.ts';
 import { PlayQueue } from './order.ts';
 import { clampPosition } from './position.ts';
+import { WELCOME_CACHE } from '../../pwa/messages.ts';
 import { avantMiseAJour } from '../../pwa/avantMiseAJour.ts';
 
 /** Durée du fondu enchaîné, en secondes. */
@@ -38,6 +39,7 @@ interface Deck {
   gain: number;
   /** Le son sort vraiment : événement « playing » reçu depuis le dernier chargement ou la dernière pause. */
   audible: boolean;
+  keepOnPlay?: boolean;
 }
 
 let decks: [Deck, Deck] | null = null;
@@ -311,6 +313,7 @@ async function startTrack(index: number, fade: boolean): Promise<void> {
   incoming.url = url;
   incoming.track = track;
   incoming.audible = false;
+  incoming.keepOnPlay = station.builtin === true && 'serviceWorker' in navigator && !navigator.serviceWorker.controller;
   incoming.el.src = url;
   incoming.gain = crossfading ? 0 : 1;
   applyGain(incoming);
@@ -359,6 +362,19 @@ async function autoAdvance(fade: boolean): Promise<void> {
   }
 }
 
+// Première visite : la lecture peut précéder la prise de contrôle du service worker.
+// Garder le morceau entier après le premier son, sans bloquer la lecture ni charger le suivant.
+async function keepFirstTrack(src: string): Promise<void> {
+  try {
+    const cache = await caches.open(WELCOME_CACHE);
+    if (await cache.match(src, { ignoreVary: true })) return;
+    const response = await fetch(src, { cache: 'force-cache' });
+    if (response.status === 200 && response.headers.get('content-type')?.startsWith('audio/')) await cache.put(src, response);
+  } catch {
+    // Réseau coupé ou stockage refusé : la lecture en cours reste indépendante du cache.
+  }
+}
+
 function ensureDecks(): [Deck, Deck] {
   if (decks) return decks;
   const make = (): Deck => {
@@ -388,6 +404,10 @@ function ensureDecks(): [Deck, Deck] {
     el.addEventListener('playing', () => {
       deck.audible = true;
       if (!isActive(deck)) return;
+      if (deck.keepOnPlay && deck.track?.src) {
+        deck.keepOnPlay = false;
+        void keepFirstTrack(deck.track.src);
+      }
       errors = 0;
       // Le son sort : plus de gain nul possible sur l'actif hors fondu réel.
       if (!fadingOut) fullGain(deck);

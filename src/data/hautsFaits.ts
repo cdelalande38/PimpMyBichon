@@ -106,12 +106,11 @@ export const HAUTS_FAITS: readonly HautFaitDef[] = [
   { id: 'premier-drift', label: 'Premières glisses', description: 'Finis un parcours de drift.', recompense: { articles: ['sticker-graffiti-fleche'] }, quand: [egal('course.format', 'drift')] },
   { id: 'drift-argent', label: 'Ça fume', description: 'Décroche l’argent ou mieux en drift.', recompense: { articles: ['sticker-graffiti-gaz'] }, quand: [egal('course.format', 'drift'), plus('course.rangMedaille', 2)] },
   { id: 'drift-or', label: 'Maître de la glisse', description: 'Décroche l’or en drift.', recompense: { articles: ['sticker-etoile-laurier'] }, quand: [egal('course.format', 'drift'), plus('course.rangMedaille', 3)] },
-  // La carrière (vague U) : accordé par la carrière à son dernier rendez-vous réussi.
   // Le duel (vague V) : accordés par le duel à la première victoire à chaque niveau de difficulté (son palier de gains), avec sa prime.
   { id: 'duel-bronze', label: 'Premier duel gagné', description: 'Gagne un duel en Facile.', recompense: { articles: ['sticker-sponsor-turbo-mamie'] }, quand: [egal('duel.niveau', 1)] },
   { id: 'duel-argent', label: 'Rival d’argent', description: 'Gagne un duel en Normal.', recompense: { articles: ['sticker-damier-dissous'] }, quand: [egal('duel.niveau', 2)] },
   { id: 'duel-or', label: 'Rival redoutable', description: 'Gagne un duel en Difficile.', recompense: { articles: ['sticker-numero-bouclier-42'] }, quand: [egal('duel.niveau', 3)] },
-  { id: 'carriere-bouclee', label: 'Carrière bouclée', description: 'Réussis tous les rendez-vous de la carrière.', recompense: { dollars: 100, articles: ['sticker-drapeaux-croises'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'carriere-bouclee', label: 'L’échauffement terminé', description: 'Réussis tous les rendez-vous de la première saison.', recompense: { dollars: 100, articles: ['sticker-drapeaux-croises'] }, quand: [egal('carriere.bouclee', 1)] },
   // Les saisons (vague V) : accordés par la carrière, d'après la saison qui les déclare (public/assets/carriere/carriere.json,
   // `hautFait`, `hautFaitOr`). Des stickers plutôt que des dollars (le total des dollars des hauts faits est plafonné).
   { id: 'saison-2-bouclee', label: 'Les choses sérieuses', description: 'Boucle la deuxième saison de la carrière.', recompense: { articles: ['sticker-couronne-laurier'] }, quand: [egal('carriere.bouclee', 1)] },

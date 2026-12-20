@@ -1,11 +1,12 @@
 // Finition des sorties d'échappement (chrome, noir, bleui : src/data/echappement.ts), au garage comme en
-// sortie. Seulement sur un modèle qui range ses sorties dans des nœuds à part, nommés par le manifeste
+// sortie. Sur un modèle qui range ses sorties dans des nœuds à part, nommés par le manifeste
 // (`exhaust.nodes`) : leurs pièces de métal (rôles chrome et alu) reçoivent à la préparation une matière
 // à elles (`MATIERE_SORTIE`), fusionnée à part des autres chromes (un appel de dessin de plus) ; la
-// finition du build la règle ensuite (couleur, métal, rugosité, part du reflet). Aucune géométrie ajoutée.
+// finition du build la règle ensuite (couleur, métal, rugosité, part du reflet). Le profil optionnel tips sert aux caisses sans tuyaux.
 
 import { useLayoutEffect, useMemo } from 'react';
-import { Mesh, MeshStandardMaterial, type Material, type Object3D } from 'three';
+import { LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, Vector2, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { finitionDe, POSTE_ECHAPPEMENT, type FinitionEchappement } from '../../data/echappement.ts';
 import type { FinishId } from '../../data/finishes.ts';
 import { materialRole } from '../../data/materialRoles.ts';
@@ -14,6 +15,41 @@ import { useBuilds } from '../../state/builds.ts';
 
 /** Nom de la matière propre aux pièces de métal des sorties. */
 export const MATIERE_SORTIE = 'echappement_sortie';
+
+/**
+ * Deux surfaces de révolution par profil, fusionnées pour toutes les bouches. Le bord roulé prend
+ * la finition du garage. La gorge et le fond restent sombres, même avec le chrome miroir.
+ * Les couples sont (rayon, position axiale), en rayons intérieurs depuis le départ du jet.
+ */
+export function monterEmbouts(caisse: Object3D, spec: VehicleManifest['exhaust'], geometries: BufferGeometry[], materials: Material[], order: number): void {
+  if (!spec?.tips || spec.nodes) return;
+  const largeur = spec.tips === 'oval' ? 1.48 : 1;
+  const axe = new Vector3(0, 1, 0);
+  const surface = (profil: [number, number][], material: MeshStandardMaterial) => {
+    const pieces = spec.outlets.map(({ radius = 0.025, direction, position }) => {
+      const points = profil.map(([r, y]) => new Vector2(r * radius, y * radius));
+      const tube = new LatheGeometry(points, 24);
+      tube.scale(1, 1, largeur);
+      tube.applyQuaternion(new Quaternion().setFromUnitVectors(axe, new Vector3(...direction).normalize()));
+      return tube.translate(...position);
+    });
+    const geometry = mergeGeometries(pieces);
+    for (const piece of pieces) piece.dispose();
+    const mesh = new Mesh(geometry, material);
+    mesh.name = material.name;
+    mesh.renderOrder = order;
+    caisse.add(mesh);
+    geometries.push(geometry);
+    materials.push(material);
+  };
+  const acier = new MeshStandardMaterial({ name: MATIERE_SORTIE });
+  poserFinition([acier], finitionDe(undefined));
+  surface([[1.13, -2.6], [1.13, -0.46], [1.17, -0.4], [1.17, -0.13], [1.14, -0.03], [1.1, 0], [1.03, 0], [1, -0.04], [1, -0.15]], acier);
+  const suie = new MeshStandardMaterial({ name: 'gorge_sortie', color: 0x101116, metalness: 0.12, roughness: 0.87 });
+  // Le conduit plus étroit remonte sous le plancher. Les deux faces du fond se rejoignent sur
+  // l'axe, à l'intérieur du manchon. Le dessous reste fermé, même vu au ras du sol.
+  surface([[1, -0.15], [0.96, -0.88], [0.88, -0.96], [0, -0.96], [0, -14], [0.78, -14], [0.78, -3.2], [1.13, -2.6]], suie);
+}
 
 /** Rôles des pièces qui prennent la finition : le métal nu. */
 const METAUX: ReadonlySet<string> = new Set(['chrome', 'alu']);

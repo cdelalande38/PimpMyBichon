@@ -11,6 +11,7 @@ import { resolveVehicle } from '../../data/vehicles.ts';
 import { TUTO_ACCUEIL, TUTOS, tutoById, tutoForEcran, type EcranKey } from '../../data/tutos.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useDock } from '../../state/dock.ts';
+import { useDrive } from '../../state/drive.ts';
 import { useTutos } from '../../state/tutos.ts';
 import { useView } from '../../state/view.ts';
 import { ecranCourant, ecranDuGarage, premierPassageActif } from './ecran.ts';
@@ -62,12 +63,19 @@ function rectCible(selecteur: string | undefined): { left: number; top: number; 
     if (typeof element.checkVisibility === 'function' && !element.checkVisibility()) continue;
     const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
+    // Une commande tout en bas d’un panneau défilant peut être hors écran.
+    // Son halo ne doit jamais repousser les boutons du tutoriel hors de la fenêtre.
+    if (rect.top >= window.innerHeight || rect.bottom <= 0 || rect.left >= window.innerWidth || rect.right <= 0) continue;
     left = Math.min(left, rect.left);
     top = Math.min(top, rect.top);
     right = Math.max(right, rect.right);
     bottom = Math.max(bottom, rect.bottom);
   }
   if (!Number.isFinite(left)) return null;
+  left = Math.max(0, left);
+  top = Math.max(0, top);
+  right = Math.min(window.innerWidth, right);
+  bottom = Math.min(window.innerHeight, bottom);
   return { left, top, width: right - left, height: bottom - top };
 }
 
@@ -298,7 +306,10 @@ export function AidePanneau() {
 export function Tutos() {
   const ecran = useEcran();
   const hydrated = useTutos((state) => state.hydrated);
-  const pret = useTutos((state) => state.pret);
+  const garagePret = useTutos((state) => state.pret);
+  // L’affiche de sortie a son propre chargement, même si le garage est déjà prêt.
+  const routePrete = useDrive((state) => state.telemetry.ready && !state.telemetry.failed);
+  const pret = garagePret && (ecran !== 'sortie' || routePrete);
   const ouvert = useTutos((state) => state.ouvert);
   const liste = useTutos((state) => state.liste);
   const vus = useTutos((state) => state.vus);

@@ -220,3 +220,93 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Le prix et la puissance restent dans la même cible de pouce. */
+.engine .chips.engine-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.25rem, 100%), 1fr));
+  gap: 0.375rem;
+}
+
+.engine .engine-chips .chip {
+  min-width: 0;
+  padding: 0.5rem 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.engine .engine-chips .chip[aria-expanded='true'] {
+  border-color: var(--ambre);
+  background: rgba(255, 170, 35, 0.1);
+}
+
+.engine-offre,
+.banc-titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.engine-offre {
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.engine-banc {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--rouge);
+  background: linear-gradient(105deg, rgba(255, 45, 63, 0.11), var(--panel) 70%);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.engine-banc[data-essai='apercu'] {
+  border-color: var(--ambre);
+  background: rgba(255, 170, 35, 0.06);
+}
+
+.banc-titre strong {
+  font: 0.875rem var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.engine-banc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.25rem;
+  text-align: right;
+}
+
+.engine-banc :is(td, th) {
+  padding: 0.125rem 0;
+  width: 33.33%;
+}
+
+.engine-banc th:first-child {
+  text-align: left;
+}
+
+.engine-banc thead,
+.engine-banc td:first-of-type,
+.banc-titre span {
+  color: var(--mute);
+}
+
+.engine-banc td:last-child {
+  font-weight: 700;
+  color: var(--chrome);
+}
+
+.engine-banc p {
+  margin: 0.25rem 0 0;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--ambre);
+}
+
+.engine-banc p[data-gain='true'] {
+  color: var(--ok);
+}

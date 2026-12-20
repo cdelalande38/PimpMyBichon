@@ -460,9 +460,9 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
     await expect(page.getByRole('button', { name: 'Aide', exact: true })).toBeHidden();
     await sansRecouvrement(
       page,
-      ['.drive-dial', '.drive-where', '.drive-top .quick-btn', '.drive-reglages-btn', '.drive-pause', '.drive-minicarte-place', '.drive-pave .drive-nos', '.drive-pave-gaz', '.drive-pave-btn:not(.drive-pave-gaz)', '.drive-amorce'],
+      ['.drive-dial', '.drive-where', '.drive-top .quick-btn', '.drive-reglages-btn', '.drive-pause', '.drive-minicarte-place', '.drive-pave .drive-nos', '.drive-pave-gaz', '.drive-pave-btn:not(.drive-pave-gaz)', '.drive-drift-btn', '.drive-amorce'],
       844,
-      ['.drive-top .quick-btn', '.drive-reglages-btn', '.drive-pause', '.drive-pave .drive-nos', '.drive-pave-gaz', '.drive-pave-btn:not(.drive-pave-gaz)'],
+      ['.drive-top .quick-btn', '.drive-reglages-btn', '.drive-pause', '.drive-pave .drive-nos', '.drive-pave-gaz', '.drive-pave-btn:not(.drive-pave-gaz)', '.drive-drift-btn'],
     );
 
     // Le manche sous le pouce gauche (placement) et le GAZ sous le pouce droit, en même temps.
@@ -480,6 +480,28 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
     await expect.poll(async () => Number(await page.locator('.drive-manche').getAttribute('data-placement'))).toBeGreaterThan(0.8);
     await expect.poll(() => kmh(page), { timeout: 120_000 }).toBeGreaterThan(before + 15);
     await shot(page, '09-paysage-roule');
+    // Un seul pouce à droite, sans relâcher le manche gauche.
+    const drift = await centre(page, '.drive-drift-btn');
+    const nos = await centre(page, '.drive-pave .drive-nos');
+    for (const point of [drift, nos, frein]) expect(Math.hypot(point.x - gaz.x, point.y - gaz.y)).toBeLessThan(106);
+    const pedales = async (gazTenu: boolean, freinTenu: boolean) => {
+      await expect(page.locator('.drive-pave-gaz')).toHaveAttribute('data-appui', String(gazTenu));
+      await expect(page.getByRole('button', { name: 'Frein', exact: true })).toHaveAttribute('data-appui', String(freinTenu));
+      await expect(page.locator('.drive-manche')).toHaveAttribute('data-actif', 'true');
+    };
+    await doigts.glisser(2, drift.x, drift.y);
+    await pedales(true, false);
+    await doigts.glisser(2, nos.x, nos.y);
+    await expect(page.locator('.drive-pave .drive-nos')).toHaveAttribute('data-nos', 'pret');
+    await doigts.glisser(2, gaz.x, gaz.y);
+    await doigts.glisser(2, nos.x, nos.y);
+    await expect(page.locator('.drive-pave .drive-nos')).toHaveAttribute('data-nos', 'envoye');
+    await pedales(true, false);
+    await doigts.glisser(2, gaz.x, gaz.y);
+    await doigts.glisser(2, frein.x, frein.y);
+    await pedales(false, true);
+    await doigts.glisser(2, gaz.x, gaz.y);
+    await pedales(true, false);
     // Le pouce gauche levé : le GAZ tient toujours.
     await doigts.lever(1);
     await expect(page.locator('.drive-manche')).toHaveAttribute('data-actif', 'false');

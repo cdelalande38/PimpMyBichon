@@ -107,6 +107,11 @@ test.describe('fiche moteur', () => {
     await expect(achat).toContainText('Il te restera 50 $');
     await expect(gain).toHaveText(/^\+\s*0\s*ch$/);
     for (const bouton of await achat.getByRole('button').all()) expect((await bouton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
+    const essai = sheet.locator('[data-essai="apercu"]');
+    await expect(essai).toContainText('Stage 3');
+    await expect(essai).toContainText(/de moins sur 1 km/);
+    const projection = await essai.locator('tbody td:last-child').allTextContents();
+    await expect(prepared).toHaveText(/^102\s*ch$/);
     await photo(page, 'prepa-2-achat');
     await achat.getByRole('button', { name: 'Acheter', exact: true }).tap();
     await expect(sheet.locator('.engine-message')).toContainText('Payé, c’est monté');
@@ -118,6 +123,8 @@ test.describe('fiche moteur', () => {
     await expect(gain).toHaveText(/^\+\s*73\s*ch$/);
     await expect(prepared).toHaveText(/^175\s*ch$/);
     await expect(prepared).toBeInViewport();
+    await expect(essai).toHaveCount(0);
+    await expect(sheet.locator('[data-essai="montage"] tbody td:last-child')).toHaveText(projection);
 
     // Cibles de pouce : chaque puce et le bouton de retour font au moins 48 px.
     const buttons = sheet.locator('.engine button');
@@ -137,6 +144,12 @@ test.describe('fiche moteur', () => {
     await openEntry(page, 'Préparation');
     await expect(sheet.getByTestId('moteur-prepare')).toHaveText(/^175\s*ch$/);
     await expect(sheet.getByRole('button', { name: /^Stage 3/ })).toHaveAttribute('aria-pressed', 'true');
+    await openEntry(page, 'Véhicule');
+    const van = page.locator('[data-vehicle="van"].vehicule-carte');
+    await expect(van.locator('.vehicule-prepa')).toHaveText('+73 ch');
+    await expect(van.locator('.vehicule-vitesse')).toHaveText('194 km/h');
+    await expect(page.locator('.vehicule-montage')).toContainText('175 ch');
+    await openEntry(page, 'Préparation');
     // L'achat est gardé : l'autre option, elle, reste à payer, et le solde ne suffit plus.
     const stage1 = sheet.getByRole('button', { name: /^Stage 1/ });
     await expect(stage1).toHaveAccessibleName('Stage 1, verrouillé : 120 dollars');

@@ -1,5 +1,5 @@
 // Optimisation des pièces du moteur (src/data/optimisation.ts, vague U) : les données (niveaux, prix,
-// gains, une dizaine à une quinzaine de pour cent tout cumulé), la lecture du build avec repli sur
+// gains, allègement et puissance cumulés), la lecture du build avec repli sur
 // l'origine, le cumul avec Mécanique · Préparation (computePrep, performanceDe), les articles de la
 // boutique, et le niveau `element` du dock (Moteur, Carrosserie en deux étapes).
 
@@ -18,6 +18,7 @@ import {
 } from '../../src/data/optimisation.ts';
 import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import { vehicleById, VEHICLES } from '../../src/data/vehicles.ts';
+import { essaiDepart } from '../../src/drive/banc.ts';
 import { performanceDe } from '../../src/drive/pilote.ts';
 import { useBuilds } from '../../src/state/builds.ts';
 import { sanitizeLevels } from '../../src/state/dock.ts';
@@ -39,26 +40,30 @@ describe('données de l’optimisation', () => {
       expect(spec.id).toBe(genre);
       expect(spec.niveaux.length, genre).toBeGreaterThanOrEqual(1);
       expect(spec.niveaux.length, genre).toBeLessThanOrEqual(2);
-      let avant = { prix: 0, puissance: 0 };
+      let avant = { prix: 0, gain: 0 };
       for (const niveau of spec.niveaux) {
         expect(niveau.label.trim().length).toBeGreaterThan(0);
         expect(niveau.effet.trim().length).toBeGreaterThan(10);
         expect(niveau.prix).toBeGreaterThanOrEqual(60);
         expect(niveau.prix).toBeLessThanOrEqual(400);
-        expect(niveau.puissance).toBeGreaterThan(0);
+        expect(niveau.puissance > 0).not.toBe(Boolean(niveau.allege));
+        expect(niveau.allege ?? 0).toBeLessThanOrEqual(5);
         expect(niveau.puissance).toBeLessThanOrEqual(5);
         expect(niveau.prix).toBeGreaterThan(avant.prix);
-        expect(niveau.puissance).toBeGreaterThan(avant.puissance);
-        avant = niveau;
+        const gain = niveau.allege ?? niveau.puissance;
+        expect(gain).toBeGreaterThan(avant.gain);
+        avant = { prix: niveau.prix, gain };
       }
     }
   });
 
-  it('chaque famille du catalogue a des pièces à optimiser : une dizaine à une quinzaine de pour cent tout cumulé', () => {
+  it('chaque pièce est améliorable et le cumul reste borné', () => {
     for (const f of MOTEURS_CATALOGUE.familles) {
       const { max } = optimisationMoteur(f, undefined);
-      expect(max, f.id).toBeGreaterThanOrEqual(10);
-      expect(max, f.id).toBeLessThanOrEqual(15);
+      for (const piece of f.pieces) expect(niveauxDe(piece).length, piece.id).toBeGreaterThan(0);
+      expect(max, f.id).toBeGreaterThanOrEqual(18);
+      expect(max, f.id).toBeLessThanOrEqual(21);
+      expect(optimisationMoteur(f, parts(tout(f))).allege).toBeLessThanOrEqual(13);
       expect(optimisationMoteur(f, parts(tout(f))).pourcent, f.id).toBe(max);
     }
   });
@@ -96,7 +101,8 @@ describe('niveau d’une pièce dans le build', () => {
     // Le filtre n'a qu'un niveau au-dessus de l'origine.
     expect(resolveNiveau(filtres, parts({ moteur_filtres_niveau: 'course' }))).toBeNull();
     // Une pièce qui ne s'optimise pas ignore ce qu'on écrit pour elle.
-    expect(niveauxDe(carters)).toEqual([]);
+    expect(niveauxDe({})).toEqual([]);
+    expect(resolveNiveau(carters, parts({ moteur_carters_niveau: 'course' }))?.allege).toBe(5);
     expect(resolveNiveau(carters, parts({ moteur_carters_niveau: 'sport' }))).toBeNull();
   });
 
@@ -144,10 +150,10 @@ describe('cumul avec la préparation', () => {
     expect(computePrep(cox, b)).toEqual({ origin: 50, gain: 9, prepared: 59, nitro: 0, withNitro: 59 });
     expect(gainPieces(cox, b)).toMatchObject({ pourcent: 6, chevaux: 3 });
     expect(gainPieces(cox, b)?.base).toBeCloseTo(56, 6);
-    // Concept : 480 ch, stage 3 atmo (× 1,12), tout le moteur au plus poussé (+ 14 %).
+    // Concept : 480 ch, stage 3 atmo (× 1,12), tout le moteur au plus poussé (+ 18 %).
     const max = parts({ reprog: 'stage3', ...tout(famille('v8')) });
-    expect(computePrep(concept, max)?.prepared).toBe(Math.round(480 * 1.12 * 1.14));
-    expect(gainPieces(concept, max)?.pourcent).toBe(14);
+    expect(computePrep(concept, max)?.prepared).toBe(Math.round(480 * 1.12 * 1.18));
+    expect(gainPieces(concept, max)?.pourcent).toBe(18);
   });
 
   it('la conduite lit le total : performanceDe prend la puissance cumulée ; l’origine (temps de référence) ne bouge pas', () => {
@@ -155,12 +161,34 @@ describe('cumul avec la préparation', () => {
     expect(performanceDe(concept, b).power).toBe(computePrep(concept, b)?.prepared);
     expect(performanceDe(concept).power).toBe(480);
     expect(performanceDe(cox).power).toBe(50);
-    // Rien d'impossible à conduire : au plus 15 % de plus que la préparation seule.
+    // Rien d'impossible à conduire : au plus 18 % de plus que la préparation seule.
     const prep = performanceDe(concept, parts({ reprog: 'stage3' })).power;
-    expect(performanceDe(concept, b).power / prep).toBeLessThanOrEqual(1.15);
+    expect(performanceDe(concept, b).power / prep).toBeLessThanOrEqual(1.18);
     expect(Number.isFinite(performanceDe(concept, b).nosBoost)).toBe(true);
   });
 });
+
+for (const v of VEHICLES) {
+  const famille = familleOf(v);
+  if (!famille) continue;
+  it(`${v.id} gagne du temps sur le kilomètre à chaque niveau de chaque pièce`, () => {
+    const serie = performanceDe(v);
+    const reference = essaiDepart(v)!.kilometre;
+    for (const piece of famille.pieces) {
+      let temps = reference;
+      for (const niveau of niveauxDe(piece)) {
+        const build = parts({ [cleNiveau(piece.id)]: niveau.id });
+        const perf = performanceDe(v, build);
+        expect(perf.mass).toBe(serie.mass - (niveau.allege ?? 0));
+        expect(perf.power).toBe(Math.round(serie.power * (1 + niveau.puissance / 100)));
+        expect(perf.grip).toBe(serie.grip);
+        const chrono = essaiDepart(v, build)!.kilometre;
+        expect(chrono, piece.id + ' ' + niveau.id).toBeLessThan(temps);
+        temps = chrono;
+      }
+    }
+  });
+}
 
 describe('niveau « élément » du dock (Moteur, Carrosserie)', () => {
   const element = { kind: 'element', element: 'culasses', libelle: 'Culasses' } as const;

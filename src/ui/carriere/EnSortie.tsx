@@ -16,8 +16,18 @@ import './carriere.css';
 export function EtiquetteRendezVous() {
   const enCours = useDrive((state) => state.rendezVous);
   const vehicule = useVehiculeCourant();
+  const echec = useDrive((state) => state.fin ? null : state.objectifRate);
   const rdv = rendezVousParId(enCours?.id);
   if (!enCours || !rdv) return null;
+  if (echec) {
+    const motif = echec === 'bord' ? 'Bord touché' : echec === 'nos' ? 'NOS utilisé' : 'Temps dépassé';
+    return (
+      <div className="drive-echec">
+        <span role="alert"><b>Objectif raté</b> {motif}</span>
+        <button type="button" onClick={() => useDrive.getState().commencer()}>Retenter</button>
+      </div>
+    );
+  }
   const seuil = seuilObjectif(rdv.objectif, { ...rdv, vehicule });
   // Les identifiants des objectifs sont des mots : « Objectif : or, sous 1:05.7 ».
   const objectif = `Objectif : ${rdv.objectif}${seuil !== null ? `, sous ${formatChrono(seuil * 1000)}` : ''}`;

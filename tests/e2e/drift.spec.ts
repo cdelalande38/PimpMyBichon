@@ -239,6 +239,8 @@ test.describe('format « Drift »', () => {
     await expect(affichage).toHaveAttribute('data-aide', 'oui');
     await expect(affichage.locator('.drive-drift-aide')).toBeVisible();
     await expect(affichage.locator('.drive-drift-aide')).toContainText('FREIN');
+    await expect(affichage.locator('.drive-drift-aide')).toContainText('DRIFT');
+    await expect(page.getByRole('button', { name: 'Drift', exact: true })).toBeVisible();
     await shot(page, '01c-ligne-d-aide-844x390');
     await suivreCompteur(page);
 

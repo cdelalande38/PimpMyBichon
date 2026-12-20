@@ -41,13 +41,20 @@ export function FondChargement({ paysage, portrait }: { paysage: string; portrai
   // L'orientation choisie ici plutôt que par <picture> : React pose `src` avant d'insérer l'image, qui
   // partirait chercher le paysage avant la source du portrait.
   const debout = useMediaQuery('(orientation: portrait)');
+  const src = debout ? portrait : paysage;
+  // Une rotation ou un changement de carte repart avec son propre décodage, même
+  // si la prise précédente était indisponible hors ligne.
+  return <ImageFond key={src} src={src} />;
+}
+
+function ImageFond({ src }: { src: string }) {
   const [vu, setVu] = useState(false);
   const [rate, setRate] = useState(false);
   if (rate) return null;
   return (
     <div className="fond-chargement" data-vu={vu || undefined}>
       <img
-        src={debout ? portrait : paysage}
+        src={src}
         alt=""
         // Décodée avant le fondu : sinon le fondu passerait sur une image pas encore peinte.
         onLoad={(event) => void event.currentTarget.decode().then(() => setVu(true), () => setVu(true))}

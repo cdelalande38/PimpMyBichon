@@ -5,8 +5,8 @@
 // 1. « Pièce » : la vue éclatée au curseur, la liste des pièces (chacune rappelle son traitement et son
 //    niveau d'optimisation), le gain total du moteur et « D'origine » (traitements et échanges, jamais les niveaux payés) ; toucher une pièce l'allume et
 //    passe à l'étape suivante ;
-// 2. ses actions, en volets : Finition (traitement, couleur), Optimisation (niveaux payants qui comptent
-//    pour la puissance), Échange (le filtre à air) ; la caméra cadre la pièce. « Retour » rend la liste,
+// 2. ses actions, en volets : Booster (puissance ou allègement), Finition (traitement, couleur),
+//    Échange (le filtre à air) ; la caméra cadre la pièce. « Retour » rend la liste,
 //    la pièce encore allumée. L'étape est un niveau du dock (src/state/dock.ts, `element`) : le fil dit
 //    « Mécanique · Moteur · Culasses ».
 // L'origine (brut de fonderie, niveau d'origine, boîtier) et la peinture haute température sont libres ;
@@ -17,7 +17,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { articleParId } from '../../data/boutique.ts';
-import { gainPieces } from '../../data/enginePrep.ts';
+import { computePrep, gainPieces } from '../../data/enginePrep.ts';
 import {
   articleEchange,
   articleTraitement,
@@ -50,17 +50,20 @@ import { nomNonAcquis, NoteNonAcquise } from '../nonAcquis.tsx';
 import { dollars } from '../jeu/libelles.ts';
 import { Padlock } from '../paint/Padlock.tsx';
 import { useRevealPressed } from '../scroll.ts';
+import { Jauges } from './Jauges.tsx';
 import './moteur.css';
 
-const NBSP = ' ';
+const NBSP = ' ';
 const pourcent = (value: number) => `+${NBSP}${value}${NBSP}%`;
 const chevaux = (value: number) => `+${NBSP}${value}${NBSP}ch`;
+
+const effetNiveau = (niveau: NiveauOptimisation) => niveau.allege ? `−${NBSP}${niveau.allege}${NBSP}kg` : pourcent(niveau.puissance);
 
 /** Volets de l'étape des actions d'une pièce. */
 type Volet = 'finition' | 'optimisation' | 'echange';
 const VOLETS: readonly { id: Volet; label: string }[] = [
+  { id: 'optimisation', label: 'Booster' },
   { id: 'finition', label: 'Finition' },
-  { id: 'optimisation', label: 'Optimisation' },
   { id: 'echange', label: 'Échange' },
 ];
 
@@ -98,7 +101,7 @@ export function MoteurPanel() {
   const top = useDock((state) => state.levels.at(-1));
   const [achat, setAchat] = useState<EnAchat | null>(null);
   const [message, setMessage] = useState<{ vehicle: string; text: string } | null>(null);
-  const [volet, setVolet] = useState<Volet>('finition');
+  const [volet, setVolet] = useState<Volet>('optimisation');
   // Haut du panneau à l'écran (le dock qui le porte) : la scène cadre le moteur au-dessus.
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -137,7 +140,9 @@ export function MoteurPanel() {
   if (!famille) {
     return (
       <div ref={root} className="moteur" data-testid="moteur">
+        <Jauges vehicle={vehicle} build={build} />
         <p className="moteur-empty">{sansModele(vehicle)}</p>
+        <button type="button" className="btn cta" onClick={() => useDock.getState().openEntry('preparation')}>Booster dans Préparation</button>
       </div>
     );
   }
@@ -153,6 +158,7 @@ export function MoteurPanel() {
   const ouvrir = (piece: MoteurPiece) => {
     setAchat(null);
     setMessage(null);
+    setVolet('optimisation');
     setPiece(piece.id);
     useDock.getState().push({ kind: 'element', element: piece.id, libelle: piece.label });
   };
@@ -181,6 +187,7 @@ export function MoteurPanel() {
           {famille.pieces.map((item) => {
             const look = resolveTraitement(item, build);
             const niveau = resolveNiveau(item, build);
+            const max = niveauxDe(item).at(-1);
             return (
               <button key={item.id} type="button" className="chip moteur-piece" aria-pressed={item.id === allumee} data-piece={item.id} data-niveau={niveau?.id} onClick={() => ouvrir(item)}>
                 <b>{item.label}</b>
@@ -188,12 +195,13 @@ export function MoteurPanel() {
                   <Pastille traitement={look.traitement} couleur={look.couleur} />
                   {look.traitement.label}
                 </small>
-                {niveauxDe(item).length > 0 && <small className="moteur-piece-niveau">{niveau ? `${niveau.label} · ${pourcent(niveau.puissance)}` : 'Optimisable'}</small>}
+                {max && <small className="moteur-piece-niveau">{niveau ? `${niveau.label} · ${effetNiveau(niveau)}` : `Booster · ${effetNiveau(max)}`}</small>}
               </button>
             );
           })}
         </div>
 
+        <Jauges vehicle={vehicle} build={build} />
         <div className="moteur-head">
           <p className="moteur-note">
             <span>
@@ -257,7 +265,8 @@ export function MoteurPanel() {
     rememberColor(value);
   };
   const poseOption = (id: string) => setPart(vehicle.id, key, piece.echange?.origine === id ? null : id);
-  const poseNiveau = (id: string | null) => setPart(vehicle.id, cleNiveau(piece.id), id);
+  const cleBoost = cleNiveau(piece.id);
+  const poseNiveau = (id: string | null) => setPart(vehicle.id, cleBoost, id);
   /** Un choix : appliqué s'il est libre ou acquis ; sinon le bloc d'achat s'ouvre (ou se referme). */
   const choisir = (kind: Volet, id: string, locked: boolean, apply: () => void) => {
     setMessage(null);
@@ -283,6 +292,9 @@ export function MoteurPanel() {
   const buyNiveauArticle = buyNiveau ? niveauArticle(buyNiveau) : undefined;
   // Ce que fait le niveau en vue : celui qu'on achète, sinon celui qui est posé.
   const vu = buyNiveau ?? niveau;
+  // L'arrondi se fait sur la puissance finale avec toutes les autres pièces (comme en course).
+  const puissanceAvec = (id: string) => computePrep(vehicle, { parts: { ...build?.parts, [cleBoost]: id } })?.prepared ?? 0;
+  const puissanceSansPiece = puissanceAvec('');
 
   return (
     <div
@@ -313,7 +325,7 @@ export function MoteurPanel() {
               }}
             >
               <b>{item.label}</b>
-              <small>{item.id === 'finition' ? resolved.traitement.label : item.id === 'optimisation' ? (niveau ? pourcent(niveau.puissance) : ORIGINE_NIVEAU.label) : (posee?.label ?? '')}</small>
+              <small>{item.id === 'finition' ? resolved.traitement.label : item.id === 'optimisation' ? (niveau ? effetNiveau(niveau) : ORIGINE_NIVEAU.label) : (posee?.label ?? '')}</small>
             </button>
           ))}
         </div>
@@ -338,13 +350,13 @@ export function MoteurPanel() {
           <div className="chips moteur-niveaux" role="group" aria-label={`Optimisation · ${piece.label}`}>
             <button type="button" className="chip moteur-niveau" data-niveau="origine" aria-pressed={niveau === null} onClick={() => choisir('optimisation', 'origine', false, () => poseNiveau(null))}>
               <b>{ORIGINE_NIVEAU.label}</b>
-              <small className="moteur-gain">{pourcent(0)}</small>
+              <small className="moteur-gain">{niveau === null ? 'Monté' : 'Remonter'}</small>
             </button>
             {niveaux.map((item) => {
               const shut = niveauLocked(item);
               const prix = niveauArticle(item)?.prix ?? 0;
-              const ch = gain ? Math.round((gain.base * item.puissance) / 100) : null;
-              const gagne = `${pourcent(item.puissance)}${ch ? ` · ${chevaux(ch)}` : ''}`;
+              const ch = puissanceAvec(item.id) - puissanceSansPiece;
+              const gagne = `${effetNiveau(item)}${ch ? ` · ${chevaux(ch)}` : ''}`;
               return (
                 <button
                   key={item.id}
@@ -359,12 +371,13 @@ export function MoteurPanel() {
                 >
                   <b>{item.label}</b>
                   <small className="moteur-gain">{gagne}</small>
-                  {shut && <Prix prix={prix} />}
+                  {shut ? <Prix prix={prix} /> : <small>{niveau?.id === item.id ? 'Monté' : 'Monter'}</small>}
                 </button>
               );
             })}
           </div>
-          <p className="moteur-effet">{vu ? `${vu.label} : ${vu.effet}` : `${ORIGINE_NIVEAU.effet}. Un niveau acheté vaut pour tous tes moteurs.`}</p>
+          <Jauges vehicle={vehicle} build={build} essai={buyNiveau ? { cle: cleBoost, niveau: buyNiveau.id } : undefined} />
+          <p className="moteur-effet">{vu ? <><b>{vu.label}</b> · {vu.effet}</> : `${ORIGINE_NIVEAU.effet}. Un niveau acheté vaut pour tous tes moteurs.`}</p>
         </>
       )}
 
@@ -409,7 +422,7 @@ export function MoteurPanel() {
           key={`niveau-${buyNiveau.id}`}
           article={buyNiveauArticle}
           nom={buyNiveau.phrase}
-          fait={`Payé, c’est monté : ${buyNiveau.label.toLowerCase()}, ${pourcent(buyNiveau.puissance)}, sur tous tes moteurs.`}
+          fait={`Tu as monté ${buyNiveau.phrase} (${effetNiveau(buyNiveau)}). Disponible sur toutes les pièces compatibles.`}
           onClose={() => setAchat(null)}
           onDone={(text) => fini(text, () => poseNiveau(buyNiveau.id))}
         />

@@ -68,6 +68,8 @@ export class LecteurBruitages {
   private readonly present: InstantRoute = instantRepos();
   /** Dernière mise à jour (temps du contexte, s) : pas de temps des rampes de glisse. */
   private dernierTemps = -1;
+  private dernierDrift = -Infinity;
+  private crissementCourt: GainNode | null = null;
   private readonly dernierDepart = new Float64Array(PONCTUELS_ROUTE.length).fill(-Infinity);
   private readonly onBruitage: (emplacement: string) => void;
   private readonly base: string;
@@ -281,6 +283,14 @@ export class LecteurBruitages {
     const present = this.present;
     copierInstant(instant, present);
     present.nos = etat.nos;
+    // Quand le train arrière décroche, céder la place au son long, y compris
+    // durant le redressement. Ne pas rejouer le son court en sortie de drift.
+    if ((etat.glisse ?? 0) > 0.1) {
+      this.dernierDrift = now;
+      this.crissementCourt?.gain.setTargetAtTime(0, now, 0.035);
+      this.crissementCourt = null;
+    }
+    present.virage = actif && this.actif && etat.enAppui && now - this.dernierDrift > 0.6 ? (this.avant.virage ?? 0) + Math.min(dt, 0.1) : 0;
     present.feuxRouges = feuxSon.rouges;
     present.vert = feuxSon.vert;
     present.flammes = retourFlammes.tirs;
@@ -307,7 +317,7 @@ export class LecteurBruitages {
       const glisse = voix.suivi && voix.boucle.glisse ? suivreGlisse(voix.suivi, glisseBrute(voix.boucle, etat), etat.vitesseKmh, dt, voix.boucle.glisse) : 0;
       const cible = niveauBoucle(voix.boucle, etat, glisse) * voix.base;
       // Trois constantes de temps font la rampe : FONDU_BOUCLES à l'aller comme au retour.
-      voix.gain.gain.setTargetAtTime(cible, now, FONDU_BOUCLES / 3);
+      voix.gain.gain.setTargetAtTime(cible, now, voix.suivi ? 0.04 : FONDU_BOUCLES / 3);
       voix.source.playbackRate.setTargetAtTime(hauteurBoucle(voix.boucle, etat, glisse), now, LISSAGE);
       voix.filtre?.frequency.setTargetAtTime(coupureBoucle(voix.boucle, etat), now, LISSAGE);
     }
@@ -318,14 +328,16 @@ export class LecteurBruitages {
         const prises = ponctuel.famille === 'moteur' && this.flammes.length > 0 ? this.flammes : this.jeu?.ponctuels.get(ponctuel.emplacement);
         if (!prises || prises.length === 0) continue;
         this.dernierDepart[i] = now;
-        this.jouer(prises[Math.floor(Math.random() * prises.length)] as Prise, ponctuel.niveau);
+        const pneus = ponctuel.declencheur.type === 'virage';
+        const sol = pneus ? (1 - 0.48 * etat.mouille) * (1 - 0.8 * etat.neige) : 1;
+        this.jouer(prises[Math.floor(Math.random() * prises.length)] as Prise, ponctuel.niveau * sol, ponctuel.declencheur.type);
         this.onBruitage(ponctuel.emplacement);
       }
     }
     copierInstant(present, this.avant);
   }
 
-  private jouer(prise: Prise, niveau: number): void {
+  private jouer(prise: Prise, niveau: number, type: (typeof PONCTUELS_ROUTE)[number]['declencheur']['type']): void {
     const ctx = this.ctx;
     const bus = this.bus;
     if (!ctx || !bus) return;
@@ -334,10 +346,15 @@ export class LecteurBruitages {
     const gain = ctx.createGain();
     gain.gain.value = niveau * dbToGain(prise.gain);
     source.connect(gain).connect(bus);
+    if (type === 'virage') this.crissementCourt = gain;
     source.onended = () => {
+      if (this.crissementCourt === gain) this.crissementCourt = null;
       source.disconnect();
       gain.disconnect();
     };
+    if (type === 'freinage') {
+      gain.gain.setTargetAtTime(0, ctx.currentTime + 0.24, 0.085);
+    }
     source.start();
   }
 
@@ -347,5 +364,7 @@ export class LecteurBruitages {
     this.arreterBoucles();
     this.dernierDepart.fill(-Infinity);
     this.dernierTemps = -1;
+    this.dernierDrift = -Infinity;
+    this.crissementCourt = null;
   }
 }

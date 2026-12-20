@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { changedRatio, openApp, openEntry, quick, reloadSaved, sceneBand, waitForBench, waitForScene, waitForStill } from './helpers.ts';
+import { backToSections, changedRatio, openApp, openEntry, quick, reloadSaved, sceneBand, waitForBench, waitForScene, waitForStill } from './helpers.ts';
 
 // Places de la vue intérieure (demande du 16 novembre 2026 : « se placer à la place conducteur,
 // passager ou arrière… c'est le menu qui va pas surtout ») : en vue intérieure, une commande nommée
@@ -59,6 +59,8 @@ test.describe('places de la vue intérieure', () => {
     for (const entry of CATALOG) {
       await chooseVehicle(page, entry.id);
       // Retour aux sections : le dock à sa hauteur de repos, mesurée avant d'entrer.
+      await backToSections(page);
+      await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
       const dockBefore = await dock(page).boundingBox();
       const enter = quick(page).getByRole('button', { name: 'Intérieur', exact: true });
       await enter.tap();
@@ -81,7 +83,15 @@ test.describe('places de la vue intérieure', () => {
       }
       expect(dockBox!.height, 'le dock garde sa hauteur').toBeCloseTo(dockBefore!.height, 0);
       expect(dockBox!.y).toBeCloseTo(dockBefore!.y, 0);
-      if (entry.id === 'cox') await shot(page, 'choix-des-places-cox');
+      if (entry.id === 'cox') {
+        await shot(page, 'choix-des-places-cox');
+        // Le catalogue monte tout seul. Les places suivent le bord haut et restent accessibles.
+        await openEntry(page, 'Véhicule');
+        await expect(dock(page)).toHaveAttribute('data-taille', 'agrandi');
+        await expect(group).toBeInViewport({ ratio: 1 });
+        await expect.poll(async () => overlap((await group.boundingBox())!, (await dock(page).boundingBox())!)).toBe(false);
+        await backToSections(page);
+      }
 
       // Chaque place, par son nom : l'image change, le regard repart droit devant.
       let previous = await sceneBand(page);

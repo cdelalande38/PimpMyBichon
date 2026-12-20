@@ -294,15 +294,20 @@ test.describe('gains de fin de course', () => {
       await expect(page.locator('.drive-chrono')).toHaveAttribute('data-tour', 'Tour 1/1', { timeout: DELAI_ROUTE });
 
       // La course finie sur une sauvegarde neuve : le défilé commence, un appui passe à l'écran complet.
-      const zone = page.locator('.drive-mid');
-      const box = await zone.boundingBox();
-      if (!box) throw new Error('zone des gestes introuvable');
+      // Après la rotation, le manche ne commande plus que la direction. Les gaz sont à droite.
       await expect(stage(page)).toHaveAttribute('data-depart', 'parti', { timeout: DELAI_ROUTE });
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6);
+      const gaz = page.getByRole('button', { name: 'Gaz', exact: true });
+      await expect(gaz).toBeVisible();
+      const box = await gaz.boundingBox();
+      if (!box) throw new Error('bouton Gaz introuvable');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6 - 70, { steps: 4 });
-      await attendreSurLaRoute(page, 'écran de fin', () => fin(page).isVisible(), (vu) => vu, { secondes: 60, horloge: 480_000, intervalle: 500 });
-      await page.mouse.up();
+      try {
+        await expect(gaz).toHaveAttribute('data-appui', 'true');
+        await attendreSurLaRoute(page, 'écran de fin', () => fin(page).isVisible(), (vu) => vu, { secondes: 60, horloge: 480_000, intervalle: 500 });
+      } finally {
+        await page.mouse.up();
+      }
       // Le saut s'est fait à la première carte (voir toucherDesLaPremiereCarte) : tout de suite l'écran complet, rien de perdu.
       const defile = fin(page).locator('.fin-course-defile');
       await expect(defile).toHaveAttribute('data-defilement', 'fini');

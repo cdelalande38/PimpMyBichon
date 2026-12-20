@@ -212,10 +212,29 @@
   }
 }
 
-/* Paysage, garage à l'écran : le texte du lancement est centré (src/app/paysage.css), le voile aussi. */
-@media (orientation: landscape) and (max-height: 540px) {
-  body:has(.app > .dock) .tuto-chargement .fond-chargement::after {
-    background: radial-gradient(ellipse 45% 40% at 50% 48%, rgb(10 9 17 / 92%) 75%, rgb(10 9 17 / 15%) 100%);
+/* Sur les téléphones plus longs que le tirage 9:16, garder toute la largeur de
+   la photo. Le dégradé finit sur la couleur du fond avant les dernières lignes. */
+@media (max-aspect-ratio: 9/16) {
+  .fond-chargement {
+    bottom: auto;
+    height: calc(100vw * 16 / 9);
+  }
+}
+
+/* Le véhicule est cadré à droite en paysage. Le dégradé suit la colonne du texte
+   et laisse les reflets du garage et des pistes visibles au centre. */
+@media (orientation: landscape) {
+  .fond-chargement img {
+    object-position: 72% center;
+  }
+
+  .tuto-chargement .fond-chargement::after {
+    background: linear-gradient(to right, var(--night), rgb(10 9 17 / 88%) 35%, rgb(10 9 17 / 12%) 57%, transparent 85%);
+  }
+
+  .tuto-chargement .fond-chargement ~ .tuto-chargement-bas {
+    max-width: min(26rem, 40%);
+    margin-left: clamp(0rem, 3vw, 4rem);
   }
 }
 

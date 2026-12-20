@@ -120,7 +120,7 @@ try {
       return video instanceof HTMLVideoElement && !video.paused && video.currentTime > 0.1;
     }, id, { timeout: 10000 });
   };
-  for (const [touche, titre] of /** @type {const} */ ([['m', 'Plateau · Entrée du pont'], ['g', 'Drift · Les premiers gestes']])) {
+  for (const [touche, titre] of /** @type {const} */ ([['k', 'Carrière · Saison 1'], ['e', 'Concept · Doubles sorties'], ['m', 'Plateau · Entrée du pont'], ['g', 'Drift · Les premiers gestes']])) {
     await page.keyboard.press(touche);
     assert.equal(await page.locator('#sujets option:checked').innerText(), titre);
     await page.keyboard.press('d');
@@ -243,6 +243,31 @@ try {
   await page.goto(pathToFileURL(resolve(dossier, 'Nouveautes.html')).href);
   assert.equal(await page.locator('video[src]').count(), 0);
   assert.equal(await page.locator('#format').inputValue(), 'pc');
+  await choisir('Conduite · Virage ou drift');
+  const ecoute = page.locator('#ecoute');
+  for (const [i, nom] of ['Son avant', 'Son après'].entries()) {
+    await ecoute.getByRole('button', { name: nom }).click();
+    await page.waitForFunction(i => {
+      const sons = document.querySelectorAll('audio');
+      return !sons[i]?.paused && (sons[i]?.currentTime ?? 0) > 0.1 && sons[1 - i]?.paused;
+    }, i);
+  }
+  await choisir('Garage · Chronos et moteurs');
+  const moteur = page.locator('#motorisation');
+  assert.equal(await moteur.locator('option').count(), 5);
+  for (let index = 0; index < 5; index++) {
+    await moteur.selectOption({ index });
+    for (const [i, nom] of ['Son avant', 'Son après'].entries()) {
+      await ecoute.getByRole('button', { name: nom }).click();
+      await page.waitForFunction(i => {
+        const sons = document.querySelectorAll('audio');
+        return !sons[i]?.paused && (sons[i]?.currentTime ?? 0) > 0.1 && sons[1 - i]?.paused;
+      }, i);
+    }
+  }
+  await choisir('Campagne · Bord touché');
+  assert.equal(await ecoute.isVisible(), false);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('audio')].every(son => son.paused)), true);
   const nouveaux = await chapitres.count();
   for (const [width, height] of tailles) {
     await page.setViewportSize({ width, height });

@@ -151,3 +151,20 @@
     grid-column: 2 / span 2;
   }
 }
+
+.vehicule-prepa {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: #080e16eb;
+  color: var(--ok);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.vehicule-montage {
+  color: var(--ok);
+  font-weight: 700;
+}

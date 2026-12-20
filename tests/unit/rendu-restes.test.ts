@@ -83,8 +83,14 @@ describe('ressources du modèle préparé (revue n° 12)', () => {
   it('libère géométries fusionnées et matériaux créés, jamais ce que le cache partage', () => {
     const { scene, shared } = loadedModel();
     const prepared = prepare(scene, BENCH_MODEL);
-    // Deux pièces de la même peinture se fusionnent ; deux zones peintes ; la plaque unie.
-    expect(prepared.owned.geometries).toHaveLength(1);
+    // Une fusion de peinture et deux surfaces pour les deux embouts du concept.
+    // Les trois géométries appartiennent à cette instance, y compris les fonds sombres.
+    expect(prepared.owned.geometries).toHaveLength(3);
+    for (const nom of ['echappement_sortie', 'gorge_sortie']) {
+      const piece = prepared.root.getObjectByName(nom) as Mesh;
+      expect(prepared.owned.geometries).toContain(piece.geometry);
+      expect(prepared.owned.materials).toContain(piece.material);
+    }
     expect(prepared.paints).toHaveLength(2);
     expect(prepared.owned.materials).toEqual(expect.arrayContaining(prepared.paints));
     expect(prepared.owned.materials.some((material) => material.name === 'placeholder_banc_plaque')).toBe(true);

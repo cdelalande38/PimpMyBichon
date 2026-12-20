@@ -3,13 +3,13 @@
 // le moteur du jeu, aucune image extérieure ni générée. Deux cadrages par image, paysage (1920 × 1080)
 // et portrait (1080 × 1920), rendus à double densité puis réduits, en WebP de 250 Kio au plus.
 //
-// - Chaque carte de public/assets/maps/ : une vue de nuit cadrée comme une affiche, prise dans la page
+// - Chaque carte de public/assets/maps/ : une vue cadrée comme une affiche, prise dans la page
 //   de développement de la sortie (src/dev/sortie/, sans interface), temps arrêté. Les images vont
 //   dans le dossier de la carte (fond-paysage-<empreinte>.webp : un fond refait change d'adresse, le
 //   cache des cartes du service worker ne le garde pas périmé), et la seule ligne « fond » de son
 //   map.json est écrite ou remplacée (le reste du fichier n'est pas touché).
 // - « garage » : le garage néon et le véhicule de départ, par le mode photo de l'app (image enregistrée
-//   en grand format), dans public/assets/fonds/ (au précache : le lancement l'affiche hors ligne).
+//   sans les commandes), dans public/assets/fonds/ (au précache : le lancement l'affiche hors ligne).
 //
 // Les prises (véhicule, peinture, abscisse, caméra, météo, cadrage) : tools/fonds/prises.json ; une
 // carte sans prise part de son premier départ, en poursuite, au sec. Lance le serveur de développement
@@ -47,15 +47,15 @@ const DSF = 2;
  * centre (caméra d'orbite, ou cadrage du mode photo), puis recadrée.
  */
 const FOCAL = {
-  garage: { paysage: { x: 0.5, y: 0.5 }, portrait: { x: 0.5, y: 0.5 } },
-  carte: { paysage: { x: 0.75, y: 0.5 }, portrait: { x: 0.5, y: 0.32 } },
+  garage: { paysage: { x: 0.635, y: 0.5 }, portrait: { x: 0.5, y: 0.41 } },
+  carte: { paysage: { x: 0.72, y: 0.5 }, portrait: { x: 0.5, y: 0.32 } },
 };
 const MAX_BYTES = 250 * 1024;
 const USAGE = 'usage : npm run fonds:build [-- <carte|garage> …] [--port <n>] [--logiciel] [--essai <s>:<caméra>[:<lacet>:<tangage>:<distance>][@<météo>],…]';
 
 /**
  * @typedef {{ yaw: number, pitch: number, distance: number }} Orbite
- * @typedef {{ vehicule?: string, peinture?: string, s?: number, camera?: string, orbite?: Orbite, meteo?: string, portrait?: Partial<Prise> }} Prise
+ * @typedef {{ vehicule?: string, peinture?: string, s?: number, camera?: string, orbite?: Orbite, meteo?: string, moment?: string, portrait?: Partial<Prise> }} Prise
  */
 
 /** @param {string[]} argv */
@@ -172,7 +172,7 @@ async function poser(page, p) {
     // La peinture de l'adresse peut tomber avant la lecture des sauvegardes, qui l'écrase : on la repose.
     const peinture = /^([a-z-]+):([0-9a-f]{6})$/i.exec(x.peinture ?? '');
     if (peinture) w.peindre(peinture[1], peinture[2]);
-    await w.aller({ camera: x.camera ?? 'poursuite', meteo: x.meteo ?? 'sec', moment: 'nuit' });
+    await w.aller({ camera: x.camera ?? 'poursuite', meteo: x.meteo ?? 'sec', moment: x.moment ?? 'nuit' });
     if (x.orbite) w.drive.getState().setOrbit(x.orbite);
     // Le saut d'abscisse remet la poursuite dans l'axe ; le temps arrêté garde le véhicule à s.
     w.debug.seek(x.s);
@@ -197,7 +197,7 @@ async function ouvrir(context, base, id, p) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  const q = new URLSearchParams({ carte: id, propre: '', qualite: 'max', camera: p.camera ?? 'poursuite', meteo: p.meteo ?? 'sec', moment: 'nuit' });
+  const q = new URLSearchParams({ carte: id, propre: '', qualite: 'max', camera: p.camera ?? 'poursuite', meteo: p.meteo ?? 'sec', moment: p.moment ?? 'nuit' });
   if (p.vehicule) q.set('vehicule', p.vehicule);
   if (p.peinture) q.set('peinture', p.peinture);
   // Une requête perdue (réseau du poste qui change, ERR_NETWORK_CHANGED) laisse la page en plan : on recharge.
@@ -215,6 +215,7 @@ async function ouvrir(context, base, id, p) {
   }
   const erreur = await page.getAttribute('body', 'data-sortie-erreur');
   if (erreur) throw new Error(`${id} : la page signale une erreur : ${erreur}`);
+  await page.locator('.drive-stage[data-conducteur="assis"]').waitFor({ state: 'attached', timeout: 120_000 });
   return page;
 }
 
@@ -229,15 +230,18 @@ function prise(id) {
 /** @param {import('@playwright/test').Browser} browser @param {string} base @param {string} id */
 async function carte(browser, base, id) {
   const p = prise(id);
-  const context = await browser.newContext({ viewport: FORMATS.paysage, deviceScaleFactor: DSF });
+  // Charger le décor et stabiliser la météo à petite taille avant le rendu haute définition.
+  const context = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: DSF });
   const page = await ouvrir(context, base, id, p);
   /** @type {Record<string, string>} */
   const fichiers = {};
   for (const nom of /** @type {const} */ (['paysage', 'portrait'])) {
     const size = FORMATS[nom];
     const { width, height } = rendu('carte', nom);
-    await page.setViewportSize({ width, height });
+    await page.setViewportSize({ width: 480, height: 270 });
     await poser(page, nom === 'portrait' ? { ...p, ...p.portrait } : p);
+    await page.setViewportSize({ width, height });
+    await images(page, 12);
     const { out, quality } = await webp(await page.screenshot(), 'carte', nom);
     const fichier = `fond-${nom}-${empreinte(out)}.webp`;
     writeFileSync(join(MAPS, id, fichier), out);
@@ -266,26 +270,39 @@ function declarer(id, fond) {
   if (next !== text) writeFileSync(file, next);
 }
 
-/** Le garage : mode photo de l'app, cadrage de prises.json, image enregistrée en grand format. */
+/** Le garage : mode photo de l'app, cadrage de prises.json, vue affinée sans commandes. */
 async function garage(/** @type {import('@playwright/test').Browser} */ browser, /** @type {string} */ base) {
   const g = PRISES.garage ?? {};
   mkdirSync(GARAGE_DIR, { recursive: true });
   for (const nom of /** @type {const} */ (['paysage', 'portrait'])) {
     const size = FORMATS[nom];
     const { width, height } = rendu('garage', nom);
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, acceptDownloads: true, reducedMotion: 'reduce', locale: 'fr-FR' });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: DSF, reducedMotion: 'reduce', locale: 'fr-FR' });
     const page = await context.newPage();
     await page.goto(`${base}#/photo`);
     await page.locator('.stage[data-bench="pret"]').waitFor({ state: 'attached', timeout: 180_000 });
     await page.locator('.tuto-chargement').waitFor({ state: 'detached', timeout: 60_000 });
-    const cadrage = (nom === 'portrait' ? g.portrait?.cadrage : undefined) ?? g.cadrage ?? 'Trois-quarts avant';
+    // Le garage de bureau est normalement limité à 900 px. Pour une affiche, tout le cadre est utile.
+    await page.addStyleTag({ content: '.app { max-width: none !important }' });
+    await images(page, 3);
+    const prise = nom === 'portrait' ? g.portrait ?? g : g;
+    const cadrage = prise.cadrage ?? 'Trois-quarts avant';
+    // Élargir le champ du seul appareil de prise de vue. La page de développement
+    // est éphémère, les cinq cadrages du joueur restent inchangés.
+    await page.evaluate(async ({ label, distance, champ }) => {
+      const { FRAMINGS } = await import(new URL('src/data/framings.ts', globalThis.location.href).href);
+      const cadre = FRAMINGS.find((/** @type {{label: string}} */ f) => f.label === label);
+      if (!cadre) throw new Error('Cadrage inconnu : ' + label);
+      if (distance) cadre.distance = distance;
+      if (champ) cadre.fovScale = champ;
+    }, { label: cadrage, distance: prise.distance, champ: prise.champ });
     await page.getByRole('button', { name: cadrage, exact: true }).click();
+    await images(page, 3);
     await page.locator('.photo-status[data-refine="net"]').waitFor({ timeout: 120_000 });
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    const download = page.waitForEvent('download', { timeout: 180_000 });
-    await page.getByRole('link', { name: 'Télécharger' }).click({ timeout: 180_000 });
-    const jpeg = readFileSync(await (await download).path());
-    const { out, quality } = await webp(jpeg, 'garage', nom);
+    // Conserver la projection du viseur, y compris sur les cadrages très larges.
+    await page.addStyleTag({ content: 'body * { visibility: hidden !important } .stage canvas { visibility: visible !important }' });
+    await images(page, 2);
+    const { out, quality } = await webp(await page.screenshot(), 'garage', nom);
     const fichier = join(GARAGE_DIR, `garage-${nom}.webp`);
     writeFileSync(fichier, out);
     console.log(`${relative(ROOT, fichier)} — ${size.width} × ${size.height}, ${Math.round(out.length / 1024)} Kio (qualité ${quality})`);

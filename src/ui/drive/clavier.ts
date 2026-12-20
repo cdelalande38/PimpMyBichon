@@ -8,7 +8,7 @@
 
 import type { LectureManche } from './manche.ts';
 
-export type ActionClavier = 'gaz' | 'frein' | 'gauche' | 'droite' | 'nos';
+export type ActionClavier = 'gaz' | 'frein' | 'gauche' | 'droite' | 'nos' | 'drift';
 
 /** Place de la touche (`event.code`) → ce qu'elle commande. */
 export const TOUCHES: Readonly<Record<string, ActionClavier>> = {
@@ -20,6 +20,7 @@ export const TOUCHES: Readonly<Record<string, ActionClavier>> = {
   KeyA: 'gauche',
   ArrowRight: 'droite',
   KeyD: 'droite',
+  KeyX: 'drift',
   Space: 'nos',
   ShiftLeft: 'nos',
   ShiftRight: 'nos',

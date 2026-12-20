@@ -19,6 +19,41 @@ function motionAt(s: number): DriveMotion {
 }
 
 describe('grille de hauteurs', () => {
+  it('ne trame la mer qu’aux endroits sondés et retrouve le niveau bas sous un pont déjà chargé', () => {
+    const g = new HeightGrid(2);
+    g.put(-1, -1, 8);
+    expect(g.at(-1, -1, true)).toBe(8);
+    g.triangle(-800, -3, -800, 1600, -3, -800, -800, -3, 1600);
+    expect(g.tileCount).toBe(4);
+    expect(g.at(-1, -1)).toBe(8);
+    expect(g.at(-1, -1, true)).toBe(-3);
+    expect(g.sample(64, 64)).toBe(-3);
+    expect(g.sample(800, 800)).toBeNaN();
+    expect(g.tileCount).toBe(8);
+    // Un second maillage peut arriver après la première lecture de la tuile.
+    g.triangle(-800, 1, -800, 1600, 1, -800, -800, 1, 1600);
+    expect(g.at(32, 32)).toBe(1);
+    expect(g.at(32, 32, true)).toBe(-3);
+  });
+
+  it('conserve les deux niveaux en passant les limites de tuiles des deux côtés de zéro', () => {
+    const g = new HeightGrid();
+    const cases = [-33, -32, -1, 0, 31, 32];
+    for (const x of cases) for (const z of cases) {
+      expect(g.at(x, z)).toBeNaN();
+      const y = x * 100 + z;
+      g.put(x, z, y);
+      g.put(x, z, y - 6);
+      g.put(x, z, y + 3);
+    }
+    expect(g.tileCount).toBe(16);
+    for (const z of cases) for (const x of cases) {
+      expect(g.at(x, z)).toBe(x * 100 + z + 3);
+      expect(g.at(x, z, true)).toBe(x * 100 + z - 6);
+    }
+    expect(g.at(1, -2, true)).toBeNaN();
+  });
+
   it('trame un triangle : cases couvertes à la bonne hauteur, NaN ailleurs', () => {
     const g = new HeightGrid(2);
     // Plan incliné y = x / 10 sur un grand triangle.

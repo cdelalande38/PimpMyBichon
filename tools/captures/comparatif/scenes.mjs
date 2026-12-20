@@ -8,6 +8,15 @@ import assert from 'node:assert/strict';
 
 /** @type {Array<[string, string, string, number, string, string, number, number, number, string?]>} */
 const vues = [
+  ['sonde-port', 'monaco-ville', 'concept', 1190, 'nuit', 'pluie', 0, 0, 0, 'metallise:125a80'],
+  ['sonde-ville', 'monaco-ville', 'concept', 360, 'nuit', 'pluie', 0.66, 0.24, 5.2, 'metallise:007e92'],
+  ['miroir', 'monaco-ville', 'concept', 1190, 'nuit', 'pluie', 0, 0, 0, 'metallise:007e92'],
+  ['miroir-roues', 'monaco-ville', 'concept', 1210, 'nuit', 'pluie', -0.85, 0.125, 4.4, 'metallise:007e92'],
+  ['miroir-van', 'monaco-ville', 'van', 1221, 'jour', 'pluie', -0.93, 0.12, 6.1, 'metallise:005c72'],
+  ['fourche', 'miami-beach', 'bobber', 555, 'nuit', 'sec', 2.8, 0.116, 3.04, 'metallise:872532'],
+  ['embouts', 'miami-beach', 'concept', 555, 'jour', 'sec', -0.23, -0.008, 3.84, 'metallise:007e92'],
+  ['poussee', 'miami-beach', 'concept', 555, 'nuit', 'sec', -0.49, 0.1, 4.96, 'metallise:007e92'],
+  ['embouts-van', 'miami-beach', 'van', 554, 'jour', 'sec', -0.29, 0.089, 4.95, 'metallise:872532'],
   ['cretes', 'plateau-matheysin', 'sportive', 236, 'jour', 'sec', -0.84, 0.13, 6.4],
   ['alpages', 'plateau-matheysin', 'concept', 6230, 'jour', 'sec', -0.44, 0.16, 7.6, 'metallise:427bff'],
   ['bassin', 'monaco-ville', 'cox', 1208, 'jour', 'sec', 1.68, 0.20, 15.6, 'metallise:b42a24'],
@@ -136,7 +145,29 @@ try {
       },
       { s, peinture, moment, meteo, orbite: { yaw, pitch, distance } },
     );
-    if (['poursuite', 'bitume', 'pavage', 'balade', 'passage', 'approche', 'balises', 'asphalte', 'averse', 'ruban'].includes(nom)) {
+    if (nom === 'fourche') {
+      // Braquer au pas à l’arrêt sur le banc. La fourche et les roues sont posées par le moteur.
+      await page.evaluate(async (id) => {
+        const { useBuilds } = await import(new URL('../../state/builds.ts', location.href).href);
+        const { livePilot } = await import(new URL('../../state/drive.ts', location.href).href);
+        useBuilds.getState().setPart(id, 'neon_roues', 'fixe');
+        Object.defineProperty(livePilot.current.motion, 'steer', { get: () => 0.4, set: () => {} });
+      }, vehicule);
+      await page.locator('.drive-stage[data-neons*="roues"]').waitFor({ timeout: 10000 });
+    }
+    if (nom === 'poussee') {
+      // Même instant du jet dans les deux prises, indépendamment du temps de chargement.
+      await page.evaluate(async () => {
+        const { liveNos } = await import(new URL('../../data/nos.ts', location.href).href);
+        Object.defineProperty(liveNos, 'force', { get: () => 1, set: () => {} });
+        const w = /** @type {any} */ (globalThis).pmbSortie;
+        const jet = w.debug.scene.getObjectByName('nos_dard');
+        const temps = jet.material.uniforms.uTemps;
+        Object.defineProperty(temps, 'value', { get: () => 0.32, set: () => {} });
+      });
+      await page.locator('.drive-stage[data-nos-flamme="oui"]').waitFor({ timeout: 5000 });
+    }
+    if (['sonde-port', 'miroir', 'poursuite', 'bitume', 'pavage', 'balade', 'passage', 'approche', 'balises', 'asphalte', 'averse', 'ruban'].includes(nom)) {
       // La caméra dépend des secondes précédentes. Rejouer l’approche du
       // virage à 30 Hz avec le vrai pilote et son rail, décor déjà chargé.
       const distance = await page.evaluate(async (point) => {
@@ -163,6 +194,11 @@ try {
       console.log(nom, 'virage à', distance);
     }
     await page.setViewportSize({ width: largeur, height: hauteur });
+    // Après le changement de caméra, laisser la sonde terminer le cycle
+    // en cours et en refaire deux dans le cadrage définitif.
+    if (nom.startsWith('sonde-')) await page.evaluate(async () => {
+      for (let i = 0; i < 18; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+    });
     // Lire l'image juste après la passe finale, avant que WebGL efface son tampon.
     const { mesures, png } = await page.evaluate(async ({ largeur, hauteur }) => {
       const w = /** @type {any} */ (globalThis).pmbSortie;

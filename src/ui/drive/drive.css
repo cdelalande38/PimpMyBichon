@@ -1149,6 +1149,18 @@ body:has(.drive-top) .tuto-aide {
   --voile: 50%;
 }
 
+/* En paysage, la photo de la piste laisse la place du titre à gauche, tablette comprise. */
+@media (orientation: landscape) {
+  .drive-chargement .fond-chargement::after {
+    background: linear-gradient(to right, var(--night), rgb(10 9 17 / 91%) 48%, rgb(10 9 17 / 8%) 67%, transparent 90%);
+  }
+
+  .drive-chargement .fond-chargement ~ .tuto-chargement-bas {
+    max-width: min(40rem, 50%);
+    margin-left: 0;
+  }
+}
+
 /* Téléphone couché (retour du 18 novembre 2026 : les titres du chargement passaient hors de l'écran) : le bloc
    s'élargit pour que le nom de la carte tienne sur moins de lignes, le titre suit la hauteur de l'écran, et
    rien ne sort jamais par le haut (« safe » : trop haut, le bloc se cale en haut et l'écran défile). */
@@ -1167,17 +1179,6 @@ body:has(.drive-top) .tuto-aide {
 
   .drive-chargement .tuto-marque b {
     font-size: clamp(1.5rem, 9vh, 2.5rem);
-  }
-
-  /* Avec un fond : le texte passe à gauche, le voile vient de la gauche, l'image se voit à droite (le
-     véhicule y est cadré par tools/fonds/). Sans fond, la mise en page d'avant. */
-  .drive-chargement .fond-chargement::after {
-    background: linear-gradient(to right, var(--night) 0%, rgb(10 9 17 / 92%) 56%, rgb(10 9 17 / 15%) 74%, rgb(10 9 17 / 8%) 100%);
-  }
-
-  .drive-chargement .fond-chargement ~ .tuto-chargement-bas {
-    max-width: min(40rem, 55%);
-    margin-left: 0;
   }
 }
 
@@ -1375,13 +1376,6 @@ body:has(.drive-top) .tuto-aide {
   pointer-events: auto;
 }
 
-.drive-bas .drive-refus {
-  flex-basis: auto;
-  padding: 0.25rem 0.5rem;
-  background: var(--panel);
-  text-align: center;
-}
-
 /* « Touche l'écran pour commencer » : léger, qui respire doucement. */
 .drive-invite {
   margin: 0;
@@ -1442,7 +1436,34 @@ body:has(.drive-top) .tuto-aide {
 }
 
 /* NOS en portrait : en bas à droite, sous le pouce droit (au-dessus des pédales si on les a choisies). */
+.drive-drift-btn {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  color: #ffbf52;
+  background: rgba(16, 14, 26, 0.9);
+  font: 800 0.8125rem var(--display);
+  text-transform: uppercase;
+  touch-action: none;
+}
+
+.drive-drift-btn[data-drift='lent'] {
+  color: #dbc9aa;
+}
+
+.drive-drift-btn:active,
+.drive-drift-btn[data-drift='glisse'] {
+  background: #ffbf52;
+  color: #180e09;
+}
+
 .drive-nos-coin {
+  display: grid;
+  gap: 0.55rem;
   position: absolute;
   right: calc(var(--gutter) + var(--safe-r));
   bottom: calc(1rem + var(--safe-b));
@@ -1643,61 +1664,86 @@ body:has(.drive-top) .tuto-aide {
     margin-top: 0;
   }
 
+  /* Arc du pouce droit. Frein vers l'intérieur, Drift en diagonale, NOS vers le haut.
+     À 400 px de haut, les centres sont à 88–104 px de Gaz. Mêmes repères quand le NOS est interdit. */
   .drive-pave {
+    --u: clamp(0.8px, 0.25dvh, 1px);
+    display: block;
     position: absolute;
-    right: calc(var(--gutter) + var(--safe-r));
-    bottom: 0.5rem;
+    right: var(--safe-r);
+    bottom: var(--safe-b);
     z-index: 2;
-    display: grid;
-    grid-template-columns: auto auto;
-    grid-template-rows: auto auto;
-    align-items: end;
-    gap: 0.5rem 0.75rem;
+    width: calc(204 * var(--u));
+    height: calc(194 * var(--u));
     pointer-events: auto;
     touch-action: none;
   }
 
-  .drive-pave .drive-nos {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: center;
+  .drive-pave > button {
+    position: absolute;
     margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: calc(13 * var(--u));
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    box-shadow: inset 0 0 0 3px #09091566, 0 3px 8px #0005;
+  }
+
+  .drive-pave .drive-drift-btn {
+    right: calc(108 * var(--u));
+    bottom: calc(96 * var(--u));
+    width: calc(68 * var(--u));
+    height: calc(68 * var(--u));
+  }
+
+  .drive-pave .drive-nos {
+    right: calc(26 * var(--u));
+    bottom: calc(122 * var(--u));
+    width: calc(64 * var(--u));
+    height: calc(64 * var(--u));
+    box-shadow: 0 3px 8px #0005;
   }
 
   .drive-pave-btn {
+    right: calc(116 * var(--u));
+    bottom: calc(13 * var(--u));
     display: grid;
-    grid-column: 1;
-    grid-row: 2;
-    place-items: center;
-    width: 4.75rem;
-    height: 4.75rem;
-    border: 2px solid rgba(255, 45, 63, 0.8);
-    border-radius: 16px;
-    background: rgba(10, 9, 17, 0.55);
-    color: #ff8a95;
+    justify-items: center;
+    align-content: center;
+    gap: calc(2 * var(--u));
+    width: calc(76 * var(--u));
+    height: calc(76 * var(--u));
+    border: 2px solid #ff5367;
+    background: radial-gradient(circle at 50% 20%, #5d1b32e6, #130d1be6 85%);
+    color: #ffabb3;
     font-family: var(--display);
-    font-size: 0.9375rem;
-    letter-spacing: 0.08em;
     text-transform: uppercase;
-    -webkit-touch-callout: none;
+  }
+
+  .drive-pave-btn svg {
+    width: calc(28 * var(--u));
+  }
+
+  .drive-pave .drive-pave-gaz {
+    right: calc(16 * var(--u));
+    bottom: calc(22 * var(--u));
+    width: calc(88 * var(--u));
+    height: calc(88 * var(--u));
+    border-color: #42ea9c;
+    background: radial-gradient(circle at 50% 20%, #165745e6, #0b141ce6 85%);
+    color: #94ffcb;
+    font-size: calc(19 * var(--u));
   }
 
   .drive-pave-btn[data-appui='true'] {
-    background: rgba(255, 45, 63, 0.38);
+    background: #ff6275;
+    color: #210913;
   }
 
-  .drive-pave-gaz {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    width: 6.25rem;
-    height: 9.5rem;
-    border-color: rgba(57, 217, 138, 0.85);
-    color: #7ff0b5;
-    font-size: 1.25rem;
-  }
-
-  .drive-pave-gaz[data-appui='true'] {
-    background: rgba(57, 217, 138, 0.34);
+  .drive-pave .drive-pave-gaz[data-appui='true'] {
+    background: #4aeda1;
+    color: #052318;
   }
 
   /* L'amorce en bas à gauche, là où le pouce gauche se pose de lui-même (retour du 19 novembre 2026 :
@@ -1714,6 +1760,7 @@ body:has(.drive-top) .tuto-aide {
   /* Bloc étroit (le texte passe sur deux lignes) : le rond reste près du bord, sous le pouce. */
   .drive-mid[data-commande='manche'] .drive-amorce {
     max-width: 10.5rem;
+    text-wrap: balance;
   }
 
   /* La mini-carte juste sous le nom de la carte, dans la grille du bandeau : relevée, elle laisse le

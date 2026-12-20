@@ -169,7 +169,9 @@ export default defineConfig({
         // mode avion avec tout son catalogue. Le téléchargement à la demande viendra quand les vrais
         // modèles alourdiront le catalogue (§ 7). Les manifestes entrent dans le bundle JS. La
         // musique n'y entre pas.
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,webp,ico,glb,wasm}'],
+        // Les moteurs et bruitages sont jouables dès la première sortie hors ligne, même
+        // pour un véhicule jamais démarré. Le décodage reste à la demande.
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,webp,ico,glb,wasm}', 'assets/audio/{engines,sfx}/**/*.{ogg,json}'],
         // Seuls les fichiers que Vite nomme d'après leur contenu (assets/<nom>-<8 caractères>.<ext>,
         // à la racine de assets/) se passent de numéro de révision. Sans cette règle, tout ce qui
         // vit sous assets/ était tenu pour « déjà haché » (réglage d'origine : /^assets\//), y compris
@@ -181,7 +183,7 @@ export default defineConfig({
         // jamais lue, l'app fixe transcoderPath sur libs/basis/. Inutile de la précacher (≈ 0,6 Mo).
         // Les cartes de sortie (assets/maps/<id>/ : tronçons GLB, relief lointain, route.json) se
         // chargent à la demande, au fil de la route : jamais dans le précache (≈ 10 Mo par carte).
-        globIgnores: ['assets/audio/**', 'assets/basis_transcoder-*', 'assets/maps/**'],
+        globIgnores: ['assets/audio/radio/**', 'assets/basis_transcoder-*', 'assets/maps/**'],
         // Le concept pèse près de 10 Mo (budget d'un véhicule : 8 à 15 Mo, § 8).
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
       },

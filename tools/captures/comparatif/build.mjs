@@ -8,6 +8,9 @@ import sharp from 'sharp';
 // limitée au dernier lot pour les téléphones. Les originaux restent intacts.
 const leger = process.argv.includes('--leger');
 const nouveautes = new Set([
+  'chargement-garage', 'chargement-plateau', 'chargement-port', 'chargement-circuit', 'chargement-miami',
+  'moteur-pieces', 'moteur-boost', 'pouce', 'retour-manette', 'prepa-choix', 'prepa-banc', 'prepa-tuto', 'prepa-parc', 'radio-integree',
+  'embouts', 'embouts-van', 'poussee', 'fourche', 'saison', 'finale', 'reseau', 'miroir', 'miroir-roues', 'miroir-van', 'tunnel-grille', 'tunnel-virage', 'tunnel-alerte', 'tunnel-drift', 'sonde-port', 'sonde-ville',
   'approche', 'parapet', 'arches', 'balises', 'passerelle', 'cretes', 'alpages',
   'bassin', 'digue', 'jantes', 'chromes', 'glisse', 'contrat', 'epingle', 'lacs', 'palmares',
 ]);
@@ -23,6 +26,36 @@ const sujets = new Map([
   ['van', ['Monaco · Circuit du port', 'Le soleil éclaire les flancs du van. Observe les ombres sur la chaussée et les façades vitrées au fond du virage.']],
   ['bobber', ['Miami · Bobber', 'En plein jour, les palmiers laissent passer la lumière entre leurs feuilles. Les reflets sur la moto suivent la courbe du réservoir.']],
   ['sportive', ['Plateau · Sportive', 'Le soleil découpe les reliefs du plateau. Les reflets dessinent les arêtes du carénage de la moto.']],
+  ['embouts', ['Concept · Doubles sorties', 'Le bord des embouts ovales reflète les façades. Dans Mécanique → Échappement, essaie aussi les finitions noire et bleue.']],
+  ['embouts-van', ['Van · Sous le pare-chocs', 'Deux conduits ronds rejoignent le soubassement. Compare le bord roulé et le fond sombre de chaque sortie.']],
+  ['poussee', ['Miami · Poussée de nuit', 'Le banc fige les jets du NOS à la même puissance et au même instant pour vérifier leur alignement avec les embouts.']],
+  ['fourche', ['Bobber · Roue braquée', 'Regarde le bas du pneu avant. Les deux anneaux turquoise pivotent autour du moyeu avec la fourche. Même angle de guidon dans les deux vues.']],
+  ['saison', ['Carrière · Saison 1', 'Le bilan rassemble les meilleures médailles de chaque épreuve. Le bouton rouge lance la saison suivante. Résultats de démonstration.']],
+  ['finale', ['Carrière · Dernière finale', 'Les douze médailles de la saison 2 apparaissent avant les récompenses. Les chronos et les gains proviennent d’une sauvegarde de démonstration.']],
+  ['miroir', ['Monaco · Chaussée mouillée', 'À la poursuite du coupé, le reflet passe de 77 à 41 appels de dessin. Les feux, la carrosserie et les enseignes continuent de se refléter. Les deux prises figent la pluie pour comparer la route.']],
+  ['miroir-roues', ['Monaco · Détail des roues', 'La caméra tourne autour du coupé. Regarde les branches de la jante et le disque de frein. Le gros plan conserve toutes les pièces du reflet.']],
+  ['miroir-van', ['Monaco · Chromes du van', 'Sous la pluie de jour, le reflet de la jante chromée reste visible au pied de la roue. Les vues rapprochées conservent le modèle complet.']],
+  ['reseau', ['Garage · Modèle indisponible', 'Le van ne se charge pas. Avec le texte en très grand, le message et le bouton Réessayer laissent la radio et l’état du cache accessibles.']],
+  ['tunnel-grille', ['Monaco · Départ du tunnel', 'Avant, la trajectoire de course plaçait le coupé à 3,29 m du centre. La grille de campagne le place désormais au centre de la voie.']],
+  ['pouce', ['Manette · Un seul pouce à droite', 'Depuis Gaz, glisse à gauche pour freiner, en diagonale pour drifter ou vers le haut pour déclencher le NOS. Reviens sur Gaz sans lever le pouce.']],
+  ['chargement-garage', ['Chargement · Garage', 'Le titre passe à gauche en paysage. Le cadrage laisse voir le véhicule et les lumières de l’atelier.']],
+  ['chargement-plateau', ['Chargement · Plateau matheysin', 'La sportive passe devant les lacs en plein jour. On retrouve les glissières et le relief de la route actuelle.']],
+  ['chargement-port', ['Chargement · Monaco en ville', 'La Cox longe le port à l’aurore, devant les bateaux et les jardinières du quai.']],
+  ['chargement-circuit', ['Chargement · Circuit de Monaco', 'Le Concept entre dans la courbe du tunnel. Les chevrons et les reflets des plafonniers indiquent le tracé.']],
+  ['chargement-miami', ['Chargement · Miami Beach', 'Sur le front de mer, les palmiers se découpent sur le ciel de nuit. Les phares se reflètent sur la route mouillée.']],
+  ['radio-integree', ['Radio · Écouter sans pack', 'Sur ce navigateur, le stockage des packs est bloqué. Atelier FM propose quand même ses quatre morceaux. Touche l’écran pour lancer la musique.']],
+  ['moteur-pieces', ['Moteur · Choisir une pièce', 'Sur le V8 éclaté, le bloc peut gagner 4 % de puissance et le carter perdre 5 kg. Les jauges comparent le montage au véhicule de série.']],
+  ['moteur-boost', ['Moteur · Booster le collecteur', 'Le V8 a déjà des conduits polis. Avec le gros diamètre, la puissance passe de 490 à 494 ch. Les jauges montrent la différence avant de payer.']],
+  ['prepa-choix', ['Garage · Essai avant achat', 'Avant de dépenser 350 $, compare le van de série au Stage 3 sur la même piste sèche. La pièce reste à essayer tant que tu ne confirmes pas.']],
+  ['prepa-banc', ['Garage · Chronos et moteurs', 'Le van préparé gagne 5,68 s sur le kilomètre. Pour le son, choisis un moteur puis alterne les deux prises au même instant. Passage à 3,5 s et lever de pied à 5,5 s.']],
+  ['prepa-parc', ['Garage · Véhicules préparés', 'Même van au Stage 3. La vignette affiche les chevaux gagnés et la limite hors NOS. La fiche compare le montage aux 102 ch de série.']],
+  ['prepa-tuto', ['Garage · Aide sur Xiaomi', 'En portrait, le tutoriel visait une commande audio hors champ et les deux boutons disparaissaient. La fiche montre les chevaux et laisse la suite à portée du pouce.']],
+  ['retour-manette', ['Manette · Retour au garage', 'Xiaomi tenu droit après la course. Avant, la fiche restait bloquée de côté. Maintenant le jeu libère la rotation et rend le plein écran au navigateur. Les marges masquent les barres de Chrome.']],
+  ['tunnel-virage', ['Monaco · Premier virage sur Xiaomi', 'Même coupé, même point de la piste, sous la pluie. Plein gaz sans braquer, le départ assisté dose la poussée dans le virage puis relance à la sortie. La mission reste en jeu.']],
+  ['tunnel-alerte', ['Campagne · Bord touché', 'Après un contact à Monaco, le motif apparaît pendant la course. Retenter relance les feux et remet les compteurs à zéro.']],
+  ['tunnel-drift', ['Conduite · Virage ou drift', 'Même braquage, avec DRIFT à droite. Écoute le V8 sur banc, en courbe à 2 s, en virage serré à 5 s, en drift à 7 s puis au freinage à 11 s.']],
+  ['sonde-port', ['Monaco · Reflets en poursuite', 'Le port garde ses reflets. Selon le chargement, le pic atteignait 255 ou 296 appels de dessin. Les deux nouveaux passages culminent à 226.']],
+  ['sonde-ville', ['Monaco · Lumières sur la caisse', 'Le reflet des façades garde les six faces de la sonde. Son filtrage se fait pendant le rendu du ciel, quand la chaussée ne recalcule pas son miroir.']],
   ['approche', ['Plateau · Entrée du pont', 'Suis le bord droit depuis le trottoir. Le muret commence avant le vide et suit la courbe. Même trajectoire à 230 m, en poursuite.']],
   ['parapet', ['Plateau · Pierre au soleil levant', 'Le soleil rasant souligne le couronnement du mur et le chanfrein au-dessus des joints de pierre.']],
   ['arches', ['Plateau · Traversée du pont', 'Au-delà du van, regarde le relief des versants et le raccord du pont à la pente.']],
@@ -171,8 +204,11 @@ if (!leger && existsSync(cible)) {
 }
 const police = readFileSync('node_modules/@fontsource/russo-one/files/russo-one-latin-400-normal.woff2');
 const licence = readFileSync('node_modules/@fontsource/russo-one/LICENSE', 'utf8');
+const sons = ['virages', 'moteur-diesel-turbo', 'moteur-v8', 'moteur-quatre-a-plat', 'moteur-bicylindre-v', 'moteur-quatre-en-ligne-moto']
+  .map(nom => ['avant', 'apres'].map(phase => lire(phase + '-' + nom + '.mp3').toString('base64')));
 const html = (leger ? modele.replaceAll(/ src="data:video[^"]+"/g, '').replace('<html lang="fr">','<html lang="fr" data-leger>') : modele)
   .replace('/*LICENCE*/', licence)
+  .replace('/*SONS*/', () => JSON.stringify(sons))
   .replace('/*FILM*/', () => lire('conduite.mp4').toString('base64'))
   .replace('/*SOURIS*/', () => lire('monaco-souris.mp4').toString('base64'))
   .replace('/*CORDE*/', () => lire('plateau-corde.mp4').toString('base64'))

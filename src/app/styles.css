@@ -445,12 +445,34 @@ button {
   max-width: calc(100% - var(--tap) - 0.5rem);
 }
 
-/* « Réessayer » (modèle introuvable) : en bas de la zone centrale, comme l'alerte, sous le pouce. La
-   zone laisse passer les gestes vers la scène ; le bouton, lui, se touche. */
+.mid:has(> .mid-retry) {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.mid > .tag:has(strong) {
+  background: #100e1ef2;
+  color: var(--chrome);
+  letter-spacing: 0.06em;
+}
+
+.mid > .tag strong {
+  display: block;
+  color: var(--ambre);
+}
+
+/* Sous l’aide (décalée de 8 px), en laissant libre la pastille du cache en bas à droite. */
 .mid > .btn.mid-retry {
   flex: none;
-  margin-top: auto;
+  margin-top: calc(max(48px, 3rem) + 8px);
   pointer-events: auto;
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .mid > .btn.mid-retry {
+    margin-top: 0;
+    margin-left: calc(max(48px, 3rem) + 8px);
+  }
 }
 
 .alert {

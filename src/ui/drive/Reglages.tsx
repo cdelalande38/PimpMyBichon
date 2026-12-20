@@ -140,7 +140,7 @@ function ManetteBascule() {
         onBascule={() => {
           setRefus(false);
           if (active) void quitterManette();
-          else void entrerManette().then((ok) => setRefus(!ok));
+          else void entrerManette().then((ok) => setRefus(ok === false));
         }}
       />
       {refus && (

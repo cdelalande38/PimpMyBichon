@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { Mesh, MeshStandardMaterial, Vector3, type Group, type Material } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { modeleSansTextures } from './places-modeles.ts';
 import { describe, expect, it, vi } from 'vitest';
 import {
   brancherEchappement,
@@ -345,18 +345,24 @@ describe('manifestes : sorties d’échappement', () => {
     expect(() => validateManifest({ ...bobber, exhaust: { outlets: bobber.exhaust!.outlets, nodes: [''] } }, 'bobber')).toThrow(/exhaust\.nodes/);
   });
 
-  // Les véhicules dont les sorties sont des pièces du modèle (`exhaust.nodes`) : chaque bouche est au bout d'un
+  it('refuse un profil inconnu et deux jeux de tuyaux au même endroit', () => {
+    const van = VEHICLES.find((v) => v.id === 'van')!;
+    for (const spec of [{ tips: 'erreur' }, { tips: 'oval', nodes: ['echappement'] }]) {
+      expect(() => validateManifest({ ...van, exhaust: { ...van.exhaust, ...spec } }, van.id)).toThrow(/exhaust.tips/);
+    }
+  });
+
+  // Sorties intégrées au modèle ou ajoutées à la pose. Chaque bouche est au bout d'un
   // tuyau du modèle préparé (le métal des nœuds déclarés, à 3 cm près), et ce métal prend la finition choisie.
-  // Le concept et le van déclarent des sorties sans embout modelé (TODO_ASSETS.md) : pas de tuyau à viser.
-  const avecSorties = VEHICLES.filter((v) => v.exhaust?.nodes?.length && existsSync(new URL(`../../public/assets/vehicles/${v.id}/${v.glb}`, import.meta.url)) && !v.adapt);
-  it('au moins le bobber, la sportive et la Cox ont des sorties déclarées', () => {
-    expect(avecSorties.map((v) => v.id).sort()).toEqual(expect.arrayContaining(['bobber', 'cox', 'sportive']));
+  const avecSorties = VEHICLES.filter((v) => (v.exhaust?.nodes?.length || v.exhaust?.tips) && existsSync(new URL(`../../public/assets/vehicles/${v.id}/${v.glb}`, import.meta.url)));
+  it('les cinq véhicules ont des embouts personnalisables', () => {
+    expect(avecSorties.map((v) => v.id).sort()).toEqual(expect.arrayContaining(['bobber', 'concept', 'cox', 'sportive', 'van']));
   });
 
   for (const vehicle of avecSorties) {
     it(`${vehicle.id} : les bouches sont au bout des tuyaux, et le métal des sorties prend la finition`, async () => {
       const bytes = readFileSync(new URL(`../../public/assets/vehicles/${vehicle.id}/${vehicle.glb}`, import.meta.url));
-      const source = (await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, '')).scene;
+      const source = await modeleSansTextures(bytes);
       const prepared = prepare(source, vehicle);
       const root = prepared.root;
       root.updateMatrixWorld(true);
@@ -376,6 +382,13 @@ describe('manifestes : sorties d’échappement', () => {
         const bouche = new Vector3(...outlet.position);
         const near = Math.min(...points.map((p) => p.distanceTo(bouche)));
         expect(near, `bouche ${outlet.position.join(', ')}`).toBeLessThan((outlet.radius ?? 0.025) + 0.03);
+        if (vehicle.exhaust!.tips) {
+          const axe = new Vector3(...outlet.direction).normalize();
+          const bord = points.filter((p) => Math.abs(p.clone().sub(bouche).dot(axe)) < 1e-5 && p.distanceTo(bouche) < 0.1);
+          expect(bord.length).toBeGreaterThanOrEqual(24);
+          expect(Math.min(...bord.map((p) => p.distanceTo(bouche)))).toBeCloseTo(outlet.radius! * 1.03, 5);
+          expect(caisse.getObjectByName('gorge_sortie')).toBeInstanceOf(Mesh);
+        }
         // Le jet part vers l'arrière.
         expect(outlet.direction[0]).toBeLessThan(0);
       }

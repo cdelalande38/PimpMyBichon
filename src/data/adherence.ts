@@ -159,6 +159,7 @@ export const DRIFT = {
   braquageMin: 0.5,
   amorce: 0.5,
   blocage: 0.3,
+  freinMain: { vitesse: 7, manche: 0.16, appui: 1.4, duree: 0.56 },
   angle: 0.6,
   virage: 2.5,
   braquage: 1.5,

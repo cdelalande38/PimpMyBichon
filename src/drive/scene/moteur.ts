@@ -39,10 +39,14 @@ import { ATMOSPHERE_LAYER, CAMERA_LAYERS, PROBE_ONLY_LAYER } from '../../render/
 import { PlanarReflection } from '../../render/planarReflection.ts';
 import type { QualityLevel } from '../../render/quality.ts';
 import { useBuilds } from '../../state/builds.ts';
+import { useTutos } from '../../state/tutos.ts';
 import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 import { cameraShot, guardShot } from '../cameras.ts';
 import type { CameraId, CameraShot, Director, DriveTelemetry, Rail, RailPose, VehicleFrame } from '../contrat.ts';
 import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
+import { rendezVousParId } from '../../data/carriere.ts';
+import { echecEnCourse } from '../../jeu/carriere.ts';
+import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { courseFinie, SuiviCourse } from '../course.ts';
 import { formatCouru, toursDuFormat } from '../../data/courses.ts';
 import { createPilot, performanceDe, type PilotWithProfile } from '../pilote.ts';
@@ -211,6 +215,8 @@ export class DriveEngine {
   readonly depart = createDepart();
   /** Mesures de la course en cours (src/drive/course.ts). */
   private readonly suivi = new SuiviCourse();
+  private mission: ReturnType<typeof rendezVousParId>;
+  private seuilMission: number | null = null;
   private readonly lignes: LignesDepart;
   /** Balises à chevrons des virages (src/drive/scene/chevrons.ts) ; publie les virages pour la mini-carte. */
   private readonly chevrons: Chevrons;
@@ -421,11 +427,15 @@ export class DriveEngine {
     const start = resolveStart(this.route, id);
     this.startId = start.id;
     this.etincelles.reset();
-    this.pilot.reset(start.at);
+    const drive = useDrive.getState();
+    this.mission = rendezVousParId(drive.rendezVous?.id);
+    this.seuilMission = this.mission ? seuilObjectif(this.mission.objectif, { ...this.mission, vehicule: this.vehicleId }) : null;
+    if (drive.objectifRate) useDrive.setState({ objectifRate: null });
+    const grille = this.mission?.contraintes.includes('sans-choc') ? 'sans-choc' : this.mission ? 'centre' : undefined;
+    this.pilot.reset(start.at, grille);
     this.director.reset();
     // Aperçu (src/state/drive.ts) : départ lancé, sans feux ; la course, elle, part arrêtée aux feux.
     // Course (src/data/courses.ts) : les tours du format choisi ; la balade et l'aperçu n'en ont pas.
-    const drive = useDrive.getState();
     armerDepart(this.depart, this.pilot.motion.s, this.rail.loop, drive.apercu, toursDuFormat(formatCouru(drive.format, this.rail.loop)));
     this.suivi.remettre();
     this.pilot.setHold?.(true);
@@ -475,6 +485,7 @@ export class DriveEngine {
     const rig = this.rig;
     this.vehicleReady = model !== null;
     this.sillage?.essieu.set(0, 0, 0);
+    rig.reflet = model?.reflet ?? null;
     rig.wheels = model?.wheels ?? [];
     rig.steering = model?.steering ?? [];
     rig.distance = 0;
@@ -517,7 +528,10 @@ export class DriveEngine {
   frame(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, delta: number, elapsed: number, stage: HTMLElement | null): void {
     const { rig, uniforms, decor, profile } = this;
     const drive = useDrive.getState();
-    const dt = stepOf(delta, drive.paused, drive.slow);
+    // L’aide bloque les commandes. Suspendre aussi les feux, le chrono et les deux
+    // pilotes sans toucher à la pause choisie par le joueur.
+    const aide = useTutos.getState();
+    const dt = stepOf(delta, drive.paused || aide.ouvert !== null || aide.liste, drive.slow);
     this.time += dt;
     // « Commencer » ou « Repartir » : retour sur la ligne du départ, feux ; l'aperçu au bout d'un
     // parcours ouvert reprend du départ.
@@ -536,8 +550,12 @@ export class DriveEngine {
     this.pilot.setWeather?.(drive.weather);
     const motion = this.pilot.step(dt, drive.input, this.kind);
     const arrived = depart.phase === 'arrive';
-    this.suivi.pas(depart, dt, drive.input, motion, (this.pilot as { contact?: number }).contact ?? 0, this.pilot.train?.nos === true);
+    this.suivi.pas(depart, dt, drive.input, motion, this.pilot.contact ?? 0, this.pilot.train?.nos === true);
     pasDepart(depart, dt, this.chaude(this.vehicleReady && decor.status.loaded > 0) && !this.vehicleFailed && (this.duel?.pret ?? true), motion.s, this.rail, motion.finished);
+    if (this.mission && !drive.objectifRate && depart.phase === 'parti' && enCourse(depart)) {
+      const objectifRate = echecEnCourse(this.mission, this.suivi.mesures, depart.chrono, this.seuilMission);
+      if (objectifRate) useDrive.setState({ objectifRate });
+    }
     // Duel : l'adversaire avance avec le joueur ; le contact le range ou retient celui de derrière.
     if (this.duel) {
       this.duel.pilote.pilot.setWeather(drive.weather);
@@ -798,14 +816,30 @@ export class DriveEngine {
     const reflectOn = this.reflection !== null && sky0.rain > 0.02 && this.reflectFade > 0.02;
     if (reflectOn && this.reflection) {
       const every = this.weatherStep >= 1 ? 3 : 2;
-      if (this.frames % every === 0 || uniforms.pmbReflectionStrength.value === 0) {
+      // Se caler sur la sonde après son amorçage, quel que soit le temps de chargement.
+      // Si elle ralentit ou est coupée, le miroir conserve son horloge indépendante.
+      const synchronise = !off?.sonde && !this.degraded && profile.probeEvery === 1;
+      const miroirDu = synchronise ? this.probe.miroirDu(every) : this.frames % every === 0;
+      if (cut || miroirDu || uniforms.pmbReflectionStrength.value === 0) {
         this.floor.position.set(0, py, 0);
         // La caméra du reflet est sous la chaussée : la brume au sol, calculée depuis elle, voilerait
         // tout le reflet. Elle n'y est pas.
         const mist = uniforms.pmbMistDensity.value;
         uniforms.pmbMistDensity.value = 0;
-        this.reflection.update(gl, scene, camera, this.floor);
-        uniforms.pmbMistDensity.value = mist;
+        // Les gros plans de côté montrent les chromes des jantes dans les flaques.
+        // On garde le reflet complet pour ces plans et on le recalcule dès la coupe.
+        const conduite = !off?.refletVoiture && (cameraId === 'poursuite' || cameraId === 'embarquee');
+        const joueur = conduite ? this.rig.reflet : null;
+        const rival = conduite && this.duelRig?.group.visible ? this.duelRig.reflet : null;
+        try {
+          joueur?.avant();
+          rival?.avant();
+          this.reflection.update(gl, scene, camera, this.floor);
+        } finally {
+          rival?.apres();
+          joueur?.apres();
+          uniforms.pmbMistDensity.value = mist;
+        }
       }
       // Miroir de la chaussée mouillée (le nuanceur le casse par le grain et les zones plus sèches).
       uniforms.pmbReflectionStrength.value = (1.2 + 1.6 * sky0.rain) * this.reflectFade;
