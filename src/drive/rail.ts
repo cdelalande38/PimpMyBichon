@@ -122,6 +122,16 @@ export function createRail(route: MapRoute): Rail {
     return sections[i]!;
   }
 
+  const bords = route.bords;
+
+  /** Valeur d'une liste de `bords` à l'abscisse `s`, entre ses deux points voisins. */
+  function auBord(valeurs: readonly number[], s: number): number {
+    const u = s / bords!.pas;
+    const i = Math.min(valeurs.length - 1, Math.floor(u));
+    const a = valeurs[i] ?? 0;
+    return a + ((valeurs[loop ? (i + 1) % valeurs.length : i + 1] ?? a) - a) * (u - i);
+  }
+
   function clampS(s: number): number {
     if (!Number.isFinite(s)) return 0;
     if (loop) return ((s % length) + length) % length;
@@ -176,6 +186,9 @@ export function createRail(route: MapRoute): Rail {
     out.lanes = section.lanes;
     out.width = section.width;
     out.limit = section.speed ?? 0;
+    out.libreGauche = bords ? auBord(bords.gauche, s) : 0;
+    out.libreDroite = bords ? auBord(bords.droite, s) : 0;
+    out.bordure = bords ? auBord(bords.bordure, s) : 0;
     return out;
   }
 

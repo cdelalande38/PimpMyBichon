@@ -37,6 +37,11 @@ export interface RailPose {
   lanes: number;
   /** Largeur de la chaussée, en mètres. */
   width: number;
+  /** Place où rouler au-delà du bord de la chaussée, à gauche et à droite (m ; `MapRoute.bords`, 0 ou absent : obstacle au bord). */
+  libreGauche?: number;
+  libreDroite?: number;
+  /** Hauteur de la bordure du trottoir (m ; 0 ou absent : de plain-pied). */
+  bordure?: number;
   /** Vitesse limite de la section, en km/h, quand la carte la connaît (RailSection.speed). */
   limit?: number;
 }

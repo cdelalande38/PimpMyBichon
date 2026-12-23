@@ -162,6 +162,21 @@ describe('rail', () => {
     expect(rail.poseAt(5, pose).ground).toBe('sol');
   });
 
+  it('bords : place au-delà de la chaussée, entre deux points de la carte ; rien sans données', () => {
+    const route = makeRoute([{ line: 40 }]);
+    const pose = createPose();
+    createRail(route).poseAt(6, pose);
+    expect([pose.libreGauche, pose.libreDroite, pose.bordure]).toEqual([0, 0, 0]);
+    const n = 11;
+    const rail = createRail({ ...route, bords: { pas: 4, gauche: Array.from({ length: n }, (_, i) => i / 10), droite: Array(n).fill(2), bordure: Array(n).fill(0.14) } });
+    rail.poseAt(6, pose);
+    expect(pose.libreGauche).toBeCloseTo(0.15, 9);
+    expect(pose.libreDroite).toBe(2);
+    expect(pose.bordure).toBeCloseTo(0.14, 9);
+    rail.poseAt(40, pose);
+    expect(pose.libreGauche).toBeCloseTo(1, 9);
+  });
+
   it('remplit la pose donnée sans en créer d’autre', () => {
     const rail = createRail(makeRoute([{ line: 100 }]));
     const pose = createPose();

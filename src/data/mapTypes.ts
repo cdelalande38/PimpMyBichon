@@ -209,6 +209,12 @@ export type MapRoute = {
   sections: RailSection[];
   /** Masque des glissières par intervalle de rail en mètres, 1 à gauche, 2 à droite. */
   glissieres?: { pas: number; cotes: number[] };
+  /**
+   * Place où rouler au-delà du bord de la chaussée (trottoir, accotement), tous les `pas` mètres depuis le départ : à
+   * gauche et à droite de la marche, jusqu'au premier obstacle (m ; 0 : mur, glissière ou poteau au bord), et hauteur de
+   * la bordure à monter (m). Absent : la voiture reste sur la chaussée.
+   */
+  bords?: { pas: number; gauche: number[]; droite: number[]; bordure: number[] };
   /** Tronçons de décor, dans l'ordre du parcours. */
   chunks: MapChunk[];
   starts: MapStart[];
