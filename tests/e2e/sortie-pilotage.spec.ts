@@ -9,7 +9,7 @@
 // se recouvre, tout offre 48 px, le manche et le GAZ répondent en même temps. Appuis tactiles seulement
 // (aucune souris) : de vrais événements tactiles, par le protocole du navigateur.
 // Direction (vague P, demandes du 16 novembre 2026) : passer à la main met la poursuite et coupe le
-// réalisateur, et rien ne les remet au retour en pilote automatique ; en direction libre (choisie au début : le défaut est l'assistée)
+// réalisateur, et rien ne les remet au retour en pilote automatique ; en direction libre (le défaut depuis le 23 décembre 2026)
 // le manche braque vraiment (le véhicule prend un cap, la caisse quitte sa place) ; en direction
 // assistée, l'ancien comportement : le manche place le véhicule, qui revient ensuite sur sa trajectoire.
 // Écart (m), cap (°) et glissement relevés sur la zone des gestes (data-ecart, data-cap, data-glisse).
@@ -246,9 +246,8 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
     await page.locator('.drive-top').screenshot({ path: resolve('captures', 'vague-o-manette', '01-bandeau-390.png') });
     await ouvrirReglages(page);
     await expect(realisateur(page)).toHaveAttribute('aria-pressed', 'false');
-    // La direction assistée est le défaut depuis le 19 novembre 2026 : ce parcours commence par la libre.
-    await expect(reglagesSortie(page).getByRole('group', { name: 'Conduite assistée' }).getByRole('button', { name: 'Oui', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await reglerSortie(page, 'Conduite assistée', 'Non', { garder: true });
+    // Direction libre par défaut (demande du 23 décembre 2026) : ce parcours commence par elle.
+    await expect(reglagesSortie(page).getByRole('group', { name: 'Conduite assistée' }).getByRole('button', { name: 'Non', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await fermerReglages(page);
     await expect(mid).toHaveAttribute('data-commande', 'manche');
     await expect(page.locator('.drive-amorce')).toBeVisible();

@@ -23,6 +23,10 @@ Dernière mise à jour le 21 décembre 2026.
 
 ## 2. Journal des demandes
 
+### 23 décembre
+
+- « par defaut il faudrait retirer la direction automatique ca enleve le plaisir de conduire » : direction libre par défaut dans tous les modes, à la place du choix du 19 novembre. Le réglage s'enregistrait même sans avoir été touché : une sauvegarde d'avant repart une fois sur la direction libre, puis le choix du joueur est gardé. « Conduite assistée » reste dans les réglages de la sortie, et le tutoriel « Sur la route » dit où la trouver.
+
 ### 20 décembre
 
 - Reprise du travail et du suivi horaire après une nuit sans déclenchement. La tâche de la session Linux doit produire un bilan et reprendre le prochain lot vérifiable. Elle conserve les changements locaux et laisse la publication à une demande explicite.

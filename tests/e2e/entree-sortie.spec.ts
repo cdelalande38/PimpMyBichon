@@ -352,7 +352,7 @@ test.describe('écran Jouer', () => {
           open.onerror = () => fail(open.error);
           open.onsuccess = () => {
             const transaction = open.result.transaction('kv', 'readwrite');
-            transaction.objectStore('kv').put(JSON.stringify({ state: value, version: 2 }), 'pmb-sortie');
+            transaction.objectStore('kv').put(JSON.stringify({ state: value, version: 3 }), 'pmb-sortie');
             transaction.oncomplete = () => done();
             transaction.onerror = () => fail(transaction.error);
           };

@@ -26,6 +26,8 @@ test('à la souris, corriger la trajectoire sans quitter les gaz ni changer brut
 
   await page.getByRole('button', { name: 'Réglages de la sortie' }).click();
   await page.getByRole('group', { name: 'Commande' }).getByRole('button', { name: 'Pédales' }).click();
+  // Se placer aux pédales est propre à la conduite assistée, à choisir : la direction est libre par défaut.
+  await page.getByRole('group', { name: 'Conduite assistée' }).getByRole('button', { name: 'Oui', exact: true }).click();
   await page.getByRole('button', { name: 'Fermer les réglages' }).click();
   await expect(zone).toHaveAttribute('data-commande', 'pedales');
   const gaz = zone.locator('[data-pedale="gaz"]');

@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('préférences', () => {
   it('lecture tolérante : une valeur inconnue retombe sur l’origine', () => {
-    expect(sanitizeDrivePrefs({ weather: 'sec', camera: 'orbite' })).toEqual({ moment: 'nuit', weather: 'sec', camera: 'orbite', commande: 'manche', direction: 'assistee', format: 'tour1' });
+    expect(sanitizeDrivePrefs({ weather: 'sec', camera: 'orbite' })).toEqual({ moment: 'nuit', weather: 'sec', camera: 'orbite', commande: 'manche', direction: 'libre', format: 'tour1' });
     expect(sanitizeDrivePrefs({ moment: 'jour', weather: 'neige', camera: 'orbite', commande: 'pedales', direction: 'assistee', format: 'tours3' })).toEqual({
       moment: 'jour',
       weather: 'neige',
@@ -281,10 +281,14 @@ describe('une sortie', () => {
     expect(drive.getState()).toMatchObject({ camera: 'orbite', director: false });
   });
 
-  it('par défaut : direction assistée, passée au pilote à la prise du volant ; le format Drift la coupe sans toucher au réglage', async () => {
+  it('par défaut : direction libre ; l’assistée, choisie, passe au pilote à la prise du volant et le format Drift la coupe sans toucher au réglage', async () => {
     const drive = await launch();
-    expect(drive.getState().direction).toBe('assistee');
+    expect(drive.getState().direction).toBe('libre');
     drive.getState().enter();
+    drive.getState().setAuto(false);
+    expect('assist' in drive.getState().input).toBe(false);
+    drive.getState().setAuto(true);
+    drive.getState().setDirection('assistee');
     drive.getState().setAuto(false);
     expect(drive.getState().input.assist).toBe(true);
     drive.getState().setAuto(true);

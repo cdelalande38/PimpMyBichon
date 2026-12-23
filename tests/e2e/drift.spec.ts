@@ -147,7 +147,7 @@ async function preferer(page: Page): Promise<void> {
         open.onerror = () => fail(open.error);
         open.onsuccess = () => {
           const tx = open.result.transaction('kv', 'readwrite');
-          tx.objectStore('kv').put(JSON.stringify({ state: { direction: 'assistee' }, version: 2 }), 'pmb-sortie');
+          tx.objectStore('kv').put(JSON.stringify({ state: { direction: 'assistee' }, version: 3 }), 'pmb-sortie');
           tx.oncomplete = () => {
             open.result.close();
             done();

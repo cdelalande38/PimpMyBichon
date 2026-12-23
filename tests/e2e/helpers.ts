@@ -282,7 +282,7 @@ export async function preferBalade(page: Page, preferences: { commande?: 'manche
         open.onerror = () => fail(open.error);
         open.onsuccess = () => {
           const transaction = open.result.transaction('kv', 'readwrite');
-          transaction.objectStore('kv').put(JSON.stringify({ state: { format: 'balade', ...prefs }, version: 2 }), 'pmb-sortie');
+          transaction.objectStore('kv').put(JSON.stringify({ state: { format: 'balade', ...prefs }, version: 3 }), 'pmb-sortie');
           transaction.oncomplete = () => {
             open.result.close();
             done();

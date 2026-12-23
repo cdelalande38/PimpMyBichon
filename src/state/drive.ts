@@ -47,7 +47,7 @@ import { idbStorage, shareAcrossTabs } from './persistence.ts';
 import { estRegard, REGARD_PAR_DEFAUT, type RegardId } from '../data/regard.ts';
 
 export const DRIVE_KEY = 'pmb-sortie';
-export const DRIVE_VERSION = 2;
+export const DRIVE_VERSION = 3;
 
 export const WEATHERS: readonly { id: Weather; label: string }[] = [
   { id: 'sec', label: 'Sec' },
@@ -105,9 +105,9 @@ export interface DrivePrefs {
   format: FormatCourse;
 }
 
-// Direction assistée par défaut (demande du 19 novembre 2026 : « activé par défaut pour les autres modes ») ; le
-// format Drift la coupe d'office (`directionDe`). Un réglage déjà sauvegardé n'est pas touché.
-export const DEFAULT_DRIVE_PREFS: Readonly<DrivePrefs> = Object.freeze({ moment: MOMENT_PAR_DEFAUT, weather: 'pluie', camera: 'poursuite', commande: 'manche', direction: 'assistee', format: FORMAT_PAR_DEFAUT });
+// Direction libre par défaut dans tous les formats (demande du 23 décembre 2026 : la direction automatique « enlève le
+// plaisir de conduire » ; elle remplace le choix du 19 novembre). L'assistée reste au choix dans les réglages.
+export const DEFAULT_DRIVE_PREFS: Readonly<DrivePrefs> = Object.freeze({ moment: MOMENT_PAR_DEFAUT, weather: 'pluie', camera: 'poursuite', commande: 'manche', direction: 'libre', format: FORMAT_PAR_DEFAUT });
 
 /** Caméra mise en passant « À la main ». */
 export const CAMERA_A_LA_MAIN: CameraId = 'poursuite';
@@ -212,11 +212,14 @@ export function sanitizeDerniere(raw: unknown): DerniereSortie | null {
 /**
  * Préférences relues d'une sauvegarde de version `version`. Avant la version 2, le format n'avait pas
  * de vrai choix par défaut (la balade, sans gain, que rien ne signalait) : une balade relue repart une
- * fois sur la course d'un tour. Un autre format, choisi exprès, reste.
+ * fois sur la course d'un tour. Un autre format, choisi exprès, reste. Avant la version 3, l'assistée était
+ * le défaut et s'enregistrait sans avoir été choisie : la direction repart une fois sur libre.
  */
 export function migrerDrivePrefs(raw: unknown, version: number): DrivePrefs {
   const prefs = sanitizeDrivePrefs(raw);
-  return version < 2 && prefs.format === 'balade' ? { ...prefs, format: FORMAT_PAR_DEFAUT } : prefs;
+  if (version < 2 && prefs.format === 'balade') prefs.format = FORMAT_PAR_DEFAUT;
+  if (version < 3) prefs.direction = DEFAULT_DRIVE_PREFS.direction;
+  return prefs;
 }
 
 /** Lecture tolérante : une valeur inconnue retombe sur celle d'origine. */

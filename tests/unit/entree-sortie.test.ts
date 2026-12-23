@@ -173,11 +173,16 @@ describe('format par défaut et dernière sortie', () => {
   });
 
   it('migration : une balade d’avant repart une fois sur la course d’un tour ; un autre choix reste', () => {
-    expect(DRIVE_VERSION).toBe(2);
+    expect(DRIVE_VERSION).toBe(3);
     expect(migrerDrivePrefs({ format: 'balade' }, 1).format).toBe('tour1');
     expect(migrerDrivePrefs({}, 0).format).toBe('tour1');
     expect(migrerDrivePrefs({ format: 'tours3' }, 1).format).toBe('tours3');
     expect(migrerDrivePrefs({ format: 'balade' }, 2).format).toBe('balade');
+  });
+
+  it('migration : l’assistée d’avant, enregistrée sans être choisie, repart une fois sur libre ; choisie depuis, elle reste', () => {
+    expect(migrerDrivePrefs({ direction: 'assistee', camera: 'avant' }, 2)).toMatchObject({ direction: 'libre', camera: 'avant' });
+    expect(migrerDrivePrefs({ direction: 'assistee' }, 3).direction).toBe('assistee');
   });
 
   it('dernière sortie relue de façon tolérante', () => {
