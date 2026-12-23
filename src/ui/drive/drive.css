@@ -403,8 +403,29 @@
   min-height: clamp(7rem, 16dvh, 9rem);
 }
 
+/* Quatre lieux ou plus : des affiches sur deux colonnes, toutes visibles sans défiler. */
+.parcours-liste:has(> :nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.parcours-liste:has(> :nth-child(4)) > .parcours-carte {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: clamp(7rem, 17dvh, 9rem);
+}
+.parcours-liste:has(> :nth-child(4)) > .parcours-carte::before {
+  background: linear-gradient(0deg, #090613 2%, #090613cc 34%, transparent 75%);
+}
+.parcours-liste:has(> :nth-child(4)) .apercu {
+  object-position: 70% center;
+}
+.parcours-liste:has(> :nth-child(4)) .parcours-texte {
+  max-width: none;
+}
+
 @media (min-width: 700px) and (min-height: 541px) {
-  .parcours-liste {
+  .parcours-liste,
+  .parcours-liste:has(> :nth-child(4)) {
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   }
   .parcours-liste .parcours-carte {

@@ -31,6 +31,7 @@ Dernière mise à jour le 23 décembre 2026.
 - « Améliorer le mode drift », le spectacle : fumée de pneus qui prend la couleur des néons et traces de gomme au sec, gerbes sous la pluie, poudre et sillon sur la neige ; le compteur montre l'angle, ce qui paie (« Plein tarif », « Enchaîne ! », « Redresse ! ») et la prochaine médaille ; trois sons repris des nôtres et une vibration à chaque cran, avec un réglage.
 - « Plein de nouvelles courses » : un départ peut avoir sa propre arrivée (`MapStart.arrivee`). Huit courses de 1 à 2,1 km : Front de mer, L'avenue à fond, L'épingle et le tunnel, Des quais aux hauteurs, Du Rocher au Casino, La dégringolade, La grimpe, Au bord du Grand Lac. « Lacets des lacs » s'arrête à 1 100 m au lieu de 14 520 m. En balade, la ligne d'une course ne compte pas : on garde toute la route et le volant.
 - « Paris sur le long de la Seine avec les monuments » : boucle de 11 km par les deux rives, 25 ponts, 18 monuments, immeubles à toits de zinc, platanes, bouquinistes, cinq départs. Les monuments et les quais viennent de listes par carte (`reperes.json`, `carte.json`) et d'outils réutilisables pour les prochaines villes (`tools/maps/permanent.mjs`).
+- Le choix du lieu passe à deux colonnes d'affiches dès quatre lieux : avec Paris, la dernière carte était coupée en portrait.
 - Parcours périmés remis d'équerre, passe complète de la CI en huit parts. La galerie des véhicules cachait « Retour » en portrait : elle est plafonnée et défile.
 
 ### 20 décembre
