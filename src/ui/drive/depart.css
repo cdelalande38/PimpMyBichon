@@ -187,10 +187,11 @@
   }
 }
 
-/* Paysage étroit : pas la place entre le nom de la carte et le compte-tours ; feux et chrono sous le bandeau. */
+/* Paysage étroit : le milieu de la place libre, entre le nom de la carte et le compte-tours. */
 @media (orientation: landscape) and (max-height: 540px) and (max-width: 780px) {
-  .drive-feux-place {
-    top: calc(100% + 0.25rem);
+  .drive-feux-place,
+  .drive-drift {
+    left: calc(50% - 2.25rem);
   }
 }
 

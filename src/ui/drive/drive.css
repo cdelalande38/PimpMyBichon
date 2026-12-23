@@ -1915,9 +1915,13 @@ body:has(.drive-top) .tuto-aide {
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
+  /* En bas au milieu, sous le véhicule : en haut sont le chrono, le score de drift et la position du duel. */
   .drive-freinage {
-    top: calc(2.5rem + var(--safe-t));
+    position: fixed;
+    top: auto;
+    bottom: calc(0.75rem + var(--safe-b));
     left: 50%;
+    white-space: nowrap;
     transform: translateX(-50%);
     display: flex;
     align-items: baseline;

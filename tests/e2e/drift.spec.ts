@@ -257,18 +257,17 @@ test.describe('format « Drift »', () => {
     // Le téléphone vibre à chaque drift, et ce réglage le coupe.
     await expect(panneau.getByRole('button', { name: 'Vibrations' })).toHaveAttribute('aria-pressed', 'true');
     await fermerReglages(page);
-    await commencerCourse(page, { parti: true });
+    // La ligne qui dit le geste, jusqu'au feu vert, puis trois secondes.
     const affichage = page.locator('.drive-drift');
-    await expect(affichage).toHaveAttribute('data-score', '0');
-    await expect(affichage).toHaveAttribute('data-etat', 'non');
-    // La ligne qui dit le geste, au départ.
-    await expect(affichage).toHaveAttribute('data-aide', 'oui');
     await expect(affichage.locator('.drive-drift-aide')).toBeVisible();
     await expect(affichage.locator('.drive-drift-aide')).toContainText('DRIFT');
+    await shot(page, '01c-ligne-d-aide-844x390');
+    await commencerCourse(page, { parti: true });
+    await expect(affichage).toHaveAttribute('data-score', '0');
+    await expect(affichage).toHaveAttribute('data-etat', 'non');
     // La prochaine médaille et ce qui manque.
     await expect(affichage.locator('.drive-drift-score')).toContainText(/Encore [\d\s\u202f]+ pour le bronze/);
     await expect(page.getByRole('button', { name: 'Drift', exact: true })).toBeVisible();
-    await shot(page, '01c-ligne-d-aide-844x390');
     await suivreCompteur(page);
 
     const doigts = new Doigts(await page.context().newCDPSession(page));
@@ -332,8 +331,6 @@ test.describe('format « Drift »', () => {
       { secondes: 8, horloge: 240_000, intervalle: 100 },
     );
     expect((await compteur(page)).etats).toContain('glisse');
-    // Le premier drift compté : la ligne d'aide s'efface.
-    await expect(affichage).toHaveAttribute('data-aide', 'non');
 
     // GAZ tenu jusqu'au bout de la route : l'écran de fin, le score à la place du temps.
     await attendreSurLaRoute(

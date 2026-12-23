@@ -76,6 +76,7 @@ import { entrerManette, quitterManette, useManette, useManetteBranchee } from '.
 import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
 import { PositionDuel } from './Duel.tsx';
+import { OffreMiseAJour } from './QuitterSortie.tsx';
 
 /** Écran plus large que haut, à hauteur de téléphone couché : la disposition manette (drive.css). */
 const PAYSAGE = '(orientation: landscape) and (max-height: 540px)';
@@ -136,6 +137,7 @@ function MenuPause({ ouvrir }: { ouvrir: () => void }) {
         <button type="button" className="btn" onClick={closeSheet}>
           <DriveIcon name="garage" /> Rentrer au garage
         </button>
+        <OffreMiseAJour />
       </section>
     </div>
   );

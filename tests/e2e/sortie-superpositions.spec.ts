@@ -1,0 +1,49 @@
+// Essai du 23 décembre 2026 : « certains écrans étaient superposés (test en vue paysage) […] c'est la notif au
+// centre ». Pendant qu'on roule, les éléments du haut et l'indication jaune ne se recouvrent pas, aux tailles d'un
+// téléphone couché ou debout. L'indication et le temps du tour sont forcés : ils ne durent que quelques secondes.
+import { expect, test } from '@playwright/test';
+import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
+import { auSec, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, pickMap, waitForScene } from './helpers.ts';
+
+const TAILLES = [[844, 390], [780, 360], [740, 330], [390, 844]] as const;
+const ELEMENTS = ['.drive-where', '.drive-freinage', '.drive-chrono', '.drive-chrono-tour', '.duel-position', '.drive-drift-en-cours', '.drive-drift-score', '.minicarte', '.drive-dial', '.drive-reglages-btn', '.drive-pause', '.drive-nos', '.drive-drift-btn', '.drive-pave-btn'];
+
+for (const mode of ['drift', 'duel'] as const) {
+  test(`${mode} : rien ne se recouvre pendant qu’on roule, couché comme debout`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await openApp(page);
+    await waitForScene(page);
+    await openEntry(page, ENTREE_SORTIE);
+    await pickMap(page, 0, mode);
+    await auSec(page);
+    await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
+    await expect(page.locator(`.${DRIVE_STAGE_CLASS}`)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
+    await commencerCourse(page, { parti: true });
+    for (const [width, height] of TAILLES) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      const croises = await page.evaluate(([elements, duel]) => {
+        const haut = document.querySelector('.drive-top');
+        if (!haut) return ['bandeau absent'];
+        if (!document.querySelector('.drive-freinage')) haut.insertAdjacentHTML('beforeend', '<div class="drive-freinage">Relâche les gaz<strong>puis réaccélère</strong></div>');
+        // Un drift se court en un tour : pas de temps de tour.
+        const tour = duel ? document.querySelector<HTMLElement>('.drive-chrono-tour') : null;
+        if (tour) {
+          tour.textContent = 'Tour 1 : 1:02.4';
+          tour.dataset.visible = 'oui';
+          tour.style.transition = 'none';
+        }
+        const vus = elements.flatMap((nom) => [...document.querySelectorAll<HTMLElement>(nom)].map((e) => ({ nom, e, r: e.getBoundingClientRect() })))
+          .filter(({ e, r }) => r.width > 2 && e.checkVisibility() && (!e.matches('.duel-position, .drive-chrono-tour') || Number(getComputedStyle(e).opacity) > 0.5));
+        return vus.flatMap((a, i) => vus.slice(i + 1).flatMap((b) => {
+          if (a.e.contains(b.e) || b.e.contains(a.e)) return [];
+          const l = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          return l > 2 && h > 2 ? [`${a.nom} × ${b.nom} (${Math.round(l)} × ${Math.round(h)})`] : [];
+        }));
+      }, [ELEMENTS, mode === 'duel'] as const);
+      if (process.env.PMB_CAPTURES_SUPERPOSITIONS) await page.screenshot({ path: `${process.env.PMB_CAPTURES_SUPERPOSITIONS}/${mode}-${width}x${height}.png` });
+      expect.soft(croises, `${mode} en ${width} × ${height}`).toEqual([]);
+    }
+  });
+}

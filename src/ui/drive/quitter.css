@@ -89,34 +89,13 @@
   }
 }
 
-/* Offre de mise à jour : au milieu de l'écran de pause, jamais en roulant. */
-.maj-sortie {
-  position: fixed;
-  top: 38%;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: center;
-  padding: 0 calc(var(--gutter) + var(--safe-r)) 0 calc(var(--gutter) + var(--safe-l));
-  pointer-events: none;
-}
-
+/* Offre de mise à jour : la dernière ligne du menu de pause. */
 .maj-sortie-btn {
-  flex: none;
-  gap: 0.5rem;
-  max-width: 100%;
+  grid-column: 1 / -1;
   border-color: var(--ambre);
-  pointer-events: auto;
 }
 
 .maj-sortie-btn b {
   color: var(--ambre);
   font-weight: 700;
-}
-
-@media (orientation: landscape) and (max-height: 32rem) {
-  .maj-sortie {
-    top: 30%;
-  }
 }

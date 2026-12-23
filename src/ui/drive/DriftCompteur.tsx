@@ -5,8 +5,8 @@
 // reste) ; puis le score et ce qui manque pour la prochaine médaille (src/ui/drive/driftSignes.ts). Le drift fini
 // s'affiche « + 1 240 » un instant ; perdu (bord, tête-à-queue), « Perdu » ; sous
 // `POINTS_DRIFT.affichage` points, rien (un drift de 2 points clignotait). Compté, monté d'un cran ou perdu, il
-// s'entend et se sent (`RETOURS_DRIFT`). Jusqu'au premier drift compté, une
-// ligne dit le geste (`AIDE_DRIFT`), à la main seulement. Au milieu,
+// s'entend et se sent (`RETOURS_DRIFT`). Pendant les feux et les `AIDE_S` secondes qui suivent, une
+// ligne dit le geste (`AIDE_DRIFT`), puis la vue est dégagée (demande du 23 décembre 2026). Au milieu,
 // sous le compte-tours en portrait et sous le chrono en paysage : la route et le véhicule restent dégagés.
 // Écrit à chaque image par la boucle commune (aucun rendu React par image), d'après le score que tient le
 // suivi de la course (src/drive/course.ts, `driftEnDirect`). « Moins de mouvement » : rien ne bouge que les chiffres,
@@ -21,7 +21,7 @@ import { resolveMap, resolveStart } from '../../data/maps.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import { pointsEnCours } from '../../jeu/drift.ts';
 import { useBuilds } from '../../state/builds.ts';
-import { useDrive } from '../../state/drive.ts';
+import { liveDepart, useDrive } from '../../state/drive.ts';
 import { useBoucleImage } from './CompteTours.tsx';
 import { barreDrift, JAUGES, retourDrift, signeDrift, versMedaille, zoneAngle, type SigneDrift, type ZoneAngle } from './driftSignes.ts';
 import { useDeparts } from './entree/useDeparts.ts';
@@ -31,6 +31,8 @@ import './drift.css';
 /** Durée de l'annonce d'un drift fini ou perdu (ms) ; « Perdu » se lit au moins `PERDU_MS`, même si un drift repart. */
 const ANNONCE_MS = 1400;
 const PERDU_MS = 700;
+/** L'aide s'efface ce temps après le vert (s de sortie). */
+const AIDE_S = 3;
 
 const SIGNES: Readonly<Record<SigneDrift, string>> = { '': '', redresse: 'Redresse !', plein: 'Plein tarif', enchaine: 'Enchaîne !', hors: 'Hors virage' };
 
@@ -89,7 +91,9 @@ function Compteur() {
     const perduLu = annonce && e.dernier < 0 && now - v.depuis < PERDU_MS;
     const etat = e.cote !== 0 && pointsEnCours(e) >= seuil && !perduLu ? 'glisse' : annonce ? (e.dernier < 0 ? 'perdu' : 'compte') : 'non';
     const drive = useDrive.getState();
-    const aide = e.nombre === 0 && !drive.input.auto && !drive.telemetry.finished ? 'oui' : 'non';
+    const depart = liveDepart.current;
+    const parti = depart?.phase === 'parti' && depart.depuisVert >= AIDE_S;
+    const aide = e.nombre === 0 && !parti && !drive.input.auto && !drive.telemetry.finished ? 'oui' : 'non';
     if (aide !== v.aide) v.aide = el.dataset.aide = aide;
     const pts = etat === 'glisse' ? pointsEnCours(e) : etat === 'compte' ? e.dernier : 0;
     // Le multiplicateur reste affiché tant que l'enchaînement est possible.

@@ -21,6 +21,8 @@
   pointer-events: none;
 }
 
+/* Le temps du tour bouclé prend sa place trois secondes. */
+.drive-top:has(.drive-chrono-tour[data-visible='oui']) .duel-position,
 .drive-top .duel-position[data-visible='non'] {
   display: none;
 }

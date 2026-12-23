@@ -170,7 +170,7 @@
   font-size: 0.9375rem;
 }
 
-/* Le geste, jusqu'au premier drift compté : une ligne courte, sur deux au plus en portrait. */
+/* Le geste, aux feux et juste après : une ligne courte, sur deux au plus en portrait. */
 .drive-drift .drive-drift-aide {
   max-width: min(20rem, calc(100vw - 2rem));
   margin-top: 0.25rem;

@@ -504,6 +504,14 @@ test('en sortie de nuit, l’offre n’apparaît qu’à l’arrêt (pause), jam
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await expect(offre).toBeVisible();
   await capturer(page, 'maj-pause-sortie');
+  // Rangée dans le menu de pause, elle n'en recouvre aucun bouton, debout comme couché (essai du 23 décembre 2026).
+  const menu = page.locator('.drive-pause-menu');
+  for (const vue of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vue);
+    await expect(menu.getByRole('button')).toHaveCount(5);
+    for (const bouton of await menu.getByRole('button').all()) await bouton.tap({ trial: true });
+    if (vue.width > vue.height) await capturer(page, 'maj-pause-sortie-paysage');
+  }
   await pause.tap();
   await expect(pause).toHaveAttribute('aria-pressed', 'false');
   await expect(offre).toHaveCount(0);

@@ -6,7 +6,6 @@ import { useEffect, useRef } from 'react';
 import { garderSortie, rentrerAuGarage, resterSurLaRoute, useQuitter } from '../../app/gardeSortie.ts';
 import { applyUpdate } from '../../pwa/register.ts';
 import { usePwa } from '../../pwa/pwaStore.ts';
-import { useDrive } from '../../state/drive.ts';
 import './quitter.css';
 
 function Dialogue() {
@@ -62,34 +61,21 @@ function Dialogue() {
   );
 }
 
-/**
- * Offre de mise à jour de la sortie : jamais pendant qu'on roule, seulement à l'arrêt (pause) et au
- * bout du parcours, quand un rechargement ne coûte rien.
- */
-function OffreMiseAJour() {
+/** Offre de mise à jour de la sortie : un bouton du menu de pause, jamais posé par-dessus un écran. */
+export function OffreMiseAJour() {
   const prete = usePwa((state) => state.updateReady);
-  const pause = useDrive((state) => state.paused);
-  const fini = useDrive((state) => state.telemetry.finished);
-  const question = useQuitter((state) => state.ouvert);
-  if (!prete || question || !(pause || fini)) return null;
+  if (!prete) return null;
   return (
-    <div className="maj-sortie">
-      <button type="button" className="btn maj-sortie-btn" aria-label="Nouvelle version prête : recharger l’atelier" onClick={() => void applyUpdate()}>
-        <span>Nouvelle version</span>
-        <b>Recharger</b>
-      </button>
-    </div>
+    <button type="button" className="btn maj-sortie-btn" aria-label="Nouvelle version prête : recharger l’atelier" onClick={() => void applyUpdate()}>
+      <span>Nouvelle version</span>
+      <b>Recharger</b>
+    </button>
   );
 }
 
-/** À monter une fois, avec l'écran de la sortie : pose la garde d'historique, le dialogue et l'offre de mise à jour. */
+/** À monter une fois, avec l'écran de la sortie : pose la garde d'historique et le dialogue. */
 export function QuitterSortie() {
   const ouvert = useQuitter((state) => state.ouvert);
   useEffect(() => garderSortie(), []);
-  return (
-    <>
-      <OffreMiseAJour />
-      {ouvert && <Dialogue />}
-    </>
-  );
+  return ouvert && <Dialogue />;
 }
