@@ -56,7 +56,7 @@ import { createDirector } from '../realisateur.ts';
 import { localWeather, nearestSpan, shelteredAt, type WeatherAmounts } from './abri.ts';
 import { createFarLights, createProbeBand, createRain, createSky, createTownGlow, SKY } from './ciel.ts';
 import { driveDebug, type DriveMeasure } from './debug.ts';
-import { Decor, DecorKit, LAMP_HEAD } from './decor.ts';
+import { Decor, DecorKit, teteLampe } from './decor.ts';
 import { Chevrons } from './chevrons.ts';
 import { LignesDepart } from './lignes.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
@@ -159,15 +159,16 @@ function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig
 /** Têtes de tous les lampadaires de la carte (3 nombres chacune), d'après route.json. */
 function routeLampHeads(route: MapRoute): Float32Array {
   const out: number[] = [];
+  const tete = teteLampe(route);
   for (const chunk of route.chunks) {
     const l = chunk.instances.lampadaire ?? [];
     for (let o = 0; o + 4 < l.length; o += 5) {
       const scale = l[o + 3] ?? 1;
       const cap = l[o + 4] ?? 0;
       out.push(
-        chunk.origin[0] + (l[o] ?? 0) + Math.sin(cap) * LAMP_HEAD.reach * scale,
-        chunk.origin[1] + (l[o + 1] ?? 0) + LAMP_HEAD.height * scale,
-        chunk.origin[2] + (l[o + 2] ?? 0) + Math.cos(cap) * LAMP_HEAD.reach * scale,
+        chunk.origin[0] + (l[o] ?? 0) + Math.sin(cap) * tete.reach * scale,
+        chunk.origin[1] + (l[o + 1] ?? 0) + tete.height * scale,
+        chunk.origin[2] + (l[o + 2] ?? 0) + Math.cos(cap) * tete.reach * scale,
       );
     }
   }
@@ -336,8 +337,8 @@ export class DriveEngine {
     this.kind = vehicle.kind;
     this.profile = DRIVE_PROFILES[level];
     this.uniforms = createNightUniforms();
-    this.roles = createRoleMaterials(this.uniforms, route.terrasses);
-    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port);
+    this.roles = createRoleMaterials(this.uniforms, route.terrasses, route.fleuve !== undefined && this.profile.reflection > 0);
+    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles);
     this.decor = new Decor(base, route, this.roles, this.kit, this.profile);
     this.rain = createRain(this.profile.rainDrops, this.uniforms);
     // La pluie ne va ni dans la sonde ni dans le reflet : calque de l'atmosphère.
@@ -839,18 +840,21 @@ export class DriveEngine {
     if (primeNow) this.primed = true;
     // Reflet planaire : sous la pluie seulement (au sec, l'enrobé ne renvoie presque rien ; sous la
     // neige, les reflets très doux des lampes suffisent), une image sur deux, et coupé en fondu par la
-    // garde de météo.
+    // garde de météo. Le long d'un fleuve, le même miroir passe à son niveau quand il ne pleut pas.
     const reflectGoal = this.weatherStep >= 2 || this.degraded || off?.reflet ? 0 : 1;
     this.reflectFade += (reflectGoal - this.reflectFade) * Math.min(1, delta * 2);
-    const reflectOn = this.reflection !== null && sky0.rain > 0.02 && this.reflectFade > 0.02;
+    const pluie = sky0.rain > 0.02;
+    const fleuve = this.route.fleuve;
+    const reflectOn = this.reflection !== null && (pluie || fleuve !== undefined) && this.reflectFade > 0.02;
     if (reflectOn && this.reflection) {
       const every = this.weatherStep >= 1 ? 3 : 2;
       // Se caler sur la sonde après son amorçage, quel que soit le temps de chargement.
       // Si elle ralentit ou est coupée, le miroir conserve son horloge indépendante.
       const synchronise = !off?.sonde && !this.degraded && profile.probeEvery === 1;
       const miroirDu = synchronise ? this.probe.miroirDu(every) : this.frames % every === 0;
-      if (cut || miroirDu || uniforms.pmbReflectionStrength.value === 0) {
-        this.floor.position.set(0, py, 0);
+      const miroir = pluie ? uniforms.pmbReflectionStrength : uniforms.pmbMiroirEau;
+      if (cut || miroirDu || miroir.value === 0) {
+        this.floor.position.set(0, pluie ? py : (fleuve ?? py), 0);
         // La caméra du reflet est sous la chaussée : la brume au sol, calculée depuis elle, voilerait
         // tout le reflet. Elle n'y est pas.
         const mist = uniforms.pmbMistDensity.value;
@@ -871,8 +875,9 @@ export class DriveEngine {
         }
       }
       // Miroir de la chaussée mouillée (le nuanceur le casse par le grain et les zones plus sèches).
-      uniforms.pmbReflectionStrength.value = (1.2 + 1.6 * sky0.rain) * this.reflectFade;
-    } else uniforms.pmbReflectionStrength.value = 0;
+      uniforms.pmbReflectionStrength.value = pluie ? (1.2 + 1.6 * sky0.rain) * this.reflectFade : 0;
+      uniforms.pmbMiroirEau.value = fleuve === undefined ? 0 : this.reflectFade;
+    } else uniforms.pmbReflectionStrength.value = uniforms.pmbMiroirEau.value = 0;
     this.frames += 1;
     this.watchCadence(delta);
     if (!off?.garde) this.guardWeather(delta, motion.speed, wet, stage);
@@ -1035,7 +1040,7 @@ export class DriveEngine {
     // Comparer dans la précision du tableau Float32, y compris à 24 i/s pile.
     if (median > Math.fround(1 / 24)) {
       this.degraded = true;
-      this.uniforms.pmbReflectionStrength.value = 0;
+      this.uniforms.pmbReflectionStrength.value = this.uniforms.pmbMiroirEau.value = 0;
       this.onDegrade?.();
     } else this.slowFrames = Number.MAX_SAFE_INTEGER;
   }

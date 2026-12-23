@@ -26,6 +26,7 @@ import {
   BufferAttribute,
   Color,
   DataTexture,
+  DoubleSide,
   Matrix4,
   MeshStandardMaterial,
   ShaderChunk,
@@ -37,6 +38,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { MapMaterialRole } from '../../data/mapTypes.ts';
+import { PIERRE_FRAGMENT, PIERRE_FRAGMENT_HEAD, PIERRE_VERTEX, PIERRE_VERTEX_HEAD } from './pierre.ts';
 import { SOL_FACADE, SOL_HEAD, SOL_NORMAL, SOL_ROLES, SOL_SURFACE, SOL_TOIT, SOL_UNIFORMS, loadSolTextures, releaseSolTextures, solDefines, type SolUse } from './sol.ts';
 
 /** Lampadaires qui éclairent la chaussée, au plus (taille du tableau d'uniformes). */
@@ -105,6 +107,8 @@ export interface NightUniforms {
   pmbReflectionBlur: { value: Texture | null };
   pmbReflectionMatrix: { value: Matrix4 };
   pmbReflectionStrength: { value: number };
+  /** Part du miroir planaire dans le reflet d'un fleuve (0 : ciel calculé seul). */
+  pmbMiroirEau: { value: number };
   pmbReflectionTexel: { value: Vector2 };
   /** Moment (src/data/moments.ts) : fenêtres allumées (1 la nuit, 0 le jour) et têtes de lampadaire allumées. */
   pmbGlow: { value: number };
@@ -189,6 +193,7 @@ export function createNightUniforms(): NightUniforms {
     pmbReflectionBlur: { value: BLACK },
     pmbReflectionMatrix: { value: new Matrix4() },
     pmbReflectionStrength: { value: 0 },
+    pmbMiroirEau: { value: 0 },
     pmbReflectionTexel: { value: new Vector2(1, 1) },
     pmbGlow: { value: 1 },
     pmbLampOn: { value: 1 },
@@ -243,6 +248,7 @@ varying float vPmbTrunk;
 varying vec2 vPmbBranch;
 varying vec3 vPmbTree;
 #endif
+${PIERRE_VERTEX_HEAD}
 `;
 
 const VERTEX_BODY = /* glsl */ `
@@ -300,6 +306,7 @@ const VERTEX_BODY = /* glsl */ `
   #ifdef PMB_FACADE
   vPmbFacade = pmbFacade;
   #endif
+  ${PIERRE_VERTEX}
   #ifdef PMB_FOLIAGE
   {
     // Arbre : écorce ou feuillage, pied de l'arbre (graine de sa teinte) et hauteur dans l'arbre.
@@ -448,6 +455,13 @@ varying vec3 vPmbTree;
 uniform vec2 pmbAmarres[${MAX_VOILIERS}];
 uniform int pmbVoiliers;
 #endif
+#ifdef PMB_MIROIR
+uniform float pmbMiroirEau;
+#endif
+#ifdef PMB_LOINTAIN
+uniform float pmbPortee;
+#endif
+${PIERRE_FRAGMENT_HEAD}
 uniform float pmbTime;
 uniform float pmbWet;
 uniform float pmbRain;
@@ -726,6 +740,8 @@ float pmbGrain = 0.5;
 // Le même programme lit les couronnes et les massifs. Les détails s’effacent avec leur taille à l’écran.
 float pmbSeed = pmbHash( floor( vPmbTree.xy ) );
 float pmbLeaf = 1.0;
+// Platane (0,75) : écorce claire qui s'écaille par plaques.
+float pmbEcorce = vPmbTrunk > 0.5 && vPmbTrunk < 0.9 ? 1.0 : 0.0;
 if ( vPmbBranch.x >= 6.0 ) {
   // Feuillage des massifs. Découpe en bouquets et petits éclats de fleurs
   // sur le dessus, filtrés à distance pour éviter le fourmillement.
@@ -774,6 +790,8 @@ if ( vPmbBranch.x >= 6.0 ) {
   diffuseColor.rgb *= vec3(0.88,1.08,1.23);
 }
 diffuseColor.rgb *= pmbLeaf;
+vec3 pmbPlaques = mix( vec3( 0.2, 0.19, 0.13 ), vec3( 0.4, 0.38, 0.27 ), smoothstep( 0.42, 0.6, pmbNoise( vec2( vPmbWorld.x + vPmbWorld.z, vPmbWorld.y * 0.7 ) * 5.3 ) ) );
+if ( pmbEcorce > 0.5 ) diffuseColor.rgb = pmbPlaques * 0.45;
 if ( pmbJour > 0.0 ) {
   // Plein jour : chaque arbre a sa teinte (vert sombre, vert jaune, vert bleuté) ; le feuillage se
   // groupe en touffes, le bas et le cœur du houppier sont plus sombres ; le fût est d'écorce brune,
@@ -789,6 +807,7 @@ if ( pmbJour > 0.0 ) {
     vec3 tint = mix( vec3( 0.78, 1.0, 1.08 ), vec3( 1.28, 1.12, 0.66 ), hs ) * ( 0.72 + 0.56 * hs2 );
     day = diffuseColor.rgb * tint * ( 0.62 + 0.76 * tuft ) * ( 0.55 + 0.45 * smoothstep( 1.0, 9.5, vPmbTree.z ) );
   }
+  if ( pmbEcorce > 0.5 ) day = pmbPlaques;
   diffuseColor.rgb = mix( diffuseColor.rgb, day, pmbJour );
 }
 #endif
@@ -1104,6 +1123,7 @@ float pmbGlassFar = 0.0;
   pmbSolN *= 1.0-pmbGlass;
 }
 #endif
+${PIERRE_FRAGMENT}
 #ifdef PMB_ROOF
 {
   // Toits : en pente, tuiles (rangs et joints) ou ardoise ; plats, terrasse gravillonnée et acrotère.
@@ -1251,6 +1271,32 @@ const OUTPUT_PATCH = /* glsl */ `
       }
       reflet = mix(reflet,vec3(0.024,0.08,0.098)*(0.26+pmbJour),0.57*max(coque,matVoile));
     }
+    #ifdef PMB_MIROIR
+    if ( pmbMiroirEau > 0.0 ) {
+      // Fleuve : la scène réfléchie par le miroir planaire. Le rayon, dévié par les rides, est lu
+      // 120 m plus loin : exact quand le miroir est l'eau, approché quand c'est la chaussée mouillée.
+      // Les quatre lectures étagées étirent les lumières en traînées.
+      vec3 vu = vec3( 0.0 );
+      float poids = 0.0;
+      for ( int i = 0; i < 4; i ++ ) {
+        float k = float( i ) - 1.5;
+        vec3 Ri = normalize( R + vec3( 0.0, k * 0.055 * ( 0.4 + pres ), 0.0 ) );
+        Ri.y = max( Ri.y, 0.012 );
+        vec4 rc = pmbReflectionMatrix * vec4( pW + Ri * 120.0, 1.0 );
+        if ( rc.w <= 0.0 ) continue;
+        vec2 ruv = rc.xy / rc.w;
+        vec2 bord = smoothstep( vec2( 0.0 ), vec2( 0.06 ), ruv ) * ( 1.0 - smoothstep( vec2( 0.94 ), vec2( 1.0 ), ruv ) );
+        float p = bord.x * bord.y;
+        ruv = clamp( ruv, 0.002, 0.998 );
+        vu += p * mix( texture2D( pmbReflectionBlur, ruv ).rgb, texture2D( pmbReflection, ruv ).rgb, 0.35 );
+        poids += p;
+      }
+      float part = min( 1.0, poids * 0.5 ) * pmbMiroirEau;
+      reflet = mix( reflet, vu / max( poids, 1e-3 ) * min( 1.0, Fw + 0.12 + 0.2 * ( 1.0 - pmbJour ) ) * mix( 1.35, 1.0, pmbJour ), part );
+      // Eau verte et profonde le jour, noire la nuit.
+      reflet += vec3( 0.02, 0.034, 0.026 ) * pmbJour * ( 1.0 - Fw );
+    }
+    #endif
     pmbExtra += reflet;
   }
   #endif
@@ -1282,7 +1328,7 @@ const OUTPUT_PATCH = /* glsl */ `
     pmbExtra += sky * mix( pmbF, 1.0, PMB_SKY_METAL ) * PMB_SKY * mix( 0.6, 1.0, pmbGloss );
   }
   #endif
-  #ifdef PMB_FACADE
+  #if defined( PMB_FACADE ) || defined( PMB_PIERRE )
   {
     vec3 R = reflect( -pmbV, pmbNw );
     R.y = abs( R.y );
@@ -1372,7 +1418,11 @@ const OUTPUT_PATCH = /* glsl */ `
 const FOG_PATCH = /* glsl */ `
 #ifdef USE_FOG
 {
-  #ifdef FOG_EXP2
+  #ifdef PMB_LOINTAIN
+  // Repère : visible de plus loin que le reste, sa brume est étirée à sa portée.
+  float portee = vFogDepth * pmbPortee;
+  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * portee * portee );
+  #elif defined( FOG_EXP2 )
   float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
   #else
   float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
@@ -1418,6 +1468,13 @@ export interface NightPatch {
   road?: boolean;
   /** Façades dessinées (attribut `pmbFacade` : pied, sommet, graine du bâtiment). */
   facade?: boolean;
+  /** Bâti de pierre et de fer (pierre.ts) ; ajoure : panneaux à claire-voie. */
+  pierre?: boolean;
+  ajoure?: boolean;
+  /** Eau d'un fleuve : le miroir planaire remplace le ciel calculé. */
+  miroir?: boolean;
+  /** Repère vu de loin : part de la distance que compte la brume. */
+  portee?: number;
   /** Toits : tuiles, ardoise ou terrasse. */
   roof?: boolean;
   /** Neige : orientation (composante verticale de la normale) à partir de laquelle la face blanchit. */
@@ -1491,6 +1548,10 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.road) defines.PMB_ROAD = '';
   if (patch.facade) defines.PMB_FACADE = '';
   if (patch.roof) defines.PMB_ROOF = '';
+  if (patch.pierre) defines.PMB_PIERRE = '';
+  if (patch.ajoure) defines.PMB_AJOURE = '';
+  if (patch.miroir) defines.PMB_MIROIR = '';
+  if (patch.portee !== undefined) defines.PMB_LOINTAIN = '';
   if (patch.ouvrage) defines.PMB_OUVRAGE = '';
   if (patch.grass) defines.PMB_GRASS = '';
   if (patch.foliage) defines.PMB_FOLIAGE = '';
@@ -1510,7 +1571,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
     .join(',')}`;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
-    Object.assign(shader.uniforms, uniforms, SOL_UNIFORMS);
+    Object.assign(shader.uniforms, uniforms, SOL_UNIFORMS, patch.portee === undefined ? null : { pmbPortee: { value: patch.portee } });
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <project_vertex>', VERTEX_BODY);
     shader.fragmentShader =
       FRAGMENT_HEAD +
@@ -1555,22 +1616,42 @@ export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
   toit: { color: '#1c1a1a', roughness: 0.85, envMapIntensity: 0, patch: { lamps: { diffuse: 3, spec: 0.1 }, roof: true, snow: 0.25 } },
   fenetre: { color: '#20242c', roughness: 0.12, envMapIntensity: 0, patch: { windows: true } },
   ouvrage: { color: '#3a3b40', roughness: 0.85, envMapIntensity: 0, patch: { ouvrage: true, lamps: { diffuse: 5, spec: 0.2 }, retro: 2, snow: 0.6, road: true } },
+  // Teinte et dessin portés par les sommets (pierre.ts) ; décor permanent de la carte.
+  pierre: { color: '#ffffff', roughness: 0.9, envMapIntensity: 0, patch: { lamps: { diffuse: 1.5, spec: 0.1 }, pierre: true, snow: 0.35, head: { diffuse: 0.8, spec: 0.1 } } },
+  treillis: { color: '#ffffff', roughness: 0.7, envMapIntensity: 0, patch: { lamps: { diffuse: 1.5, spec: 0.1 }, pierre: true, ajoure: true } },
   glissiere: { color: '#8d9196', roughness: 0.35, metalness: 0.75, envMapIntensity: 0, patch: { retro: 1.5, head: { diffuse: 0.055, spec: 0.15 }, sky: { gain: 0.5, metal: 1 }, snow: 0.7 } },
 };
 
-/** Les matières des rôles, une par rôle, partagées par tous les tronçons. */
-export function createRoleMaterials(uniforms: NightUniforms, terrasses = false): Map<string, MeshStandardMaterial> {
+/** Matière d'un repère (monument) : celle de son rôle, sa brume étirée à `portee` mètres au lieu de `fogFar`. */
+export function createLandmarkMaterial(uniforms: NightUniforms, role: 'pierre' | 'treillis', fogFar: number, portee: number): MeshStandardMaterial {
+  const look = ROLE_LOOKS[role];
+  const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, envMapIntensity: 0 });
+  m.name = `nuit_repere_${role}`;
+  if (role === 'treillis') ajourer(m);
+  return patchNight(m, uniforms, { ...look.patch, portee: Math.min(1, fogFar / portee) });
+}
+
+/** Fer à claire-voie : vu des deux faces, son opacité est la part de métal du pixel. */
+function ajourer(m: MeshStandardMaterial): void {
+  m.side = DoubleSide;
+  m.transparent = true;
+  m.depthWrite = false;
+}
+
+/** Les matières des rôles, une par rôle, partagées par tous les tronçons ; fleuve : l'eau prend le miroir planaire. */
+export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false): Map<string, MeshStandardMaterial> {
   const out = new Map<string, MeshStandardMaterial>();
   for (const [role, look] of Object.entries(ROLE_LOOKS) as Array<[MapMaterialRole, RoleLook]>) {
     const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, metalness: look.metalness ?? 0, envMapIntensity: look.envMapIntensity ?? 1 });
     m.name = `nuit_${role}`;
+    if (role === 'treillis') ajourer(m);
     if (look.decal) {
       m.polygonOffset = true;
       m.polygonOffsetFactor = -1;
       m.polygonOffsetUnits = -4;
     }
     const rebond = terrasses && (role === 'terrain' || role === 'accotement');
-    patchNight(m, uniforms, { ...look.patch, sol: SOL_ROLES[role], rebond });
+    patchNight(m, uniforms, { ...look.patch, sol: SOL_ROLES[role], rebond, ...(fleuve && role === 'eau' ? { miroir: true } : {}) });
     if (SOL_ROLES[role]) m.addEventListener('dispose', releaseSolTextures);
     out.set(role, m);
   }

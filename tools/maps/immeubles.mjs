@@ -1,0 +1,240 @@
+// @ts-check
+// Immeubles de pierre d'une ville à toits de zinc : hauteurs calées sur un nombre entier d'étages,
+// mitoyens sans mur, comble à la mansarde, souches de cheminées, corniche et balcons filants en relief
+// au premier rang. Fenêtres, volets et devantures sont dessinés par la matière
+// (src/drive/scene/pierre.ts) ; rien n'est propre à une ville. Un mur que la route ne voit jamais
+// (cours, rangs cachés) n'est pas écrit : c'est plus de la moitié du bâti d'une ville dense.
+
+import { aire, boite, dansPolygone, hasard } from './geom2d.mjs';
+import { centre, contour, dalle, extruder, mansarde, volume } from './volumes.mjs';
+
+/** Rez-de-chaussée et étage courant, m (mêmes nombres dans pierre.ts). */
+export const REZ = 4.2;
+export const ETAGE = 3.2;
+const TRAVEE = 2.9;
+/** Mur commun : écart toléré entre deux contours voisins, m. */
+const JOINT = 0.7;
+
+/** Rayons par œil, et leur portée, m. */
+const RAYONS = 1440;
+const PORTEE = 900;
+/** Ce qui dépasse l'égout (comble, cheminées), m : compté pour être vu, pas pour cacher. */
+const DEPASSE = 5;
+
+/**
+ * Côtés vus depuis la route. De chaque œil partent des rayons ; un mur tourné vers l'œil est vu si son
+ * sommet dépasse, en pente, tout ce qui le précède sur le rayon.
+ * @param {Array<{ an: number[][], egout: number }>} batis contours trigonométriques, altitude de l'égout
+ * @param {number[][]} yeux [x, z, altitude]
+ * @returns {Uint8Array[]} par bâtiment, 1 par côté vu
+ */
+export function cotesVus(batis, yeux) {
+  const C = 30;
+  /** Côtés : bâtiment, côté, x0, z0, dx, dz. @type {number[]} */
+  const cotes = [];
+  /** @type {Map<number, number[]>} */
+  const grille = new Map();
+  const cle = (/** @type {number} */ i, /** @type {number} */ j) => (i + 4096) * 8192 + j + 4096;
+  batis.forEach((b, k) =>
+    b.an.forEach((p, i) => {
+      const q = /** @type {number[]} */ (b.an[(i + 1) % b.an.length]);
+      const [x0 = 0, z0 = 0] = p;
+      const [x1 = 0, z1 = 0] = q;
+      const id = cotes.length;
+      cotes.push(k, i, x0, z0, x1 - x0, z1 - z0);
+      for (let x = Math.floor(Math.min(x0, x1) / C); x <= Math.floor(Math.max(x0, x1) / C); x += 1)
+        for (let z = Math.floor(Math.min(z0, z1) / C); z <= Math.floor(Math.max(z0, z1) / C); z += 1) {
+          const c = grille.get(cle(x, z));
+          if (c) c.push(id);
+          else grille.set(cle(x, z), [id]);
+        }
+    }),
+  );
+  const vus = batis.map((b) => new Uint8Array(b.an.length));
+  const plafond = Math.max(...batis.map((b) => b.egout)) + DEPASSE;
+  /** Impacts d'une case, triés par distance : distance, côté. @type {Array<[number, number]>} */
+  const impacts = [];
+  for (const [ox = 0, oz = 0, oy = 0] of yeux)
+    for (let r = 0; r < RAYONS; r += 1) {
+      const a = (2 * Math.PI * (r + 0.5)) / RAYONS;
+      const [dx, dz] = [Math.cos(a), Math.sin(a)];
+      let [i, j] = [Math.floor(ox / C), Math.floor(oz / C)];
+      const [si, sj] = [dx > 0 ? 1 : -1, dz > 0 ? 1 : -1];
+      let ti = ((i + (dx > 0 ? 1 : 0)) * C - ox) / dx;
+      let tj = ((j + (dz > 0 ? 1 : 0)) * C - oz) / dz;
+      let t0 = 0;
+      let pente = -Infinity;
+      while (t0 < PORTEE && pente * Math.max(t0, 1) < plafond - oy) {
+        const t1 = Math.min(ti, tj);
+        impacts.length = 0;
+        for (const id of grille.get(cle(i, j)) ?? []) {
+          const [x0, z0, ex, ez] = [/** @type {number} */ (cotes[id + 2]), /** @type {number} */ (cotes[id + 3]), /** @type {number} */ (cotes[id + 4]), /** @type {number} */ (cotes[id + 5])];
+          const det = dz * ex - dx * ez;
+          if (Math.abs(det) < 1e-9) continue;
+          const t = ((z0 - oz) * ex - (x0 - ox) * ez) / det;
+          const s = ((z0 - oz) * dx - (x0 - ox) * dz) / det;
+          // Un impact ne compte que dans sa case : un côté long passe par plusieurs.
+          if (t > 0.01 && t >= t0 && t < t1 && s >= 0 && s <= 1) impacts.push([t, id]);
+        }
+        if (impacts.length > 1) impacts.sort((p, q) => p[0] - q[0]);
+        for (const [t, id] of impacts) {
+          const k = /** @type {number} */ (cotes[id]);
+          const { egout } = /** @type {{ egout: number }} */ (batis[k]);
+          // Extérieur du côté : (dz, −dx) ; tourné vers l'œil quand le rayon entre.
+          const entre = dx * /** @type {number} */ (cotes[id + 5]) - dz * /** @type {number} */ (cotes[id + 4]) < 0;
+          if (entre && (egout + DEPASSE - oy) / t > pente) /** @type {Uint8Array} */ (vus[k])[/** @type {number} */ (cotes[id + 1])] = 1;
+          pente = Math.max(pente, (egout - oy) / t);
+        }
+        t0 = t1;
+        if (ti < tj) {
+          i += si;
+          ti += C / Math.abs(dx);
+        } else {
+          j += sj;
+          tj += C / Math.abs(dz);
+        }
+      }
+    }
+  return vus;
+}
+
+/** Hauteur à l'égout calée sur des étages entiers. @param {number} h @returns {{ h: number, n: number }} n : étages au-dessus du rez-de-chaussée */
+export function etager(h) {
+  const n = Math.max(1, Math.min(9, Math.round((h - REZ) / ETAGE)));
+  return { h: REZ + n * ETAGE, n };
+}
+
+/**
+ * @typedef {object} Immeuble
+ * @property {number[][]} an contour trigonométrique
+ * @property {number} h hauteur à l'égout donnée
+ * @property {number} y sol
+ * @property {number} bas pied des murs (sous le sol)
+ * @property {number} graine de 0 à 1
+ * @property {boolean} devant premier rang : relief de façade et cheminées
+ * @property {boolean} boutique devantures au rez-de-chaussée
+ * @property {boolean} annexe appentis, garage, kiosque : ni étage ni comble
+ */
+
+/**
+ * @param {Immeuble[]} liste
+ * @param {(x: number, z: number) => import('./volumes.mjs').Volumes} maille
+ * @param {number[][]} yeux points de vue de la route [x, z, altitude] : ce qu'aucun ne voit n'est pas écrit
+ */
+export function batirImmeubles(liste, maille, yeux) {
+  const C = 40;
+  /** @type {Map<string, number[]>} */
+  const grille = new Map();
+  const batis = liste.map((b, i) => {
+    const an = contour(b.an, 0.45);
+    const e = b.annexe || b.h < 6 ? { h: Math.max(2.6, b.h), n: 0 } : etager(b.h);
+    const bo = boite([an]);
+    for (let x = Math.floor((bo[0] - 1) / C); x <= Math.floor((bo[2] + 1) / C); x += 1)
+      for (let z = Math.floor((bo[1] - 1) / C); z <= Math.floor((bo[3] + 1) / C); z += 1) {
+        const k = `${x}|${z}`;
+        const l = grille.get(k);
+        if (l) l.push(i);
+        else grille.set(k, [i]);
+      }
+    return { ...b, an, h: e.h, n: e.n, egout: b.y + e.h, bo };
+  });
+  /** Bâtiment qui occupe un point, autre que i. @param {number} x @param {number} z @param {number} i */
+  const voisin = (x, z, i) => {
+    for (const k of grille.get(`${Math.floor(x / C)}|${Math.floor(z / C)}`) ?? []) {
+      if (k === i) continue;
+      const v = /** @type {typeof batis[0]} */ (batis[k]);
+      if (x >= v.bo[0] && x <= v.bo[2] && z >= v.bo[1] && z <= v.bo[3] && dansPolygone(x, z, [v.an])) return v;
+    }
+    return null;
+  };
+  const vus = cotesVus(batis, yeux);
+  let caches = 0;
+  batis.forEach((b, i) => {
+    const { an } = b;
+    const s = Math.abs(aire(an));
+    if (an.length < 3 || s < 6) return;
+    const vu = /** @type {Uint8Array} */ (vus[i]);
+    if (!vu.includes(1)) {
+      caches += 1;
+      return;
+    }
+    // Dessus plat : seulement s'il passe sous un œil proche.
+    const dessus = yeux.some(([x = 0, z = 0, y = 0]) => y > b.egout + (b.n ? ETAGE : 0) && Math.hypot(x - (an[0]?.[0] ?? 0), z - (an[0]?.[1] ?? 0)) < 400);
+    const [cx = 0, cz = 0] = centre(an);
+    const m = maille(cx, cz);
+    const g = Math.round(b.graine * 255);
+    const pierre = /** @type {const} */ ({ style: 'pierre', teinte: '#c3b79e' });
+    if (!b.n) {
+      volume(m, { an, y0: b.bas, y1: b.egout, mur: pierre, couvert: { style: 'zinc', teinte: '#6f7882' } });
+      return;
+    }
+    /** Retrait du comble par côté : nul sur un mitoyen. @type {number[]} */
+    const ecarts = [];
+    /** Mitoyen de même hauteur : pas de pignon. @type {boolean[]} */
+    const colles = [];
+    an.forEach((p, k) => {
+      const q = /** @type {number[]} */ (an[(k + 1) % an.length]);
+      const L = Math.hypot((q[0] ?? 0) - (p[0] ?? 0), (q[1] ?? 0) - (p[1] ?? 0)) || 1;
+      const ux = ((q[0] ?? 0) - (p[0] ?? 0)) / L;
+      const uz = ((q[1] ?? 0) - (p[1] ?? 0)) / L;
+      const v = [0.2, 0.5, 0.8].map((t) => voisin((p[0] ?? 0) + ux * L * t + uz * JOINT, (p[1] ?? 0) + uz * L * t - ux * JOINT, i));
+      const contre = v.filter((x) => x !== null).length >= 2 ? Math.min(...v.map((x) => x?.egout ?? Infinity)) : -Infinity;
+      const libre = contre === -Infinity;
+      ecarts.push(libre ? 1.35 : 0);
+      colles.push(!libre && Math.abs(contre - b.egout) < 0.6);
+      if (!vu[k]) return;
+      if (libre) {
+        // Teinte détournée : graine, étages, devanture (style « immeuble »).
+        extruderPan(m, p, q, b, L, [g, b.n * 16, b.boutique ? 255 : 0]);
+        if (b.devant && L > 5) relief(m, p, q, b, ux, uz);
+      } else {
+        if (contre < b.egout - 0.6) {
+          m.peindre('#b4a88f', 'uni');
+          m.carre([[p[0] ?? 0, contre - 0.3, p[1] ?? 0], [p[0] ?? 0, b.egout, p[1] ?? 0], [q[0] ?? 0, b.egout, q[1] ?? 0], [q[0] ?? 0, contre - 0.3, q[1] ?? 0]]);
+        }
+        // Souches de cheminées en crête du mur mitoyen, une fois par mur.
+        if (b.devant && L > 7 && hasard(Math.round((p[0] ?? 0) + (q[0] ?? 0)), Math.round((p[1] ?? 0) + (q[1] ?? 0))) > 0.2) {
+          for (const t of L > 14 ? [0.32, 0.68] : [0.5]) {
+            const l = 1.5;
+            const [x, z] = [(p[0] ?? 0) + ux * L * t - uz * 0.35, (p[1] ?? 0) + uz * L * t + ux * 0.35];
+            const an2 = contour([[-l, -0.3], [l, -0.3], [l, 0.3], [-l, 0.3]].map(([a = 0, c = 0]) => [x + ux * a - uz * c, z + uz * a + ux * c]));
+            const y = b.egout + ETAGE;
+            extruder(m, an2, y - 0.2, y + 1.7, { style: 'uni', teinte: '#a8674a' });
+          }
+        }
+      }
+    });
+    const teinte = /** @type {[number, number, number]} */ ([[104, 114, 126], [116, 124, 133], [92, 101, 113]][g % 3] ?? [104, 114, 126]);
+    const couvert = /** @type {import('./volumes.mjs').Face} */ ({ style: 'zinc', teinte });
+    if (b.h <= 29 && s >= 24) mansarde(m, an, b.egout, ETAGE, { ecarts, sans: colles.map((c, k) => c || !vu[k]), brisis: { style: 'comble', teinte, travee: TRAVEE }, dessus: dessus ? couvert : null });
+    else if (dessus) dalle(m, an, b.egout, couvert);
+  });
+  return { caches };
+}
+
+/** Façade d'un immeuble : u en travées, v en mètres depuis le sol. @param {import('./volumes.mjs').Volumes} m @param {number[]} p @param {number[]} q @param {{ bas: number, y: number, egout: number }} b @param {number} L @param {[number, number, number]} donnees */
+function extruderPan(m, p, q, b, L, donnees) {
+  if (L < 1.8) m.peindre('#cfc3a9', 'uni');
+  else m.peindre(donnees, 'immeuble');
+  const n = Math.max(1, Math.round(L / TRAVEE));
+  m.carre([
+    [p[0] ?? 0, b.bas, p[1] ?? 0, 0, b.bas - b.y],
+    [p[0] ?? 0, b.egout, p[1] ?? 0, 0, b.egout - b.y],
+    [q[0] ?? 0, b.egout, q[1] ?? 0, n, b.egout - b.y],
+    [q[0] ?? 0, b.bas, q[1] ?? 0, n, b.bas - b.y],
+  ]);
+}
+
+/** Corniche et balcons filants en saillie : ce qui se lit d'une façade vue en enfilade. @param {import('./volumes.mjs').Volumes} m @param {number[]} p @param {number[]} q @param {{ y: number, n: number, egout: number }} b @param {number} ux @param {number} uz */
+function relief(m, p, q, b, ux, uz) {
+  /** Face et dessous : le dessus ne se voit pas de la route. @param {number} y0 @param {number} y1 @param {number} e saillie @param {string} teinte @param {number} r retrait aux bouts */
+  const bande = (y0, y1, e, teinte, r) => {
+    const [ax, az, bx, bz] = [(p[0] ?? 0) + ux * r, (p[1] ?? 0) + uz * r, (q[0] ?? 0) - ux * r, (q[1] ?? 0) - uz * r];
+    const [ox, oz] = [uz * e, -ux * e];
+    m.peindre(teinte, 'uni');
+    m.carre([[ax + ox, y0, az + oz], [ax + ox, y1, az + oz], [bx + ox, y1, bz + oz], [bx + ox, y0, bz + oz]]);
+    m.carre([[ax, y0, az], [ax + ox, y0, az + oz], [bx + ox, y0, bz + oz], [bx, y0, bz]]);
+  };
+  bande(b.egout - 0.45, b.egout + 0.12, 0.55, '#ddd1b7', 0);
+  for (const n of b.n >= 4 ? [1, b.n - 1] : b.n > 1 ? [1] : []) bande(b.y + REZ + (n - 1) * ETAGE + 0.02, b.y + REZ + (n - 1) * ETAGE + 0.2, 0.7, '#cdbfa3', 0.4);
+}

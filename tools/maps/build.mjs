@@ -25,6 +25,10 @@ import { Assembleur, ecrireGlb } from './maillage.mjs';
 import { DOSSIER_MATIERES as SOL_DIR, ecrireMatieres } from './matieres.mjs';
 import { Grille, jalonner, vitessesLeLong } from './enrichissement.mjs';
 import { GENRES, genreBatiment, piedCode } from './genres.mjs';
+import { batirImmeubles } from './immeubles.mjs';
+import { placer, poserPonts, preparerPermanent, surPont } from './permanent.mjs';
+import { couperTerrain, preparerQuais } from './quais.mjs';
+import { partCouverte } from './reperes.mjs';
 import { continuiteChaussee, LARGEUR_MIN, LARGEUR_MIN_DEUX_VOIES, resumerContinuite } from './continuite.mjs';
 import { adoucirVirages, decouper, dentsDeScie, densifier, largeurAdoucie, lisserSerie, pentes, rayonCercle, rayons, reechantillonnerCorde, sections as faireSections } from './trace.mjs';
 
@@ -201,7 +205,8 @@ export function buildMap(id, o = {}) {
     // Le gabarit de jeu est un plancher, les boulevards gardent leur largeur réelle.
     const mini = lanes >= 2 ? Math.max(LARGEUR_MIN_DEUX_VOIES, gabarit?.plusieursVoies ?? 0) : Math.max(LARGEUR_MIN, gabarit?.uneVoie ?? 0);
     const width = Math.max(t.largeur && t.largeur > 0 ? t.largeur : lanes * 3, mini);
-    const speed = t.vitesse > 0 ? t.vitesse : (vOsm[i] ?? 0);
+    // Une carte peut poser un plancher : à 30 km/h, onze kilomètres de quais prennent vingt-deux minutes au chauffeur.
+    const speed = Math.max(t.vitesse > 0 ? t.vitesse : (vOsm[i] ?? 0), fab.vitesseMin ?? 0);
     return { ground: /** @type {'sol' | 'pont' | 'tunnel'} */ (t.sol ?? 'sol'), urban: Boolean(t.urbain), lanes, width, speed };
   });
   const troncons = faireSections(valeurs, step, 30);
@@ -260,8 +265,21 @@ export function buildMap(id, o = {}) {
   });
   /** @param {number} x @param {number} z */
   const lacEn = (x, z) => lacs.find((/** @type {any} */ l) => x >= l.b[0] && x <= l.b[2] && z >= l.b[1] && z <= l.b[3] && dansPolygone(x, z, l.anneaux)) ?? null;
+  // Quais d'un fleuve (carte.json, « quais ») : le terrain s'arrête net au mur haut (tools/maps/quais.mjs).
+  const fleuve = carte.quais ? lacs.filter((/** @type {any} */ l) => l.nature === 'Ecoulement naturel') : [];
+  const idxAxe = indexPolyligne(rail, { ix: 0, iz: 2, cellule: 40 });
+  const quais = fleuve.length
+    ? preparerQuais(fleuve, terrainNu, {
+        berge: carte.quais.berge,
+        libre: (x, z) => {
+          const q = idxAxe.proche(x, z, 40);
+          return q.i < 0 ? Infinity : q.d - (largeur[q.i] ?? 6) / 2 - 2.2;
+        },
+      })
+    : null;
   /** Terrain nu, abaissé sous les plans d'eau. @param {number} x @param {number} z */
   const H = (x, z) => {
+    if (quais) return quais.hauteurHaute(x, z);
     const h = terrainNu(x, z);
     const l = lacEn(x, z);
     return l ? Math.min(h, l.y - 1.5) : h;
@@ -561,7 +579,7 @@ export function buildMap(id, o = {}) {
           y = talus(dk, pr.ye, hn);
           if (k === 0) talusMax = Math.max(talusMax, Math.abs(hn - pr.ye));
         } else if (pr.ground === 'tunnel') y = Math.max(hn, pr.y + TUNNEL.dessus - dk * 0.5);
-        else y = Math.min(hn, pr.y - 2.5 + dk * 0.3);
+        else y = quais ? talus(dk, pr.ye, hn) : Math.min(hn, pr.y - 2.5 + dk * 0.3);
         // Rabattre le dernier bord sous la nappe voisine pour éviter deux
         // surfaces coplanaires dans la zone de recouvrement.
         terY[q] = y - (coupe[s] ? Math.min(0.12, dk * 0.1) : 0);
@@ -579,13 +597,18 @@ export function buildMap(id, o = {}) {
 
   /** Altitude du sol aménagé (talus compris) en un point, pour poser les objets. @param {number} x @param {number} z */
   const sol = (x, z) => {
+    const q = quais?.en(x, z);
+    return quais && q && q.f < 0 ? (q.d < 0 ? quais.niveau - 1.5 : quais.berge) : solHaut(x, z);
+  };
+  /** Le même, au niveau du quai haut jusqu'au droit de l'eau. @param {number} x @param {number} z */
+  const solHaut = (x, z) => {
     const pr = idxRail.proche(x, z, dl);
     if (pr.i < 0) return H(x, z);
     const pf = /** @type {typeof profils[0]} */ (profils[Math.min(NS - 1, Math.round(pr.i / K))]);
     if (pf.ground === 'tunnel') return Math.max(H(x, z), pf.y + TUNNEL.dessus);
     if (pr.d <= pf.e) return pf.ye;
     const dk = pr.d - pf.e;
-    if (pf.ground !== 'sol') return H(x, z);
+    if (pf.ground !== 'sol' && !quais) return H(x, z);
     return talus(dk, pf.ye, H(x, z));
   };
 
@@ -661,10 +684,30 @@ export function buildMap(id, o = {}) {
     }
     return a;
   };
-  /** @type {Array<{ arbre: number[], lampadaire: number[], balise: number[], feu: number[], palmier: number[], massif: number[] }>} */
-  const instances = bornes.map(() => ({ arbre: [], lampadaire: [], balise: [], feu: [], palmier: [], massif: [] }));
+  /** @type {Array<{ arbre: number[], lampadaire: number[], balise: number[], feu: number[], palmier: number[], massif: number[], etal: number[] }>} */
+  const instances = bornes.map(() => ({ arbre: [], lampadaire: [], balise: [], feu: [], palmier: [], massif: [], etal: [] }));
   /** Commerces d'OSM par tronçon : abscisse, x, y, z (repère de la carte), genre. @type {number[][]} */
   const commercesParTroncon = bornes.map(() => []);
+
+  // Décor permanent : fleuve, quais, ponts déclarés, immeubles de pierre et repères (tools/maps/permanent.mjs).
+  const place = quais || carte.reperes ? placer(carte, d) : null;
+  const ponts = quais && place ? poserPonts(carte.ponts ?? [], place.versCarte, quais) : [];
+  const fichierReperes = join(dir, 'reperes.json');
+  const permanent =
+    place
+      ? preparerPermanent({
+          carte,
+          donnees: d,
+          reperes: existsSync(fichierReperes) ? JSON.parse(readFileSync(fichierReperes, 'utf8')) : null,
+          quais,
+          fleuve,
+          ponts,
+          place,
+          sol: solHaut,
+          distance: (x, z) => idxRail.proche(x, z, 500).d,
+          profils,
+        })
+      : null;
 
   // Un mur en aile prolonge chaque parapet côté talus, sauf si une
   // glissière protège déjà ce bord ou si le terrain revient à niveau.
@@ -739,7 +782,8 @@ export function buildMap(id, o = {}) {
       }
       prevRoute.push(/** @type {any} */ ([r, acc, ter]));
     }
-    for (let s = a; s < b; s += 1) tracerPont(ou, s);
+    // Un pont déclaré apporte son tablier, ses parapets et ses arches.
+    for (let s = a; s < b; s += 1) if (!surPont(ponts, profils[s]?.p[0] ?? 0, profils[s]?.p[2] ?? 0)) tracerPont(ou, s);
     // Tunnels : piédroits, voûte, réglettes de lumière au plafond (rôle « fenetre », éclairé la nuit),
     // dessus recouvert de terrain et fronton aux têtes. Faces doubles : vues du dedans et du dehors.
     const fe = asm(c, 'fenetre');
@@ -999,7 +1043,8 @@ export function buildMap(id, o = {}) {
       for (const q of jalonner(b.p, 3)) {
         const pr = idxRail.proche(q.x, q.z, 30);
         const pf = pr.i >= 0 ? profils[Math.min(NS - 1, Math.round(pr.i / K))] : null;
-        if (!pf || pr.d < pf.e + 0.4 || pf.ground === 'tunnel') {
+        // Murs de quai de la donnée : déjà bâtis, avec leur parapet.
+        if (!pf || pr.d < pf.e + 0.4 || pf.ground === 'tunnel' || (quais?.en(q.x, q.z)?.f ?? 9) < 7) {
           prev = null;
           continue;
         }
@@ -1044,7 +1089,8 @@ export function buildMap(id, o = {}) {
       const pr = idxRail.proche(x, z, dl + 30);
       const pf = pr.i >= 0 ? profils[Math.min(NS - 1, Math.round(pr.i / K))] : null;
       const c = pr.i >= 0 ? (chunkDeStation[Math.min(NS - 1, Math.round(pr.i / K))] ?? -1) : -1;
-      if (!pf || pr.d < pf.e + 0.5 || c < 0) { // le ruban s’arrête au bord de l’accotement
+      // Le ruban s’arrête au bord de l’accotement, et au mur du quai (le pont déclaré prend la suite).
+      if (!pf || pr.d < pf.e + 0.5 || c < 0 || (quais?.en(x, z)?.f ?? w + 1) < w + 0.6) {
         prev = [];
         continue;
       }
@@ -1075,7 +1121,7 @@ export function buildMap(id, o = {}) {
     pts.push([rail[i1]?.[0] ?? 0, rail[i1]?.[2] ?? 0]);
     return pts;
   });
-  repartirEau(lacs, railsTroncons, { portee: fab.porteeEau ?? 1200 }).forEach((liste, c) => {
+  repartirEau(lacs.filter((/** @type {any} */ l) => !fleuve.includes(l)), railsTroncons, { portee: fab.porteeEau ?? 1200 }).forEach((liste, c) => {
     if (liste.length === 0) return;
     const m = asm(c, 'eau');
     for (const { y, tris } of liste) {
@@ -1098,6 +1144,7 @@ export function buildMap(id, o = {}) {
   let nbBatiments = 0;
   let batimentsRognes = 0;
   let batimentsEcartes = 0;
+  let batimentsCaches = 0;
   /** Abscisses (à 10 m près) des bâtiments rognés : diagnostic. @type {Set<number>} */
   const zonesRognees = new Set();
   const eMaxBati = Math.max(...profils.map((p) => p.e)) + RETRAIT_BATI;
@@ -1191,6 +1238,11 @@ export function buildMap(id, o = {}) {
   if (osm) for (let k = 0; k < osm.batiments.length; k += 4) attrOsm.set(osm.batiments[k], { e: osm.batiments[k + 1], toit: osm.batiments[k + 2] });
   let etagesOsm = 0;
   let toitsEnPente = 0;
+  /** Immeubles de pierre (carte.json, « bati »: « pierre ») : bâtis ensemble, les mitoyens se voient. @type {import('./immeubles.mjs').Immeuble[]} */
+  const immeubles = [];
+  /** @type {Grille<number>} */
+  const gCommerces = new Grille(15);
+  if (osm) for (let k = 0; k < osm.commerces.length; k += 3) gCommerces.ajouter(osm.commerces[k] ?? 0, osm.commerces[k + 1] ?? 0, 0);
   /** Bâtiments par genre de façade (ordinaire, annexe, hangar, muret, édifice). @type {number[]} */
   const genres = [0, 0, 0, 0, 0];
   for (const [ib, bt] of /** @type {Array<[number, any]>} */ ([...d.batiments.entries()])) {
@@ -1203,6 +1255,8 @@ export function buildMap(id, o = {}) {
     const cz = an.reduce((s, p) => s + (p[1] ?? 0), 0) / an.length;
     const c = chunkEn(cx, cz, dl + 20);
     if (c < 0) continue;
+    // Un repère prend la place du bâtiment d'origine.
+    if (permanent && partCouverte(an, permanent.emprises) > 0.3) continue;
     // Aucun bâtiment sur la chaussée ou ses accotements (données décalées, passages couverts) : le
     // contour, redécoupé au mètre, est repoussé hors de l'emprise de toutes les passes du parcours
     // (trottoir + RETRAIT_BATI), puis simplifié ; le bâtiment reste, rogné, en retrait du trottoir.
@@ -1233,6 +1287,20 @@ export function buildMap(id, o = {}) {
     // Genre du bâtiment (usage et nature de la donnée, sinon sa taille), porté par le pied des murs.
     const genre = genreBatiment(bt, h, Math.abs(aire(an)));
     genres[genre] = (genres[genre] ?? 0) + 1;
+    if (permanent && carte.bati === 'pierre') {
+      immeubles.push({
+        an,
+        h,
+        y: haut0,
+        bas: Math.min(bas, haut0 - 1),
+        graine: hasard(Math.round(cx * 3), Math.round(cz * 3)),
+        devant: idxRail.proche(cx, cz, 80).i >= 0,
+        boutique: an.some((p) => gCommerces.proches(p[0] ?? 0, p[1] ?? 0, 14).length > 0),
+        annexe: genre === GENRES.annexe || Math.abs(aire(an)) < 30,
+      });
+      nbBatiments += 1;
+      continue;
+    }
     const pied = piedCode(bas, genre);
     const mu = asm(c, 'mur');
     const fe = asm(c, 'fenetre');
@@ -1295,6 +1363,12 @@ export function buildMap(id, o = {}) {
       else to.tri(/** @type {number} */ (base[i0 ?? 0]), /** @type {number} */ (base[i2 ?? 0]), /** @type {number} */ (base[i1 ?? 0]));
     }
     nbBatiments += 1;
+  }
+
+  if (permanent) {
+    // Yeux tous les 12 m, 6 m au-dessus de la route : plus haut que toutes les caméras, avec sa marge.
+    const yeux = rail.filter((_, i) => i % Math.round(12 / step) === 0).map(([x = 0, y = 0, z = 0]) => [x, z, y + 6]);
+    batimentsCaches = batirImmeubles(immeubles, permanent.maille, yeux).caches;
   }
 
   // --- 11. Instances : arbres (densité plafonnée), lampadaires en agglomération, balises en virage serré.
@@ -1475,12 +1549,18 @@ export function buildMap(id, o = {}) {
       nbCommerces += 1;
     }
   }
+  // Terrain ôté de l'eau et de la berge basse, coupé net au pied du parapet.
+  if (quais)
+    for (const m of parChunk) {
+      const te = m.get('terrain');
+      if (te) couperTerrain(te, (x, z) => quais.en(x, z)?.f ?? Infinity, solHaut);
+    }
   // Massifs au-delà des accotements. Échantillonner le maillage final
   // pour enraciner les plantes sur les talus réels et dégager les accès.
   const surfaces = indexTriangles(parChunk.flatMap((m) =>
     Array.from(m, ([role, a]) => ({ role, positions: a.pos, index: a.idx }))
       .filter(({ role }) => ['toit', 'voie', 'terrain', 'accotement', 'chaussee'].includes(role))), 12);
-  for (let s = 1; s < NS - 1; s += 1) {
+  for (let s = 1; s < NS - 1 && carte.massifs !== false; s += 1) {
     const pr = profils[s];
     const c = instances[chunkDeStation[s] ?? -1];
     if (!c || !pr || pr.ground !== 'sol') continue;
@@ -1520,6 +1600,8 @@ export function buildMap(id, o = {}) {
     }
   }
 
+  for (const e of permanent?.etals ?? []) instances[chunkEn(e[0] ?? 0, e[2] ?? 0, 80)]?.etal.push(...e);
+
   // Ponts et tunnels de la carte recoupés par OSM (bridge, tunnel) : une route d'OSM du même genre à
   // moins de 8 m du milieu de l'ouvrage.
   let ouvragesConfirmes = 0;
@@ -1548,10 +1630,10 @@ export function buildMap(id, o = {}) {
     const nom = `chunks/${String(c).padStart(3, '0')}.glb`;
     const g = ecrireGlb(`troncon_${String(c).padStart(3, '0')}`, /** @type {any} */ (parChunk[c]), origin);
     fichiers.set(nom, g.bytes);
-    const inst = /** @type {{ arbre: number[], lampadaire: number[], balise: number[], feu: number[], palmier: number[], massif: number[] }} */ (instances[c]);
-    /** @type {Partial<Record<'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif', number[]>>} */
+    const inst = /** @type {{ arbre: number[], lampadaire: number[], balise: number[], feu: number[], palmier: number[], massif: number[], etal: number[] }} */ (instances[c]);
+    /** @type {Partial<Record<'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal', number[]>>} */
     const rel = {};
-    for (const kind of /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif'])) {
+    for (const kind of /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal'])) {
       const l = inst[kind];
       if (l.length === 0) continue;
       const out = [];
@@ -1607,6 +1689,18 @@ export function buildMap(id, o = {}) {
   const dedans = (x, z) => x >= xMin && x <= xMax && z >= zMin && z <= zMax;
   /** @type {Map<string,number>} */
   const bord = new Map();
+  /** Case du relief proche à ne pas tracer : elle passe sur le fleuve ou sa berge, ou le couloir la couvre. @param {number} x @param {number} z */
+  const sousQuais = (x, z) => {
+    if (!quais) return false;
+    let couvertes = 0;
+    for (let i = 0; i <= 4; i += 1)
+      for (let j = 0; j <= 4; j += 1) {
+        const [px, pz] = [x + (gp.pas * i) / 4, z + (gp.pas * j) / 4];
+        if ((quais.en(px, pz)?.f ?? 1) < 0) return true;
+        if (idxRail.proche(px, pz, dl - 10).i >= 0) couvertes += 1;
+      }
+    return couvertes === 25;
+  };
   /** @param {any} g @param {number} abaisse */
   const grilleFar = (g, abaisse) => {
     const fine = g === gp;
@@ -1639,7 +1733,8 @@ export function buildMap(id, o = {}) {
         const l = lacEn(x, z);
         if (l) y = Math.min(y, l.y - 4);
         const pr = fine ? idxLarge.proche(x, z, dl + 60) : { d: Infinity };
-        if (pr.d < dl + 60) y -= 4;
+        if (pr.d < (quais ? dl : dl + 60)) y -= 4;
+        else if (quais) y -= 0.3;
         for (const [ci, cj] of [
           [i - 1, j - 1],
           [i, j - 1],
@@ -1662,6 +1757,7 @@ export function buildMap(id, o = {}) {
         const k = j * g.nx + i;
         const q = [k, k + g.nx, k + g.nx + 1, k + 1];
         if (q.every((v) => auLarge[v])) continue;
+        if (fine && sousQuais(x, z)) continue;
         const coins = q.map((v) => ids[v] ?? 0);
         // Vu d’en haut : X est, Z sud. Une seule arête peut toucher la
         // grille fine. La trianguler en éventail depuis le coin opposé.
@@ -1689,6 +1785,9 @@ export function buildMap(id, o = {}) {
   grilleFar(gl2, 10);
   const farGlb = ecrireGlb('lointain', new Map([['terrain', far]]), [0, 0, 0]);
   fichiers.set('lointain.glb', farGlb.bytes);
+
+  const fixe = permanent?.ecrire();
+  if (fixe) fichiers.set('permanent.glb', fixe.bytes);
 
   // --- 14. Départs proposés.
   const starts = carte.departs.map((/** @type {any} */ dp) => {
@@ -1748,6 +1847,9 @@ export function buildMap(id, o = {}) {
     chunks,
     starts,
     far: { file: 'lointain.glb', triangles: farGlb.triangles },
+    ...(fixe ? { permanent: { file: 'permanent.glb', triangles: fixe.triangles, portees: fixe.portees } } : {}),
+    ...(quais ? { fleuve: arr(quais.niveau, 2) } : {}),
+    ...(carte.modeles ? { modeles: carte.modeles } : {}),
   };
 
   // Contrôle : aucun point de la chaussée (hors tunnel) sous le décor ni sous le relief lointain.
@@ -1792,6 +1894,7 @@ export function buildMap(id, o = {}) {
     batiments: nbBatiments,
     batimentsRognes,
     batimentsEcartes,
+    batimentsCaches,
     genres,
     zonesRognees: [...zonesRognees].sort((x, y) => x - y),
     arbres: instances.reduce((s, x) => s + x.arbre.length / 5, 0),
@@ -1800,6 +1903,7 @@ export function buildMap(id, o = {}) {
     glissieres: glis.reduce((s, f) => s + f.filter(Boolean).length, 0) * step * K,
     ponts: sections.filter((s) => s.ground === 'pont').length,
     tunnels: sections.filter((s) => s.ground === 'tunnel').length,
+    permanent: permanent ? { ...permanent.mesures, triangles: fixe?.triangles, poids: fixe?.bytes.byteLength } : null,
     feux: instances.reduce((s, x) => s + x.feu.length / 5, 0),
     palmiers: instances.reduce((s, x) => s + x.palmier.length / 5, 0),
     /** Ce qu'OpenStreetMap a apporté à la carte (null sans enrichissement). */
@@ -1886,6 +1990,7 @@ async function main() {
           `rail-milieu ${lz.ecartMax.toFixed(2)} m au plus · section plus large que le dessin : ${lz.surDeclaree} m · virages adoucis en ${m.virages.passes} passes (rayon ${m.virages.rayonAvant.toFixed(1)} → ${m.virages.rayonApres.toFixed(1)} m, le plus serré vers ${m.virages.ou} m du début de l’axe ; rail déplacé de ${m.virages.deplacement.toFixed(1)} m au plus)`,
       );
       console.log(`  ${m.batiments} bâtiments (${m.batimentsRognes} rognés hors de l'emprise, ${m.batimentsEcartes} écartés ; façades : ${m.genres[1]} annexes, ${m.genres[2]} hangars, ${m.genres[4]} édifices) · ${m.arbres} arbres · ${m.palmiers} palmiers · ${m.lampadaires} lampadaires · ${m.feux} feux · ${m.balises} balises · ${Math.round(m.glissieres)} m de glissières · ${m.ponts} ponts · ${m.tunnels} tunnels`);
+      if (m.permanent) console.log(`  décor permanent : ${m.batimentsCaches} immeubles jamais vus de la route non écrits · ${Object.entries(m.permanent).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
       if (m.osm) console.log(`  OpenStreetMap : ${Object.entries(m.osm).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
       console.log(`  → ${relative(ROOT, out)}/`);
     } catch (error) {

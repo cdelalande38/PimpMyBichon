@@ -123,13 +123,16 @@ export type MapMaterialRole =
   | 'fenetre'
   | 'ouvrage'
   | 'glissiere'
-  | 'voie';
+  | 'voie'
+  /** Bâti de pierre et fer à claire-voie du décor permanent (`MapRoute.permanent`). */
+  | 'pierre'
+  | 'treillis';
 
 /**
  * Objets répétés, posés par l'app à partir d'une seule géométrie par nature. Feux tricolores et
  * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui).
  */
-export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif';
+export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal';
 
 /** Nombres par instance dans `MapChunk.instances` : x, y, z, échelle, cap (radians autour de Y). */
 export const MAP_INSTANCE_STRIDE = 5;
@@ -211,4 +214,14 @@ export type MapRoute = {
   starts: MapStart[];
   /** Relief lointain (silhouettes sur le ciel), en un seul fichier dans le repère de la carte. */
   far: { file: string; triangles: number } | null;
+  /**
+   * Décor permanent, en un seul fichier chargé avec les premiers tronçons : fleuve, quais, ponts,
+   * immeubles de pierre, repères. `portees` : distance (m) où la brume efface un repère, par nom de nœud ;
+   * les autres nœuds suivent la brume de la route. Absent des cartes sans quais ni repères.
+   */
+  permanent?: { file: string; triangles: number; portees: Record<string, number> };
+  /** Niveau du fleuve (m, repère de la carte) : son eau prend le miroir planaire. */
+  fleuve?: number;
+  /** Modèle d'un objet répété, quand la ville n'a pas celui de tous les jours. */
+  modeles?: { arbre?: 'platane'; lampadaire?: 'lanterne' };
 };

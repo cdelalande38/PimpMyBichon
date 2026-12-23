@@ -6,12 +6,13 @@
 /**
  * @typedef {object} GlbPrimitive
  * @property {number} material      rang dans materials
- * @property {Float32Array} positions
- * @property {Float32Array} normals
- * @property {Float32Array} [uv]
+ * @property {Float32Array | Int16Array} positions  Int16Array : quantifiées, l'échelle est portée par le nœud
+ * @property {Float32Array | Int8Array} normals     Int8Array : quatre octets par sommet (bourrage)
+ * @property {Float32Array | Int16Array} [uv]
  * @property {boolean} [compactNormals]
  * @property {Uint32Array} indices
  * @property {Uint8Array} [rebond] Lumière indirecte du décor et proximité des murs, quatre octets par sommet.
+ * @property {Uint8Array} [couleur] Teinte et style du bâti de pierre (COLOR_0), quatre octets par sommet.
  */
 /**
  * @typedef {object} GlbMaterial
@@ -29,11 +30,14 @@
  * @property {number} [mesh]
  * @property {number[]} [translation]
  * @property {number[]} [rotation]   quaternion x, y, z, w
+ * @property {number[]} [scale]
  * @property {number[]} [children]
  */
 
 const ARRAY_BUFFER = 34962;
 const ELEMENT_ARRAY_BUFFER = 34963;
+const BYTE = 5120;
+const SHORT = 5122;
 const FLOAT = 5126;
 const UNSIGNED_SHORT = 5123;
 const UNSIGNED_INT = 5125;
@@ -51,6 +55,13 @@ export function srgbHexToLinear(hex) {
 
 /** @param {number} v */
 const round = (v) => Math.round(v * 1e6) / 1e6;
+
+/** Triplets d'entiers 16 bits complétés à huit octets par sommet. @param {Float32Array | Int16Array} v */
+const aligner = (v) => {
+  const out = new Int16Array((v.length / 3) * 4);
+  for (let i = 0; i < v.length; i += 1) out[Math.floor(i / 3) * 4 + (i % 3)] = v[i] ?? 0;
+  return out;
+};
 
 /**
  * @param {{ nodes: GlbNode[], meshes: { name: string, primitives: GlbPrimitive[] }[], materials: GlbMaterial[], generator?: string }} scene
@@ -95,10 +106,20 @@ export function writeGlb(scene) {
         }
       // Les bornes sont celles des flottants 32 bits réellement écrits.
       const f32 = (/** @type {number} */ v) => Math.fround(v);
-      const posView = pushView(p.positions, ARRAY_BUFFER);
-      accessors.push({ bufferView: posView, componentType: FLOAT, count, type: 'VEC3', min: min.map(f32), max: max.map(f32) });
+      const entiers = p.positions instanceof Int16Array;
+      const posView = pushView(entiers ? aligner(p.positions) : p.positions, ARRAY_BUFFER);
+      if (entiers) {
+        bufferViews[posView].byteStride = 8;
+        quantized = true;
+      }
+      accessors.push({ bufferView: posView, componentType: entiers ? SHORT : FLOAT, count, type: 'VEC3', min: min.map(f32), max: max.map(f32) });
       const position = accessors.length - 1;
-      if (p.compactNormals) {
+      if (p.normals instanceof Int8Array) {
+        const bufferView = pushView(p.normals, ARRAY_BUFFER);
+        bufferViews[bufferView].byteStride = 4;
+        accessors.push({ bufferView, componentType: BYTE, normalized: true, count, type: 'VEC3' });
+        quantized = true;
+      } else if (p.compactNormals) {
         // KHR_mesh_quantization. Quatrième composante de bourrage pour
         // aligner chaque normale sur quatre octets, sans décompression JS.
         const packed = new Int16Array(count * 4);
@@ -118,12 +139,17 @@ export function writeGlb(scene) {
       if (p.uv) {
         if (p.uv.length !== count * 2) throw Error('Coordonnées de surface incomplètes');
         attributes.TEXCOORD_0 = accessors.length;
-        accessors.push({ bufferView: pushView(p.uv, ARRAY_BUFFER), componentType: FLOAT, count, type: 'VEC2' });
+        accessors.push({ bufferView: pushView(p.uv, ARRAY_BUFFER), componentType: p.uv instanceof Int16Array ? SHORT : FLOAT, count, type: 'VEC2' });
       }
       if (p.rebond) {
         if (p.rebond.length !== count * 4) throw Error('Éclairage incomplet');
         attributes._PMBREBOND = accessors.length;
         accessors.push({ bufferView: pushView(p.rebond, ARRAY_BUFFER), componentType: 5121, normalized: true, count, type: 'VEC4' });
+      }
+      if (p.couleur) {
+        if (p.couleur.length !== count * 4) throw Error('Teintes incomplètes');
+        attributes.COLOR_0 = accessors.length;
+        accessors.push({ bufferView: pushView(p.couleur, ARRAY_BUFFER), componentType: 5121, normalized: true, count, type: 'VEC4' });
       }
       const small = count < 65536;
       const idx = small ? Uint16Array.from(p.indices) : p.indices;

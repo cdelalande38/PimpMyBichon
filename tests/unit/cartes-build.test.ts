@@ -422,6 +422,6 @@ describe.skipIf(listeCartes(reelle).every((id) => !existsSync(join(reelle, id, '
         expect(mesures.batimentsEcartes / mesures.batiments, id).toBeLessThan(0.01);
       }
     },
-    120_000,
+    300_000,
   );
 });

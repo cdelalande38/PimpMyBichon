@@ -1,0 +1,2740 @@
+{
+  "id": "paris-seine",
+  "nom": "Paris, les quais",
+  "fournisseur": "ign",
+  "terrasses": true,
+  "osm": true,
+  "note": "Grande boucle des quais de la Seine : du pied de la tour à la pointe de l'île Saint-Louis par la rive gauche, traversée par le pont de la Tournelle et le pont Marie, retour par la rive droite jusqu'au pont d'Iéna. En surface partout : aucun souterrain.",
+  "emprise": {
+    "lonMin": 2.27,
+    "latMin": 48.845,
+    "lonMax": 2.37,
+    "latMax": 48.873
+  },
+  "itineraire": {
+    "boucle": true,
+    "sensIgnore": true,
+    "penalite": 6,
+    "etapes": [
+      {
+        "nom": "Pied de la tour",
+        "lon": 2.295037,
+        "lat": 48.860124,
+        "par": [
+          "PL DE VARSOVIE",
+          "Pont d'Iéna",
+          "PONT D'IENA",
+          "QU JACQUES CHIRAC",
+          "Quai Jacques Chirac"
+        ],
+        "note": "Départ posé sur le quai le 23/12/2026 à 14 h 30 par la boucle principale, donnees.json remplacé en même temps : l'ancien point accrochait 14 m d'allée en gravier, donc un demi-tour sur la ligne. L'origine du repère a bougé de 56 m : placer les repères en longitude et latitude, pas en mètres de la carte."
+      },
+      {
+        "nom": "Pont de la Tournelle",
+        "lon": 2.3564,
+        "lat": 48.85085,
+        "par": [
+          "QU JACQUES CHIRAC",
+          "Quai Jacques Chirac",
+          "Quai Branly",
+          "QU BRANLY",
+          "PL DE LA RESISTANCE",
+          "QU D'ORSAY",
+          "Quai Anatole France",
+          "QU VALERY GISCARD D'ESTAING",
+          "QU VOLTAIRE",
+          "QU MALAQUAIS",
+          "QU DE CONTI",
+          "QU DES GRANDS AUGUSTINS",
+          "PL SAINT-MICHEL",
+          "QU SAINT-MICHEL",
+          "QU DE MONTEBELLO",
+          "QU DE LA TOURNELLE",
+          "PONT DE LA TOURNELLE"
+        ]
+      },
+      {
+        "nom": "Place de Varsovie",
+        "lon": 2.2915,
+        "lat": 48.8608,
+        "par": [
+          "PONT DE LA TOURNELLE",
+          "R DES 2 PONTS",
+          "PONT MARIE",
+          "R DES NONNAINS D'HYERES",
+          "QU DES CELESTINS",
+          "QU DE L'HOTEL DE VILLE",
+          "QU DE GESVRES",
+          "QU DE LA MEGISSERIE",
+          "QU DU LOUVRE",
+          "QU FRANCOIS MITTERRAND",
+          "QU AIME CESAIRE",
+          "QU DES TUILERIES",
+          "PL DE LA CONCORDE",
+          "CRS LA REINE",
+          "CRS ALBERT 1ER",
+          "PL DE L'ALMA",
+          "AV DE NEW YORK",
+          "PL DE VARSOVIE"
+        ]
+      }
+    ]
+  },
+  "couloir": {
+    "demiLargeur": 110,
+    "pasRelief": 10
+  },
+  "lointain": {
+    "proche": {
+      "pas": 100,
+      "marge": 2500
+    },
+    "loin": {
+      "pas": 400,
+      "marge": 10000
+    }
+  },
+  "massifs": false,
+  "fabrication": {
+    "vitesseMin": 50,
+    "rayonMin": 20,
+    "largeurMin": {
+      "uneVoie": 7.5,
+      "plusieursVoies": 8,
+      "virage": 9.5
+    },
+    "pasRail": 2,
+    "pasProfil": 2,
+    "lissagePlan": 6,
+    "lissageAltitude": 15,
+    "longueurTroncon": 250,
+    "hauteurMax": 180,
+    "pasLampadaires": 9,
+    "porteeEau": 1200
+  },
+  "departs": [
+    {
+      "id": "boucle",
+      "label": "La grande boucle",
+      "debut": true,
+      "decalage": 10650
+    },
+    {
+      "id": "tour",
+      "label": "La tour vers Notre-Dame",
+      "debut": true,
+      "arrivee": 4250
+    },
+    {
+      "id": "notre-dame",
+      "label": "Notre-Dame vers la Concorde",
+      "debut": true,
+      "decalage": 4260,
+      "arrivee": 4080
+    },
+    {
+      "id": "concorde",
+      "label": "La Concorde vers la tour",
+      "debut": true,
+      "decalage": 8420,
+      "arrivee": 2310
+    },
+    {
+      "id": "louvre",
+      "label": "Le sprint du Louvre",
+      "debut": true,
+      "decalage": 5990,
+      "arrivee": 1900
+    }
+  ],
+  "captures": [
+    {
+      "nom": "plan",
+      "vue": "dessus",
+      "s": 3000,
+      "regard": 0,
+      "hauteur": 5200
+    }
+  ],
+  "quais": {
+    "berge": 2.3
+  },
+  "bati": "pierre",
+  "ponts": [
+    {
+      "id": "iena",
+      "a": [
+        2.291437,
+        48.860291
+      ],
+      "b": [
+        2.292701,
+        48.85949
+      ],
+      "largeur": 35,
+      "genre": "pierre",
+      "travees": 5,
+      "neon": "#ffb347",
+      "pylones": [
+        {
+          "t": 4,
+          "u": -0.86,
+          "h": 8,
+          "l": 3.4
+        },
+        {
+          "t": 4,
+          "u": 0.86,
+          "h": 8,
+          "l": 3.4
+        },
+        {
+          "t": -4,
+          "u": -0.86,
+          "h": 8,
+          "l": 3.4
+        },
+        {
+          "t": -4,
+          "u": 0.86,
+          "h": 8,
+          "l": 3.4
+        }
+      ]
+    },
+    {
+      "id": "debilly",
+      "a": [
+        2.296396,
+        48.863002
+      ],
+      "b": [
+        2.297041,
+        48.862149
+      ],
+      "largeur": 8,
+      "genre": "fer",
+      "travees": [
+        1,
+        3.4,
+        1
+      ],
+      "neon": "#35e0a1",
+      "chaussee": 0,
+      "bombe": 2.4,
+      "teinte": "#3d5a4c"
+    },
+    {
+      "id": "alma",
+      "a": [
+        2.301704,
+        48.864012
+      ],
+      "b": [
+        2.301786,
+        48.862987
+      ],
+      "largeur": 42,
+      "genre": "fer",
+      "travees": [
+        1.7,
+        1
+      ],
+      "neon": "#28d7ff",
+      "teinte": "#6d7a80"
+    },
+    {
+      "id": "invalides",
+      "a": [
+        2.310371,
+        48.864134
+      ],
+      "b": [
+        2.310412,
+        48.863082
+      ],
+      "largeur": 18,
+      "genre": "pierre",
+      "travees": 4,
+      "neon": "#ff5a4a"
+    },
+    {
+      "id": "alexandre-iii",
+      "a": [
+        2.313601,
+        48.864143
+      ],
+      "b": [
+        2.313491,
+        48.863199
+      ],
+      "largeur": 40,
+      "genre": "fer",
+      "travees": 1,
+      "neon": "#ffb347",
+      "teinte": "#8d8a78",
+      "bombe": 1.6,
+      "pylones": [
+        {
+          "t": -1.5,
+          "u": -1.12,
+          "h": 17,
+          "l": 4.6,
+          "or": true
+        },
+        {
+          "t": -1.5,
+          "u": 1.12,
+          "h": 17,
+          "l": 4.6,
+          "or": true
+        },
+        {
+          "t": 1.5,
+          "u": -1.12,
+          "h": 17,
+          "l": 4.6,
+          "or": true
+        },
+        {
+          "t": 1.5,
+          "u": 1.12,
+          "h": 17,
+          "l": 4.6,
+          "or": true
+        }
+      ]
+    },
+    {
+      "id": "concorde",
+      "a": [
+        2.32005,
+        48.864
+      ],
+      "b": [
+        2.31922,
+        48.862863
+      ],
+      "largeur": 35,
+      "genre": "pierre",
+      "travees": 5,
+      "neon": "#3f8cff"
+    },
+    {
+      "id": "senghor",
+      "a": [
+        2.32495,
+        48.862323
+      ],
+      "b": [
+        2.324511,
+        48.861406
+      ],
+      "largeur": 12,
+      "genre": "fer",
+      "travees": 1,
+      "neon": "#ff4fa3",
+      "chaussee": 0,
+      "bombe": 2.2,
+      "teinte": "#6b5647"
+    },
+    {
+      "id": "royal",
+      "a": [
+        2.330261,
+        48.860587
+      ],
+      "b": [
+        2.329578,
+        48.859684
+      ],
+      "largeur": 17,
+      "genre": "pierre",
+      "travees": 5,
+      "neon": "#9b5cff"
+    },
+    {
+      "id": "carrousel",
+      "a": [
+        2.333201,
+        48.859848
+      ],
+      "b": [
+        2.332628,
+        48.858811
+      ],
+      "largeur": 33,
+      "genre": "pierre",
+      "travees": 3,
+      "neon": "#28d7ff"
+    },
+    {
+      "id": "arts",
+      "a": [
+        2.338008,
+        48.859083
+      ],
+      "b": [
+        2.337357,
+        48.857794
+      ],
+      "largeur": 10,
+      "genre": "fer",
+      "travees": 7,
+      "neon": "#ff4fa3",
+      "chaussee": 0,
+      "teinte": "#4c5a55"
+    },
+    {
+      "id": "neuf-nord",
+      "a": [
+        2.342298,
+        48.85828
+      ],
+      "b": [
+        2.341855,
+        48.857738
+      ],
+      "largeur": 22,
+      "genre": "pierre",
+      "travees": 7,
+      "neon": "#ffb347",
+      "bastions": true
+    },
+    {
+      "id": "neuf-sud",
+      "a": [
+        2.340982,
+        48.856699
+      ],
+      "b": [
+        2.340687,
+        48.856355
+      ],
+      "largeur": 22,
+      "genre": "pierre",
+      "travees": 5,
+      "neon": "#ffb347",
+      "bastions": true
+    },
+    {
+      "id": "saint-michel",
+      "a": [
+        2.344802,
+        48.854247
+      ],
+      "b": [
+        2.344424,
+        48.853894
+      ],
+      "largeur": 30,
+      "genre": "pierre",
+      "travees": 3,
+      "neon": "#9b5cff"
+    },
+    {
+      "id": "au-change",
+      "a": [
+        2.346975,
+        48.85701
+      ],
+      "b": [
+        2.346534,
+        48.85628
+      ],
+      "largeur": 30,
+      "genre": "pierre",
+      "travees": 3,
+      "neon": "#3f8cff"
+    },
+    {
+      "id": "petit-pont",
+      "a": [
+        2.34702,
+        48.853414
+      ],
+      "b": [
+        2.346953,
+        48.853305
+      ],
+      "largeur": 20,
+      "genre": "pierre",
+      "travees": 1,
+      "neon": "#ff9a3c"
+    },
+    {
+      "id": "au-double",
+      "a": [
+        2.348554,
+        48.852738
+      ],
+      "b": [
+        2.34838,
+        48.852504
+      ],
+      "largeur": 20,
+      "genre": "fer",
+      "travees": 1,
+      "neon": "#ff4fa3",
+      "teinte": "#7a5a45"
+    },
+    {
+      "id": "notre-dame",
+      "a": [
+        2.348807,
+        48.856499
+      ],
+      "b": [
+        2.34838,
+        48.85575
+      ],
+      "largeur": 20,
+      "genre": "fer",
+      "travees": [
+        1,
+        2.4,
+        1
+      ],
+      "neon": "#35e0a1",
+      "teinte": "#5f7566"
+    },
+    {
+      "id": "arcole",
+      "a": [
+        2.350819,
+        48.855799
+      ],
+      "b": [
+        2.350337,
+        48.855149
+      ],
+      "largeur": 20,
+      "genre": "fer",
+      "travees": 1,
+      "neon": "#ff5a4a",
+      "teinte": "#66707a"
+    },
+    {
+      "id": "archeveche",
+      "a": [
+        2.351714,
+        48.851793
+      ],
+      "b": [
+        2.351473,
+        48.851405
+      ],
+      "largeur": 17,
+      "genre": "pierre",
+      "travees": 3,
+      "neon": "#ff9a3c"
+    },
+    {
+      "id": "louis-philippe",
+      "a": [
+        2.354656,
+        48.85412
+      ],
+      "b": [
+        2.354131,
+        48.853542
+      ],
+      "largeur": 16,
+      "genre": "pierre",
+      "travees": 3,
+      "neon": "#28d7ff"
+    },
+    {
+      "id": "saint-louis",
+      "a": [
+        2.353133,
+        48.852949
+      ],
+      "b": [
+        2.352308,
+        48.852828
+      ],
+      "largeur": 16,
+      "genre": "fer",
+      "travees": 1,
+      "neon": "#9b5cff",
+      "teinte": "#6d7a80"
+    },
+    {
+      "id": "tournelle",
+      "a": [
+        2.355045,
+        48.850157
+      ],
+      "b": [
+        2.355865,
+        48.851087
+      ],
+      "largeur": 23,
+      "genre": "pierre",
+      "travees": [
+        1,
+        2.3,
+        1
+      ],
+      "neon": "#3f8cff"
+    },
+    {
+      "id": "marie",
+      "a": [
+        2.357115,
+        48.852506
+      ],
+      "b": [
+        2.357719,
+        48.853229
+      ],
+      "largeur": 22.5,
+      "genre": "pierre",
+      "travees": 5,
+      "neon": "#ff4fa3"
+    },
+    {
+      "id": "sully-sud",
+      "a": [
+        2.358825,
+        48.849131
+      ],
+      "b": [
+        2.359336,
+        48.849906
+      ],
+      "largeur": 20,
+      "genre": "fer",
+      "travees": 3,
+      "neon": "#28d7ff",
+      "teinte": "#6d7a80"
+    },
+    {
+      "id": "sully-nord",
+      "a": [
+        2.360096,
+        48.850497
+      ],
+      "b": [
+        2.360968,
+        48.850502
+      ],
+      "largeur": 20,
+      "genre": "fer",
+      "travees": 1,
+      "neon": "#28d7ff",
+      "teinte": "#6d7a80"
+    }
+  ],
+  "bouquinistes": [
+    [
+      2.3295,
+      48.8565,
+      2.3465,
+      48.859
+    ],
+    [
+      2.344,
+      48.8505,
+      2.356,
+      48.8545
+    ],
+    [
+      2.333,
+      48.857,
+      2.356,
+      48.86
+    ],
+    [
+      2.349,
+      48.8535,
+      2.3575,
+      48.8575
+    ]
+  ],
+  "reperes": [
+    {
+      "id": "tour",
+      "lon": 2.294496,
+      "lat": 48.858264,
+      "axe": 45,
+      "osm": false,
+      "portee": 7000,
+      "tour": {
+        "profil": [
+          [
+            0,
+            62.5,
+            24
+          ],
+          [
+            57.6,
+            33.5,
+            15
+          ],
+          [
+            115.7,
+            18,
+            10.6
+          ],
+          [
+            196,
+            8.6,
+            8.6
+          ],
+          [
+            276,
+            5,
+            5
+          ],
+          [
+            300,
+            3.4,
+            3.4
+          ]
+        ],
+        "niveaux": [
+          0,
+          10,
+          20,
+          30,
+          39,
+          48,
+          57.6,
+          68,
+          79,
+          91,
+          103,
+          115.7,
+          130,
+          145,
+          161,
+          178,
+          196,
+          214,
+          232,
+          250,
+          268,
+          284,
+          300
+        ],
+        "arc": {
+          "rayon": 36.5,
+          "centre": 1.5,
+          "largeur": 4.6
+        },
+        "poutres": [
+          {
+            "de": 50.5,
+            "a": 57.6
+          },
+          {
+            "de": 111,
+            "a": 115.7
+          }
+        ],
+        "plateaux": [
+          {
+            "h": 57.6,
+            "demi": 35.4,
+            "e": 5,
+            "style": "verriere",
+            "travee": 3.4
+          },
+          {
+            "h": 115.7,
+            "demi": 20.2,
+            "e": 4.4,
+            "style": "verriere",
+            "travee": 3
+          },
+          {
+            "h": 274,
+            "demi": 8,
+            "e": 5.5,
+            "style": "verriere",
+            "travee": 2.4
+          }
+        ],
+        "socles": {
+          "h": 3.6,
+          "marge": 1.6
+        },
+        "fleche": {
+          "r": 1.5,
+          "de": 292,
+          "a": 330
+        }
+      }
+    },
+    {
+      "id": "chaillot",
+      "lon": 2.288467,
+      "lat": 48.862171,
+      "axe": -45,
+      "osm": false,
+      "portee": 2600,
+      "mur": {
+        "teinte": "#e6dcc6"
+      },
+      "volumes": [
+        {
+          "arc": [
+            0,
+            295,
+            282,
+            305,
+            -78,
+            -43
+          ],
+          "pans": 10,
+          "a": 22,
+          "mur": {
+            "style": "colonnade",
+            "travee": 6.2,
+            "etage": 22
+          }
+        },
+        {
+          "arc": [
+            0,
+            295,
+            282,
+            305,
+            -137,
+            -102
+          ],
+          "pans": 10,
+          "a": 22,
+          "mur": {
+            "style": "colonnade",
+            "travee": 6.2,
+            "etage": 22
+          }
+        },
+        {
+          "arc": [
+            0,
+            295,
+            279,
+            309,
+            -45.5,
+            -41
+          ],
+          "pans": 2,
+          "a": 25,
+          "mur": {
+            "style": "colonnade",
+            "travee": 5,
+            "etage": 25
+          }
+        },
+        {
+          "arc": [
+            0,
+            295,
+            279,
+            309,
+            -139,
+            -134.5
+          ],
+          "pans": 2,
+          "a": 25,
+          "mur": {
+            "style": "colonnade",
+            "travee": 5,
+            "etage": 25
+          }
+        },
+        {
+          "boite": [
+            30,
+            -17,
+            66,
+            17
+          ],
+          "a": 31,
+          "mur": {
+            "style": "colonnade",
+            "travee": 5.1,
+            "etage": 31
+          }
+        },
+        {
+          "boite": [
+            -66,
+            -17,
+            -30,
+            17
+          ],
+          "a": 31,
+          "mur": {
+            "style": "colonnade",
+            "travee": 5.1,
+            "etage": 31
+          }
+        },
+        {
+          "boite": [
+            27,
+            -20,
+            69,
+            20
+          ],
+          "a": 3
+        },
+        {
+          "boite": [
+            -69,
+            -20,
+            -27,
+            20
+          ],
+          "a": 3
+        },
+        {
+          "boite": [
+            -30,
+            -10,
+            30,
+            30
+          ],
+          "a": 1.2,
+          "couvert": {
+            "style": "pave",
+            "teinte": "#cfc4ab"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalides",
+      "lon": 2.3126,
+      "lat": 48.8555,
+      "rayon": 260,
+      "axe": 3.3,
+      "portee": 3200,
+      "couvert": {
+        "teinte": "#566270"
+      },
+      "sans": [
+        64955009,
+        227662014,
+        227662015,
+        227662029
+      ],
+      "regles": {
+        "227662013": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662012": {
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662005": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662030": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662023": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662026": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662027": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "227662028": {
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        "1462443411": {
+          "mur": {
+            "style": "colonnade",
+            "travee": 5.4,
+            "etage": 12
+          }
+        },
+        "1462443412": {
+          "mur": {
+            "teinte": "#cdbf9f"
+          }
+        },
+        "227662016": {
+          "mur": {
+            "style": "colonnade",
+            "travee": 5.4,
+            "etage": 8
+          }
+        },
+        "227662017": {
+          "mur": {
+            "style": "fenetres",
+            "travee": 6,
+            "etage": 14
+          }
+        },
+        "244945091": {
+          "mur": {
+            "style": "lancettes",
+            "travee": 6,
+            "etage": 13
+          }
+        }
+      },
+      "volumes": [
+        {
+          "boite": [
+            -100,
+            -246,
+            96,
+            -230
+          ],
+          "a": 24,
+          "toit": "mansarde",
+          "ht": 6,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 6
+          }
+        },
+        {
+          "boite": [
+            -17,
+            -250,
+            13,
+            -228
+          ],
+          "a": 30,
+          "toit": "berceau",
+          "ht": 8,
+          "travers": true,
+          "mur": {
+            "style": "arcades",
+            "travee": 10,
+            "etage": 22
+          }
+        },
+        {
+          "boite": [
+            -100,
+            -230,
+            -84,
+            -80
+          ],
+          "a": 22,
+          "toit": "mansarde",
+          "ht": 5.5,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 5.6
+          }
+        },
+        {
+          "boite": [
+            80,
+            -230,
+            96,
+            -80
+          ],
+          "a": 22,
+          "toit": "mansarde",
+          "ht": 5.5,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 5.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "grand-palais",
+      "lon": 2.3125,
+      "lat": 48.8661,
+      "rayon": 200,
+      "portee": 1600,
+      "mur": {
+        "style": "colonnade",
+        "travee": 5.4
+      },
+      "couvert": {
+        "teinte": "#8c979c"
+      },
+      "sans": [
+        1386587590
+      ],
+      "regles": {
+        "822470559": {
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          },
+          "mur": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          }
+        },
+        "822470554": {
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          },
+          "mur": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          }
+        },
+        "822470557": {
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          },
+          "mur": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          }
+        },
+        "822470558": {
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          },
+          "mur": {
+            "style": "verriere",
+            "teinte": "#c9e6cf",
+            "travee": 3.2
+          }
+        },
+        "188108997": {
+          "mur": {
+            "style": "fenetres",
+            "travee": 5,
+            "etage": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "petit-palais",
+      "lon": 2.3146,
+      "lat": 48.8661,
+      "axe": 62,
+      "osm": false,
+      "portee": 1300,
+      "mur": {
+        "style": "colonnade",
+        "travee": 4.6
+      },
+      "volumes": [
+        {
+          "boite": [
+            -62,
+            -38,
+            62,
+            -20
+          ],
+          "a": 17,
+          "toit": "mansarde",
+          "ht": 4.5
+        },
+        {
+          "boite": [
+            -62,
+            -20,
+            -44,
+            34
+          ],
+          "a": 15
+        },
+        {
+          "boite": [
+            44,
+            -20,
+            62,
+            34
+          ],
+          "a": 15
+        },
+        {
+          "boite": [
+            -50,
+            20,
+            50,
+            38
+          ],
+          "a": 15
+        },
+        {
+          "boite": [
+            -13,
+            -42,
+            13,
+            -18
+          ],
+          "a": 24,
+          "mur": {
+            "style": "arcades",
+            "travee": 11,
+            "etage": 20
+          }
+        },
+        {
+          "rond": [
+            0,
+            -28,
+            11.5
+          ],
+          "a": 36,
+          "de": 20,
+          "cotes": 20,
+          "toit": "dome",
+          "ht": 13,
+          "couvert": {
+            "teinte": "#566270"
+          }
+        },
+        {
+          "rond": [
+            0,
+            -28,
+            2
+          ],
+          "a": 41,
+          "de": 34,
+          "cotes": 8,
+          "toit": "dome",
+          "ht": 3,
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        {
+          "boite": [
+            -68,
+            -42,
+            -48,
+            -22
+          ],
+          "a": 24,
+          "toit": "mansarde",
+          "ht": 8
+        },
+        {
+          "boite": [
+            48,
+            -42,
+            68,
+            -22
+          ],
+          "a": 24,
+          "toit": "mansarde",
+          "ht": 8
+        }
+      ]
+    },
+    {
+      "id": "palais-bourbon",
+      "lon": 2.3186,
+      "lat": 48.8615,
+      "rayon": 160,
+      "portee": 1500,
+      "couvert": {
+        "teinte": "#77828c"
+      },
+      "sans": [
+        65089491,
+        65089494,
+        65089501,
+        65089498,
+        65089499,
+        1460019032,
+        175448743,
+        64959898,
+        64959901,
+        64959908,
+        64959931,
+        1460019026,
+        1460019027,
+        1460019028,
+        1460019029,
+        1460019030,
+        1460287268
+      ],
+      "mur": {
+        "style": "fenetres",
+        "travee": 5,
+        "etage": 7
+      },
+      "regles": {
+        "1459531653": {
+          "mur": {
+            "style": "pierre"
+          }
+        },
+        "1459801045": {
+          "mur": {
+            "style": "pierre",
+            "teinte": "#e6dcc6"
+          }
+        },
+        "1459531652": {
+          "mur": {
+            "style": "pierre"
+          }
+        }
+      }
+    },
+    {
+      "id": "concorde",
+      "lon": 2.32113,
+      "lat": 48.86547,
+      "rayon": 60,
+      "axe": 25.7,
+      "portee": 1300,
+      "volumes": [
+        {
+          "boite": [
+            -2.6,
+            -2.6,
+            2.6,
+            2.6
+          ],
+          "a": 3,
+          "mur": {
+            "teinte": "#a8998a"
+          }
+        },
+        {
+          "rond": [
+            0,
+            -74,
+            11
+          ],
+          "a": 0.9,
+          "cotes": 20,
+          "couvert": {
+            "style": "lueur",
+            "teinte": "#1f5c86"
+          }
+        },
+        {
+          "rond": [
+            0,
+            -74,
+            1.6
+          ],
+          "a": 3.2,
+          "cotes": 8
+        },
+        {
+          "rond": [
+            0,
+            -74,
+            5
+          ],
+          "a": 3.7,
+          "de": 3.1,
+          "cotes": 12,
+          "couvert": {
+            "style": "lueur",
+            "teinte": "#2a6f98"
+          }
+        },
+        {
+          "rond": [
+            0,
+            -74,
+            1.1
+          ],
+          "a": 6,
+          "cotes": 8,
+          "de": 3.6
+        },
+        {
+          "rond": [
+            0,
+            -74,
+            2.8
+          ],
+          "a": 6.5,
+          "de": 5.9,
+          "cotes": 10,
+          "couvert": {
+            "style": "lueur",
+            "teinte": "#3a86ad"
+          }
+        },
+        {
+          "rond": [
+            0,
+            74,
+            11
+          ],
+          "a": 0.9,
+          "cotes": 20,
+          "couvert": {
+            "style": "lueur",
+            "teinte": "#1f5c86"
+          }
+        },
+        {
+          "rond": [
+            0,
+            74,
+            1.6
+          ],
+          "a": 3.2,
+          "cotes": 8
+        },
+        {
+          "rond": [
+            0,
+            74,
+            5
+          ],
+          "a": 3.7,
+          "de": 3.1,
+          "cotes": 12,
+          "couvert": {
+            "style": "lueur",
+            "teinte": "#2a6f98"
+          }
+        },
+        {
+          "rond": [
+            0,
+            74,
+            1.1
+          ],
+          "a": 6,
+          "cotes": 8,
+          "de": 3.6
+        },
+        {
+          "rond": [
+            0,
+            74,
+            2.8
+          ],
+          "a": 6.5,
+          "de": 5.9,
+          "cotes": 10,
+          "couvert": {
+            "style": "lueur",
+            "teinte": "#3a86ad"
+          }
+        },
+        {
+          "boite": [
+            -112,
+            -216,
+            -16,
+            -184
+          ],
+          "a": 8.4,
+          "mur": {
+            "style": "arcades",
+            "travee": 4.9,
+            "etage": 8.4
+          }
+        },
+        {
+          "boite": [
+            -112,
+            -216,
+            -16,
+            -186
+          ],
+          "a": 24,
+          "de": 8.4,
+          "mur": {
+            "style": "colonnade",
+            "travee": 4.7
+          },
+          "couvert": {
+            "teinte": "#7d8790"
+          }
+        },
+        {
+          "boite": [
+            -28,
+            -217,
+            -14,
+            -182.6
+          ],
+          "a": 26,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 8.6
+          },
+          "toit": "pignon",
+          "ht": 4.5,
+          "travers": false
+        },
+        {
+          "boite": [
+            -114,
+            -217,
+            -100,
+            -182.6
+          ],
+          "a": 26,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 8.6
+          },
+          "toit": "pignon",
+          "ht": 4.5,
+          "travers": false
+        },
+        {
+          "boite": [
+            16,
+            -216,
+            112,
+            -184
+          ],
+          "a": 8.4,
+          "mur": {
+            "style": "arcades",
+            "travee": 4.9,
+            "etage": 8.4
+          }
+        },
+        {
+          "boite": [
+            16,
+            -216,
+            112,
+            -186
+          ],
+          "a": 24,
+          "de": 8.4,
+          "mur": {
+            "style": "colonnade",
+            "travee": 4.7
+          },
+          "couvert": {
+            "teinte": "#7d8790"
+          }
+        },
+        {
+          "boite": [
+            14,
+            -217,
+            28,
+            -182.6
+          ],
+          "a": 26,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 8.6
+          },
+          "toit": "pignon",
+          "ht": 4.5,
+          "travers": false
+        },
+        {
+          "boite": [
+            100,
+            -217,
+            114,
+            -182.6
+          ],
+          "a": 26,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.6,
+            "etage": 8.6
+          },
+          "toit": "pignon",
+          "ht": 4.5,
+          "travers": false
+        }
+      ]
+    },
+    {
+      "id": "orsay",
+      "lon": 2.326798,
+      "lat": 48.860221,
+      "axe": 25.2,
+      "osm": false,
+      "portee": 1700,
+      "mur": {
+        "style": "fenetres",
+        "travee": 5.2,
+        "etage": 8.6
+      },
+      "couvert": {
+        "teinte": "#5f6b76"
+      },
+      "volumes": [
+        {
+          "boite": [
+            -52,
+            1.5,
+            52,
+            24
+          ],
+          "a": 20,
+          "mur": {
+            "style": "arcades",
+            "travee": 14.85,
+            "etage": 20
+          }
+        },
+        {
+          "boite": [
+            -53,
+            0.8,
+            53,
+            24
+          ],
+          "a": 23,
+          "de": 20,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            -70,
+            -0.5,
+            -52,
+            24
+          ],
+          "a": 34,
+          "toit": "mansarde",
+          "ht": 9
+        },
+        {
+          "boite": [
+            52,
+            -0.5,
+            70,
+            24
+          ],
+          "a": 34,
+          "toit": "mansarde",
+          "ht": 9
+        },
+        {
+          "cadran": [
+            -61,
+            -0.75,
+            21,
+            3.7,
+            -90
+          ]
+        },
+        {
+          "cadran": [
+            61,
+            -0.75,
+            21,
+            3.7,
+            -90
+          ]
+        },
+        {
+          "boite": [
+            -86,
+            1,
+            -70,
+            60
+          ],
+          "a": 29,
+          "toit": "mansarde",
+          "ht": 9
+        },
+        {
+          "boite": [
+            70,
+            1,
+            86,
+            60
+          ],
+          "a": 27,
+          "toit": "mansarde",
+          "ht": 8
+        },
+        {
+          "boite": [
+            -74,
+            24,
+            74,
+            62
+          ],
+          "a": 34,
+          "toit": "berceau",
+          "ht": 15,
+          "mur": {
+            "style": "pierre"
+          },
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#ffd79a",
+            "travee": 3.4
+          }
+        },
+        {
+          "boite": [
+            -86,
+            60,
+            86,
+            75
+          ],
+          "a": 22,
+          "toit": "mansarde",
+          "ht": 6
+        },
+        {
+          "boite": [
+            -38.6,
+            1.2,
+            -35.4,
+            3.6
+          ],
+          "a": 27.5,
+          "de": 23,
+          "toit": "pyramide",
+          "ht": 1.6,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            -1.6,
+            1.2,
+            1.6,
+            3.6
+          ],
+          "a": 27.5,
+          "de": 23,
+          "toit": "pyramide",
+          "ht": 1.6,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            35.4,
+            1.2,
+            38.6,
+            3.6
+          ],
+          "a": 27.5,
+          "de": 23,
+          "toit": "pyramide",
+          "ht": 1.6,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#e6dcc6"
+          }
+        }
+      ]
+    },
+    {
+      "id": "louvre",
+      "lon": 2.335236,
+      "lat": 48.86039,
+      "axe": 20,
+      "osm": false,
+      "portee": 1700,
+      "mur": {
+        "style": "fenetres",
+        "travee": 5.4,
+        "etage": 9.4
+      },
+      "couvert": {
+        "teinte": "#566270"
+      },
+      "volumes": [
+        {
+          "bati": [
+            2.33182,
+            48.860736
+          ],
+          "tolerance": 2.4,
+          "a": 28,
+          "toit": "mansarde",
+          "ht": 8.4
+        },
+        {
+          "bati": [
+            2.335236,
+            48.86039
+          ],
+          "tolerance": 2.4,
+          "a": 27,
+          "toit": "mansarde",
+          "ht": 7.6
+        },
+        {
+          "bati": [
+            2.33851,
+            48.86033
+          ],
+          "tolerance": 2.4,
+          "a": 28.5,
+          "mur": {
+            "style": "colonnade",
+            "travee": 6.6,
+            "etage": 9.5
+          }
+        },
+        {
+          "boite": [
+            -368,
+            13,
+            -341,
+            45
+          ],
+          "a": 42,
+          "toit": "mansarde",
+          "ht": 15
+        },
+        {
+          "boite": [
+            -166,
+            12,
+            -150,
+            47
+          ],
+          "a": 37,
+          "toit": "mansarde",
+          "ht": 13
+        },
+        {
+          "boite": [
+            -117,
+            10,
+            -101,
+            45
+          ],
+          "a": 37,
+          "toit": "mansarde",
+          "ht": 13
+        },
+        {
+          "boite": [
+            -20,
+            -6,
+            0,
+            38
+          ],
+          "a": 36,
+          "toit": "mansarde",
+          "ht": 12
+        },
+        {
+          "boite": [
+            130,
+            -114,
+            152,
+            -86
+          ],
+          "a": 48,
+          "toit": "mansarde",
+          "ht": 16
+        },
+        {
+          "boite": [
+            205,
+            -34,
+            227,
+            0
+          ],
+          "a": 33,
+          "toit": "pignon",
+          "ht": 5,
+          "travers": true,
+          "mur": {
+            "style": "colonnade",
+            "travee": 4.4,
+            "etage": 28
+          }
+        }
+      ]
+    },
+    {
+      "id": "institut",
+      "lon": 2.336968,
+      "lat": 48.85727,
+      "axe": 18,
+      "osm": false,
+      "portee": 1500,
+      "mur": {
+        "style": "fenetres",
+        "travee": 4.4,
+        "etage": 6.6
+      },
+      "couvert": {
+        "teinte": "#566270"
+      },
+      "volumes": [
+        {
+          "boite": [
+            -13.5,
+            -18.5,
+            13.5,
+            8
+          ],
+          "a": 21.5,
+          "toit": "pignon",
+          "ht": 5.2,
+          "travers": true,
+          "mur": {
+            "style": "colonnade",
+            "travee": 4.4,
+            "etage": 16.4
+          }
+        },
+        {
+          "boite": [
+            -18,
+            -8,
+            18,
+            18
+          ],
+          "a": 17
+        },
+        {
+          "rond": [
+            0,
+            0,
+            11
+          ],
+          "a": 31,
+          "cotes": 20,
+          "mur": {
+            "style": "lancettes",
+            "travee": 4.9,
+            "etage": 14
+          }
+        },
+        {
+          "rond": [
+            0,
+            0,
+            10.6
+          ],
+          "de": 31,
+          "a": 43.5,
+          "cotes": 20,
+          "toit": "dome",
+          "ht": 12.5,
+          "mur": {
+            "style": "pierre"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#4d5863"
+          }
+        },
+        {
+          "rond": [
+            0,
+            0,
+            2.1
+          ],
+          "de": 42,
+          "a": 49,
+          "cotes": 8,
+          "toit": "dome",
+          "ht": 2.6,
+          "mur": {
+            "style": "or",
+            "teinte": "#c8942c"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        {
+          "arc": [
+            15,
+            -27,
+            18.8,
+            31,
+            0,
+            90
+          ],
+          "pans": 6,
+          "a": 17,
+          "mur": {
+            "style": "arcades",
+            "travee": 4.6,
+            "etage": 8.5
+          },
+          "couvert": {
+            "style": "zinc"
+          }
+        },
+        {
+          "arc": [
+            -15,
+            -27,
+            18.8,
+            31,
+            90,
+            180
+          ],
+          "pans": 6,
+          "a": 17,
+          "mur": {
+            "style": "arcades",
+            "travee": 4.6,
+            "etage": 8.5
+          },
+          "couvert": {
+            "style": "zinc"
+          }
+        },
+        {
+          "boite": [
+            46,
+            -38,
+            69,
+            -14
+          ],
+          "a": 25,
+          "toit": "mansarde",
+          "ht": 8.5
+        },
+        {
+          "boite": [
+            -69,
+            -38,
+            -46,
+            -14
+          ],
+          "a": 25,
+          "toit": "mansarde",
+          "ht": 8.5
+        }
+      ]
+    },
+    {
+      "id": "palais-cite",
+      "lon": 2.3455,
+      "lat": 48.8562,
+      "rayon": 220,
+      "portee": 1500,
+      "couvert": {
+        "teinte": "#566270"
+      },
+      "mur": {
+        "style": "fenetres",
+        "travee": 5,
+        "etage": 7
+      },
+      "mini": 8,
+      "sans": [
+        248296312,
+        248296384,
+        248296385,
+        248296313,
+        248296374,
+        265389509
+      ],
+      "regles": {
+        "248434965": {
+          "mur": {
+            "style": "pierre"
+          }
+        },
+        "248434987": {
+          "mur": {
+            "style": "colonnade",
+            "travee": 4.4,
+            "etage": 20
+          }
+        },
+        "248434967": {
+          "mur": {
+            "style": "pierre"
+          }
+        }
+      }
+    },
+    {
+      "id": "sainte-chapelle",
+      "lon": 2.345023,
+      "lat": 48.855389,
+      "axe": 30,
+      "osm": false,
+      "portee": 1500,
+      "couvert": {
+        "teinte": "#4e5a66"
+      },
+      "volumes": [
+        {
+          "boite": [
+            -18,
+            -6,
+            13,
+            6
+          ],
+          "a": 42,
+          "toit": "pignon",
+          "ht": 15,
+          "mur": {
+            "style": "lancettes",
+            "travee": 5.1
+          }
+        },
+        {
+          "rond": [
+            13,
+            0,
+            6
+          ],
+          "a": 42,
+          "cotes": 10,
+          "toit": "pyramide",
+          "ht": 15,
+          "mur": {
+            "style": "lancettes",
+            "travee": 3.6
+          }
+        },
+        {
+          "boite": [
+            -16.8,
+            -8.8,
+            -15.2,
+            -6.0
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            -16.8,
+            6.0,
+            -15.2,
+            8.8
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            -10.8,
+            -8.8,
+            -9.2,
+            -6.0
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            -10.8,
+            6.0,
+            -9.2,
+            8.8
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            -4.8,
+            -8.8,
+            -3.2,
+            -6.0
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            -4.8,
+            6.0,
+            -3.2,
+            8.8
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            1.2,
+            -8.8,
+            2.8,
+            -6.0
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            1.2,
+            6.0,
+            2.8,
+            8.8
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            7.2,
+            -8.8,
+            8.8,
+            -6.0
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            7.2,
+            6.0,
+            8.8,
+            8.8
+          ],
+          "a": 30,
+          "toit": "pyramide",
+          "ht": 4
+        },
+        {
+          "boite": [
+            -19.4,
+            -7.2,
+            -16.6,
+            -4.4
+          ],
+          "a": 45,
+          "toit": "pyramide",
+          "ht": 11
+        },
+        {
+          "boite": [
+            -19.4,
+            4.4,
+            -16.6,
+            7.2
+          ],
+          "a": 45,
+          "toit": "pyramide",
+          "ht": 11
+        },
+        {
+          "rond": [
+            2,
+            0,
+            1.7
+          ],
+          "de": 36,
+          "a": 75,
+          "cotes": 8,
+          "toit": "pyramide",
+          "ht": 29
+        },
+        {
+          "cadran": [
+            -18.2,
+            0,
+            24,
+            3.9,
+            180
+          ],
+          "mur": {
+            "style": "rosace"
+          }
+        }
+      ]
+    },
+    {
+      "id": "notre-dame",
+      "lon": 2.3499,
+      "lat": 48.853,
+      "rayon": 110,
+      "axe": 25,
+      "portee": 2200,
+      "lumiere": 6,
+      "mur": {
+        "style": "lancettes",
+        "travee": 6.4,
+        "etage": 17
+      },
+      "couvert": {
+        "teinte": "#6d7780"
+      },
+      "sans": [
+        53657339,
+        53657342,
+        53657347,
+        53657346,
+        53657356,
+        53657357,
+        49360098,
+        53657335,
+        53657341,
+        948654103,
+        201611267
+      ],
+      "regles": {
+        "201611269": {
+          "mur": {
+            "style": "lancettes",
+            "travee": 5.2,
+            "etage": 23
+          }
+        },
+        "201754180": {
+          "mur": {
+            "style": "lancettes",
+            "travee": 5.2,
+            "etage": 23
+          }
+        },
+        "201611270": {
+          "mur": {
+            "style": "arcades",
+            "travee": 8.2,
+            "etage": 15
+          }
+        },
+        "1299835416": {
+          "mur": {
+            "style": "pierre",
+            "teinte": "#59605f"
+          }
+        },
+        "201772730": {
+          "mur": {
+            "style": "lancettes",
+            "travee": 5.6,
+            "etage": 25
+          }
+        }
+      },
+      "volumes": [
+        {
+          "cadran": [
+            3.6,
+            24.6,
+            24.5,
+            6.5,
+            90
+          ],
+          "mur": {
+            "style": "rosace"
+          }
+        },
+        {
+          "cadran": [
+            3.6,
+            -24.6,
+            24.5,
+            6.5,
+            -90
+          ],
+          "mur": {
+            "style": "rosace"
+          }
+        },
+        {
+          "cadran": [
+            -67.9,
+            -1,
+            28,
+            4.9,
+            180
+          ],
+          "mur": {
+            "style": "rosace"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hotel-de-ville",
+      "lon": 2.352528,
+      "lat": 48.85642,
+      "axe": 20.5,
+      "osm": false,
+      "portee": 1500,
+      "mur": {
+        "style": "fenetres",
+        "travee": 4.5,
+        "etage": 6.4
+      },
+      "couvert": {
+        "teinte": "#566270"
+      },
+      "volumes": [
+        {
+          "boite": [
+            -39,
+            -68,
+            39,
+            68
+          ],
+          "a": 27,
+          "toit": "mansarde",
+          "ht": 8
+        },
+        {
+          "boite": [
+            -43,
+            -72.5,
+            -25,
+            -56.5
+          ],
+          "a": 38,
+          "toit": "mansarde",
+          "ht": 13
+        },
+        {
+          "boite": [
+            -43,
+            56.5,
+            -25,
+            72.5
+          ],
+          "a": 38,
+          "toit": "mansarde",
+          "ht": 13
+        },
+        {
+          "boite": [
+            25,
+            -72.5,
+            43,
+            -56.5
+          ],
+          "a": 38,
+          "toit": "mansarde",
+          "ht": 13
+        },
+        {
+          "boite": [
+            25,
+            56.5,
+            43,
+            72.5
+          ],
+          "a": 38,
+          "toit": "mansarde",
+          "ht": 13
+        },
+        {
+          "boite": [
+            -42,
+            -38,
+            -28,
+            -24
+          ],
+          "a": 39,
+          "toit": "mansarde",
+          "ht": 14
+        },
+        {
+          "boite": [
+            -42,
+            24,
+            -28,
+            38
+          ],
+          "a": 39,
+          "toit": "mansarde",
+          "ht": 14
+        },
+        {
+          "boite": [
+            28,
+            -38,
+            42,
+            -24
+          ],
+          "a": 39,
+          "toit": "mansarde",
+          "ht": 14
+        },
+        {
+          "boite": [
+            28,
+            24,
+            42,
+            38
+          ],
+          "a": 39,
+          "toit": "mansarde",
+          "ht": 14
+        },
+        {
+          "boite": [
+            -42,
+            -11,
+            -28,
+            11
+          ],
+          "a": 31,
+          "toit": "mansarde",
+          "ht": 8,
+          "mur": {
+            "style": "arcades",
+            "travee": 5.4,
+            "etage": 7.6
+          }
+        },
+        {
+          "boite": [
+            -37.5,
+            -3,
+            -31.5,
+            3
+          ],
+          "a": 40,
+          "de": 28,
+          "mur": {
+            "style": "colonnade",
+            "travee": 3
+          }
+        },
+        {
+          "rond": [
+            -34.5,
+            0,
+            3
+          ],
+          "de": 40,
+          "a": 51,
+          "cotes": 8,
+          "toit": "dome",
+          "ht": 6,
+          "couvert": {
+            "style": "or",
+            "teinte": "#c8942c"
+          }
+        },
+        {
+          "cadran": [
+            -42.2,
+            0,
+            26.5,
+            1.9,
+            180
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tour-saint-jacques",
+      "lon": 2.349,
+      "lat": 48.858,
+      "rayon": 60,
+      "portee": 1500,
+      "lumiere": 6,
+      "mur": {
+        "style": "lancettes",
+        "travee": 4.4,
+        "etage": 17
+      },
+      "volumes": [
+        {
+          "boite": [
+            -14.1,
+            -8.1,
+            -11.1,
+            -5.1
+          ],
+          "a": 59,
+          "de": 40,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "pierre"
+          }
+        },
+        {
+          "boite": [
+            -14.1,
+            5.1,
+            -11.1,
+            8.1
+          ],
+          "a": 59,
+          "de": 40,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "pierre"
+          }
+        },
+        {
+          "boite": [
+            -0.9000000000000004,
+            -8.1,
+            2.0999999999999996,
+            -5.1
+          ],
+          "a": 59,
+          "de": 40,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "pierre"
+          }
+        },
+        {
+          "boite": [
+            -0.9000000000000004,
+            5.1,
+            2.0999999999999996,
+            8.1
+          ],
+          "a": 59,
+          "de": 40,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "pierre"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pantheon",
+      "lon": 2.3462,
+      "lat": 48.8462,
+      "rayon": 100,
+      "portee": 2600,
+      "mur": {
+        "style": "colonnade",
+        "travee": 5
+      },
+      "couvert": {
+        "teinte": "#8d98a0"
+      },
+      "mini": 7
+    },
+    {
+      "id": "sacre-coeur",
+      "lon": 2.3431,
+      "lat": 48.8867,
+      "rayon": 120,
+      "portee": 4600,
+      "mur": {
+        "style": "lancettes",
+        "travee": 5,
+        "etage": 14,
+        "teinte": "#efe9dc"
+      },
+      "couvert": {
+        "teinte": "#efe9dc",
+        "style": "pierre"
+      },
+      "mini": 16
+    },
+    {
+      "id": "tour-sud",
+      "lon": 2.322,
+      "lat": 48.8421,
+      "rayon": 30,
+      "portee": 4600,
+      "lumiere": 0,
+      "mur": {
+        "style": "fenetres",
+        "travee": 3.2,
+        "etage": 3.5,
+        "teinte": "#46413d"
+      },
+      "couvert": {
+        "style": "uni",
+        "teinte": "#3b3734"
+      }
+    }
+  ],
+  "modeles": {
+    "arbre": "platane",
+    "lampadaire": "lanterne"
+  }
+}

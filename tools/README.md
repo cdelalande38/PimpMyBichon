@@ -360,6 +360,29 @@ vue des captures). Aucun identifiant de carte dans le code.
   `lissagePlan`, `lissageAltitude`, `longueurTroncon`, `hauteurMax` des bâtiments (40 m par défaut),
   `pasLampadaires` (15 m), `porteeEau` (1 200 m : l'eau visible depuis un tronçon y est entière),
   `glissieres` (`"partout"` : un circuit en ville).
+  `vitesseMin` (km/h) : plancher des vitesses limites, pour une ville limitée à 30.
+- **Massifs** : `"massifs": false` retire les bosquets du bord de route.
+- **Ville à fleuve et à monuments** : tout ce qui suit est facultatif, placé en longitude et latitude,
+  et part dans un seul fichier, `permanent.glb`, chargé une fois pour toute la sortie.
+  - `quais` (`berge` : hauteur en mètres de la berge basse au-dessus de l'eau) : murs verticaux, berge
+    pavée et parapet le long des cours d'eau ; le terrain est coupé au pied du parapet, l'eau prend le
+    miroir planaire.
+  - `ponts` : `a`, `b` (les deux bouts), `largeur`, `genre` (`pierre` ou `fer`), `travees` (nombre
+    d'arches ou ouvertures relatives), `bombe`, `teinte`, `neon`, `chaussee` (0 : passerelle),
+    `bastions`, `pylones` (`tools/maps/arches.mjs`).
+  - `bati: "pierre"` : immeubles de pierre à toits de zinc (`tools/maps/immeubles.mjs`) ; un mur que la
+    route ne voit jamais n'est pas écrit. `modeles` : `arbre: "platane"`, `lampadaire: "lanterne"`.
+    `bouquinistes` : tronçons de parapet garnis de boîtes à livres.
+  - `reperes` : les monuments, visibles jusqu'à `portee` mètres ; le bâtiment d'origine est retiré.
+    Chacun porte `id`, `lon`, `lat`, `axe` (degrés), une teinte et un style de `mur` et de `couvert`
+    (`STYLES`, `tools/maps/volumes.mjs`). Ses volumes viennent d'OpenStreetMap dans un `rayon`
+    (`sans` : identifiants écartés ; `regles` : style par identifiant ; `mini` : surface minimale au sol, en m²), de
+    `volumes` écrits à la main (`boite`, `rond` ou `arc`, base `de`, sommet `a`, `toit`, `ht`), ou d'une
+    `tour` ajourée (`profil`, `niveaux`, `arc`, `poutres`, `plateaux`, `fleche`). `osm: false` : tout à la main.
+  - Nouvelle carte : `node tools/maps/reperes.mjs <carte> --requetes` affiche les requêtes Overpass qui
+    manquent ; ranger chaque réponse dans `brut/reperes/<repère>.json`, puis relancer sans l'option :
+    `reperes.json` (versionné) en garde les volumes, sans aucun nom.
+  - N'y mets ni œuvre d'architecte encore protégée, ni éclairage d'auteur.
 - **Départs** : `debut`, `avantFin` (mètres avant la fin), `pres` (plan d'eau nommé), `etape` (rang
   d'une étape de l'itinéraire) ou `rue` (première entrée dans la rue), plus `decalage` en mètres.
   `arrivee`, en mètres depuis ce départ, lui donne sa propre ligne d'arrivée : une course courte sur la
@@ -376,6 +399,7 @@ vue des captures). Aucun identifiant de carte dans le code.
   (versionné, 3 Mo au plus) dans le repère de la carte.
 - `npm run maps:build` (`tools/maps/build.mjs`, branché sur predev, prebuild et check) : hors ligne
   et déterministe, écrit `public/assets/maps/<id>/route.json`, `chunks/NNN.glb` et `lointain.glb`
+  et, pour une ville à quais ou à repères, `permanent.glb`
   (ignorés par git). Le manifeste `public/assets/maps/<id>/map.json` est écrit à la main.
 - `npm run maps:check` (`tools/maps/check.mjs`) : contrat (`src/data/mapTypes.ts`), maillages
   `fusion_<rôle>`, budgets du § 8 (25 000 triangles par tronçon, 150 000 pour cinq tronçons

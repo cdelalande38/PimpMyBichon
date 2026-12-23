@@ -18,7 +18,35 @@ export const ROLES = /** @type {const} */ ({
   ouvrage: { color: '#7e7b75', metallic: 0, roughness: 0.9 },
   glissiere: { color: '#b9bdc2', metallic: 0.7, roughness: 0.4 },
   voie: { color: '#36383d', metallic: 0, roughness: 0.9 },
+  pierre: { color: '#c9bda3', metallic: 0, roughness: 0.9 },
+  treillis: { color: '#6b5a48', metallic: 0, roughness: 0.7 },
 });
+
+/** Dessin du bâti de pierre et de fer (volumes.mjs) : au 1/64 de mètre ou de travée. */
+const PAS_UV = 1 / 64;
+/** @param {number[]} v @param {number} pas @param {(i: number) => number} o */
+const quantifier = (v, pas, o) => Int16Array.from(v, (x, i) => Math.max(-32767, Math.min(32767, Math.round((x - o(i)) / pas))));
+/**
+ * Primitive quantifiée d'un maillage à teintes, et son pas : 1/64 m jusqu'à 1 km d'envergure, doublé au-delà.
+ * @param {Assembleur} a @param {[number, number, number]} origine @param {number} material
+ */
+const primitiveTeintee = (a, origine, material) => {
+  const n = a.normales();
+  let pas = 1 / 64;
+  const portee = a.pos.reduce((m, v, i) => Math.max(m, Math.abs(v - (origine[i % 3] ?? 0))), 0);
+  while (portee / pas > 32767) pas *= 2;
+  return {
+    pas,
+    primitive: {
+      material,
+      positions: quantifier(a.pos, pas, (i) => origine[i % 3] ?? 0),
+      normals: Int8Array.from({ length: (n.length / 3) * 4 }, (_, i) => (i % 4 === 3 ? 0 : Math.round((n[Math.floor(i / 4) * 3 + (i % 4)] ?? 0) * 127))),
+      uv: a.uv && quantifier(a.uv, PAS_UV, () => 0),
+      couleur: Uint8Array.from(a.couleur ?? []),
+      indices: Uint32Array.from(a.idx),
+    },
+  };
+};
 
 /** @typedef {keyof typeof ROLES} Role */
 
@@ -34,6 +62,8 @@ export class Assembleur {
     this.rebond = undefined;
     /** @type {Float32Array | undefined} */
     this.normalesReliees = undefined;
+    /** Teinte et style par sommet, quatre octets (volumes.mjs). @type {number[] | undefined} */
+    this.couleur = undefined;
   }
   /** @param {number} x @param {number} y @param {number} z */
   sommet(x, y, z) {
@@ -127,11 +157,47 @@ export function ecrireGlb(nom, parRole, origine) {
         if (v > /** @type {number} */ (max[k])) max[k] = v;
       }
     materials.push({ name: role, ...ROLES[role] });
-    meshes.push({ name: `fusion_${role}`, primitives: [{ material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && Float32Array.from(a.uv), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
-    nodes.push({ name: `fusion_${role}`, mesh: meshes.length - 1 });
+    const teinte = a.couleur && primitiveTeintee(a, origine, materials.length - 1);
+    meshes.push({ name: `fusion_${role}`, primitives: [teinte ? teinte.primitive : { material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && Float32Array.from(a.uv), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
+    nodes.push({ name: `fusion_${role}`, mesh: meshes.length - 1, ...(teinte ? { scale: [teinte.pas, teinte.pas, teinte.pas] } : {}) });
     nodes[0].children.push(nodes.length - 1);
     triangles += a.triangles;
   }
   const bytes = writeGlb({ nodes, meshes, materials, generator: 'tools/maps/build.mjs' });
   return { bytes, triangles, min, max };
+}
+
+/**
+ * Écrit un GLB d'objets nommés, un nœud chacun, posé à son origine (décor chargé une fois pour toute
+ * la carte : fleuve, quais, ponts, monuments, rives).
+ * @param {string} nom @param {Array<{ nom: string, role: Role, maille: Assembleur }>} objets
+ */
+export function ecrireObjets(nom, objets) {
+  /** @type {any[]} */
+  const meshes = [];
+  /** @type {any[]} */
+  const nodes = [{ name: nom, children: [] }];
+  const roles = [...new Set(objets.map((o) => o.role))];
+  let triangles = 0;
+  for (const { nom: n, role, maille: a } of objets) {
+    // Origine au milieu de la boîte : les volumes tiennent dans la quantification.
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    a.pos.forEach((v, i) => {
+      min[i % 3] = Math.min(min[i % 3] ?? 0, v);
+      max[i % 3] = Math.max(max[i % 3] ?? 0, v);
+    });
+    const origine = /** @type {[number, number, number]} */ (min.map((v, i) => Math.round((v + (max[i] ?? 0)) / 2)));
+    const material = roles.indexOf(role);
+    const teinte = a.couleur && primitiveTeintee(a, origine, material);
+    meshes.push({
+      name: n,
+      primitives: [teinte ? teinte.primitive : { material, positions: Float32Array.from(a.pos, (v, i) => v - (origine[i % 3] ?? 0)), normals: a.normales(), compactNormals: true, indices: Uint32Array.from(a.idx) }],
+    });
+    nodes.push({ name: n, mesh: meshes.length - 1, translation: origine, ...(teinte ? { scale: [teinte.pas, teinte.pas, teinte.pas] } : {}) });
+    nodes[0].children.push(nodes.length - 1);
+    triangles += a.triangles;
+  }
+  const bytes = writeGlb({ nodes, meshes, materials: roles.map((r) => ({ name: r, ...ROLES[r] })), generator: 'tools/maps/build.mjs' });
+  return { bytes, triangles };
 }

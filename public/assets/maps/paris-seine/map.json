@@ -1,0 +1,30 @@
+{
+  "id": "paris-seine",
+  "name": "Paris, les quais",
+  "hint": "La grande boucle des quais, de la tour à l’île Saint-Louis",
+  "kind": "ville",
+  "order": 5,
+  "zone": {
+    "id": "paris",
+    "label": "Paris",
+    "circuit": "Les quais"
+  },
+  "route": "route.json",
+  "credits": [
+    {
+      "source": "IGN, BD TOPO (routes, bâtiments, cours d’eau, végétation)",
+      "licence": "Licence Ouverte 2.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "IGN, service d’altimétrie de la Géoplateforme (relief)",
+      "licence": "Licence Ouverte 2.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "© les contributeurs d’OpenStreetMap (volumes des monuments, lampadaires, arbres, parcs, feux, passages piétons, vitesses limites, nature des commerces)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    }
+  ]
+}

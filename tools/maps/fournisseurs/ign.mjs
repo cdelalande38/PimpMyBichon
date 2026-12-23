@@ -169,8 +169,10 @@ export default {
 
   /** @param {Ctx} ctx @param {[number, number, number, number]} bbox */
   async eaux(ctx, bbox) {
-    const feats = await wfs(ctx, 'BDTOPO_V3:plan_d_eau', ['toponyme', 'nature', 'altitude_moyenne'], bbox);
-    return feats.flatMap((f) => {
+    const plans = await wfs(ctx, 'BDTOPO_V3:plan_d_eau', ['toponyme', 'nature', 'altitude_moyenne'], bbox);
+    // Fleuves, rivières et canaux : une autre couche, sans altitude moyenne (fetch.mjs la tire du relief).
+    const cours = await wfs(ctx, 'BDTOPO_V3:surface_hydrographique', ['nature'], bbox, "(nature LIKE 'Ecoulement%' OR nature='Canal')");
+    return [...plans, ...cours].flatMap((f) => {
       const p = f.properties ?? {};
       return polygones(f.geometry).map((poly) => ({
         id: String(f.id),

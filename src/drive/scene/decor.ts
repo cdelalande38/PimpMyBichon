@@ -55,13 +55,16 @@ import { lumiereMarquises } from './oceanDrive.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
-import { BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
+import { createLandmarkMaterial, BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
+import { etalGeometry, LANTERNE, lanterneGeometry, plataneGeometry } from './quais.ts';
 import { chunkAt, chunkPlan, wantedChunks, type DriveProfile } from './profil.ts';
 import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
 
 /** Hauteur de la tête d'un lampadaire et longueur de sa crosse (vers +Z de l'instance, côté chaussée). */
-export const LAMP_HEAD = { height: 7.9, reach: 1.45 } as const;
+export const LAMP_HEAD = { height: 7.9, reach: 1.45 };
+/** Tête des lampadaires d'une carte, selon leur modèle. */
+export const teteLampe = (route: Pick<MapRoute, 'modeles'>) => (route.modeles?.lampadaire === 'lanterne' ? LANTERNE : LAMP_HEAD);
 
 /** Attribut `pmbTrunk` : 1 pour les sommets du tronc ou du stipe (écorce), 0 pour le feuillage. */
 function trunkAttribute(g: BufferGeometry, trunk: boolean): BufferGeometry {
@@ -532,9 +535,10 @@ class OmbreDecor {
 
 /** Matières et géométries partagées par tous les tronçons. */
 export class DecorKit {
-  readonly tree = treeGeometry();
+  readonly tree: BufferGeometry;
   readonly maritime: BufferGeometry;
-  readonly lamp = lampGeometry();
+  readonly lamp: BufferGeometry;
+  readonly etal = etalGeometry();
   readonly balise = baliseGeometry();
   readonly panneaux = [panneauGeometry(false), panneauGeometry(true)] as const;
   readonly palm: BufferGeometry;
@@ -563,11 +567,16 @@ export class DecorKit {
   readonly farHazeMin = { value: 0 };
   /** Uniformes de la sortie (l'ombre du décor les lit et les pose). */
   readonly uniforms: NightUniforms;
+  private readonly fogFar: number;
+  private readonly reperes = new Map<string, MeshStandardMaterial>();
 
-  constructor(uniforms: NightUniforms, fogFar: number, quai = false) {
+  constructor(uniforms: NightUniforms, fogFar: number, quai = false, modeles: MapRoute['modeles'] = {}) {
+    this.tree = modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : treeGeometry();
+    this.lamp = modeles.lampadaire === 'lanterne' ? lanterneGeometry() : lampGeometry();
     this.maritime = treeGeometry(true, fogFar >= 600);
     this.palm = palmGeometry(fogFar >= 600);
     this.uniforms = uniforms;
+    this.fogFar = fogFar;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
     this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true });
     this.treeMaterial.name = 'nuit_arbre';
@@ -671,8 +680,17 @@ export class DecorKit {
     this.signDayMaterial.visible = jour > 0.5;
   }
 
+  /** Matière d'un repère vu jusqu'à `portee` mètres : une par rôle et par portée. */
+  repere(role: 'pierre' | 'treillis', portee: number): MeshStandardMaterial {
+    const cle = `${role}|${portee}`;
+    let m = this.reperes.get(cle);
+    if (!m) this.reperes.set(cle, (m = createLandmarkMaterial(this.uniforms, role, this.fogFar, portee)));
+    return m;
+  }
+
   dispose(): void {
-    for (const g of [this.tree, this.maritime, this.lamp, this.balise, ...this.panneaux, this.palm, this.shrub, this.feu, this.lens, this.halo, this.pole, this.signBox]) g.dispose();
+    for (const m of this.reperes.values()) m.dispose();
+    for (const g of [this.tree, this.maritime, this.lamp, this.etal, this.balise, ...this.panneaux, this.palm, this.shrub, this.feu, this.lens, this.halo, this.pole, this.signBox]) g.dispose();
     for (const m of [this.treeMaterial, this.beachMaterial, this.lampMaterial, this.poleMaterial, this.baliseMaterial, this.lensMaterial, this.haloMaterial, this.farMaterial, this.signDayMaterial]) m.dispose();
   }
 }
@@ -695,7 +713,7 @@ interface LoadedChunk {
 const work = { m: new Matrix4(), q: new Quaternion(), p: new Vector3(), s: new Vector3(), y: new Vector3(0, 1, 0) };
 
 /** Pose des instances d'une nature dans un maillage instancié (une instance sur `every`). */
-function instanced(data: readonly number[], every: number, geometry: BufferGeometry, material: Material, headOnly = false): InstancedMesh | null {
+function instanced(data: readonly number[], every: number, geometry: BufferGeometry, material: Material, head: typeof LAMP_HEAD | null = null): InstancedMesh | null {
   const total = data.length / MAP_INSTANCE_STRIDE;
   const n = Math.ceil(total / every);
   if (n <= 0) return null;
@@ -707,11 +725,11 @@ function instanced(data: readonly number[], every: number, geometry: BufferGeome
     const cap = data[o + 4] ?? 0;
     work.q.setFromAxisAngle(work.y, cap);
     work.p.set(data[o] ?? 0, data[o + 1] ?? 0, data[o + 2] ?? 0);
-    if (headOnly) {
+    if (head) {
       // Halo : à la tête du lampadaire, au bout de sa crosse.
-      work.p.x += Math.sin(cap) * LAMP_HEAD.reach * scale;
-      work.p.z += Math.cos(cap) * LAMP_HEAD.reach * scale;
-      work.p.y += (LAMP_HEAD.height - 0.15) * scale;
+      work.p.x += Math.sin(cap) * head.reach * scale;
+      work.p.z += Math.cos(cap) * head.reach * scale;
+      work.p.y += (head.height - 0.15) * scale;
     }
     work.s.set(scale, scale, scale);
     work.m.compose(work.p, work.q, work.s);
@@ -758,6 +776,9 @@ export class Decor {
   private nextCheck = 0;
   private readonly wantedInfo = { route: 0 };
   private readonly nearOnly = new Set<number>();
+  /** Décor permanent de la carte (quais, ponts, immeubles, repères) : son chargement, ses maillages et leur portée. */
+  private fixe: Promise<void> | null = null;
+  private readonly permanents: Array<{ mesh: Mesh; portee: number; enseignes: boolean }> = [];
   /** Tunnels de la route (météo locale, lampes de voûte). */
   readonly spans: Span[];
 
@@ -823,6 +844,50 @@ export class Decor {
     this.root.add(gltf.scene);
   }
 
+  /** Décor permanent, une fois pour toute la sortie, avant le premier tronçon (ses enseignes se posent sur les façades). */
+  private async loadPermanent(): Promise<void> {
+    const fixe = this.route.permanent;
+    if (!fixe) return;
+    const gltf = await this.loader.loadAsync(this.base + fixe.file);
+    const meshes: Mesh[] = [];
+    gltf.scene.traverse((o) => {
+      if (o instanceof Mesh) meshes.push(o);
+    });
+    gltf.scene.updateMatrixWorld(true);
+    const relief = createChunkRelief();
+    for (const o of meshes) {
+      const source = o.material as Material;
+      const role = source.name;
+      source.dispose();
+      if (this.disposed) {
+        o.geometry.dispose();
+        continue;
+      }
+      const portee = fixe.portees[o.name];
+      o.material = portee ? this.kit.repere(role === 'treillis' ? role : 'pierre', portee) : (this.roles.get(role) as Material);
+      if (isNoMirror(role)) o.layers.set(NO_MIRROR_LAYER);
+      if (role === 'pierre') o.layers.enable(SUN_CASTER_LAYER);
+      this.permanents.push({ mesh: o, portee: portee ?? this.profile.fogFar, enseignes: role === 'pierre' && !portee });
+      if (role === 'treillis') continue;
+      // Garde des caméras : l'eau porte, le bâti ne se traverse pas (positions remises en mètres).
+      const g = o.geometry as BufferGeometry;
+      const p = g.getAttribute('position');
+      const metres = new Float32Array(p.count * 3);
+      const k = o.scale.x;
+      for (let i = 0; i < p.count; i += 1) {
+        metres[i * 3] = p.getX(i) * k;
+        metres[i * 3 + 1] = p.getY(i) * k;
+        metres[i * 3 + 2] = p.getZ(i) * k;
+      }
+      addRoleMesh(relief, role === 'pierre' ? 'toit' : role, metres, g.getIndex()?.array ?? null, o.position.x, o.position.y, o.position.z);
+    }
+    if (this.disposed) return;
+    this.relief.set(-1, relief);
+    gltf.scene.name = 'sortie_permanent';
+    this.root.add(gltf.scene);
+    this.ombre.invalidate();
+  }
+
   /**
    * Fenêtre de tronçons autour de l'abscisse `s` (caméra en `cx`, `cz`) : charge ce qui manque, libère
    * le reste. La fenêtre va jusqu'où la brume a tout mangé, et prend les tronçons proches de la caméra
@@ -875,6 +940,12 @@ export class Decor {
    * lointaines relaient, enseignes, piquets) ne sont pas dessinés : budget d'appels de dessin (§ 8).
    */
   private hideFogged(cx: number, cz: number, far: number, detail: number): void {
+    for (const { mesh, portee } of this.permanents) {
+      const b = mesh.geometry.boundingSphere;
+      if (!b) continue;
+      const k = mesh.scale.x;
+      mesh.visible = Math.hypot(mesh.position.x + b.center.x * k - cx, mesh.position.z + b.center.z * k - cz) < portee + 30 + b.radius * k;
+    }
     for (const c of this.loaded.values()) {
       const b = this.route.chunks[c.index]?.box;
       if (!b) continue;
@@ -891,7 +962,11 @@ export class Decor {
     const chunk = this.route.chunks[index] as MapChunk;
     this.pending.add(index);
     try {
-      const gltf = await this.loader.loadAsync(this.base + chunk.file);
+      this.fixe ??= this.loadPermanent().catch((e: unknown) => {
+        this.fixe = null;
+        throw e;
+      });
+      const [gltf] = await Promise.all([this.loader.loadAsync(this.base + chunk.file), this.fixe]);
       if (this.disposed) return;
       this.pending.delete(index);
       if (!this.wanted.includes(index)) {
@@ -955,7 +1030,8 @@ export class Decor {
       group.add(mesh);
       if (caster) mesh.layers.enable(SUN_CASTER_LAYER);
     };
-    const { arbre, lampadaire, balise, feu, palmier, massif } = chunk.instances;
+    const { arbre, lampadaire, balise, feu, palmier, massif, etal } = chunk.instances;
+    const tete = teteLampe(this.route);
     const parc = this.route.promenade;
     const arbresQuai: [number,number][] = [];
     const degager = (data: readonly number[], arbuste = false) => {
@@ -997,13 +1073,14 @@ export class Decor {
     }
     if (lampadaire) {
       put(instanced(lampadaire, 1, this.kit.lamp, this.kit.lampMaterial), true);
-      const halo = instanced(lampadaire, 1, this.kit.halo, this.kit.haloMaterial, true);
+      const halo = instanced(lampadaire, 1, this.kit.halo, this.kit.haloMaterial, tete);
       if (halo) {
         // Les halos ne bloquent rien et passent après l'opaque ; ils se reflètent sur la chaussée.
         halo.renderOrder = 5;
         put(halo);
       }
     }
+    if (etal) put(instanced(etal, 1, this.kit.etal, this.kit.beachMaterial), true);
     if (balise) put(instanced(balise, 1, this.kit.balise, this.kit.baliseMaterial));
     // Piquets tous les 50 m et panneaux sans texte de loin en loin (ronds et triangles, un côté puis
     // l'autre) : fondus en un seul maillage par tronçon, un seul appel de dessin.
@@ -1025,7 +1102,7 @@ export class Decor {
       group.add(roadside);
       details.push(roadside);
     }
-    const placed = this.signs ? this.placeSigns(chunk, group, walls) : null;
+    const placed = this.signs ? this.placeSigns(chunk, group, [...walls, ...this.permanents.filter((o) => o.enseignes).map((o) => o.mesh)]) : null;
     if (placed?.signs) {
       owned.push(placed.signs.geometry);
       put(placed.signs);
@@ -1052,9 +1129,9 @@ export class Decor {
       const l = lampadaire as number[];
       const scale = l[o + 3] ?? 1;
       const cap = l[o + 4] ?? 0;
-      lamps[i * 3] = chunk.origin[0] + (l[o] ?? 0) + Math.sin(cap) * LAMP_HEAD.reach * scale;
-      lamps[i * 3 + 1] = chunk.origin[1] + (l[o + 1] ?? 0) + LAMP_HEAD.height * scale;
-      lamps[i * 3 + 2] = chunk.origin[2] + (l[o + 2] ?? 0) + Math.cos(cap) * LAMP_HEAD.reach * scale;
+      lamps[i * 3] = chunk.origin[0] + (l[o] ?? 0) + Math.sin(cap) * tete.reach * scale;
+      lamps[i * 3 + 1] = chunk.origin[1] + (l[o + 1] ?? 0) + tete.height * scale;
+      lamps[i * 3 + 2] = chunk.origin[2] + (l[o + 2] ?? 0) + Math.cos(cap) * tete.reach * scale;
     }
     this.root.add(group);
     details.push(...instancedMeshes);
@@ -1292,6 +1369,7 @@ export class Decor {
     this.root.traverse((o) => {
       if (o instanceof Mesh && o.material === this.kit.farMaterial) o.geometry.dispose();
     });
+    for (const { mesh } of this.permanents) mesh.geometry.dispose();
     this.piste?.dispose();
     this.ombre.dispose();
     this.root.clear();

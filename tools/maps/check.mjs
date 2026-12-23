@@ -20,8 +20,8 @@ import { empreinteNom, MAP_SHOP_KINDS, normaliserNom } from './enrichissement.mj
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie'];
-export const INSTANCES = ['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif'];
+export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie', 'pierre', 'treillis'];
+export const INSTANCES = ['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal'];
 export const BUDGETS = Object.freeze({
   trianglesVisibles: 150_000,
   tronconsVisibles: 5,
@@ -238,11 +238,13 @@ export function nomsInterdits(id, root) {
   if (existsSync(fd)) {
     const d = JSON.parse(readFileSync(fd, 'utf8'));
     parcourir(d, '', (c) => TEXTES_PERMIS.some((r) => r.test(c)), 'donnees.json');
+    // Le nom d'une base de données créditée peut être aussi celui d'un commerce.
+    for (const x of d.sources ?? []) toponymes.push(String(x.source));
     for (const x of [...(d.axe?.troncons ?? []), ...(d.lacs ?? [])]) if (typeof x?.nom === 'string') toponymes.push(x.nom);
   }
   const fr = join(pub, 'route.json');
   if (existsSync(fr)) {
-    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
+    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.file$|^modeles\.|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
   }
   for (const f of [join(src, 'carte.json'), join(pub, 'map.json')]) if (existsSync(f)) parcourir(JSON.parse(readFileSync(f, 'utf8')), '', () => true, f);
   if (existsSync(join(src, 'carte.json'))) toponymes.push(readFileSync(join(src, 'carte.json'), 'utf8'));
@@ -321,6 +323,24 @@ export function verifierCarte(id, o = {}) {
       if (!p.ok) erreurs.push(`${r.far.file} : ${p.message}`);
       else if (countGeometry(p.container.json).triangles !== r.far.triangles) erreurs.push(`${r.far.file} : triangles annoncés faux`);
       else lointain = maillagesTroncon(octets, [0, 0, 0]);
+    }
+  }
+  // Décor permanent (quais, ponts, immeubles de pierre, repères) : un seul fichier, relu comme les autres.
+  if (r.permanent) {
+    const f = join(dir, r.permanent.file);
+    if (!existsSync(f)) erreurs.push(`${r.permanent.file} absent`);
+    else {
+      const p = parseGlb(new Uint8Array(readFileSync(f)));
+      if (!p.ok) erreurs.push(`${r.permanent.file} : ${p.message}`);
+      else {
+        const { json } = p.container;
+        const n = countGeometry(json).triangles;
+        if (n !== r.permanent.triangles) erreurs.push(`${r.permanent.file} : ${n} triangles, ${r.permanent.triangles} annoncés`);
+        const noms = new Set((json.nodes ?? []).map((/** @type {any} */ x) => x.name));
+        for (const m of json.materials ?? []) if (!ROLES.includes(m.name)) erreurs.push(`${r.permanent.file} : rôle « ${m.name} » inconnu`);
+        for (const nom of Object.keys(r.permanent.portees ?? {})) if (!noms.has(nom)) erreurs.push(`${r.permanent.file} : repère « ${nom} » annoncé, absent du fichier`);
+        notes.push(`${id} : décor permanent ${n} triangles, ${noms.size} objets, ${(statSync(f).size / 1e6).toFixed(2)} Mo`);
+      }
     }
   }
   // Chaussée couverte (hors tunnel déclaré) : terrain, bâtiment, ouvrage, autre portion de la route
