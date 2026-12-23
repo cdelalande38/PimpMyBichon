@@ -50,6 +50,12 @@ async function prendreVehicule(page: Page, vehicule: string): Promise<void> {
 
 /** Le manche tenu vers le haut (direction assistée) ; rend de quoi le lâcher. */
 async function tenirLeGaz(page: Page): Promise<() => Promise<void>> {
+  // En paysage, le manche ne fait que tourner (le gaz est sur la pédale) : la flèche du haut.
+  const vue = page.viewportSize();
+  if (vue && vue.width > vue.height) {
+    await page.keyboard.down('ArrowUp');
+    return () => page.keyboard.up('ArrowUp');
+  }
   const zone = page.locator('.drive-mid');
   const box = await zone.boundingBox();
   if (!box) throw new Error('zone des gestes introuvable');
