@@ -324,6 +324,7 @@ export interface DriveTelemetry {
   cibleVirage?: number;
   /** Inviter à relâcher les gaz après plusieurs impacts sans correction. */
   relance?: boolean;
+  /** Sortie finie : bout d'un parcours ouvert, ou arrivée propre au départ passée (le véhicule roule encore). */
   finished: boolean;
   /** Départ arrêté (src/drive/depart.ts) : « attente », « feux », « parti » ou « arrive » ; absent : « attente ». */
   depart?: PhaseDepart;

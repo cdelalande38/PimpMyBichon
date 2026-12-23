@@ -43,7 +43,7 @@ import { useTutos } from '../../state/tutos.ts';
 import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 import { cameraShot, guardShot } from '../cameras.ts';
 import type { CameraId, CameraShot, Director, DriveTelemetry, Rail, RailPose, VehicleFrame } from '../contrat.ts';
-import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
+import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, distanceArrivee, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
 import { rendezVousParId } from '../../data/carriere.ts';
 import { echecEnCourse } from '../../jeu/carriere.ts';
 import { seuilObjectif } from '../../jeu/carriereCloture.ts';
@@ -221,6 +221,8 @@ export class DriveEngine {
   /** Balises à chevrons des virages (src/drive/scene/chevrons.ts) ; publie les virages pour la mini-carte. */
   private readonly chevrons: Chevrons;
   private startId = '';
+  /** Abscisse de l'arrivée propre au départ (MapStart.arrivee), si elle est déclarée. */
+  private arrivee: number | undefined;
   /** Départs à la main déjà pris en compte (src/state/drive.ts, `course`). */
   private course = useDrive.getState().course;
   private readonly vehicleId: string;
@@ -360,7 +362,7 @@ export class DriveEngine {
     // L'adversaire parti devant le joueur (début d'une route ouverte trop étroite pour deux) : la ligne devant lui.
     if (this.duel) this.duel.surGrille = () => {
       const avance = this.duel?.avanceSurLaLigne ?? 0;
-      if (avance > 0) this.lignes.poser(this.rail, this.pilot.motion.s + avance, this.rig.measure?.halfLength ?? this.halfLengthHint);
+      if (avance > 0) this.lignes.poser(this.rail, this.pilot.motion.s + avance, this.rig.measure?.halfLength ?? this.halfLengthHint, this.arrivee);
     };
     liveDuel.current = this.duel;
     // Performances du véhicule (manifeste, préparation du build) ; le pilote est publié pour le
@@ -436,17 +438,20 @@ export class DriveEngine {
     this.director.reset();
     // Aperçu (src/state/drive.ts) : départ lancé, sans feux ; la course, elle, part arrêtée aux feux.
     // Course (src/data/courses.ts) : les tours du format choisi ; la balade et l'aperçu n'en ont pas.
-    armerDepart(this.depart, this.pilot.motion.s, this.rail.loop, drive.apercu, toursDuFormat(formatCouru(drive.format, this.rail.loop)));
+    // Arrivée propre au départ : un seul passage, même sur une boucle.
+    this.arrivee = start.arrivee;
+    const aCourir = distanceArrivee(this.rail, start);
+    const tours = toursDuFormat(formatCouru(drive.format, this.rail.loop && !aCourir));
+    armerDepart(this.depart, this.pilot.motion.s, this.rail.loop, drive.apercu, tours, aCourir);
     this.suivi.remettre();
     this.pilot.setHold?.(true);
-    this.lignes.poser(this.rail, this.pilot.motion.s, this.rig.measure?.halfLength ?? this.halfLengthHint);
+    this.lignes.poser(this.rail, this.pilot.motion.s, this.rig.measure?.halfLength ?? this.halfLengthHint, this.arrivee);
     useDrive.getState().effacerArrivee();
     if (this.duel) {
       // Duel : la grille de départ, le joueur et l'adversaire rangés côte à côte ou en quinconce (src/drive/adversaire/course.ts).
-      const format = formatCouru(drive.format, this.rail.loop);
       const m = this.rig.measure;
       this.duel.pilote.pilot.setWeather(drive.weather);
-      this.duel.depart(this.pilot, this.kind, this.pilot.motion.s, this.pilot.motion.offset, m?.halfWidth ?? 0.95, m?.halfLength ?? this.halfLengthHint, toursDuFormat(format), !drive.apercu);
+      this.duel.depart(this.pilot, this.kind, this.pilot.motion.s, this.pilot.motion.offset, m?.halfWidth ?? 0.95, m?.halfLength ?? this.halfLengthHint, tours, !drive.apercu, aCourir);
     }
   }
 
@@ -454,7 +459,7 @@ export class DriveEngine {
   private fonduDepuis = -1;
 
   /**
-   * Aperçu au bout d'un parcours ouvert : fondu au noir (0,4 s, levé dans le store, dessiné par l'écran, qui confirme le noir), puis le
+   * Aperçu à l'arrivée : fondu au noir (0,4 s, levé dans le store, dessiné par l'écran, qui confirme le noir), puis le
    * véhicule repart du départ pendant que l'écran revient (0,4 s). Coupe franche sans mouvement.
    */
   private reprendreApercu(drive: ReturnType<typeof useDrive.getState>): void {
@@ -533,12 +538,12 @@ export class DriveEngine {
     const aide = useTutos.getState();
     const dt = stepOf(delta, drive.paused || aide.ouvert !== null || aide.liste, drive.slow);
     this.time += dt;
-    // « Commencer » ou « Repartir » : retour sur la ligne du départ, feux ; l'aperçu au bout d'un
-    // parcours ouvert reprend du départ.
+    // « Commencer » ou « Repartir » : retour sur la ligne du départ, feux ; l'aperçu passé l'arrivée
+    // reprend du départ.
     if (drive.course !== this.course) {
       this.course = drive.course;
       this.start(this.startId);
-    } else if (drive.apercu && this.pilot.motion.finished) this.reprendreApercu(drive);
+    } else if (drive.apercu && this.depart.phase === 'arrive') this.reprendreApercu(drive);
     else if (this.fonduDepuis >= 0) {
       this.fonduDepuis = -1;
       drive.setFondu('non');
@@ -562,10 +567,14 @@ export class DriveEngine {
       this.duel.pas(dt, this.pilot, depart, this.rig.measure?.halfWidth ?? 0.95, this.rig.measure?.halfLength ?? this.halfLengthHint, drive.input.auto);
     }
     if (!arrived && depart.phase === 'arrive' && drive.map && !depart.lance) {
-      const format = formatCouru(drive.format, this.rail.loop);
+      const format = formatCouru(drive.format, depart.boucle);
       const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, format, meteo: drive.weather, moment: momentCourse(drive.moment) }) : null;
       if (finie) drive.terminerCourse(finie);
-      else drive.noterArrivee(cleTemps(drive.map, this.startId, this.vehicleId), depart.arrivee);
+      else {
+        drive.noterArrivee(cleTemps(drive.map, this.startId, this.vehicleId), depart.arrivee);
+        // Balade passée par une arrivée propre : comme après une course, le pilote automatique ralentit et suit la route.
+        if (depart.aCourir > 0 && !drive.input.auto) drive.laisserConduire();
+      }
       // Duel : le verdict s'ajoute au bilan (gains du duel, prime d'une première victoire, hauts faits).
       const fin = useDrive.getState().fin;
       if (finie && fin && this.duel?.duel.verdict) useDrive.setState({ fin: conclureDuel(this.duel.adversaire, this.duel.niveau, this.duel.duel.verdict, fin) });
@@ -866,9 +875,10 @@ export class DriveEngine {
         relance: this.pilot.relance,
         cibleVirage: depart.phase === 'parti' && !drive.input.auto && drive.format !== 'drift'
           ? conseilFreinage(this.pilot, this.poseVirage, this.virage, drive.telemetry.cibleVirage ?? 0,
-            this.rail.loop && !depart.toursCourse ? Infinity : longueurSortie(depart, this.rail) - depart.parcouru)
+            depart.boucle && !depart.toursCourse ? Infinity : longueurSortie(depart, this.rail) - depart.parcouru)
           : 0,
-        finished: motion.finished,
+        // Une arrivée propre finit la sortie comme le bout de la route, même si le véhicule roule encore.
+        finished: motion.finished || (depart.aCourir > 0 && depart.phase === 'arrive'),
         depart: depart.phase,
       };
       drive.setTelemetry(telemetry);

@@ -141,6 +141,20 @@
       "id": "port",
       "label": "Le long du port",
       "etape": 5
+    },
+    {
+      "id": "epingle-tunnel",
+      "label": "L’épingle et le tunnel",
+      "debut": true,
+      "decalage": 1010,
+      "arrivee": 1070
+    },
+    {
+      "id": "quais-hauteurs",
+      "label": "Des quais aux hauteurs",
+      "debut": true,
+      "decalage": 2100,
+      "arrivee": 1590
     }
   ],
   "captures": [

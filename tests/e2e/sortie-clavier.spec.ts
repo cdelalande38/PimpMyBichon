@@ -5,7 +5,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreApercu, attendreSurLaRoute, DELAI_ROUTE, preferBalade, reglerSortie } from './helpers.ts';
+import { attendreApercu, attendreSurLaRoute, DELAI_ROUTE, preferBalade } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const gestes = (page: Page) => page.locator('.drive-mid');

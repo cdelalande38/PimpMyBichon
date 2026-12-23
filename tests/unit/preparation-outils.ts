@@ -47,5 +47,5 @@ export function tempsCourse(vehicleId: string, build: Build | undefined, mapId: 
   const start = route.starts.find((item) => item.id === startId);
   if (!start) throw new Error(`départ ${startId} absent de ${mapId}`);
   const pilot = piloteDeSimulation(route, performanceDe(vehicule(vehicleId), build));
-  return simulerCourse(pilot, { at: start.at, tours: 1, meteo, conduite }).temps;
+  return simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours: 1, meteo, conduite }).temps;
 }

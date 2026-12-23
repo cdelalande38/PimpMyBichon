@@ -181,9 +181,10 @@ export function MiniCarte() {
       }
       ctx.globalAlpha = 1;
 
-      // Ligne d'arrivée (parcours ouvert) ou de tour (boucle) quand elle est dans le cadre.
+      // Ligne d'arrivée (propre au départ, ou bout d'un parcours ouvert) ou de tour (boucle) quand elle est dans le cadre.
       let ligne = Number.NaN;
-      if (!rail.loop) ligne = longueur;
+      if (depart?.aCourir) ligne = depart.ligne + depart.aCourir;
+      else if (!rail.loop) ligne = longueur;
       else if (depart) ligne = depart.ligne;
       if (ligne === ligne) {
         let d = ligne - s;

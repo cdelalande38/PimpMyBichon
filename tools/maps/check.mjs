@@ -133,7 +133,10 @@ export function validerRoute(r, id) {
     if (r.chunks[0].from !== 0 || Math.abs(fin.to - r.length) > 1e-6) e.push('route : les tronçons ne couvrent pas le parcours');
   }
   if (!Array.isArray(r.starts) || r.starts.length === 0) e.push('route : aucun départ');
-  else for (const s of r.starts) if (typeof s.id !== 'string' || typeof s.label !== 'string' || !nombre(s.at) || s.at < 0 || s.at > r.length) e.push(`route : départ ${JSON.stringify(s)}`);
+  else for (const s of r.starts) {
+    if (typeof s.id !== 'string' || typeof s.label !== 'string' || !nombre(s.at) || s.at < 0 || s.at > r.length) e.push(`route : départ ${JSON.stringify(s)}`);
+    if (s.arrivee !== undefined && (!nombre(s.arrivee) || s.arrivee < 0 || s.arrivee > r.length || (!r.loop && s.arrivee <= s.at))) e.push(`route : arrivée du départ ${JSON.stringify(s)}`);
+  }
   if (r.far !== null && (typeof r.far?.file !== 'string' || !Number.isInteger(r.far?.triangles))) e.push('route : far');
   return e;
 }

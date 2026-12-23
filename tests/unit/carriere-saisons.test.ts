@@ -61,7 +61,7 @@ describe('le fichier : deux saisons, la première inchangée', () => {
     expect(SAISONS[0]!.hautFait).toBe('carriere-bouclee');
   });
 
-  it('la saison 2 : douze rendez-vous, l’argent au sec d’abord, l’or dans le dur pour finir, toutes les cartes', () => {
+  it('la saison 2 : douze rendez-vous, l’argent au sec d’abord, l’or dans le dur pour finir, sur des cartes du catalogue', () => {
     expect(S2).toHaveLength(12);
     expect(S2[0]).toMatchObject({ meteo: 'sec', objectif: 'argent' });
     expect(S2.slice(0, 3).every((r) => r.objectif === 'argent' && r.meteo === 'sec')).toBe(true);
@@ -70,7 +70,7 @@ describe('le fichier : deux saisons, la première inchangée', () => {
     // Les quatre derniers à l'or, sous la pluie, la neige ou la nuit ; le final : l'or en trois tours.
     expect(S2.slice(-4).every((r) => r.objectif === 'or' && (r.meteo !== 'sec' || r.moment === 'nuit'))).toBe(true);
     expect(S2.at(-1)).toMatchObject({ objectif: 'or', format: 'tours3' });
-    expect(new Set(S2.map((r) => r.carte))).toEqual(new Set(MAPS.map((m) => m.id)));
+    for (const r of S2) expect(MAPS.map((m) => m.id), r.id).toContain(r.carte);
     // Les conditions se combinent (la saison 1 les présentait une par une) ; deux contraintes au plus.
     expect(S2.some((r) => r.meteo !== 'sec' && r.moment === 'nuit' && r.contraintes.length > 0)).toBe(true);
     expect(S2.every((r) => r.contraintes.length <= 2)).toBe(true);

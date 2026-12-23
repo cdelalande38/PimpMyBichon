@@ -15,7 +15,7 @@ import type { MapRoute } from '../data/mapTypes.ts';
 import { bilanDrift, createEtatDrift, pasDrift } from '../jeu/drift.ts';
 import type { StatsDrift } from '../jeu/contrat.ts';
 import type { DriveInput, Weather } from './contrat.ts';
-import { armerDepart, createDepart, pasDepart } from './depart.ts';
+import { armerDepart, createDepart, distanceArrivee, pasDepart } from './depart.ts';
 import { courbureBraquage, PILOT, type PilotWithProfile } from './pilote.ts';
 import { createPose } from './rail.ts';
 import { situationNeuve, situer, trouverVirages } from './virages.ts';
@@ -67,6 +67,8 @@ export interface SimulationDrift extends StatsDrift {
 export interface OptionsDrift {
   /** Abscisse du départ (MapStart.at), en m. */
   at: number;
+  /** Abscisse de son arrivée propre (MapStart.arrivee), s'il en a une. */
+  arrivee?: number;
   meteo: Weather;
   /** Temps de route au plus, en s. */
   max?: number;
@@ -101,7 +103,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
   pilot.setWeather(options.meteo);
   pilot.setHold(false);
   pilot.reset(options.at);
-  const etat = armerDepart(createDepart(), pilot.motion.s, route.loop, false, 1);
+  const etat = armerDepart(createDepart(), pilot.motion.s, route.loop, false, 1, distanceArrivee(rail, options));
   etat.phase = 'parti';
   etat.vert = true;
   etat.depuisVert = Infinity;

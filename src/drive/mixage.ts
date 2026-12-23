@@ -2,7 +2,7 @@
 // donne, à quel volume il passe sous la radio. Fonctions pures, testées par
 // tests/unit/drive-son-mixage.test.ts ; le branchement est dans src/drive/son.ts.
 
-import type { DriveInput } from './contrat.ts';
+import type { DriveInput, DriveTelemetry } from './contrat.ts';
 import { PILOT } from './pilote.ts';
 
 /** Ce que l'écran de sortie montre du moteur (attribut data-moteur du bouton « Moteur »). */
@@ -14,7 +14,7 @@ export interface ConditionsSon {
   /** La scène est prête (première image rendue). */
   prete: boolean;
   echec: boolean;
-  /** Bout du parcours atteint. */
+  /** Bout du parcours atteint (`arretFinal`). */
   finie: boolean;
   pause: boolean;
   /** Le joueur veut entendre le moteur (bouton « Moteur », gardé d'une sortie à l'autre). */
@@ -23,6 +23,11 @@ export interface ConditionsSon {
   geste: boolean;
   /** Le véhicule a des sons (sa famille a été fabriquée). */
   sons: boolean;
+}
+
+/** Sortie finie et véhicule arrêté ; après une arrivée propre au départ (src/drive/depart.ts), il roule encore. */
+export function arretFinal(t: Pick<DriveTelemetry, 'finished' | 'speedKmh'>): boolean {
+  return t.finished && t.speedKmh === 0;
 }
 
 /** Le moteur doit-il tourner ? Coupé net à la fin du parcours, en pause, au retour au garage. */

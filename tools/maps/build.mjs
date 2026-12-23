@@ -1720,7 +1720,12 @@ export function buildMap(id, o = {}) {
       s = i * step;
     }
     s = Math.max(0, Math.min(length - step, s + (dp.decalage ?? 0)));
-    return { id: dp.id, label: dp.label, at: arr(Math.round(s / step) * step) };
+    const at = arr(Math.round(s / step) * step);
+    if (dp.arrivee === undefined) return { id: dp.id, label: dp.label, at };
+    // Arrivée propre : des mètres depuis le départ ; sur une boucle, elle peut passer la ligne qui boucle.
+    const fin = at + dp.arrivee;
+    if (!(dp.arrivee > 0) || dp.arrivee > (boucle ? length : length - at)) throw new Error(`départ « ${dp.id} » : arrivée à ${dp.arrivee} m, hors du parcours`);
+    return { id: dp.id, label: dp.label, at, arrivee: arr(boucle && fin > length ? fin - length : fin) };
   });
 
   const route = {

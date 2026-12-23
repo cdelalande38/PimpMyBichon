@@ -12,7 +12,7 @@
 
 import type { MapRoute } from '../data/mapTypes.ts';
 import type { DriveInput, DrivePerformance, Weather } from './contrat.ts';
-import { armerDepart, createDepart, pasDepart } from './depart.ts';
+import { armerDepart, createDepart, distanceArrivee, pasDepart } from './depart.ts';
 import { createPilot, PILOT, sampleLine, type PilotWithProfile } from './pilote.ts';
 import { createPose, createRail } from './rail.ts';
 
@@ -43,6 +43,8 @@ export interface SimulationCourse {
 export interface OptionsSimulation {
   /** Abscisse du départ (MapStart.at), en m. */
   at: number;
+  /** Abscisse de son arrivée propre (MapStart.arrivee), s'il en a une. */
+  arrivee?: number;
   /** Tours à courir (1 ou 3 ; 1 sur une route ouverte). */
   tours: number;
   meteo: Weather;
@@ -117,7 +119,7 @@ export function simulerCourse(pilot: PilotWithProfile, options: OptionsSimulatio
   pilot.setWeather(options.meteo);
   pilot.setHold(false);
   pilot.reset(options.at);
-  const etat = armerDepart(createDepart(), pilot.motion.s, rail.loop, false, rail.loop ? options.tours : 1);
+  const etat = armerDepart(createDepart(), pilot.motion.s, rail.loop, false, rail.loop ? options.tours : 1, distanceArrivee(rail, options));
   // Départ arrêté, vert à l'instant 0 : pas de feux dans la simulation.
   etat.phase = 'parti';
   etat.vert = true;

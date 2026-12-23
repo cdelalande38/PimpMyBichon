@@ -71,7 +71,8 @@
       "id": "drift",
       "label": "Lacets des lacs",
       "debut": true,
-      "decalage": 6050
+      "decalage": 6050,
+      "arrivee": 1100
     },
     {
       "id": "petichet",
@@ -87,6 +88,20 @@
       "id": "la-mure",
       "label": "Entrée de La Mure",
       "avantFin": 1500
+    },
+    {
+      "id": "grimpe",
+      "label": "La grimpe",
+      "debut": true,
+      "decalage": 2070,
+      "arrivee": 2100
+    },
+    {
+      "id": "grand-lac",
+      "label": "Au bord du Grand Lac",
+      "debut": true,
+      "decalage": 8110,
+      "arrivee": 2130
     }
   ],
   "captures": [

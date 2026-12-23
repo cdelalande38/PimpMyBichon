@@ -3,10 +3,11 @@
 // npm run courses:temps — temps de référence des courses (src/data/courses.ts, médailles).
 //
 // Pour chaque carte construite (public/assets/maps/<id>/route.json, npm run maps:build), chaque départ et
-// chaque format couru (1 tour ; 3 tours sur une boucle), simule le pilote automatique au sec, depuis
+// chaque format couru (1 tour ; 3 tours sur une boucle, sauf un départ qui a sa propre arrivée), simule le pilote automatique au sec, depuis
 // l'arrêt sur la ligne, avec chaque véhicule du catalogue (src/drive/simulationCourse.ts, pas de 0,1 s),
 // puis une conduite à la main appliquée (base de l'or et de l'argent), et les deux sous la pluie et sur la
-// neige (le plus grand écart est gardé : indulgence de la météo sur cette carte).
+// neige (le plus grand écart est gardé : indulgence de la météo sur cette carte ; mesuré sur les départs qui
+// courent toute la route, pour qu'une course courte ajoutée ne bouge pas les médailles des autres).
 // Écrit public/assets/maps/<id>/courses.json (versionné). Rien n'est téléchargé.
 //
 // Options : --carte <id> (une seule carte), --verifier (n'écrit rien, dit si les fichiers sont à jour).
@@ -55,27 +56,29 @@ try {
       continue;
     }
     const route = validateRoute(JSON.parse(readFileSync(routeFile, 'utf8')), map);
-    /** @type {Array<[string, number]>} */
-    const formats = route.loop ? [['tour1', 1], ['tours3', 3]] : [['tour1', 1]];
+    /** @type {(start: { arrivee?: number }) => Array<[string, number]>} */
+    const formats = (start) => (route.loop && start.arrivee === undefined ? [['tour1', 1], ['tours3', 3]] : [['tour1', 1]]);
     /** @type {Record<string, Record<string, { auto: Record<string, number>, main: Record<string, number> }>>} */
     const brut = {};
     /** @type {{ pluie: number[], neige: number[] }} */
     const meteo = { pluie: [], neige: [] };
+    /** @type {Array<{ arrivee?: number }>} */
+    const entiers = route.starts.filter((/** @type {{ arrivee?: number }} */ start) => start.arrivee === undefined);
     const debut = Date.now();
     for (const vehicle of VEHICLES) {
       const pilot = sim.piloteDeSimulation(route, performanceDe(vehicle));
       for (const start of route.starts) {
-        for (const [format, tours] of formats) {
+        for (const [format, tours] of formats(start)) {
           const parDepart = (brut[start.id] ??= {});
           const ici = (parDepart[format] ??= { auto: {}, main: {} });
-          const auto = sim.simulerCourse(pilot, { at: start.at, tours, meteo: 'sec', conduite: 'auto' }).temps;
+          const auto = sim.simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours, meteo: 'sec', conduite: 'auto' }).temps;
           ici.auto[vehicle.id] = auto;
-          ici.main[vehicle.id] = sim.simulerCourse(pilot, { at: start.at, tours, meteo: 'sec', conduite: 'main' }).temps;
-          if (format === 'tour1') {
+          ici.main[vehicle.id] = sim.simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours, meteo: 'sec', conduite: 'main' }).temps;
+          if (format === 'tour1' && (entiers.length === 0 || entiers.includes(start))) {
             const main = ici.main[vehicle.id] ?? Infinity;
             for (const m of /** @type {const} */ (['pluie', 'neige'])) {
-              meteo[m].push(sim.simulerCourse(pilot, { at: start.at, tours, meteo: m, conduite: 'auto' }).temps / auto);
-              meteo[m].push(sim.simulerCourse(pilot, { at: start.at, tours, meteo: m, conduite: 'main' }).temps / main);
+              meteo[m].push(sim.simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours, meteo: m, conduite: 'auto' }).temps / auto);
+              meteo[m].push(sim.simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours, meteo: m, conduite: 'main' }).temps / main);
             }
           }
         }
@@ -85,7 +88,7 @@ try {
     const departs = {};
     const lignes = [];
     for (const start of route.starts) {
-      for (const [format] of formats) {
+      for (const [format] of formats(start)) {
         const ici = brut[start.id]?.[format];
         if (!ici) continue;
         const vehicules = Object.fromEntries(

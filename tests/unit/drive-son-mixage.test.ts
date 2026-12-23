@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PILOT } from '../../src/drive/pilote.ts';
 import {
+  arretFinal,
   CHARGE_CROISIERE,
   CHARGE_PILOTE_MAX,
   chargeDe,
@@ -31,6 +32,12 @@ describe('le moteur tourne-t-il ?', () => {
     expect(moteurVoulu({ ...EN_ROUTE, enSortie: false })).toBe(false);
     expect(moteurVoulu({ ...EN_ROUTE, prete: false })).toBe(false);
     expect(moteurVoulu({ ...EN_ROUTE, echec: true })).toBe(false);
+  });
+
+  it('au bout de la route, le véhicule arrêté finit la sortie ; après une arrivée intermédiaire, il roule encore', () => {
+    expect(arretFinal({ finished: true, speedKmh: 0 })).toBe(true);
+    expect(arretFinal({ finished: true, speedKmh: 120 })).toBe(false);
+    expect(arretFinal({ finished: false, speedKmh: 0 })).toBe(false);
   });
 
   it('muet sans geste (ouverture directe), sans sons, ou coupé au bouton', () => {

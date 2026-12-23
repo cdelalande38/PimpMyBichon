@@ -3,7 +3,7 @@ import { indulgence, seuilsMedailles, tempsReference, toursDuFormat } from '../.
 import { paliersDrift, scoreReference } from '../../../data/drift.ts';
 import type { MapRoute, MapStart } from '../../../data/mapTypes.ts';
 import { resolveVehicle } from '../../../data/vehicles.ts';
-import { formatChrono } from '../../../drive/depart.ts';
+import { distanceArrivee, formatChrono } from '../../../drive/depart.ts';
 import type { FormatCourse, MeteoCourse } from '../../../jeu/contrat.ts';
 import { useBuilds } from '../../../state/builds.ts';
 import { kilometres } from '../../jeu/libelles.ts';
@@ -31,9 +31,10 @@ function objectifOr({ route, start, format, meteo, duel }: Props, vehicule: stri
 export function PlanDepart(props: Props) {
   const { route, start, format } = props;
   const vehicule = useBuilds((state) => resolveVehicle(state.current).id);
-  const plan = useMemo(() => traceDepart(route, start.at), [route, start.at]);
+  const plan = useMemo(() => traceDepart(route, start.at, start.arrivee), [route, start.at, start.arrivee]);
   const tours = toursDuFormat(format);
-  const longueur = route.loop ? Math.max(1, tours) * route.length : route.length - start.at;
+  const propre = distanceArrivee(route, start);
+  const longueur = propre || (route.loop ? Math.max(1, tours) * route.length : route.length - start.at);
   const or = objectifOr(props, vehicule);
   if (!plan) return null;
   return (
@@ -49,7 +50,7 @@ export function PlanDepart(props: Props) {
         <circle cx={plan.depart.x} cy={plan.depart.y} r="5.25" stroke="white" />
       </svg>
       <span>
-        {route.loop ? (tours === 0 ? 'Par tour' : 'Distance') : 'Jusqu’à l’arrivée'}
+        {route.loop && !propre ? (tours === 0 ? 'Par tour' : 'Distance') : 'Jusqu’à l’arrivée'}
         <b>{kilometres(longueur)}</b>
       </span>
       {or && (

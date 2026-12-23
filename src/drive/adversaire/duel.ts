@@ -2,7 +2,7 @@
 //
 // L'adversaire court par la même machine que le joueur (src/drive/depart.ts) : tenu sur sa ligne tant que
 // les feux du joueur ne sont pas au vert, parti au même instant, même chrono, mêmes tours, arrivée sur la
-// même ligne (le bout de la route, ou la ligne qui boucle le dernier tour).
+// même ligne (l'arrivée propre au départ, sinon le bout de la route, ou la ligne qui boucle le dernier tour).
 //
 // - Position : 1 si le joueur a couru plus de distance que l'adversaire (ou a franchi la ligne avant lui).
 // - Écart, en secondes, comme on le lit au bord de la piste : le chrono de celui de derrière moins celui
@@ -58,10 +58,10 @@ export function createDuel(distance: number): EtatDuel {
 /**
  * Nouveau départ : l'adversaire en `sAdv`, `tours` tours (1 sur une route ouverte). `decalage` : de combien
  * (m) il part devant la ligne du joueur (négatif : derrière, en quinconce) ; sa distance de course se compte
- * depuis la ligne du joueur, pour que les deux courent la même course.
+ * depuis la ligne du joueur, pour que les deux courent la même course. `aCourir` : arrivée propre au départ.
  */
-export function armerDuel(duel: EtatDuel, sAdv: number, boucle: boolean, tours: number, decalage = 0): EtatDuel {
-  armerDepart(duel.adv, sAdv, boucle, false, tours);
+export function armerDuel(duel: EtatDuel, sAdv: number, boucle: boolean, tours: number, decalage = 0, aCourir = 0): EtatDuel {
+  armerDepart(duel.adv, sAdv, boucle, false, tours, aCourir);
   duel.adv.parcouru = Number.isFinite(decalage) ? decalage : 0;
   duel.tJ.fill(0);
   duel.tA.fill(0);

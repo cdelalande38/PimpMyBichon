@@ -80,6 +80,14 @@ describe('route d’une carte', () => {
     expect(() => validateRoute(null, { id: 'essai' })).toThrow(/objet/);
   });
 
+  it('l’arrivée propre d’un départ est sur la route, après lui ; avant lui sur une boucle seulement', () => {
+    const avec = (arrivee: unknown, loop = false) => () => validateRoute({ ...route, loop, starts: [{ id: 'b', label: 'B', at: 2, arrivee }] }, { id: 'essai' });
+    expect(avec(4)).not.toThrow();
+    expect(avec(1, true)).not.toThrow();
+    for (const faux of [1, 2, 5, -1, '3', null]) expect(avec(faux), String(faux)).toThrow(/arrivee/);
+    expect(avec(5, true)).toThrow(/arrivee/);
+  });
+
   it('départ : celui choisi, sinon le premier, sinon le début du parcours', () => {
     expect(resolveStart(route, 'b').at).toBe(2);
     expect(resolveStart(route, 'inconnu').id).toBe('a');
@@ -87,6 +95,16 @@ describe('route d’une carte', () => {
   });
 
   const real = new URL(`../../public/assets/maps/${MAPS[0]?.id ?? 'aucune'}/route.json`, import.meta.url);
+  const fabriquees = MAPS.filter((map) => existsSync(`public/assets/maps/${map.id}/${map.route}`));
+  it.skipIf(fabriquees.length === 0)('après une arrivée propre, une route ouverte continue : la place de ralentir', () => {
+    for (const map of fabriquees) {
+      const lue = validateRoute(JSON.parse(readFileSync(`public/assets/maps/${map.id}/${map.route}`, 'utf8')), map);
+      for (const { id, arrivee } of lue.starts) {
+        if (arrivee !== undefined && !lue.loop) expect(lue.length - arrivee, `${map.id}/${id}`).toBeGreaterThanOrEqual(100);
+      }
+    }
+  });
+
   it.skipIf(!existsSync(real))('la route fabriquée de la première carte passe la validation', () => {
     const map = MAPS[0]!;
     const checked = validateRoute(JSON.parse(readFileSync(real, 'utf8')), map);

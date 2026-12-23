@@ -6,7 +6,7 @@
 // dernière sortie. Captures de revue (chaque étape, 390 × 844, 844 × 390 et 1366 × 768) : PMB_CAPTURES_ENTREE=1,
 // dans captures/vague-x-jouer/.
 
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { attendreRoute, backToSections, cartesDuMenu, choisirMode, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapePrecedente, openApp, openEntry, ouvrirCiel, pickMap, quick, reloadSaved, waitForScene } from './helpers.ts';
@@ -369,6 +369,50 @@ test.describe('écran Jouer', () => {
     await expect(dock(page).locator(`.drive-credits[data-credits="${derniere.id}"]`)).toBeAttached();
     // Un choix fait exprès en version 2 (la balade) est respecté.
     await expect(sortir(page)).toContainText('Balade');
+  });
+
+  test.describe('dix départs sur une carte', () => {
+    // La route servie par le parcours doit passer par le réseau de la page, pas par le service worker.
+    test.use({ serviceWorkers: 'block' });
+
+    test('chaque nom entier, à 48 px, en portrait comme en paysage ; « Jouer » entier dessous', async ({ page }) => {
+      const cartes = cartesDuMenu();
+      // Les dix noms les plus longs du catalogue, avec leurs vraies longueurs de course.
+      const depart = (file: string) => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { starts: { label: string }[] }).starts.map((start) => start.label) : []);
+      const noms = cartes.flatMap((carte) => depart(resolve('public', 'assets', 'maps', carte.id, 'route.json'))).sort((a, b) => b.length - a.length).slice(0, 10);
+      expect(noms).toHaveLength(10);
+      await page.route(`**/assets/maps/${cartes[0]!.id}/route.json`, async (route) => {
+        const response = await route.fetch();
+        const json = (await response.json()) as { length: number; starts: object[] };
+        json.starts = noms.map((label, i) => ({ id: `d${i}`, label, at: i * 40, ...(i % 2 ? { arrivee: i * 40 + 1000 + i * 90 } : {}) }));
+        await route.fulfill({ response, json });
+      });
+      await openApp(page);
+      await waitForScene(page);
+      await openEntry(page, ENTREE_SORTIE);
+      await pickMap(page);
+      const departs = dock(page).getByRole('group', { name: 'Départ' }).getByRole('button');
+      await expect(departs).toHaveCount(10);
+      for (const vue of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+        const nom = `dix-departs-${vue.width}x${vue.height}`;
+        await page.setViewportSize(vue);
+        await departs.first().tap();
+        await sortirEntier(page, nom);
+        await shot(page, `${nom}-haut`);
+        for (const bouton of await departs.all()) {
+          await bouton.scrollIntoViewIfNeeded();
+          const quoi = `${nom} ${(await bouton.textContent()) ?? ''}`;
+          expect((await bouton.boundingBox())?.height ?? 0, quoi).toBeGreaterThanOrEqual(47.5);
+          const coupes = await bouton.evaluate((el) => [...el.querySelectorAll('b, small')].filter((t) => t.scrollWidth > t.clientWidth + 1).length);
+          expect(coupes, `${quoi} : nom et distance entiers`).toBe(0);
+        }
+        await departs.last().tap();
+        await expect(departs.last()).toHaveAttribute('aria-pressed', 'true');
+        await expect(dock(page).locator('.plan-depart')).toContainText('1,8 km');
+        await sortirEntier(page, `${nom} dernier`);
+        await shot(page, `${nom}-bas`);
+      }
+    });
   });
 
   for (const vue of [

@@ -9,7 +9,7 @@
 // - Démarrage enregistré au départ (scène prête), ralenti à l'arrêt, régime qui suit la vitesse avec
 //   des rapports, charge qui suit l'accélérateur (en pilote automatique : l'accélération), relâchée
 //   au frein.
-// - Coupure nette à la fin du parcours, en pause, au retour au garage ; remis en marche sans le
+// - Coupure nette à la fin du parcours (véhicule arrêté), en pause, au retour au garage ; remis en marche sans le
 //   démarreur si le véhicule roule déjà (reprise après la pause, bouton « Moteur »).
 // - Mélange (src/drive/mixage.ts, réglages du panneau « Son » : src/state/mixage.ts) : tant que la
 //   sortie roule moteur voulu, le moteur et la route sont devant et la radio baisse (rampe de 0,4 s) ;
@@ -35,7 +35,7 @@ import { soundFamilyOf, useEngineSound, useEngineSoundPrefs } from '../state/eng
 import { useMixage } from '../state/mixage.ts';
 import { brancherSonAdversaire } from './adversaire/son.ts';
 import { etatInitial, pasBoite, regimeJoue, type EtatBoite } from './boite.ts';
-import { chargeDe, etatAffiche, lisserAccel, melangeSortie, moteurVoulu, RAMPE_RADIO, type ConditionsSon, type EtatSonSortie } from './mixage.ts';
+import { arretFinal, chargeDe, etatAffiche, lisserAccel, melangeSortie, moteurVoulu, RAMPE_RADIO, type ConditionsSon, type EtatSonSortie } from './mixage.ts';
 
 export type { EtatSonSortie };
 
@@ -120,7 +120,7 @@ export function brancherSonSortie(): () => void {
       enSortie: drive.map !== null,
       prete: drive.telemetry.ready,
       echec: drive.telemetry.failed,
-      finie: drive.telemetry.finished,
+      finie: arretFinal(drive.telemetry),
       pause: drive.paused,
       voulu: useEngineSoundPrefs.getState().enSortie,
       geste,
@@ -244,7 +244,7 @@ export function brancherSonSortie(): () => void {
       state.attempt !== previous.attempt ||
       state.telemetry.ready !== previous.telemetry.ready ||
       state.telemetry.failed !== previous.telemetry.failed ||
-      state.telemetry.finished !== previous.telemetry.finished
+      arretFinal(state.telemetry) !== arretFinal(previous.telemetry)
     ) {
       evaluer();
     }

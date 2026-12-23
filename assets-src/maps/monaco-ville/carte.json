@@ -132,6 +132,20 @@
       "id": "bord-de-mer",
       "label": "Bord de mer",
       "rue": "AV PRINCESSE GRACE"
+    },
+    {
+      "id": "rocher-casino",
+      "label": "Du Rocher au Casino",
+      "debut": true,
+      "decalage": 700,
+      "arrivee": 1450
+    },
+    {
+      "id": "degringolade",
+      "label": "La dégringolade",
+      "debut": true,
+      "decalage": 2170,
+      "arrivee": 1030
     }
   ],
   "captures": [

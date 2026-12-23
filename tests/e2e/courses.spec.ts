@@ -3,7 +3,8 @@
 // - la course en 3 tours sur le circuit : « Tour 1/3 » près du chrono une fois parti ;
 // - l'écran de fin d'une course en 1 tour : temps, record, gains et déblocages (la première course finie
 //   paie toujours sa prime et son haut fait), un seul jeu de boutons, « Rejouer » (retour aux feux) et
-//   « Rentrer au garage », la mise en page en portrait et en paysage, et le solde retrouvé au garage.
+//   « Rentrer au garage », la mise en page en portrait et en paysage, et le solde retrouvé au garage ;
+// - l'arrivée propre à un départ (MapStart.arrivee) : la ligne avant le bout de la route, qui continue après elle.
 // Une course entière est trop longue en rendu logiciel. Pour l'écran de fin, le parcours sert lui-même la
 // route de Miami Beach (page.route) avec le départ « Vers la 41e rue » posé 120 m avant le bout : c'est la
 // donnée de la carte qui change, dans le navigateur du test seulement ; l'app n'a aucune porte dérobée
@@ -189,6 +190,59 @@ test.describe('courses : format, tours, écran de fin', () => {
       await expect(stage(page)).toHaveCount(0);
       // Au garage, la pastille porte le solde annoncé par l'écran de fin.
       await expect(page.getByRole('button', { name: new RegExp(`Ton solde : ${solde} dollars`) })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+
+    test('arrivée propre au départ : la ligne avant le bout de la route, puis le véhicule ralentit sans se figer', async ({ page }) => {
+      test.setTimeout(600_000);
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      // « Vers la 41e rue » garde sa place et reçoit une arrivée 160 m plus loin : un kilomètre de route reste après elle.
+      let ligne = Infinity;
+      await page.route('**/assets/maps/miami-beach/route.json', async (route) => {
+        const response = await route.fetch();
+        const json = (await response.json()) as { starts: { id: string; at: number; arrivee?: number }[] };
+        const nord = json.starts.find((start) => start.id === 'nord');
+        if (nord) nord.arrivee = ligne = nord.at + 160;
+        await route.fulfill({ response, json });
+      });
+      await openApp(page);
+      await waitForScene(page);
+      await openEntry(page, ENTREE_SORTIE);
+      await carte(page, 'Miami Beach');
+      await choisirDepart(page, /Vers la 41e rue/);
+      await expect(dock(page).locator('.plan-depart')).toContainText('0,2 km');
+      await format(page, 'Course 1 tour').tap();
+      await auSec(page);
+      await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
+      await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
+      await reglerSortie(page, 'Conduite assistée', 'Oui');
+      await commencerCourse(page, { parti: true });
+      const lire = () => stage(page).evaluate((el) => ({ s: Number(el.dataset.s), v: Number(el.dataset.vitesse) }));
+      const box = await page.locator('.drive-mid').boundingBox();
+      if (!box) throw new Error('zone des gestes introuvable');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6 - 70, { steps: 4 });
+      await attendreSurLaRoute(page, 'près de la ligne', lire, ({ s }) => s >= ligne - 45, { secondes: 60, horloge: 480_000, intervalle: 100 });
+      await shot(page, '05-ligne-intermediaire');
+      const fin = page.locator('.fin-course');
+      await attendreSurLaRoute(page, 'écran de fin', () => fin.isVisible(), (vu) => vu, { secondes: 60, horloge: 480_000, intervalle: 200 });
+      await page.mouse.up();
+      await expect(stage(page)).toHaveAttribute('data-depart', 'arrive');
+      const chrono = await fin.locator('.fin-course-temps').textContent();
+      const passage = await lire();
+      expect(passage.v, 'lancé sur la ligne').toBeGreaterThan(0);
+      // Le chrono est arrêté : la suite se guette à l'horloge. Il roule encore, de moins en moins vite.
+      await expect.poll(async () => (await lire()).s, { timeout: 240_000, intervals: [500] }).toBeGreaterThan(ligne + 60);
+      const apres = await lire();
+      expect(apres.v, 'il roule encore').toBeGreaterThan(0);
+      expect(apres.v, 'il a ralenti').toBeLessThan(passage.v);
+      await expect(fin.locator('.fin-course-temps')).toHaveText(chrono ?? '');
+      await shot(page, '06-apres-la-ligne');
+      // La sortie est finie : rentrer ne demande rien, même en roulant.
+      await fin.getByRole('button', { name: 'Rentrer au garage' }).tap();
+      await expect(stage(page)).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   });

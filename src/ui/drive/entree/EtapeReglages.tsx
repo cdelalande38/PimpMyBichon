@@ -1,6 +1,6 @@
 // Dernière étape de l'écran « Jouer » : le rappel des choix (mode, lieu › circuit › départ) et « Changer »,
 // puis, selon le mode, ce qui sert à ce mode et rien de plus : le format (la course : 1 ou 3 tours ; 3 tours
-// dit sur la case pourquoi il est grisé sur une route ouverte), l'adversaire et la difficulté (le duel), le
+// dit sur la case pourquoi il est grisé sur une route ouverte ou un départ qui a sa propre arrivée), l'adversaire et la difficulté (le duel), le
 // départ (quand la route en a plusieurs), « Nuit · Pluie » (le moment et la météo, repliés, un appui les
 // ouvre) et les crédits des données de la carte (obligation de licence, repliés). « Jouer » n'est jamais dans
 // ce qui défile : il est sous le corps de l'étape, entier, sur toute la largeur du menu, sous le pouce, et
@@ -15,6 +15,7 @@ import { MODES_JEU, modeDe } from '../../../data/modes.ts';
 import { MOMENTS } from '../../../data/moments.ts';
 import { useDock } from '../../../state/dock.ts';
 import { useDrive, WEATHERS } from '../../../state/drive.ts';
+import { distanceArrivee } from '../../../drive/depart.ts';
 import { kilometres } from '../../jeu/libelles.ts';
 import { useRevealPressed } from '../../scroll.ts';
 import { DriveIcon } from '../icones.tsx';
@@ -26,6 +27,7 @@ import { ChoixAdversaire, reditDuel, useDuelChoisi } from '../Duel.tsx';
 
 /** Phrase de la case « 3 tours » grisée : la raison est sur la case, pas en petit plus bas. */
 const RAISON_SANS_BOUCLE = 'Sur un circuit fermé seulement';
+const RAISON_ARRIVEE_PROPRE = 'Ce départ a sa propre arrivée';
 
 export function EtapeReglages() {
   const meilleurs = useDrive((state) => state.meilleurs);
@@ -43,7 +45,8 @@ export function EtapeReglages() {
   const starts = useDeparts(map);
   const conseil = format === 'drift' ? starts?.list.find((item) => item.id === 'drift') : undefined;
   const start = starts?.list.find((item) => item.id === chosen) ?? conseil ?? starts?.list[0];
-  const boucle = starts?.loop === true;
+  // Un départ qui a sa propre arrivée se court en un passage, même sur un circuit.
+  const boucle = starts?.loop === true && start?.arrivee === undefined;
   const couru = formatCouru(format, boucle);
   const formatRow = useRevealPressed<HTMLDivElement>(couru);
   const [cielOuvert, setCielOuvert] = useState(false);
@@ -88,7 +91,7 @@ export function EtapeReglages() {
               return (
                 <button key={item.id} type="button" className="chip" data-format={item.id} aria-pressed={item.id === couru} disabled={!possible} onClick={() => setFormat(item.id)}>
                   <b>{item.label}</b>
-                  {!possible && starts?.status !== 'chargement' && <small>{RAISON_SANS_BOUCLE}</small>}
+                  {!possible && starts?.status !== 'chargement' && <small>{starts?.loop ? RAISON_ARRIVEE_PROPRE : RAISON_SANS_BOUCLE}</small>}
                 </button>
               );
             })}
@@ -99,7 +102,8 @@ export function EtapeReglages() {
           <div className="entree-departs" role="group" aria-label="Départ">
             {choix.map((item) => {
               const record = format === 'drift' && meilleurs[cleScore(map.id, item.id)];
-              const longueur = starts?.loop ? `${kilometres(starts.length)} le tour` : kilometres((starts?.length ?? 0) - item.at);
+              const propre = starts ? distanceArrivee(starts, item) : 0;
+              const longueur = starts?.loop && !propre ? `${kilometres(starts.length)} le tour` : kilometres(propre || (starts?.length ?? 0) - item.at);
               const conseilDrift = item === conseil ? 'Conseillé en drift' : longueur;
               return (
                 <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} onClick={() => chooseStart(item.id)}>

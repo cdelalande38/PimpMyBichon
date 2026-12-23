@@ -223,6 +223,62 @@
           }
         }
       }
+    },
+    "epingle-tunnel": {
+      "tour1": {
+        "auto": 95.7,
+        "main": 50.2,
+        "vehicules": {
+          "bobber": {
+            "auto": 95.7,
+            "main": 50.2
+          },
+          "concept": {
+            "auto": 95.1,
+            "main": 42.8
+          },
+          "cox": {
+            "auto": 99.4,
+            "main": 61.4
+          },
+          "sportive": {
+            "auto": 95.7,
+            "main": 44.2
+          },
+          "van": {
+            "auto": 97.5,
+            "main": 60.2
+          }
+        }
+      }
+    },
+    "quais-hauteurs": {
+      "tour1": {
+        "auto": 123.2,
+        "main": 63.7,
+        "vehicules": {
+          "bobber": {
+            "auto": 123.2,
+            "main": 63.7
+          },
+          "concept": {
+            "auto": 123,
+            "main": 53.3
+          },
+          "cox": {
+            "auto": 126.1,
+            "main": 82.1
+          },
+          "sportive": {
+            "auto": 123.2,
+            "main": 53.8
+          },
+          "van": {
+            "auto": 124.5,
+            "main": 78.7
+          }
+        }
+      }
     }
   }
 }

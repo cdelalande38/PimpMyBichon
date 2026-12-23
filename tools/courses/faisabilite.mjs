@@ -84,7 +84,7 @@ try {
       let contacts = 0;
       const conduite = rdv.contraintes.includes('sans-choc') ? 'auto' : 'main';
       for (const vehicle of permis) {
-        const r = sim.simulerCourse(piloteDe(rdv.carte, vehicle), { at: start.at, tours, meteo: rdv.meteo, conduite });
+        const r = sim.simulerCourse(piloteDe(rdv.carte, vehicle), { at: start.at, arrivee: start.arrivee, tours, meteo: rdv.meteo, conduite });
         const ref = tempsReference(rdv.carte, rdv.depart, rdv.format, vehicle.id);
         const seuil = rdv.objectif === 'finir' || !ref ? Infinity : seuilsMedailles(ref, indulgence(rdv.carte, rdv.meteo))[rdv.objectif];
         const marge = seuil / r.temps - 1;

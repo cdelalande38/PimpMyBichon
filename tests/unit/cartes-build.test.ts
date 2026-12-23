@@ -3,7 +3,7 @@
 // fusion_<rôle>), des budgets, du raccord chaussée-terrain, de l'orientation des faces et du
 // déterminisme. La vraie carte est contrôlée aussi si ses données sont là.
 
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -30,6 +30,7 @@ function carteSynthetique(id: string) {
       { id: 'debut', label: 'Début', debut: true },
       { id: 'lac', label: 'Le lac', pres: 'Lac d’essai' },
       { id: 'fin', label: 'Fin', avantFin: 200 },
+      { id: 'court', label: 'Court', debut: true, decalage: 100, arrivee: 350.5 },
     ],
   };
   // Axe : S de 1 200 m vers le sud, sommets tous les 20 m, avec une dent de scie de 0,4 m en altitude.
@@ -93,8 +94,20 @@ describe('fabrication d’une carte', () => {
     expect(validerRoute(route, 'essai')).toEqual([]);
     expect(route.length).toBe((route.rail.length / 3 - 1) * route.step);
     expect(route.sections.map((s) => s.ground)).toContain('pont');
-    expect(route.starts.map((s) => s.id)).toEqual(['debut', 'lac', 'fin']);
+    expect(route.starts.map((s) => s.id)).toEqual(['debut', 'lac', 'fin', 'court']);
     expect(route.starts[2]?.at).toBeCloseTo(route.length - 200, 0);
+    // Arrivée propre : déclarée en mètres depuis le départ, écrite en abscisse ; absente des autres départs.
+    expect(route.starts[3]).toEqual({ id: 'court', label: 'Court', at: 100, arrivee: 450.5 });
+    expect(route.starts.filter((s) => 'arrivee' in s)).toHaveLength(1);
+  });
+
+  it('refuse une arrivée au-delà du bout de la route', () => {
+    carteSynthetique('trop-loin');
+    const fichier = join(dir, 'trop-loin', 'carte.json');
+    const carte = JSON.parse(readFileSync(fichier, 'utf8')) as object;
+    writeFileSync(fichier, JSON.stringify({ ...carte, departs: [{ id: 'fin', label: 'Fin', avantFin: 200, arrivee: 201 }] }));
+    expect(() => buildMap('trop-loin', { srcDir: dir })).toThrow(/« fin » : arrivée à 201 m, hors du parcours/);
+    rmSync(join(dir, 'trop-loin'), { recursive: true });
   });
 
   it('écrit des tronçons aux maillages fusion_<rôle> et aux triangles annoncés, dans les budgets', () => {
@@ -194,7 +207,7 @@ function boucleSynthetique(id: string) {
     id,
     couloir: { demiLargeur: 60, pasRelief: 10 },
     fabrication: { pasRail: 2, lissagePlan: 3, lissageAltitude: 10, longueurTroncon: 250, hauteurMax: 120, pasLampadaires: 10 },
-    departs: [{ id: 'debut', label: 'Début', debut: true }, { id: 'etape', label: 'Étape', etape: 1 }],
+    departs: [{ id: 'debut', label: 'Début', debut: true }, { id: 'etape', label: 'Étape', etape: 1 }, { id: 'a-cheval', label: 'À cheval', etape: 1, arrivee: 600 }],
   };
   const pts: number[] = [];
   const rang: number[] = [];
@@ -258,7 +271,10 @@ describe('boucle, tunnel et bâtiment au-dessus', () => {
     expect(r.rail.slice(0, 3)).toEqual(r.rail.slice(-3));
     expect(r.length).toBeCloseTo(2 * Math.PI * 150, -1);
     expect(r.sections.some((s) => s.ground === 'tunnel')).toBe(true);
-    expect(r.starts.find((s) => s.id === 'etape')?.at).toBeCloseTo(r.length / 2, -1);
+    const etape = r.starts.find((s) => s.id === 'etape')!;
+    expect(etape.at).toBeCloseTo(r.length / 2, -1);
+    // Une arrivée au-delà de la ligne qui boucle se replie sur le tour.
+    expect(r.starts.find((s) => s.id === 'a-cheval')?.arrivee).toBeCloseTo(etape.at + 600 - r.length, 1);
   });
 
   it('habille le tunnel (piédroits, voûte, réglettes) sans terrain sur la chaussée, et garde le bâtiment posé dessus', () => {

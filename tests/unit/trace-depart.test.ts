@@ -31,6 +31,19 @@ describe('Plan au choix du départ', () => {
     expect(plan.arrivee).toBeNull();
   });
 
+  it('arrivée propre au départ : le trajet s’arrête à elle ; sur une boucle, il passe la fermeture', () => {
+    const complet = traceDepart(route, 0)!;
+    const court = traceDepart(route, 0, 20)!;
+    expect(court.entier).toBe(complet.entier);
+    expect(court.course).toBe(complet.entier.split(' ').slice(0, 3).join(' '));
+    expect(court.arrivee).toEqual(traceDepart(route, 20)!.depart);
+    const boucle = { ...route, loop: true, rail: [...route.rail, 10, 0, 5, 0, 0, 0] };
+    const [p0, p1, , p3, p4, p5] = traceDepart(boucle, 0)!.entier.split(' ');
+    const plan = traceDepart(boucle, 30, 10)!;
+    expect(plan.course).toBe([p3, p4, p5, p0, p1].join(' '));
+    expect(`${plan.arrivee!.x},${plan.arrivee!.y}`).toBe(p1);
+  });
+
   it('préserve un départ entre deux échantillons et borne la taille du dessin', () => {
     const longue = { ...route, rail: Array.from({ length: 25000 }, (_, i) => [i, 0, Math.sin(i)]).flat() };
     const plan = traceDepart(longue, 20)!;

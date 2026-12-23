@@ -69,13 +69,13 @@ describe('temps de référence versionnés', () => {
     return validateRoute(JSON.parse(readFileSync(`public/assets/maps/${id}/${map.route}`, 'utf8')), map);
   };
 
-  it.skipIf(built.length === 0)('chaque départ de chaque carte a ses temps (3 tours sur les boucles seulement) ; la main bat le pilote automatique', () => {
+  it.skipIf(built.length === 0)('chaque départ de chaque carte a ses temps (3 tours sur les boucles seulement, sauf arrivée propre) ; la main bat le pilote automatique', () => {
     for (const map of built) {
       const r = route(map.id);
       for (const start of r.starts) {
         const t = REFERENCES[map.id]?.departs[start.id];
         expect(t?.tour1, `${map.id}/${start.id}`).toBeDefined();
-        expect(Boolean(t?.tours3), `${map.id}/${start.id} : 3 tours`).toBe(r.loop);
+        expect(Boolean(t?.tours3), `${map.id}/${start.id} : 3 tours`).toBe(r.loop && start.arrivee === undefined);
         for (const ref of [t!.tour1!, ...(t!.tours3 ? [t!.tours3] : [])]) {
           expect(ref.main).toBeLessThan(ref.auto);
           for (const v of Object.values(ref.vehicules)) expect(v.main, map.id).toBeLessThan(v.auto);
@@ -84,7 +84,7 @@ describe('temps de référence versionnés', () => {
     }
   });
 
-  // Un départ court par carte (le dernier de la route), deux véhicules : la simulation d'aujourd'hui redonne
+  // Un départ court par carte (le dernier sur la route), deux véhicules : la simulation d'aujourd'hui redonne
   // les temps versionnés à 0,5 % près. Sinon, la physique a changé : `npm run courses:temps`.
   it.skipIf(built.length === 0)('courses.json est à jour avec la simulation', { timeout: 120_000 }, () => {
     for (const map of built) {
@@ -95,8 +95,8 @@ describe('temps de référence versionnés', () => {
         const ref = REFERENCES[map.id]?.departs[start.id]?.tour1?.vehicules[id];
         if (!vehicle || !ref) continue;
         const pilot = piloteDeSimulation(r, performanceDe(vehicle));
-        const auto = simulerCourse(pilot, { at: start.at, tours: 1, meteo: 'sec', conduite: 'auto' });
-        const main = simulerCourse(pilot, { at: start.at, tours: 1, meteo: 'sec', conduite: 'main' });
+        const auto = simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours: 1, meteo: 'sec', conduite: 'auto' });
+        const main = simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours: 1, meteo: 'sec', conduite: 'main' });
         expect(auto.temps / ref.auto, `${map.id}/${start.id}/${id} auto`).toBeCloseTo(1, 2);
         expect(main.temps / ref.main, `${map.id}/${start.id}/${id} main`).toBeCloseTo(1, 2);
       }

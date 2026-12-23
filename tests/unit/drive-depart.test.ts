@@ -8,7 +8,7 @@ import { instantRepos } from '../../src/audio/sfx/route.ts';
 import { PONCTUELS_ROUTE } from '../../src/data/bruitages.ts';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import type { DriveInput } from '../../src/drive/contrat.ts';
-import { armerDepart, chronoDuTour, cleTemps, createDepart, DEPART, feuxVisibles, formatChrono, lancerDepart, pasDepart, tenuSurLaLigne } from '../../src/drive/depart.ts';
+import { armerDepart, chronoDuTour, cleTemps, createDepart, DEPART, distanceArrivee, feuxVisibles, formatChrono, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../../src/drive/depart.ts';
 import { createPilot } from '../../src/drive/pilote.ts';
 import { createRail } from '../../src/drive/rail.ts';
 import { LIGNES, LignesDepart } from '../../src/drive/scene/lignes.ts';
@@ -146,12 +146,44 @@ describe('arrivée et tours', () => {
     expect(etat.arrivee).toBe(-1);
   });
 
+  it('arrivée propre au départ : sa distance, repliée sur une boucle ; 0 sans elle', () => {
+    expect(distanceArrivee(OUVERT, { at: 100 })).toBe(0);
+    expect(distanceArrivee(OUVERT, { at: 100, arrivee: 400 })).toBe(300);
+    expect(distanceArrivee(BOUCLE, { at: 100, arrivee: 400 })).toBe(300);
+    expect(distanceArrivee(BOUCLE, { at: 800, arrivee: 100 })).toBe(300);
+    expect(distanceArrivee(BOUCLE, { at: 800, arrivee: 800 })).toBe(1000);
+  });
+
+  it.each([
+    ['une route ouverte', OUVERT, 200],
+    ['une boucle, après la ligne qui boucle', BOUCLE, 800],
+  ])('arrivée propre sur %s : 300 m, chrono interpolé et figé, un seul passage, la route continue', (_ou, parcours, at) => {
+    const etat = armerDepart(createDepart(), at, parcours.loop, false, 1, 300);
+    etat.phase = 'parti';
+    expect(etat.boucle).toBe(false);
+    expect(longueurSortie(etat, parcours)).toBe(300);
+    // Un recul d'un mètre, puis 20 m/s : la ligne est passée au milieu d'un pas de 2 m.
+    const avancer = (pas: number) => pasDepart(etat, 0.1, true, (at - 1 + 2 * pas) % parcours.length, parcours, false);
+    let pas = 0;
+    for (; etat.phase === 'parti' && pas < 400; pas += 1) {
+      avancer(pas);
+      if (pas === 75) expect(progressionSortie(etat, parcours)).toBeCloseTo(149 / 300, 9);
+    }
+    expect(etat.arrivee).toBeCloseTo(15_150, 6);
+    expect(etat).toMatchObject({ phase: 'arrive', tours: 1, dernierTour: etat.arrivee });
+    expect(etat.tempsTours[0]).toBe(etat.arrivee);
+    expect(progressionSortie(etat, parcours)).toBe(1);
+    for (const fin = pas + 50; pas < fin; pas += 1) avancer(pas);
+    expect(etat.chrono).toBe(etat.arrivee);
+  });
+
   it('armer remet tout à zéro (Repartir, autre départ)', () => {
     const etat = lancerDepart(createDepart(), 0, true);
     rouler(etat, 30, 0.1, (t) => (t * 50) % 1000, BOUCLE);
     expect(etat.tours).toBeGreaterThan(0);
+    armerDepart(etat, 40, false, false, 1, 300);
     armerDepart(etat, 40);
-    expect(etat).toMatchObject({ phase: 'attente', rouges: 0, vert: false, chrono: 0, tours: 0, meilleurTour: -1, arrivee: -1, ligne: 40 });
+    expect(etat).toMatchObject({ phase: 'attente', rouges: 0, vert: false, chrono: 0, tours: 0, meilleurTour: -1, arrivee: -1, ligne: 40, aCourir: 0 });
   });
 
   it('formats et clés', () => {
@@ -293,5 +325,17 @@ describe('lignes en damier', () => {
     lignes.poser(createRail(route), 10, 2);
     expect(lignes.count).toBe(1);
     lignes.dispose();
+  });
+
+  it('arrivée propre au départ : la ligne finit à son abscisse, au lieu du bout de la route', () => {
+    for (const loop of [false, true]) {
+      const lignes = new LignesDepart(createNightUniforms());
+      lignes.poser(createRail({ ...ligneDroite(), loop }), 100, 2, 400);
+      expect(lignes.count).toBe(2);
+      const mesh = lignes.group.children[1] as unknown as { geometry: { getAttribute(n: string): { array: Float32Array } } };
+      const xs = mesh.geometry.getAttribute('position').array.filter((_, i) => i % 3 === 0);
+      expect(Math.max(...xs)).toBeCloseTo(400, 3);
+      lignes.dispose();
+    }
   });
 });

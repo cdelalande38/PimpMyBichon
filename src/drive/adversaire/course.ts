@@ -179,6 +179,7 @@ export class DuelEnCourse {
   private sLigne = 0;
   private offsetLigne = 0;
   private tours = 1;
+  private aCourir = 0;
 
   constructor(adversaire: Adversaire, vehicule: VehicleManifest, rail: Rail, niveau: NiveauDuel, pilotage: ReglagePilotage = PILOTAGE_ADVERSAIRE, contact: ReglageContact = CONTACT_ADVERSAIRE) {
     this.adversaire = adversaire;
@@ -214,7 +215,7 @@ export class DuelEnCourse {
   private regriller(): void {
     const j = this.joueur;
     if (!j || !this.enPiste || this.duel.lance) return;
-    this.depart(j, this.corpsGJ.kind, this.sLigne, this.offsetLigne, this.corpsGJ.demiLargeur, this.corpsGJ.demiLongueur, this.tours, true);
+    this.depart(j, this.corpsGJ.kind, this.sLigne, this.offsetLigne, this.corpsGJ.demiLargeur, this.corpsGJ.demiLongueur, this.tours, true, this.aCourir);
   }
 
   get pret(): boolean {
@@ -225,13 +226,15 @@ export class DuelEnCourse {
    * Nouveau départ : la grille (`grilleDepart`) à la ligne du joueur (`sJoueur`, `offsetJoueur` : sa place sans
    * duel). Range le joueur à sa place sur la grille (`joueur.motion`, repris par son pilote au premier pas) et
    * l'adversaire à la sienne. `enPiste` faux : l'aperçu, l'adversaire n'est pas là et le joueur ne bouge pas.
+   * `aCourir` : mètres jusqu'à l'arrivée propre au départ (0 : le bout de la route, ou les tours).
    */
-  depart(joueur: Pilot, kindJoueur: 'car' | 'bike', sJoueur: number, offsetJoueur: number, demiLargeurJoueur: number, demiLongueurJoueur: number, tours: number, enPiste: boolean): void {
+  depart(joueur: Pilot, kindJoueur: 'car' | 'bike', sJoueur: number, offsetJoueur: number, demiLargeurJoueur: number, demiLongueurJoueur: number, tours: number, enPiste: boolean, aCourir = 0): void {
     this.enPiste = enPiste;
     this.joueur = joueur;
     this.sLigne = sJoueur;
     this.offsetLigne = offsetJoueur;
     this.tours = tours;
+    this.aCourir = aCourir;
     this.corpsGJ.demiLargeur = demiLargeurJoueur;
     this.corpsGJ.demiLongueur = demiLongueurJoueur;
     this.corpsGJ.kind = kindJoueur;
@@ -258,7 +261,7 @@ export class DuelEnCourse {
     this.pilote.lane = laneDuCote(this.contact.cote);
 
     this.offset = this.pilote.pilot.motion.offset;
-    armerDuel(this.duel, this.pilote.pilot.motion.s, rail.loop, rail.loop ? tours : 1, devant(sJoueur, this.pilote.pilot.motion.s, rail.length, rail.loop));
+    armerDuel(this.duel, this.pilote.pilot.motion.s, rail.loop, rail.loop ? tours : 1, devant(sJoueur, this.pilote.pilot.motion.s, rail.length, rail.loop), aCourir);
     this.retenue = null;
     this.surGrille?.();
   }

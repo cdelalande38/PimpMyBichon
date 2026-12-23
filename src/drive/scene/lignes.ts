@@ -1,7 +1,8 @@
 // Lignes de départ et d'arrivée de la sortie de nuit (src/drive/depart.ts) : une bande en damier noir
 // et blanc sur toute la largeur de la chaussée, dessinée par le code (aucune image, aucun texte). La
 // ligne de départ est posée juste devant le véhicule, à l'abscisse du départ choisi ; la ligne
-// d'arrivée finit au bout d'un parcours ouvert (une boucle n'a que la ligne de départ).
+// d'arrivée finit au bout d'un parcours ouvert (une boucle n'a que la ligne de départ), ou à l'arrivée
+// propre au départ (`MapStart.arrivee`), sur une route ouverte comme sur une boucle.
 //
 // Elle épouse la chaussée : posée sur le relief des tronçons chargés (src/drive/scene/relief.ts), pente
 // et dévers compris, recalée quand un tronçon arrive ; sur le rail en attendant. Comme le marquage, elle est tirée vers
@@ -72,14 +73,15 @@ export class LignesDepart {
     this.material = patchNight(m, uniforms, { lamps: { diffuse: 1.6, spec: 1.6 }, wet: { rough: 0.25 }, reflect: true, retro: 4 });
   }
 
-  /** Pose la ligne de départ devant le véhicule (centre à `s`, demi-longueur `halfLength`) et l'arrivée. */
-  poser(rail: Rail, s: number, halfLength: number): void {
+  /** Pose la ligne de départ devant le véhicule (centre à `s`, demi-longueur `halfLength`) et l'arrivée (`arrivee` : celle du départ). */
+  poser(rail: Rail, s: number, halfLength: number, arrivee?: number): void {
     this.clear();
     this.rail = rail;
     const depth = LIGNES.caseVisee * LIGNES.rangees;
     const start = s + Math.max(0.5, halfLength) + LIGNES.devant;
     this.add(rail, rail.loop ? start : Math.min(start, Math.max(0, rail.length - depth)), depth, s);
-    if (!rail.loop && rail.length - start > depth * 4) this.add(rail, rail.length - depth, depth, rail.length);
+    if (arrivee !== undefined) this.add(rail, arrivee - depth, depth, arrivee);
+    else if (!rail.loop && rail.length - start > depth * 4) this.add(rail, rail.length - depth, depth, rail.length);
     this.reliefSize = -1;
   }
 

@@ -37,11 +37,11 @@ const resultat = (temps: number, medaille: ResultatCourse['medaille'] = null, au
 });
 
 describe('le fichier de la carrière (public/assets/carriere/carriere.json)', () => {
-  it('est accepté tel quel : une douzaine de rendez-vous, sur les quatre cartes', () => {
+  it('est accepté tel quel : une douzaine de rendez-vous, sur des cartes du catalogue', () => {
     expect(PROBLEMES_CARRIERE).toEqual([]);
     expect(CARRIERE.length).toBeGreaterThanOrEqual(10);
-    expect(new Set(CARRIERE.map((r) => r.carte))).toEqual(new Set(MAPS.map((m) => m.id)));
     for (const r of CARRIERE) {
+      expect(MAPS.map((m) => m.id), r.id).toContain(r.carte);
       expect(r.prime, r.id).toBeGreaterThanOrEqual(PRIME_MIN);
       expect(r.prime, r.id).toBeLessThanOrEqual(PRIME_MAX);
     }

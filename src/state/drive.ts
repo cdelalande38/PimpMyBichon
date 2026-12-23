@@ -168,8 +168,11 @@ export interface ArriveeSortie {
   precedent: number;
 }
 
-/** Chronos et scores gardés au plus (les plus anciens partent d'abord). */
-export const MEILLEURS_MAX = 200;
+/**
+ * Chronos et scores gardés au plus (les plus anciens partent d'abord) : large au-dessus de tous les départs,
+ * formats et véhicules du catalogue, pour qu'une carte ou une course de plus n'efface aucun record.
+ */
+export const MEILLEURS_MAX = 1000;
 
 /** Temps en ms et scores en points, valeurs positives bornées et clés courtes. */
 export function sanitizeMeilleurs(raw: unknown): Record<string, number> {

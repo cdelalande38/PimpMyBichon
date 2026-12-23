@@ -63,7 +63,8 @@ function defaultPlans(route) {
   plans.push({ nom: '3-virage', s: best.s - 25, camera: 'avant', meteo: 'sec' });
   const bridges = route.sections.filter((/** @type {any} */ x) => x.ground === 'pont').sort((/** @type {any} */ a, /** @type {any} */ b) => b.to - b.from - (a.to - a.from));
   if (bridges[0]) plans.push({ nom: '4-pont', s: (bridges[0].from + bridges[0].to) / 2, camera: 'poursuite', meteo: 'sec' });
-  const town = route.starts[route.starts.length - 1]?.at ?? route.length * 0.9;
+  // Les courses courtes (`arrivee`) sont déclarées après les départs de la carte : la ville est au dernier de ceux-ci.
+  const town = route.starts.findLast((/** @type {{ arrivee?: number }} */ start) => start.arrivee === undefined)?.at ?? route.length * 0.9;
   plans.push({ nom: '5-ville', s: town + 150, camera: 'poursuite', meteo: 'sec' });
   plans.push({ nom: '6-ville-rasante', s: town + 330, camera: 'rasante', meteo: 'sec' });
   plans.push({ nom: '7-ville-pluie', s: town + 150, camera: 'poursuite', meteo: 'pluie' });

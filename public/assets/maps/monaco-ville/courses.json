@@ -147,6 +147,62 @@
           }
         }
       }
+    },
+    "rocher-casino": {
+      "tour1": {
+        "auto": 130,
+        "main": 56.3,
+        "vehicules": {
+          "bobber": {
+            "auto": 130,
+            "main": 56.3
+          },
+          "concept": {
+            "auto": 130,
+            "main": 46.3
+          },
+          "cox": {
+            "auto": 132.2,
+            "main": 72.5
+          },
+          "sportive": {
+            "auto": 130,
+            "main": 46.6
+          },
+          "van": {
+            "auto": 130.9,
+            "main": 68.4
+          }
+        }
+      }
+    },
+    "degringolade": {
+      "tour1": {
+        "auto": 98.2,
+        "main": 46.8,
+        "vehicules": {
+          "bobber": {
+            "auto": 98.2,
+            "main": 46.8
+          },
+          "concept": {
+            "auto": 97.7,
+            "main": 39.4
+          },
+          "cox": {
+            "auto": 101.9,
+            "main": 58.4
+          },
+          "sportive": {
+            "auto": 98.2,
+            "main": 39.9
+          },
+          "van": {
+            "auto": 99.8,
+            "main": 55.4
+          }
+        }
+      }
     }
   }
 }

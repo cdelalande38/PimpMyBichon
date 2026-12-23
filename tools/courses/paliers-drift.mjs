@@ -3,7 +3,7 @@
 // npm run courses:drift — scores de référence du format « Drift » (src/data/drift.ts, médailles).
 //
 // Pour chaque carte construite (public/assets/maps/<id>/route.json, npm run maps:build) et chaque départ,
-// simule au sec un parcours de drift (un tour, ou du départ à l'arrivée) avec chaque véhicule du catalogue :
+// simule au sec un parcours de drift (un tour, ou du départ à son arrivée) avec chaque véhicule du catalogue :
 // la conduite de drift appliquée de src/drive/simulationDrift.ts (direction assistée, un coup de frein à
 // l'entrée de chaque virage serré, plein gaz ensuite), comptée par le vrai score (src/jeu/drift.ts).
 // Écrit public/assets/maps/<id>/drift.json (versionné) : le score médian du catalogue et celui de chaque
@@ -67,11 +67,11 @@ try {
     for (const vehicle of VEHICLES) {
       const pilot = piloteDeSimulation(route, performanceDe(vehicle));
       for (const start of route.starts) {
-        const sec = simulerDrift(pilot, route, { at: start.at, meteo: 'sec' });
+        const sec = simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo: 'sec' });
         (brut[start.id] ??= {})[vehicle.id] = Number.isFinite(sec.temps) ? sec.score : Number.NaN;
         let suite = '';
         if (meteos) {
-          for (const m of /** @type {const} */ (['pluie', 'neige'])) suite += `  ${m} ${String(simulerDrift(pilot, route, { at: start.at, meteo: m }).score).padStart(6)}`;
+          for (const m of /** @type {const} */ (['pluie', 'neige'])) suite += `  ${m} ${String(simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo: m }).score).padStart(6)}`;
         }
         lignes.push(`  ${start.id.padEnd(14)} ${vehicle.id.padEnd(9)} ${String(sec.score).padStart(6)} pts  ${String(sec.nombre).padStart(3)} drifts (${sec.coups} coups de frein, meilleur ${sec.meilleur}, plus long ${sec.plusLong} s, ×${sec.multMax})  ${sec.temps.toFixed(1)} s  bord ${sec.contacts}${suite}`);
       }

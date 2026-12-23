@@ -6,7 +6,8 @@
 //   sans fin sur une boucle), sans gain.
 // - Le format par défaut est la course d'un tour (vague U) : une sortie menée au bout rapporte.
 // - La course en 1 tour : sur une boucle, un tour depuis la ligne du départ choisi ; sur une route
-//   ouverte, un passage du départ à l'arrivée (le bout de la route).
+//   ouverte, un passage du départ à l'arrivée (le bout de la route). Un départ qui a sa propre arrivée
+//   (`MapStart.arrivee`) se court en un passage de l'un à l'autre, sur une boucle aussi : pas de trois tours.
 // - La course en 3 tours : sur une boucle seulement (`MapRoute.loop`) ; ailleurs, grisée, avec une phrase.
 // - Le drift (vague V, 18 novembre 2026) : un tour comme la course d'un tour, mais le but est le score des
 //   drifts, pas le temps (règles et paliers des médailles : src/data/drift.ts).

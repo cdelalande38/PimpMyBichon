@@ -82,8 +82,11 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
     if (!carte) throw new Error('aucune carte');
     await page.route(`**/assets/maps/${carte.id}/route.json`, async (route) => {
       const response = await route.fetch();
-      const json = (await response.json()) as { length: number; loop?: boolean; starts: { at: number }[] };
-      if (!json.loop) for (const start of json.starts) start.at = json.length - 160;
+      const json = (await response.json()) as { length: number; loop?: boolean; starts: { at: number; arrivee?: number }[] };
+      if (!json.loop) for (const start of json.starts) {
+        start.at = json.length - 160;
+        delete start.arrivee;
+      }
       await route.fulfill({ response, json });
     });
     await openApp(page);

@@ -5,8 +5,8 @@
 //   effacés (le cadre du nom de la carte ne grandit pas) ; sur une boucle, le tour et le meilleur tour ;
 //   en course (src/data/courses.ts), le temps total, « Tour 2/3 », et le temps du tour bouclé, montré
 //   `TOUR_MONTRE` s au passage de la ligne ;
-// - l'arrivée (parcours ouvert) : le temps, le meilleur temps gardé pour ce parcours, ce départ et ce
-//   véhicule, « Repartir » et « Rentrer au garage ».
+// - l'arrivée (bout d'un parcours ouvert, ou arrivée propre au départ) : le temps, le meilleur temps gardé
+//   pour ce parcours, ce départ et ce véhicule, « Repartir » et « Rentrer au garage ».
 // Les lampes et le chrono sont écrits à chaque image par une boucle (aucun rendu React par image).
 
 import { useRef } from 'react';
@@ -112,7 +112,7 @@ export function ChronoSortie() {
   );
 }
 
-/** Panneau « Arrivée » : le bout d'un parcours ouvert est passé. */
+/** Panneau « Arrivée » : le bout d'un parcours ouvert, ou l'arrivée propre au départ, est passé. */
 export function ArriveePanneau() {
   const phase = useDrive((state) => state.telemetry.depart);
   const arrivee = useDrive((state) => state.arrivee);

@@ -235,6 +235,14 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
         !valide(parc)) problems.push('promenade mal formée');
   }
   if (!Array.isArray(raw.starts)) problems.push('starts doit être une liste');
+  else raw.starts.forEach((start: unknown, index) => {
+    if (!isObject(start) || start.arrivee === undefined) return;
+    const { at, arrivee } = start;
+    // Hors de la route, ou derrière le départ d'une route ouverte : elle ne serait jamais passée.
+    if (!finite(arrivee) || arrivee < 0 || arrivee > Number(raw.length) || (raw.loop !== true && arrivee <= Number(at))) {
+      problems.push(`starts[${index}] : arrivee hors de la route ou avant le départ`);
+    }
+  });
   if (!Array.isArray(raw.chunks)) problems.push('chunks doit être une liste');
   if (problems.length > 0) throw new Error(`Route de carte invalide, ${where} : ${problems.join(' ; ')}.`);
   return raw as unknown as MapRoute;

@@ -8,6 +8,10 @@
 // d'arrivée : chaque passage de la ligne de départ fait un tour (dernier tour, meilleur tour) et le
 // chrono continue.
 //
+// Arrivée propre au départ (`MapStart.arrivee`, 23 décembre 2026 : plusieurs courses sur une même carte) :
+// `aCourir` mètres depuis la ligne, sur une route ouverte comme sur une boucle, y compris au-delà de la
+// ligne qui boucle. La route continue après elle ; un seul passage, jamais de tours.
+//
 // Départ lancé (aperçu du début de sortie : la vitrine en pilote automatique) : tenu tant que la
 // route n'est pas prête, puis « parti » sans feux ni vert (aucun bip), et aucun temps gardé.
 //
@@ -51,12 +55,21 @@ export interface ParcoursDepart {
   readonly loop: boolean;
 }
 
+/** Mètres du départ à son arrivée propre, repliée sur une boucle ; 0 s'il n'en a pas. */
+export function distanceArrivee(parcours: ParcoursDepart, { at, arrivee }: { at: number; arrivee?: number }): number {
+  if (arrivee === undefined) return 0;
+  const d = arrivee - at;
+  return parcours.loop && d <= 0 ? d + parcours.length : d;
+}
+
 export interface EtatDepart {
   phase: PhaseDepart;
   /** Départ lancé, sans feux (aperçu) : la scène ne garde pas de temps à l'arrivée. */
   lance: boolean;
-  /** Parcours en boucle : des tours, pas d'arrivée. */
+  /** Parcours en boucle : des tours, pas d'arrivée. Faux quand le départ a son arrivée propre. */
   boucle: boolean;
+  /** Mètres de la ligne à l'arrivée propre au départ ; 0 : le bout du parcours, ou les tours d'une boucle. */
+  aCourir: number;
   /** Feux rouges allumés (0 à `rouges`). */
   rouges: number;
   /** Feu vert allumé (toutes les lampes au vert). */
@@ -98,6 +111,7 @@ export function createDepart(): EtatDepart {
     phase: 'attente',
     lance: false,
     boucle: false,
+    aCourir: 0,
     rouges: 0,
     vert: false,
     dansFeux: 0,
@@ -120,12 +134,13 @@ export function createDepart(): EtatDepart {
 /**
  * Nouveau départ depuis l'abscisse `s` : arrêté (les feux reprendront dès que la route sera prête),
  * ou `lance` (aperçu : parti sans feux dès que la route est prête). `toursCourse` : tours d'une course
- * (0 : balade ; jamais en départ lancé).
+ * (0 : balade ; jamais en départ lancé). `aCourir` : `distanceArrivee` du départ.
  */
-export function armerDepart(etat: EtatDepart, s: number, boucle = false, lance = false, toursCourse = 0): EtatDepart {
+export function armerDepart(etat: EtatDepart, s: number, boucle = false, lance = false, toursCourse = 0, aCourir = 0): EtatDepart {
   etat.phase = 'attente';
   etat.lance = lance;
-  etat.boucle = boucle;
+  etat.aCourir = aCourir > 0 ? aCourir : 0;
+  etat.boucle = boucle && etat.aCourir === 0;
   etat.rouges = 0;
   etat.vert = false;
   etat.dansFeux = 0;
@@ -156,6 +171,7 @@ export function lancerDepart(etat: EtatDepart, s: number, boucle = false): EtatD
 
 /** Depuis le départ choisi, et sur la totalité des tours. Pas de saut à 100 % en reculant. */
 export function longueurSortie(etat: EtatDepart, parcours: ParcoursDepart): number {
+  if (etat.aCourir > 0) return etat.aCourir;
   return parcours.loop ? parcours.length * Math.max(1, etat.toursCourse) : parcours.length - etat.ligne;
 }
 
@@ -232,7 +248,8 @@ export function pasDepart(etat: EtatDepart, dt: number, pret: boolean, s: number
   etat.sPrec = ici;
   const parcouruAvant = etat.parcouru;
   etat.parcouru += ds;
-  if (parcours.loop) {
+  const propre = etat.aCourir > 0;
+  if (parcours.loop && !propre) {
     // Un tour à chaque passage de la ligne, à l'instant interpolé dans le pas.
     if (parcours.length > 0 && ds > 0) {
       while (etat.parcouru >= (etat.tours + 1) * parcours.length) {
@@ -256,10 +273,9 @@ export function pasDepart(etat: EtatDepart, dt: number, pret: boolean, s: number
     }
     return etat;
   }
-  // Parcours ouvert : la ligne d'arrivée est le bout du parcours.
-  const ligneArrivee = parcours.length;
-  if (fini || ici >= ligneArrivee) {
-    const reste = ligneArrivee - (ici - ds);
+  // Arrivée propre au départ : en distance déroulée. Sinon, parcours ouvert : le bout du parcours.
+  if (fini || (propre ? etat.parcouru >= etat.aCourir : ici >= parcours.length)) {
+    const reste = propre ? etat.aCourir - parcouruAvant : parcours.length - (ici - ds);
     const part = ds > 0 ? Math.min(1, Math.max(0, reste / ds)) : 1;
     etat.chrono = avant + part * (etat.chrono - avant);
     etat.arrivee = etat.chrono;
@@ -284,7 +300,7 @@ export function enCourse(etat: EtatDepart): boolean {
   return etat.toursCourse > 0 && !etat.lance;
 }
 
-/** Chrono du tour en cours, en ms (boucle), ou chrono total (parcours ouvert). */
+/** Chrono du tour en cours, en ms (boucle), ou chrono total (parcours ouvert, arrivée propre). */
 export function chronoDuTour(etat: EtatDepart): number {
   return etat.chrono - etat.debutTour;
 }

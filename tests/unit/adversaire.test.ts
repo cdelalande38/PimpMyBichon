@@ -112,11 +112,11 @@ describe('irrégularité', () => {
   });
 });
 
-/** Le départ le plus court de chaque carte construite (moins de calcul). */
+/** Le départ le plus court de chaque carte construite (moins de calcul), parmi ceux qui vont au bout de la route. */
 function plusCourt(id: string) {
   const r = route(id);
   const ref = (s: (typeof r.starts)[number]) => tempsReference(id, s.id, 'tour1')?.main ?? Infinity;
-  return [...r.starts].sort((a, b) => ref(a) - ref(b))[0]!;
+  return r.starts.filter((s) => s.arrivee === undefined).sort((a, b) => ref(a) - ref(b))[0]!;
 }
 
 function adversaireSimule(mapId: string, vehicule: string, niveau: NiveauDuel, id = 'test') {
@@ -813,6 +813,26 @@ describe('écart et vainqueur', () => {
     expect(duel.position).toBe(1);
     expect(chronoA(duel.tJ, duel.nJ, 500)).toBeCloseTo(25_000, -2);
     expect(PAS_RELEVES).toBeGreaterThan(0);
+  });
+
+  it('arrivée propre au départ : la même ligne pour les deux, même parti devant et par-dessus la fermeture d’une boucle', () => {
+    const boucle = { length: 1000, loop: true };
+    const duel = createDuel(1000);
+    // La ligne du joueur à 900 m, l'arrivée 200 m plus loin (à 100 m) ; l'adversaire part 5 m devant.
+    armerDuel(duel, 905, true, 1, 5, 200);
+    const joueur = armerDepart(createDepart(), 900, true, false, 1, 200);
+    joueur.phase = 'parti';
+    pasDuel(duel, joueur, 0, 905, boucle, false);
+    const fini = () => joueur.phase === 'arrive';
+    for (let i = 1; i <= 300 && !fini(); i += 1) {
+      pasDepart(joueur, 0.1, true, (900 + i) % 1000, boucle, false);
+      pasDuel(duel, joueur, 0.1, (905 + i) % 1000, boucle, false);
+    }
+    // Tous deux à 10 m/s : 20 s pour le joueur, une demi-seconde de moins pour l'adversaire.
+    expect(joueur.arrivee).toBeCloseTo(20_000, 0);
+    expect(duel.adv.arrivee).toBeCloseTo(19_500, 0);
+    expect(duel.verdict).toMatchObject({ gagne: false });
+    expect(duel.verdict?.ecart).toBeCloseTo(0.5, 3);
   });
 
   it('l’adversaire passe la ligne le premier : perdu, de la différence des temps', () => {

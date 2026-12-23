@@ -98,6 +98,12 @@ export type MapStart = {
   label: string;
   /** Abscisse du départ. */
   at: number;
+  /**
+   * Abscisse de son arrivée, quand il a la sienne (distance : src/drive/depart.ts, `distanceArrivee`). Sur une
+   * boucle, elle peut être après la ligne qui boucle, donc plus petite que `at`. Absente : le bout de la route,
+   * ou le tour complet sur une boucle.
+   */
+  arrivee?: number;
 };
 
 /**

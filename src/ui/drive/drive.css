@@ -524,6 +524,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Un nom long passe à la ligne : il ne déborde pas de sa case. */
+.entree-departs .chip b {
+  white-space: normal;
+  text-wrap: balance;
+}
+
 @media (min-width: 700px) and (min-height: 541px) {
   .entree-departs {
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

@@ -362,6 +362,11 @@ vue des captures). Aucun identifiant de carte dans le code.
   `glissieres` (`"partout"` : un circuit en ville).
 - **Départs** : `debut`, `avantFin` (mètres avant la fin), `pres` (plan d'eau nommé), `etape` (rang
   d'une étape de l'itinéraire) ou `rue` (première entrée dans la rue), plus `decalage` en mètres.
+  `arrivee`, en mètres depuis ce départ, lui donne sa propre ligne d'arrivée : une course courte sur la
+  même carte, sans décor de plus (sur une boucle, elle peut passer la ligne qui boucle, un tour au plus).
+  Sans elle, la course va au bout de la route, ou boucle. Choisir l'endroit d'après le profil et les
+  virages de `route.json`, avec la place de ralentir après la ligne (100 m au moins sur une route
+  ouverte), puis relancer `npm run courses:temps` et `npm run courses:drift`.
 
 - `npm run maps:fetch -- <id>` (`tools/maps/fetch.mjs`) : interroge le fournisseur déclaré
   (`tools/maps/fournisseurs/<nom>.mjs` ; aujourd'hui `ign` : WFS de la BD TOPO et calcul

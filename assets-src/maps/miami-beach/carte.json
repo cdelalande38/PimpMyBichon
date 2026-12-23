@@ -102,6 +102,20 @@
       "id": "nord",
       "label": "Vers la 41e rue",
       "avantFin": 1200
+    },
+    {
+      "id": "front-de-mer",
+      "label": "Front de mer",
+      "debut": true,
+      "decalage": 90,
+      "arrivee": 1360
+    },
+    {
+      "id": "avenue",
+      "label": "L’avenue à fond",
+      "debut": true,
+      "decalage": 1320,
+      "arrivee": 2080
     }
   ],
   "captures": [
