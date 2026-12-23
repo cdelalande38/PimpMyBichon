@@ -279,7 +279,12 @@ export function construireReperes(liste, donnees, ctx) {
         poser(contour(an, v.tolerance ?? 0.6), v);
       }
     }
-    if (o.tour) tourAjouree(m, f, P, y0, o.tour);
+    if (o.tour) {
+      tourAjouree(m, f, P, y0, o.tour);
+      // Le carré des quatre pieds : la base de données y dessine un seul bâtiment plein.
+      const w0 = o.tour.profil[0][1];
+      emprises.push([P(-w0, -w0), P(w0, -w0), P(w0, w0), P(-w0, w0)]);
+    }
     const portee = o.portee ?? 2000;
     if (m.triangles) objets.push({ nom: `repere_${o.id}`, role: 'pierre', maille: m, portee });
     if (f.triangles) objets.push({ nom: `repere_${o.id}_fer`, role: 'treillis', maille: f, portee });

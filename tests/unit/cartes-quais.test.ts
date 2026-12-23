@@ -215,7 +215,7 @@ describe('repères', () => {
 
   it('une tour ajourée s’affine en montant, à claire-voie', () => {
     const ctx = { versCarte: () => [0, 0], projete: (e: number, n: number) => [e, n], sol: () => 0, batiments: [] };
-    const { objets } = construireReperes(
+    const { objets, emprises } = construireReperes(
       [{ id: 'fer', lon: 0, lat: 0, osm: false, tour: { profil: [[0, 30, 10], [60, 10, 6], [120, 3, 3]], niveaux: [0, 20, 40, 60, 80, 100, 120], sommet: 120 } }],
       null,
       ctx,
@@ -228,6 +228,9 @@ describe('repères', () => {
     expect(large(60)).toBeCloseTo(10, 5);
     expect(large(20)).toBeGreaterThan(large(40));
     expect(large(120)).toBeCloseTo(3, 5);
+    // Le bâtiment plein que la base de données dessine sous la tour disparaît, pas son voisin.
+    expect(partCouverte(contour([[-10, -10], [10, -10], [10, 10], [-10, 10]]), emprises)).toBeGreaterThan(0.9);
+    expect(partCouverte(contour([[200, 0], [210, 0], [210, 8], [200, 8]]), emprises)).toBe(0);
   });
 });
 

@@ -10,7 +10,7 @@
     "circuit": "Les quais"
   },
   "route": "route.json",
-  "fond": { "paysage": "fond-paysage-9e9124dc.webp", "portrait": "fond-portrait-8a146ed1.webp" },
+  "fond": { "paysage": "fond-paysage-507ff4d0.webp", "portrait": "fond-portrait-c2e4bac8.webp" },
   "credits": [
     {
       "source": "IGN, BD TOPO (routes, bâtiments, cours d’eau, végétation)",
