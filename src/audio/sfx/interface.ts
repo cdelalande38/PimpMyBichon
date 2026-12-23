@@ -206,6 +206,7 @@ export class LecteurInterface {
     const lancer = () => {
       const source = ctx.createBufferSource();
       source.buffer = prise.buffer;
+      if (regle.hauteur) source.playbackRate.value = regle.hauteur;
       const gain = ctx.createGain();
       // Le niveau du curseur est relu au moment de jouer (il a pu bouger pendant le chargement).
       gain.gain.value = regle.niveau * unite(this.niveau()) * dbToGain(prise.gain + regle.gainDb);

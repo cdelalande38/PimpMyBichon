@@ -28,12 +28,20 @@ export type DriveIconName =
   | 'directionAssistee'
   | 'reglages'
   | 'fermer'
-  | 'repartir';
+  | 'repartir'
+  | 'vibration';
 
 // Bloc moteur vu de côté : carter, bouchon de remplissage, échappement à droite, ventilateur à gauche.
 const BLOC = 'M6 9h2.5l1.5-2h5l1.5 2H18v8.5h-1.5L15 19H9l-1.5-1.5H6Z M10 7V4.5h4V7 M18 12h2.5v3H18 M6 12.25H3.5 M3.5 10v4.5';
 
 const SHAPES: Record<DriveIconName, ReactNode> = {
+  // Téléphone qui tremble.
+  vibration: (
+    <>
+      <rect x="8" y="4" width="8" height="16" rx="1.5" />
+      <path d="M5 8.5v7M19 8.5v7M2 10.5v3M22 10.5v3" />
+    </>
+  ),
   // Manche : l'anneau, le bouton au milieu, les quatre repères.
   manche: (
     <>

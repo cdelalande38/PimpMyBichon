@@ -11,6 +11,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { Group, Matrix4, type Object3D, type Vector3 } from 'three';
+import { NEON_ZONES } from '../../data/neons.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import { NEON_RENDU, useNeons, type NeonsRig } from '../../scene/vehicle/neons.ts';
 import type { Prepared } from '../../scene/vehicle/VehicleModel.tsx';
@@ -30,6 +31,8 @@ const FONDU = 0.8;
  * n'en sortait que par morceaux. Sous la caisse (garde au sol de 9 cm et plus), elle reste invisible de côté.
  */
 const AU_DESSUS_DU_RAIL = 0.075;
+/** Zones dont la lueur atteint les roues arrière. */
+const ZONES_ARRIERE = NEON_ZONES.flatMap((zone, rang) => (zone.id === 'flancs' || zone.id === 'arriere' || zone.id === 'roues' ? [rang] : []));
 
 /** La lueur au sol suivie image par image : son support à la scène, le moment et le sol en fondu. */
 class LueurSortie {
@@ -135,5 +138,12 @@ export function useNeonsSortie(prepared: Prepared, vehicle: VehicleManifest, rig
       }
     }
     lueur.frame(rig.group, camera.position, delta, drive.moment, drive.weather);
+    const { uColor, uLevel, uHalo } = neons.uniforms;
+    rig.neon.setScalar(0);
+    for (const rang of ZONES_ARRIERE) {
+      const teinte = uColor.value[rang];
+      const force = neons.sol.visible ? (uLevel.value[rang] ?? 0) * uHalo.value : 0;
+      if (teinte) rig.neon.setRGB(rig.neon.r + teinte.r * force, rig.neon.g + teinte.g * force, rig.neon.b + teinte.b * force);
+    }
   }, 0.5);
 }

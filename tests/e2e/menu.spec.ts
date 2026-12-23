@@ -141,7 +141,8 @@ test.describe('menu agrandi', () => {
         expect(count).toBeGreaterThan(1);
         for (let i = 0; i < count; i += 1) {
           await chips.nth(i).scrollIntoViewIfNeeded();
-          await expect(chips.nth(i)).toBeInViewport({ ratio: 1 });
+          // 0,99 : dans la galerie qui défile, un bord au sous-pixel donne 0,9999.
+          await expect(chips.nth(i)).toBeInViewport({ ratio: 0.99 });
         }
       }
       if (tab === 'Custom') {

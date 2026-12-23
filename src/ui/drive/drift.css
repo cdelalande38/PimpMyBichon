@@ -1,6 +1,6 @@
 /* Le drift en cours (src/ui/drive/DriftCompteur.tsx) : au milieu, sous le compte-tours et le chrono en portrait,
-   sous le chrono en paysage. Les points du drift en gros, le multiplicateur à côté, le score dessous. Aucun appui
-   ne le concerne. */
+   sous le chrono en paysage. L'angle de la caisse, les points du drift en gros, le multiplicateur à côté, la ligne qui
+   dit quoi faire avec sa barre, le score dessous. Aucun appui ne le concerne. */
 .drive-drift {
   position: absolute;
   top: calc(var(--safe-t) + 13.5rem);
@@ -23,11 +23,107 @@
 }
 
 .drive-drift-en-cours {
+  display: grid;
+  grid-template-columns: auto minmax(8rem, auto);
+  align-items: center;
+  column-gap: 0.5rem;
+  transition: opacity 0.25s ease;
+}
+
+.drive-drift-valeur {
   display: flex;
   align-items: baseline;
   gap: 0.375rem;
-  min-height: 2.5rem;
-  transition: opacity 0.25s ease;
+  min-height: 2.25rem;
+}
+
+/* L'angle : la caisse vue de dessus, dans l'axe de la marche, tourne entre les deux zones. */
+.drive-drift-angle {
+  grid-row: span 2;
+  width: 4rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--chrome);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px #000);
+}
+
+.drive-drift-angle > path {
+  stroke-width: 4;
+  stroke-linecap: butt;
+  opacity: 0.4;
+}
+
+.drive-drift-bon {
+  stroke: var(--ok);
+}
+
+.drive-drift-rouge {
+  stroke: var(--rouge);
+}
+
+.drive-drift[data-angle='bon'] .drive-drift-bon,
+.drive-drift[data-angle='rouge'] .drive-drift-rouge {
+  opacity: 1;
+  stroke-width: 6;
+}
+
+.drive-drift[data-angle='bon'] .drive-drift-angle g {
+  stroke: var(--ok);
+}
+
+.drive-drift[data-angle='rouge'] .drive-drift-angle g {
+  stroke: #fff;
+  fill: var(--rouge);
+}
+
+/* La ligne qui dit quoi faire, sur sa barre. */
+.drive-drift .drive-drift-signe {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: rgba(10, 9, 17, 0.72);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  color: #fff;
+}
+
+.drive-drift[data-signe=''] .drive-drift-signe {
+  visibility: hidden;
+}
+
+.drive-drift-signe i {
+  position: absolute;
+  inset: 0;
+  background: #6d6880;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.drive-drift-signe span,
+.drive-drift-signe b {
+  position: relative;
+}
+
+.drive-drift[data-signe='plein'] .drive-drift-signe {
+  box-shadow: 0 0 0 2px var(--ok);
+}
+
+.drive-drift[data-signe='plein'] .drive-drift-signe i {
+  background: #0d8573;
+}
+
+.drive-drift[data-signe='enchaine'] .drive-drift-signe i {
+  background: #b0278a;
+}
+
+.drive-drift[data-signe='redresse'] .drive-drift-signe i {
+  background: #c21f3a;
 }
 
 .drive-drift[data-etat='non'] .drive-drift-en-cours {
@@ -58,6 +154,10 @@
 }
 
 .drive-drift-score {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.625rem;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
   background: rgba(10, 9, 17, 0.6);
@@ -98,6 +198,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .drive-drift-en-cours {
+    grid-template-columns: auto minmax(6.5rem, auto);
+  }
+
   .drive-drift[data-etat='non'][data-aide='oui'] .drive-drift-en-cours {
     display: none;
   }
@@ -117,6 +221,14 @@
 
   .drive-drift-points {
     font-size: 1.875rem;
+  }
+
+  /* L'un sous l'autre : un grand score toucherait le compte-tours. */
+  .drive-drift-score {
+    flex-direction: column;
+    align-items: center;
+    border-radius: 0.75rem;
+    line-height: 1.25;
   }
 }
 

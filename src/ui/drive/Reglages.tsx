@@ -17,10 +17,12 @@ import { REGARDS } from '../../data/regard.ts';
 import { enCourse } from '../../drive/depart.ts';
 import { CAMERA_LABELS, COMMANDES, directionDe, DIRECTIONS, liveDepart, useDrive, WEATHERS } from '../../state/drive.ts';
 import { useEngineSoundPrefs } from '../../state/engineSound.ts';
+import { useSettings } from '../../state/store.ts';
 import { PREVENIR_BALADE } from './baladeAnnonce.ts';
 import { DriveIcon, type DriveIconName } from './icones.tsx';
 import { entrerManette, manettePossible, quitterManette, useManette } from './manette.ts';
 import { MixageCurseurs } from './Mixage.tsx';
+import { vibrationPossible } from './vibration.ts';
 import { RouteImposee } from '../carriere/EnSortie.tsx';
 import './reglages.css';
 
@@ -152,6 +154,13 @@ function ManetteBascule() {
   );
 }
 
+/** Vibrations du drift (src/data/bruitages.ts, `RETOURS_DRIFT`), là où le téléphone sait vibrer. */
+function VibrationBascule() {
+  const actif = useSettings((state) => state.vibrations);
+  if (!vibrationPossible()) return null;
+  return <Bascule nom="Vibrations" aide="Le téléphone vibre à chaque drift" icone="vibration" actif={actif} onBascule={() => useSettings.getState().change('vibrations', !actif)} />;
+}
+
 export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer: () => void }) {
   const apercu = useDrive((state) => state.apercu);
   const auto = useDrive((state) => state.input.auto);
@@ -234,6 +243,7 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
           <Rubrique titre="Son">
             <MoteurBascule />
             <MixageCurseurs />
+            <VibrationBascule />
           </Rubrique>
         </div>
         <footer className="drive-reglages-actes">

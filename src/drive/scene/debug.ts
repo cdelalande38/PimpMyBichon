@@ -34,9 +34,9 @@ export interface DriveDebug {
    * Postes de coût coupés pour la mesure (page d'aperçu) : « reflet » (reflet planaire), « refletVoiture » (couper l’allègement du miroir), « sonde »
    * (sonde de réflexion), « gouttes » (pluie ou neige qui tombe), « mouille » (matières mouillées),
    * « garde » (garde de cadence de la météo : pour mesurer le coût entier de la pluie), « ombre »
-   * (ombre portée du véhicule, le jour).
+   * (ombre portée du véhicule, le jour), « glisse » (fumée et traces des pneus).
    */
-  off?: Partial<Record<'reflet' | 'refletVoiture' | 'sonde' | 'gouttes' | 'mouille' | 'garde' | 'ombre', boolean>>;
+  off?: Partial<Record<'reflet' | 'refletVoiture' | 'sonde' | 'gouttes' | 'mouille' | 'garde' | 'ombre' | 'glisse', boolean>>;
   /** Temps arrêté (le véhicule ne bouge plus, l'image continue d'être rendue) : mesure du scintillement. */
   figer?: boolean;
   /** En pause de diagnostic, consommer exactement un pas pour une capture reproductible. */

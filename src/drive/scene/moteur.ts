@@ -64,6 +64,7 @@ import type { Relief } from './relief.ts';
 import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, type NightUniforms } from './materiaux.ts';
 import { bordDur, Etincelles } from './etincelles.ts';
 import { Sillage } from './sillage.ts';
+import { Glisse } from './glisse.ts';
 import { MomentMelange } from './moment.ts';
 import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, type DriveProfile } from './profil.ts';
 import { MovingProbe } from './sonde.ts';
@@ -132,7 +133,7 @@ const MIST_BASE = { waterReach: 30, hollow: 6, rate: 0.6 } as const;
  * Mesures du véhicule pour les caméras, roues comprises : des roues larges qui débordent de la caisse
  * ne doivent pas avaler la caméra rasante.
  */
-function withWheels(model: DriveModel, rig: DriveRig, essieu?: Vector3): { halfLength: number; halfWidth: number; height: number } {
+function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig, essieu?: Vector3): { halfLength: number; halfWidth: number; height: number } {
   const m = { ...model.measure };
   rig.body.updateWorldMatrix(true, false);
   const inverse = new Matrix4().copy(rig.body.matrixWorld).invert();
@@ -234,6 +235,7 @@ export class DriveEngine {
   private readonly rain;
   private readonly etincelles: Etincelles;
   private readonly sillage: Sillage | null;
+  private readonly glisse: Glisse;
   private readonly probe: MovingProbe;
   private readonly reflection: PlanarReflection | null;
   private readonly floor = new Object3D();
@@ -391,6 +393,7 @@ export class DriveEngine {
       nuit[m] = material.color.clone();
     }
     this.moment = new MomentMelange(nuit);
+    this.glisse = new Glisse(this.uniforms, this.moment.etat, level === 'eco', this.reducedMotion);
     this.sun.name = 'sortie_astre';
     this.hemi.name = 'sortie_ambiance';
     this.applyMoment(0, 0, 0);
@@ -400,7 +403,7 @@ export class DriveEngine {
   attach(scene: Scene, camera: PerspectiveCamera): void {
     this.attached = { scene, fog: scene.fog, environment: scene.environment };
     this.band.layers.set(PROBE_ONLY_LAYER);
-    scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, ...this.lampLights);
+    scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
     if (this.townGlow) scene.add(this.townGlow);
     this.fogBase = fogDensity(this.profile.fogFar);
     this.fog = new FogExp2(new Color(SKY.fog), this.fogBase);
@@ -417,7 +420,7 @@ export class DriveEngine {
   detach(): void {
     const a = this.attached;
     if (!a) return;
-    a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, ...this.lampLights);
+    a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
     if (this.townGlow) a.scene.remove(this.townGlow);
     a.scene.fog = a.fog;
     a.scene.environment = a.environment;
@@ -429,6 +432,7 @@ export class DriveEngine {
     const start = resolveStart(this.route, id);
     this.startId = start.id;
     this.etincelles.reset();
+    this.glisse.reset();
     const drive = useDrive.getState();
     this.mission = rendezVousParId(drive.rendezVous?.id);
     this.seuilMission = this.mission ? seuilObjectif(this.mission.objectif, { ...this.mission, vehicule: this.vehicleId }) : null;
@@ -477,6 +481,7 @@ export class DriveEngine {
   /** Repart un peu avant `s` et roule jusqu'à elle (le pilote y arrive lancé ; départ lancé, sans les feux). */
   seek(s: number): void {
     this.etincelles.reset();
+    this.glisse.reset();
     lancerDepart(this.depart, Math.max(0, s - 90), this.rail.loop);
     this.pilot.setHold?.(false);
     this.pilot.reset(Math.max(0, s - 90));
@@ -489,7 +494,9 @@ export class DriveEngine {
   setModel(model: DriveModel | null): void {
     const rig = this.rig;
     this.vehicleReady = model !== null;
-    this.sillage?.essieu.set(0, 0, 0);
+    const { joueur } = this.glisse;
+    joueur.essieu.set(0, 0, 0);
+    joueur.motrices = this.pilot.transmission !== 'traction';
     rig.reflet = model?.reflet ?? null;
     rig.wheels = model?.wheels ?? [];
     rig.steering = model?.steering ?? [];
@@ -506,15 +513,21 @@ export class DriveEngine {
       rig.headSpread = model.headSpread;
       // Couleur de la lumière des phares sur la route (Custom › Phares).
       this.uniforms.pmbHeadColor.value.copy(model.headColor);
-      rig.measure = withWheels(model, rig, this.sillage?.essieu);
+      rig.measure = withWheels(model, rig, joueur.essieu);
       this.pilot.setSize?.(rig.measure.halfWidth, rig.measure.halfLength);
       this.duel?.mesurerJoueur(rig.measure.halfWidth, rig.measure.halfLength);
     }
+    this.sillage?.essieu.copy(joueur.essieu);
   }
 
   /** Duel : le modèle de l'adversaire posé (ou retiré) ; tombé, la course se court sans lui. */
   setAdversaire(model: ModeleAdversaire | null): void {
-    if (this.duel && this.duelRig) poserModeleAdversaire(this.duelRig, this.duel, model);
+    if (!this.duel || !this.duelRig) return;
+    poserModeleAdversaire(this.duelRig, this.duel, model);
+    const { rival } = this.glisse;
+    rival.essieu.set(0, 0, 0);
+    rival.motrices = this.duel.pilote.pilot.transmission !== 'traction';
+    if (model) withWheels(model, this.duelRig, rival.essieu);
   }
 
   adversaireAbsent(): void {
@@ -779,7 +792,14 @@ export class DriveEngine {
     // Poussière au sec, en roulant vite : quelques grains qui filent dans les phares.
     const dust = this.reducedMotion || this.level === 'eco' ? 0 : (1 - wet) * Math.min(1, Math.max(0, (motion.speed - 14) / 20)) * 0.6;
     const pluiePneus = this.reducedMotion || motion.reversing || off?.mouille ? 0 : here.rain;
-    this.sillage?.suivre(this.time, motion.speed, pluiePneus, look.phares * (motion.braking ? 1 : 0.68));
+    // Pneus qui glissent (glisse.ts) : fumée ou poudre et traces, pour le joueur et l'adversaire ; sur le mouillé, la gerbe grossit.
+    const { glisse } = this;
+    glisse.group.visible = !off?.glisse;
+    glisse.densite = this.degraded ? 0.5 : 1;
+    glisse.avancer(dt, look, rig, motion.braking);
+    glisse.suivre(dt, glisse.joueur, rig.group, motion, here);
+    if (this.duel && this.duelRig) glisse.suivre(dt, glisse.rival, this.duelRig.group, this.duel.pilote.pilot.motion, here);
+    this.sillage?.suivre(this.time, motion.speed, pluiePneus, look.phares * (motion.braking ? 1 : 0.68), off?.glisse ? 0 : glisse.joueur.dose, motion.drift ?? 0);
     this.rain.visible = (wet > 0.03 || dust > 0.02) && !off?.gouttes && this.density > 0.02;
     if (this.rain.visible) {
       const rain = this.rain.material.uniforms;
@@ -1109,6 +1129,7 @@ export class DriveEngine {
     this.sky.material.dispose();
     this.etincelles.dispose();
     this.sillage?.dispose();
+    this.glisse.dispose();
     this.rain.geometry.dispose();
     this.rain.material.dispose();
     this.probe.dispose();

@@ -230,6 +230,8 @@ test.describe('format « Drift »', () => {
     await expect(direction.getByRole('button', { name: 'Non', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(direction.getByRole('button', { name: 'Oui', exact: true })).toBeDisabled();
     await expect(panneau).toContainText('Au drift, pas de conduite assistée');
+    // Le téléphone vibre à chaque drift, et ce réglage le coupe.
+    await expect(panneau.getByRole('button', { name: 'Vibrations' })).toHaveAttribute('aria-pressed', 'true');
     await fermerReglages(page);
     await commencerCourse(page, { parti: true });
     const affichage = page.locator('.drive-drift');
@@ -240,6 +242,8 @@ test.describe('format « Drift »', () => {
     await expect(affichage.locator('.drive-drift-aide')).toBeVisible();
     await expect(affichage.locator('.drive-drift-aide')).toContainText('FREIN');
     await expect(affichage.locator('.drive-drift-aide')).toContainText('DRIFT');
+    // La prochaine médaille et ce qui manque.
+    await expect(affichage.locator('.drive-drift-score')).toContainText(/Encore [\d\s\u202f]+ pour le bronze/);
     await expect(page.getByRole('button', { name: 'Drift', exact: true })).toBeVisible();
     await shot(page, '01c-ligne-d-aide-844x390');
     await suivreCompteur(page);

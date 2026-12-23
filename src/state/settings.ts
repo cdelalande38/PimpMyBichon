@@ -17,6 +17,8 @@ export interface Settings {
   autoPlay: boolean;
   /** Taille du texte de l'interface. */
   textSize: TextSize;
+  /** Le téléphone vibre un coup quand un drift est compté, gagne un cran ou se perd (là où il sait vibrer). */
+  vibrations: boolean;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   autoRotate: true,
   autoPlay: true,
   textSize: 'normal',
+  vibrations: true,
 });
 
 function oneOf<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -44,5 +47,6 @@ export function sanitizeSettings(raw: unknown): Settings {
       typeof source.autoRotate === 'boolean' ? source.autoRotate : DEFAULT_SETTINGS.autoRotate,
     autoPlay: typeof source.autoPlay === 'boolean' ? source.autoPlay : DEFAULT_SETTINGS.autoPlay,
     textSize: oneOf(TEXT_SIZES, source.textSize, DEFAULT_SETTINGS.textSize),
+    vibrations: typeof source.vibrations === 'boolean' ? source.vibrations : DEFAULT_SETTINGS.vibrations,
   };
 }

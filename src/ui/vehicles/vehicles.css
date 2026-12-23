@@ -152,6 +152,19 @@
   }
 }
 
+/* Téléphone debout : la galerie garde le dock dans le tiers bas (« Retour » sous le pouce) et défile en hauteur. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .catalogue-vehicules {
+    max-height: calc(100dvh / 3 - 5rem - var(--safe-b));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+  .vehicule-carte .apercu {
+    aspect-ratio: 2.6;
+  }
+}
+
 .vehicule-prepa {
   position: absolute;
   top: 4px;

@@ -141,6 +141,8 @@ export interface DriveRig {
   /** Éblouissement des phares vus de face. */
   glareGain: { value: number };
   tailGain: { value: number };
+  /** Lueur des néons du bas de caisse à cette image (couleur × force, noire éteints) : la fumée des pneus la prend. */
+  readonly neon: Color;
   /** Ombre portée par l'astre (le jour) : la silhouette du véhicule (src/render/sunShadow.ts), tournée vers le soleil par le moteur de la scène. */
   cast: { mesh: Mesh; material: ShaderMaterial } | null;
 }
@@ -210,6 +212,7 @@ export function createRig(pluie?: { value: number }, eclairage?: NightUniforms):
     beamGain: { value: 0.05 },
     glareGain: { value: 1 },
     tailGain: { value: 1 },
+    neon: new Color(0, 0, 0),
     cast: null,
   };
 }

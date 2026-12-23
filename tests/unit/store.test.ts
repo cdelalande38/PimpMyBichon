@@ -46,22 +46,25 @@ describe('store des réglages', () => {
     first.getState().change('quality', 'eco');
     first.getState().change('autoRotate', false);
     first.getState().change('autoPlay', false);
+    first.getState().change('vibrations', false);
     await vi.waitFor(async () =>
       expect(await savedSettings()).toEqual({
         quality: 'eco',
         autoRotate: false,
         textSize: 'tres-grand',
         autoPlay: false,
+        vibrations: false,
       }),
     );
 
     const second = await launch();
-    const { quality, autoRotate, textSize, autoPlay } = second.getState();
-    expect({ quality, autoRotate, textSize, autoPlay }).toEqual({
+    const { quality, autoRotate, textSize, autoPlay, vibrations } = second.getState();
+    expect({ quality, autoRotate, textSize, autoPlay, vibrations }).toEqual({
       quality: 'eco',
       autoRotate: false,
       textSize: 'tres-grand',
       autoPlay: false,
+      vibrations: false,
     });
   });
 
@@ -74,6 +77,7 @@ describe('store des réglages', () => {
       'autoRotate',
       'quality',
       'textSize',
+      'vibrations',
     ]);
   });
 
@@ -105,6 +109,7 @@ describe('store des réglages', () => {
     expect(useSettings.getState().quality).toBe('max');
     expect(useSettings.getState().autoRotate).toBe(true);
     expect(useSettings.getState().autoPlay).toBe(true);
+    expect(useSettings.getState().vibrations).toBe(true);
   });
 
   it('revient à l’origine sur demande', async () => {

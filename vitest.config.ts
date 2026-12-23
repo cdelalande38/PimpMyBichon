@@ -7,5 +7,7 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
     restoreMocks: true,
+    // Les tests de géométrie et de simulation calculent jusqu'à 40 s sur une machine chargée, sans rien attendre.
+    testTimeout: 60_000,
   },
 });

@@ -36,7 +36,7 @@ interface Noeud {
 /** Contexte audio de façade : il compte ce qu'on lui demande, ne joue rien. */
 function faux(etat: 'running' | 'suspended' = 'running') {
   const noeud = (): Noeud => ({ gain: { value: 1 }, connect: vi.fn((autre: unknown) => autre), disconnect: vi.fn() });
-  const sources: { buffer: { nom: string }; start: ReturnType<typeof vi.fn>; gain?: Noeud }[] = [];
+  const sources: { buffer: { nom: string }; playbackRate: Param; start: ReturnType<typeof vi.fn>; gain?: Noeud }[] = [];
   const gains: Noeud[] = [];
   const ctx = {
     state: etat,
@@ -47,7 +47,7 @@ function faux(etat: 'running' | 'suspended' = 'running') {
       return n;
     }),
     createBufferSource: vi.fn(() => {
-      const source = { buffer: { nom: '' }, start: vi.fn(), disconnect: vi.fn(), onended: null as unknown, connect: vi.fn() };
+      const source = { buffer: { nom: '' }, playbackRate: { value: 1 }, start: vi.fn(), disconnect: vi.fn(), onended: null as unknown, connect: vi.fn() };
       source.connect = vi.fn((cible: Noeud) => {
         (source as { gain?: Noeud }).gain = cible;
         return cible;
@@ -124,6 +124,14 @@ describe('lecteur des sons d’interface', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('hors ligne'))));
     const l2 = lecteur(faux());
     await expect(l2.jouer('gain')).resolves.toBe(false);
+  });
+
+  it('les sons du drift reprennent ces prises à une autre hauteur', async () => {
+    vi.stubGlobal('fetch', reponses(INDEX));
+    const audio = faux();
+    const l = lecteur(audio);
+    for (const son of ['gain', 'drift-cran', 'drift-perdu'] as const) await l.jouer(son);
+    expect(audio.sources.map((s) => s.playbackRate.value)).toEqual([1, SONS_INTERFACE['drift-cran'].hauteur, SONS_INTERFACE['drift-perdu'].hauteur]);
   });
 
   it('un emplacement sans fichier reste muet, l’autre joue', async () => {

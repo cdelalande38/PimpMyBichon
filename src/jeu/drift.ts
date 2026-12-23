@@ -30,10 +30,14 @@ export interface EtatDrift {
   fins: number;
   /** Contact avec le bord, cumulé (s, jusqu'à `bordMax`) : monte au contact, redescend deux fois moins vite dégagé. */
   bord: number;
+  /** Payé plein tarif en ce moment (en virage). */
+  virage: boolean;
+  /** Avancement vers le prochain cran du multiplicateur, de 0 à 1. */
+  progres: number;
 }
 
 export function createEtatDrift(): EtatDrift {
-  return { cote: 0, points: 0, duree: 0, droit: 0, mult: 1, depuis: Infinity, total: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1, dernier: 0, fins: 0, bord: 0 };
+  return { cote: 0, points: 0, duree: 0, droit: 0, mult: 1, depuis: Infinity, total: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1, dernier: 0, fins: 0, bord: 0, virage: false, progres: 0 };
 }
 
 export function remettreDrift(e: EtatDrift): EtatDrift {
@@ -51,6 +55,8 @@ export function remettreDrift(e: EtatDrift): EtatDrift {
   e.dernier = 0;
   e.fins = 0;
   e.bord = 0;
+  e.virage = false;
+  e.progres = 0;
   return e;
 }
 

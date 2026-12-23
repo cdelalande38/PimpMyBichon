@@ -161,17 +161,33 @@ export const PONCTUELS_ROUTE: readonly PonctuelRoute[] = Object.freeze([
 /** Famille de bruitages d'interface (public/assets/audio/sfx/interface/). */
 export const FAMILLE_INTERFACE = 'interface';
 
-/** Les sons d'interface que l'app demande : `gain` (haut fait, objet débloqué, médaille, record), `dollars` (de l'argent seul). */
-export type SonInterface = 'gain' | 'dollars';
+/**
+ * Les sons d'interface que l'app demande : `gain` (haut fait, objet débloqué, médaille, record), `dollars` (de l'argent seul),
+ * et ceux du drift, qui reprennent ces prises à une autre hauteur.
+ */
+export type SonInterface = 'gain' | 'dollars' | 'drift-compte' | 'drift-cran' | 'drift-perdu';
 
 /**
  * Qui joue quoi : l'emplacement de l'index, son niveau (de 0 à 1, avant le curseur « Route ») et `gainDb`, le
  * coup de pouce en dB posé au-dessus du gain de chaque prise (sfx.json). Retour du 22 novembre 2026, « on
  * n'entend pas trop » : +5 dB sur les deux. Les crêtes des prises (-1,2 dB au plus fort) dépassent alors 0 dB
  * avant la sortie, que le limiteur du moteur tient (src/audio/sfx/interface.ts) ; retoucher ici, pas dans sfx.json
- * (`npm run sons:build` le réécrit).
+ * (`npm run sons:build` le réécrit). `hauteur` : vitesse de lecture (1 : celle de la prise ; plus haut, plus aigu et plus court).
  */
-export const SONS_INTERFACE: Readonly<Record<SonInterface, { emplacement: string; niveau: number; gainDb: number }>> = Object.freeze({
+export const SONS_INTERFACE: Readonly<Record<SonInterface, { emplacement: string; niveau: number; gainDb: number; hauteur?: number }>> = Object.freeze({
   gain: { emplacement: 'gain', niveau: 1, gainDb: 5 },
   dollars: { emplacement: 'dollars', niveau: 1, gainDb: 5 },
+  'drift-compte': { emplacement: 'dollars', niveau: 0.6, gainDb: 5 },
+  'drift-cran': { emplacement: 'gain', niveau: 0.6, gainDb: 5, hauteur: 1.5 },
+  'drift-perdu': { emplacement: 'gain', niveau: 0.6, gainDb: 5, hauteur: 0.6 },
+});
+
+/** Ce qui s'entend et se sent pendant un drift : compté, un cran de plus, perdu. */
+export type RetourDrift = 'compte' | 'cran' | 'perdu';
+
+/** Son et vibration (ms : marche, arrêt, marche…) de chacun (src/ui/drive/DriftCompteur.tsx). */
+export const RETOURS_DRIFT: Readonly<Record<RetourDrift, { son: SonInterface; vibration: VibratePattern }>> = Object.freeze({
+  compte: { son: 'drift-compte', vibration: 25 },
+  cran: { son: 'drift-cran', vibration: [20, 40, 35] },
+  perdu: { son: 'drift-perdu', vibration: 120 },
 });

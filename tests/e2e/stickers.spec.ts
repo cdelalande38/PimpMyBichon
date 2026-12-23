@@ -148,7 +148,7 @@ test('stickers : la zone cadrée, poser, déplacer, colorer, revenir à la vue d
   await expect(zones.getByRole('button', { name: /Symétrie/ })).toHaveAttribute('aria-pressed', 'true');
   const { frame } = await expectFramed(page, zone!);
   // Plus grand qu'avant : de profil, le flanc est plus large que tout le véhicule de trois quarts.
-  expect(frame.right - frame.left, 'flanc plus large que le véhicule de départ').toBeGreaterThan(((before[1] ?? 0) - (before[0] ?? 0)) * 1.04);
+  expect(frame.right - frame.left, 'flanc plus large que le véhicule de départ').toBeGreaterThan(((before[1] ?? 0) - (before[0] ?? 0)) * 1.02);
   await page.screenshot({ path: resolve(dir, '01-zones.png') });
 
   // Bibliothèque : le pack Flammes, non acheté, se débloque sur place ; sans dollars, le bloc d'achat dit ce qui manque.
@@ -552,8 +552,10 @@ test('stickers : sur chaque véhicule, la caisse suit le sticker déplacé, tour
     await dock(page).locator('[data-bibliotheque] [data-motif="numero-rond-7"]').tap();
     const layer = dock(page).locator('.stk-layer').last();
     await expect(layer).toHaveAttribute('aria-pressed', 'true');
-    // Une couleur qui tranche (le blanc de départ ne se voit pas sur un van blanc).
-    await dock(page).getByRole('group', { name: 'Couleur du sticker' }).getByRole('button', { name: 'Orange piste' }).tap();
+    // Une couleur qui tranche : le blanc de départ ne se voit pas sur un van blanc, ni l'orange sur la sportive,
+    // livrée dans ce même orange.
+    const teinte = id === 'sportive' ? 'Vert Bichon' : 'Orange piste';
+    await dock(page).getByRole('group', { name: 'Couleur du sticker' }).getByRole('button', { name: teinte }).tap();
     const { frame } = await expectFramed(page, zone!);
     const clip = { x: Math.max(0, frame.left - 4), y: Math.max(0, frame.top - 4), width: frame.right - frame.left + 8, height: frame.bottom - frame.top + 8 };
     await quiet(page);

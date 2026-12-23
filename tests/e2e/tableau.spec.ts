@@ -75,7 +75,9 @@ for (const vehicle of ['concept', 'cox', 'van']) {
     test.skip(!declare, `${vehicle} ne déclare aucun instrument`);
     await expect(stage(page)).toHaveAttribute('data-tableau', /^\d+$/, { timeout: 60_000 });
     await page.screenshot({ path: resolve(dir, `${vehicle}-embarquee-depart.png`) });
-    // La vitesse monte, le tableau la suit (même arrondi que le compteur de l'écran).
+    // Le véhicule ne roule pas seul : on tient l'accélérateur. La vitesse monte, le tableau la suit (même arrondi
+    // que le compteur de l'écran).
+    await page.keyboard.down('ArrowUp');
     await expect.poll(async () => (await lire(page)).ecran, { timeout: 150_000 }).toBeGreaterThan(20);
     // À vitesse stabilisée, le tableau montre exactement le compteur de l'écran.
     await expect
@@ -88,6 +90,7 @@ for (const vehicle of ['concept', 'cox', 'van']) {
       )
       .toBe(true);
     await page.screenshot({ path: resolve(dir, `${vehicle}-embarquee-roule.png`) });
+    await page.keyboard.up('ArrowUp');
     // Une autre caméra : plus rien n'est affiché (la valeur disparaît).
     await choisirCamera(page, 'Bord de route');
     await expect(stage(page)).not.toHaveAttribute('data-camera', 'embarquee');

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
+import { SOURIS } from '../../src/ui/drive/manche.ts';
 import { attendreApercu, attendreRoute, attendreSurLaRoute, capture, choisirCamera, commencerCourse, ENTREE_SORTIE, entreeSortie, etapeSortie, fermerReglages, openApp, openEntry, ouvrirCiel, ouvrirReglages, rentrerAuGarage, waitForScene } from './helpers.ts';
 
 // Sortie de nuit, lot 1 (§ 5.5) : on entre par le menu (Garage · Sortie), on roule, on change
@@ -100,7 +101,8 @@ test.describe('sortie de nuit', () => {
     const before = await numberAttr(page, 'data-vitesse');
     await page.mouse.move(cx, cy);
     await page.mouse.down();
-    await page.mouse.move(cx, cy + 70, { steps: 4 });
+    // À la souris, la course verticale est plus longue que le rayon du manche : on va au-delà pour être à fond.
+    await page.mouse.move(cx, cy + SOURIS.vertical + 10, { steps: 4 });
     await attendreSurLaRoute(page, 'frein à fond', () => numberAttr(page, 'data-vitesse'), (v) => v < Math.max(1, before - 10), { secondes: 6 });
     await expect(page.locator('.drive-manche')).toHaveAttribute('data-frein', '1.00');
     await page.mouse.up();

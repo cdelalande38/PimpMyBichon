@@ -180,12 +180,17 @@ async function nomEntier(page: Page): Promise<void> {
   expect(mesure.texte.length).toBeGreaterThan(3);
 }
 
-/** Garde le doigt `id` posé en (x, y) jusqu'à l'arrêt complet, puis le lève. */
+/**
+ * Garde le doigt posé en (x, y) jusqu'à l'arrêt, puis le lève. Frein tenu à l'arrêt, le véhicule recule après
+ * 0,42 s de route : à peu d'images par seconde, le relevé peut manquer le zéro et ne voir que le recul
+ * (qui ne part que d'un arrêt). On lève alors le doigt, et le véhicule doit s'immobiliser.
+ */
 async function jusquALArret(page: Page, doigts: Doigts, x: number, y: number, glisse = 0): Promise<void> {
   await doigts.poser(1, x, y);
   if (glisse) await doigts.glisser(1, x, y + glisse);
-  await expect.poll(() => kmh(page), { timeout: 150_000 }).toBeLessThanOrEqual(0);
+  await expect.poll(async () => (await kmh(page)) <= 0 || (await stage(page).getAttribute('data-recul')) === 'oui', { timeout: 150_000 }).toBe(true);
   await doigts.toutLever();
+  await expect.poll(() => kmh(page), { timeout: 150_000 }).toBeLessThanOrEqual(0);
 }
 
 async function sortir(page: Page, errors: string[]): Promise<void> {
