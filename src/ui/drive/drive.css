@@ -517,6 +517,14 @@
   color: var(--ambre);
 }
 
+:is(.plan-or, .plan-record) b {
+  white-space: nowrap;
+}
+
+.plan-record small {
+  display: block;
+}
+
 /* Deux départs par rangée au téléphone, quatre sur grand écran. */
 .entree-departs {
   display: grid;
@@ -1457,8 +1465,9 @@ body:has(.drive-top) .tuto-aide {
   touch-action: none;
 }
 
-.drive-drift-btn[data-drift='lent'] {
-  color: #dbc9aa;
+.drive-drift-btn[data-drift='attente'] {
+  border-style: dashed;
+  color: #a99f8e;
 }
 
 .drive-drift-btn:active,
@@ -1568,6 +1577,24 @@ body:has(.drive-top) .tuto-aide {
 .drive-manche-repere[data-repere='frein'] {
   top: calc(100% + 0.25rem);
   color: #ff8a95;
+}
+
+/* DRIFT au-dessus de Gaz (portrait, format Drift) : le pouce poussé jusque-là la tient (MANCHE_DRIFT). */
+.drive-manche-repere[data-repere='drift'] {
+  bottom: calc(100% + 1.75rem);
+  padding: 0.5rem 1.5rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  color: #ffbf52;
+  background: rgba(16, 14, 26, 0.9);
+  font-size: 0.8125rem;
+  text-shadow: none;
+}
+
+.drive-manche[data-drift='true'] .drive-manche-repere[data-repere='drift'] {
+  border-color: #ffbf52;
+  color: #180e09;
+  background: #ffbf52;
 }
 
 /* Amorce : où poser le pouce, tant qu'on ne roule pas (en bas au milieu, au-dessus de la barre). */

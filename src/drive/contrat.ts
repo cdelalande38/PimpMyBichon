@@ -81,6 +81,8 @@ export interface DriveInput {
    * réserve suffisante) ; absent ou inchangé : rien.
    */
   nos?: number;
+  /** DRIFT tenu : la glisse part dès qu'elle le peut et garde son angle ; relâché, elle se referme. */
+  drift?: boolean;
 }
 
 /** Mouvement du véhicule sur le rail, avancé par le pilote. */
@@ -140,6 +142,8 @@ export interface DriveMotion {
    * la caméra utilise `travelYaw`, indépendant de l’amortissement de la caisse après un choc.
    */
   drift?: number;
+  /** L'impulsion d'un appui sur DRIFT (ou d'un coup de frein) : 0 aucune, 1 elle lance la glisse, 2 elle en relance une déjà partie. */
+  elan?: 0 | 1 | 2;
   /**
    * Patinage des roues motrices, de 0 (elles tiennent) à 1 (elles patinent franchement), adouci : la
    * poussée du moteur dépasse la motricité (départ plein gaz, surtout sous la pluie ou sur la neige).
@@ -190,6 +194,8 @@ export interface Pilot {
   readonly gripDisponible?: number;
   /** Impulsion du frein à main, consommée au prochain pas. */
   demanderDrift?(): void;
+  /** Un appui sur DRIFT, là, maintenant, ferait partir la caisse. */
+  readonly driftPret?: boolean;
   readonly contact?: number;
   /** Moteur et boîte (pilote de src/drive/pilote.ts) ; absent d'un pilote qui n'en tient pas. */
   readonly train?: DriveTrain;

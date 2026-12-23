@@ -2,26 +2,31 @@
 // vaut un drift, et les paliers des médailles. Le calcul est dans src/jeu/drift.ts ; la glisse elle-même (le
 // coup de frein, l'angle tenu au gaz) dans src/data/adherence.ts (`DRIFT`) et src/drive/pilote.ts.
 //
-// Un drift : la caisse en travers d'au moins `angleMin`, à `vitesseMin` au moins. Il rapporte, chaque
-// seconde, `parSeconde` points à `angleRef` et `vitesseRef`, en proportion de l'angle (compté jusqu'à
-// `angleMax`) et de la vitesse (jusqu'à `vitesseMax`) : l'angle, la vitesse et la durée comptent. Il finit
-// quand la caisse reste droite `tolerance` s ; plus court que `dureeMin`, il ne compte pas. Un drift qui
-// commence moins de `enchainement` s après le précédent (ou qui change de côté sans se remettre droit)
-// monte le multiplicateur d'un cran, jusqu'à `multMax`. Rester au bord (`bordMax` s de contact cumulé : un
-// frôlement ne coûte que les points de l'instant), ou partir en tête-à-queue (au-delà de `toupie`), perd le
-// drift en cours et remet le multiplicateur à 1 ; tant qu'on y est, aucun drift ne commence. Le compteur ne
-// montre un drift (en cours, compté ou perdu) qu'à partir de `affichage` points : pas de « 2 » qui clignote.
+// Un drift : la caisse en travers d'au moins `angleMin`, à `vitesseMin` au moins. Il rapporte, chaque seconde,
+// `parSeconde` points à `angleRef` et `vitesseRef`, en proportion de l'angle (compté jusqu'à `angleMax`) et de la
+// vitesse au-delà de `vitesseMin` (jusqu'à `vitesseMax`). C'est le virage qui paie : plein tarif quand la route tourne
+// du côté du drift, `horsVirage` de ce tarif ailleurs (en ligne droite, à contre-courbe). Les zones payées viennent des
+// virages de la route, sans donnée de carte : là où son rayon descend sous `zone.rayonMax` m, plus `zone.marge` m
+// avant et après (l'entrée et la sortie), une case tous les `zone.pas` m.
+//
+// Un drift finit quand la caisse reste droite `tolerance` s ; plus court que `dureeMin`, il ne compte pas. Le
+// multiplicateur (jusqu'à `multMax`) monte quand on tient : un cran toutes les `cran` s payées plein tarif, moins vite
+// sous `franc` points par seconde (un drift pauvre), et un de plus à la fin du drift si la jauge a dépassé `bon`. Un
+// cran vaut pour les points à venir. Il se garde `enchainement` s sans drift payé, d'un virage à l'autre. Marteler DRIFT
+// ne paie pas : l'impulsion d'un appui ne remplit pas la jauge, et relancer une glisse déjà partie la vide, sans points.
+//
+// Rester au bord (`bordMax` s de contact cumulé : un frôlement ne coûte que les points de l'instant) perd le drift en
+// cours et `bordCrans` crans ; partir en tête-à-queue (au-delà de `toupie`) perd aussi toute la chaîne ; tant qu'on y
+// est, aucun drift ne commence. Le compteur ne montre un drift (en cours, compté ou perdu) qu'à partir de `affichage`
+// points : pas de « 2 » qui clignote.
 //
 // Paliers des médailles : simulés par `npm run courses:drift` (tools/courses/paliers-drift.mjs,
-// src/drive/simulationDrift.ts) sur chaque départ de chaque carte, avec chaque véhicule du catalogue, au
-// sec : une conduite de drift appliquée (manche qui suit l'axe de la route, un coup de frein, manche poussé du
-// côté du virage, à l'entrée de chaque virage assez serré, plein gaz ensuite, freinage au dernier moment avant
-// les virages trop vifs). Résultat versionné dans public/assets/maps/<id>/drift.json, lu ici au build ; sans ce
-// fichier, le format se court, sans médaille. L'or demande de faire aussi bien que cette conduite de robot
-// (au pouce, c'est un exploit ; ouvrir l'angle au manche, dans le virage, y aide), l'argent 60 % de son score,
-// le bronze 30 %.
+// src/drive/simulationDrift.ts) sur chaque départ de chaque carte, avec chaque véhicule du catalogue, au sec, sous la
+// pluie et sur la neige. Résultat versionné dans public/assets/maps/<id>/drift.json, lu ici au build ; sans ce fichier,
+// le format se court, sans médaille.
 
 import { SURVIRAGE } from './adherence.ts';
+import type { Weather } from '../drive/contrat.ts';
 import type { Medaille } from '../jeu/contrat.ts';
 
 export const POINTS_DRIFT = {
@@ -38,29 +43,41 @@ export const POINTS_DRIFT = {
   multMax: 5,
   toupie: SURVIRAGE.teteAQueue,
   bordMax: 0.3,
+  bordCrans: 2,
   affichage: 15,
+  horsVirage: 0.02,
+  zone: { rayonMax: 250, marge: 25, pas: 5 },
+  cran: 1.5,
+  franc: 25,
+  bon: 0.5,
 } as const;
 
-// Les anciennes sauvegardes peuvent contenir un chrono de drift en ms.
-// Un espace de clés distinct évite de le comparer à des points.
-export function cleScore(carte: string, depart: string): string {
-  return `score|${carte}|${depart}`;
+/**
+ * Clé d'un record de drift dans `meilleurs` : toutes catégories, ou celui d'un véhicule. Les scores d'avant le barème du
+ * 23 décembre 2026 (clés `score|…`, dont certains au martelage) restent dans la sauvegarde sans plus être proposés.
+ */
+export function cleScore(carte: string, depart: string, vehicule?: string): string {
+  return `drift2|${carte}|${depart}${vehicule ? `|${vehicule}` : ''}`;
 }
 
 /**
  * Ligne d'aide du format, au départ et jusqu'au premier drift compté (retour du 19 novembre 2026 : « j'ai pas
  * compris comment ») : le geste qui fait glisser en direction libre (src/data/adherence.ts, `DRIFT`).
  */
-export const AIDE_DRIFT = 'Braque et appuie sur DRIFT ou donne un coup bref de FREIN.';
+export const AIDE_DRIFT = 'À l’entrée du virage, braque et tiens DRIFT jusqu’à la sortie.';
 
-/** Part du score de référence (conduite simulée) qu'il faut pour chaque médaille, de la plus haute à la plus basse. */
+/**
+ * Part du score de référence (le conducteur simulé appliqué) qu'il faut pour chaque médaille, de la plus haute à la plus
+ * basse. Justifiées par le conducteur maladroit (0,2 s de retard, 20 % d'erreur) : presque toujours le bronze, l'argent
+ * une fois sur deux, presque jamais l'or ; `npm run courses:drift` redonne ces parts.
+ */
 export const MEDAILLES_DRIFT: readonly { id: Medaille; part: number }[] = [
   { id: 'or', part: 1 },
   { id: 'argent', part: 0.6 },
   { id: 'bronze', part: 0.3 },
 ];
 
-/** Score de référence d'un départ dans drift.json : la médiane du catalogue, et par véhicule. */
+/** Score de référence d'un départ par une météo, dans drift.json : la médiane du catalogue, et par véhicule. */
 export interface ReferenceDrift {
   score: number;
   vehicules: Readonly<Record<string, number>>;
@@ -69,31 +86,27 @@ export interface ReferenceDrift {
 /** public/assets/maps/<id>/drift.json, écrit par l'outil. */
 export interface FichierDrift {
   format: 'pmb-drift';
-  version: 1;
-  /** Par départ (MapStart.id). */
-  departs: Readonly<Record<string, ReferenceDrift>>;
+  version: 2;
+  /** Par départ (MapStart.id), puis par météo. */
+  departs: Readonly<Record<string, Readonly<Partial<Record<Weather, ReferenceDrift>>>>>;
 }
 
+const objet = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {});
 const positif = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
 /** Lecture tolérante d'un drift.json : ce qui est mal formé est écarté (pas de médaille, le format se court). */
 export function lireFichierDrift(raw: unknown): FichierDrift | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const source = raw as Record<string, unknown>;
-  if (source.format !== 'pmb-drift' || source.version !== 1) return null;
-  const departs: Record<string, ReferenceDrift> = {};
-  const brut = typeof source.departs === 'object' && source.departs !== null ? (source.departs as Record<string, unknown>) : {};
-  for (const [depart, value] of Object.entries(brut)) {
-    if (typeof value !== 'object' || value === null) continue;
-    const v = value as Record<string, unknown>;
-    if (!positif(v.score)) continue;
-    const vehicules: Record<string, number> = {};
-    if (typeof v.vehicules === 'object' && v.vehicules !== null) {
-      for (const [id, score] of Object.entries(v.vehicules as Record<string, unknown>)) if (positif(score)) vehicules[id] = score;
+  const source = objet(raw);
+  if (source.format !== 'pmb-drift' || source.version !== 2) return null;
+  const departs: Record<string, Partial<Record<Weather, ReferenceDrift>>> = {};
+  for (const [depart, parMeteo] of Object.entries(objet(source.departs))) {
+    for (const meteo of ['sec', 'pluie', 'neige'] as const) {
+      const { score, vehicules } = objet(objet(parMeteo)[meteo]);
+      if (!positif(score)) continue;
+      (departs[depart] ??= {})[meteo] = { score, vehicules: Object.fromEntries(Object.entries(objet(vehicules)).filter((e): e is [string, number] => positif(e[1]))) };
     }
-    departs[depart] = { score: v.score, vehicules };
   }
-  return { format: 'pmb-drift', version: 1, departs };
+  return { format: 'pmb-drift', version: 2, departs };
 }
 
 const FICHIERS = import.meta.glob<unknown>('../../public/assets/maps/*/drift.json', { eager: true, import: 'default' });
@@ -105,9 +118,9 @@ export const REFERENCES_DRIFT: Readonly<Record<string, FichierDrift>> = Object.f
     .filter((entry): entry is readonly [string, FichierDrift] => entry[0] !== '' && entry[1] !== null),
 );
 
-/** Score de référence d'un départ : celui du véhicule s'il a été simulé, sinon la médiane ; `null` sans référence. */
-export function scoreReference(carte: string, depart: string, vehicule?: string, references: Readonly<Record<string, FichierDrift>> = REFERENCES_DRIFT): number | null {
-  const ref = references[carte]?.departs[depart];
+/** Score de référence d'un départ par cette météo : celui du véhicule s'il a été simulé, sinon la médiane ; `null` sans référence. */
+export function scoreReference(carte: string, depart: string, meteo: Weather, vehicule?: string, references: Readonly<Record<string, FichierDrift>> = REFERENCES_DRIFT): number | null {
+  const ref = references[carte]?.departs[depart]?.[meteo];
   if (!ref) return null;
   return (vehicule ? ref.vehicules[vehicule] : undefined) ?? ref.score;
 }

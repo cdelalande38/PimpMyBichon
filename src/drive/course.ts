@@ -18,7 +18,8 @@
 import type { FormatCourse, MeteoCourse, MomentCourse, ResultatCourse, StatsCourse } from '../jeu/contrat.ts';
 import type { DriveInput, DriveMotion } from './contrat.ts';
 import { enCourse, type EtatDepart } from './depart.ts';
-import { bilanDrift, createEtatDrift, pasDrift, remettreDrift, type EtatDrift } from '../jeu/drift.ts';
+import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, remettreDrift, zonesDrift, type EtatDrift, type ZonesDrift } from '../jeu/drift.ts';
+import { liveVirages } from './virages.ts';
 
 export const MESURES = {
   /** Glissement des pneus (0 à 1) au-delà duquel on glisse. */
@@ -78,7 +79,7 @@ export function pasMesures(m: MesuresCourse, dt: number, motion: Pick<DriveMotio
 }
 
 /** Ce que la scène sait de la course à l'arrivée ; le store y ajoute le record d'avant et la médaille. */
-export type CourseFinie = Omit<ResultatCourse, 'ancienRecord' | 'ancienScore' | 'medaille'>;
+export type CourseFinie = Omit<ResultatCourse, 'ancienRecord' | 'ancienScore' | 'ancienScoreVehicule' | 'medaille'>;
 
 /** Ce qu'il faut de la scène pour clore une course. */
 export interface ContexteCourse {
@@ -121,14 +122,17 @@ export class SuiviCourse {
   readonly mesures = createMesures();
   /** Score des drifts. */
   readonly drift = createEtatDrift();
+  private zones: ZonesDrift | null = null;
 
   remettre(): void {
     remettreMesures(this.mesures);
     remettreDrift(this.drift);
+    const route = liveVirages.current;
+    this.zones = route && zonesDrift(route.rail, route.virages);
   }
 
   /** Après le pas du départ : `input` du joueur, `motion` et `contact` du pilote, NOS allumé. */
-  pas(etat: EtatDepart, dt: number, input: Pick<DriveInput, 'auto'>, motion: Pick<DriveMotion, 'speed' | 'slip' | 'drift' | 'reversing'>, contact: number, nosAllume: boolean): void {
+  pas(etat: EtatDepart, dt: number, input: Pick<DriveInput, 'auto'>, motion: Pick<DriveMotion, 's' | 'speed' | 'slip' | 'drift' | 'elan' | 'reversing'>, contact: number, nosAllume: boolean): void {
     // Le suivi publié est celui de la scène qui roule (en mode strict de React, une scène écartée a pu le publier).
     driftEnDirect.current = this.drift;
     if (!enCourse(etat) || etat.phase !== 'parti') return;
@@ -140,6 +144,6 @@ export class SuiviCourse {
     // Une manœuvre ne rapporte ni mètres de course, ni glisse.
     if (motion.reversing) return;
     pasMesures(this.mesures, dt, motion, contact, nosAllume);
-    pasDrift(this.drift, dt, motion.drift ?? 0, motion.speed, contact);
+    pasDrift(this.drift, dt, motion.drift ?? 0, motion.speed, contact, cotesPayes(this.zones, motion.s), motion.elan ?? 0);
   }
 }

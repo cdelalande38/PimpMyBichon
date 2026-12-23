@@ -66,6 +66,14 @@ export function lireManche(dx: number, dy: number, rayon: number = MANCHE.rayon,
   return result;
 }
 
+/** Format Drift, en portrait : le manche poussé plus haut que Gaz tient DRIFT (parts du rayon, pour le prendre et le garder). */
+export const MANCHE_DRIFT = { prend: 1.6, garde: 1.3 } as const;
+
+/** DRIFT tenu au manche : `dy` depuis la base (px, y vers le bas), `tenu` s'il l'était déjà. */
+export function driftAuManche(dy: number, tenu: boolean, rayon: number = MANCHE.rayon): boolean {
+  return -dy >= rayon * (tenu ? MANCHE_DRIFT.garde : MANCHE_DRIFT.prend);
+}
+
 /** Ce qu'une manette physique (API Gamepad, disposition standard) donne à lire. */
 export interface ManettePhysique {
   readonly axes: readonly number[];

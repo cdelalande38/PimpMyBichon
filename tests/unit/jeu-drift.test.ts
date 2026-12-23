@@ -11,93 +11,222 @@ import { lireFichierDrift, medailleDrift, paliersDrift, POINTS_DRIFT, REFERENCES
 import { HAUTS_FAITS } from '../../src/data/hautsFaits.ts';
 import { MAPS } from '../../src/data/maps.ts';
 import { stickerById } from '../../src/data/stickers.ts';
+import { VEHICLES } from '../../src/data/vehicles.ts';
+import type { Rail } from '../../src/drive/contrat.ts';
 import { courseFinie, createMesures } from '../../src/drive/course.ts';
 import { armerDepart, createDepart } from '../../src/drive/depart.ts';
+import type { Virages } from '../../src/drive/virages.ts';
 import { cloturer } from '../../src/jeu/cloture.ts';
 import type { Bilan, ResultatCourse } from '../../src/jeu/contrat.ts';
-import { bilanDrift, createEtatDrift, pasDrift, pointsParSeconde, type EtatDrift } from '../../src/jeu/drift.ts';
+import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, pointsParSeconde, zonesDrift, type EtatDrift } from '../../src/jeu/drift.ts';
 import { etatVide } from '../../src/jeu/etat.ts';
 import { calculerGains } from '../../src/jeu/gains.ts';
 import { resultatDe } from '../../src/state/drive.ts';
-import { FinCourseVue } from '../../src/ui/drive/FinCourseVue.tsx';
+import { FinCourseVue, formatPoints, ligneRecordDrift } from '../../src/ui/drive/FinCourseVue.tsx';
 
 const DT = 1 / 30;
+const P = POINTS_DRIFT;
 
-/** `seconds` s à cet angle (rad) et cette vitesse (m/s), sans toucher le bord. */
-function rouler(e: EtatDrift, seconds: number, angle: number, vitesse = 15, contact = 0): void {
-  for (let t = 0; t < seconds - 1e-9; t += DT) pasDrift(e, DT, angle, vitesse, contact);
+/** `seconds` s à cet angle (rad) et cette vitesse (m/s) ; `payes` : côtés payés ici (3, les deux) ; `elan` : l'impulsion en cours. */
+function rouler(e: EtatDrift, seconds: number, angle: number, vitesse = 15, contact = 0, payes = 3, elan = 0): void {
+  for (let t = 0; t < seconds - 1e-9; t += DT) pasDrift(e, DT, angle, vitesse, contact, payes, elan);
 }
+
+/** Rail d'essai : tout droit, sauf les courbures données entre deux abscisses. */
+function railCourbe(length: number, loop: boolean, courbes: { de: number; a: number; k: number }[]): Rail {
+  return {
+    length,
+    loop,
+    poseAt: (s, pose) => {
+      pose.curvature = courbes.find((c) => s >= c.de && s <= c.a)?.k ?? 0;
+      return pose;
+    },
+  } as Rail;
+}
+
+describe('zones payées', () => {
+  it('la courbe et ses abords, de son côté seulement ; la partie presque droite d’un long virage ne paie pas', () => {
+    const rail = railCourbe(1000, false, [{ de: 300, a: 360, k: 1 / 40 }, { de: 360, a: 560, k: 1 / 900 }]);
+    const zones = zonesDrift(rail, { liste: [{ debut: 300, fin: 560, sens: 1 }] } as unknown as Virages);
+    expect(cotesPayes(zones, 330)).toBe(1);
+    expect(cotesPayes(zones, 300 - P.zone.marge + 1)).toBe(1);
+    expect(cotesPayes(zones, 360 + P.zone.marge - 1)).toBe(1);
+    for (const s of [0, 240, 420, 550, 999, 5000, -10]) expect(cotesPayes(zones, s), String(s)).toBe(0);
+    expect(cotesPayes(null, 330)).toBe(0);
+  });
+
+  it('dans un S les deux côtés se recouvrent ; sur une boucle, la zone passe la ligne', () => {
+    const rail = railCourbe(1000, true, [{ de: 0, a: 40, k: -1 / 30 }, { de: 50, a: 90, k: 1 / 30 }]);
+    const zones = zonesDrift(rail, { liste: [{ debut: 0, fin: 40, sens: -1 }, { debut: 50, fin: 90, sens: 1 }] } as unknown as Virages);
+    expect(cotesPayes(zones, 45)).toBe(3);
+    expect(cotesPayes(zones, 10)).toBe(2);
+    expect(cotesPayes(zones, 990)).toBe(2);
+    expect(cotesPayes(zones, 900)).toBe(0);
+  });
+});
 
 describe('score des drifts', () => {
   it('l’angle, la vitesse et la durée comptent ; le drift compte une fois la caisse droite', () => {
-    expect(pointsParSeconde(POINTS_DRIFT.angleRef, POINTS_DRIFT.vitesseRef)).toBeCloseTo(POINTS_DRIFT.parSeconde, 6);
+    expect(pointsParSeconde(P.angleRef, P.vitesseRef)).toBeCloseTo(P.parSeconde, 6);
     expect(pointsParSeconde(1, 15)).toBeGreaterThan(pointsParSeconde(0.5, 15));
     expect(pointsParSeconde(0.5, 30)).toBeGreaterThan(pointsParSeconde(0.5, 15));
-    // Au-delà de l'angle compté, rien de plus.
-    expect(pointsParSeconde(1.3, 15)).toBe(pointsParSeconde(POINTS_DRIFT.angleMax, 15));
+    // Au-delà de l'angle compté, rien de plus ; à la vitesse la plus basse, rien.
+    expect(pointsParSeconde(1.3, 15)).toBe(pointsParSeconde(P.angleMax, 15));
+    expect(pointsParSeconde(0.5, P.vitesseMin)).toBe(0);
     const e = createEtatDrift();
-    rouler(e, 2, 0.5);
+    rouler(e, 1.2, 0.5);
     expect(e.cote).toBe(1);
     expect(e.total).toBe(0);
     rouler(e, 1, 0);
     expect(e.cote).toBe(0);
     expect(e.nombre).toBe(1);
-    expect(e.total).toBeGreaterThan(190);
-    expect(e.total).toBeLessThan(210);
-    expect(e.plusLong).toBeCloseTo(2, 1);
+    expect(e.total).toBeGreaterThan(110);
+    expect(e.total).toBeLessThan(130);
+    expect(e.plusLong).toBeCloseTo(1.2, 1);
     expect(e.dernier).toBe(e.total);
   });
 
   it('sous l’angle ou trop lent : rien ; un drift trop court ne compte pas', () => {
     const e = createEtatDrift();
-    rouler(e, 3, POINTS_DRIFT.angleMin * 0.9);
-    rouler(e, 3, 0.6, POINTS_DRIFT.vitesseMin * 0.8);
-    rouler(e, POINTS_DRIFT.dureeMin * 0.5, -0.6);
+    rouler(e, 3, P.angleMin * 0.9);
+    rouler(e, 3, 0.6, P.vitesseMin * 0.8);
+    rouler(e, P.dureeMin * 0.5, -0.6);
     rouler(e, 1, 0);
     expect(e.total).toBe(0);
     expect(e.nombre).toBe(0);
     expect(e.mult).toBe(1);
   });
 
-  it('enchaîner sans se remettre droit multiplie ; attendre trop casse la chaîne', () => {
+  it('le virage paie : en ligne droite ou à contre-courbe, presque rien, et le multiplicateur ne monte pas', () => {
+    const en = (payes: number) => {
+      const e = createEtatDrift();
+      rouler(e, 4, 0.5, 15, 0, payes);
+      return e;
+    };
+    const plein = en(1);
+    expect(plein.virage).toBe(true);
+    // La caisse à gauche : le côté droit (2) ne la paie pas plus que la ligne droite.
+    for (const payes of [0, 2]) {
+      const e = en(payes);
+      expect(e.virage).toBe(false);
+      expect(e.progres).toBe(0);
+      expect(e.mult).toBe(1);
+      expect(bilanDrift(e).score).toBeLessThan(bilanDrift(en(1)).score * 0.02);
+    }
+  });
+
+  it('tenir paie : un cran toutes les `cran` s, le progrès va de 0 à 1, plafond à 5 ; un cran ne revalorise pas les points déjà pris', () => {
     const e = createEtatDrift();
-    rouler(e, 1.5, 0.5);
+    let avant = 0;
+    let crans = 0;
+    for (let t = 0; t < 10; t += DT) {
+      const mult = e.mult;
+      pasDrift(e, DT, 0.5, 15, 0, 3, 0);
+      expect(e.progres).toBeGreaterThanOrEqual(0);
+      expect(e.progres).toBeLessThanOrEqual(1);
+      const pts = e.points * e.mult;
+      expect(pts - avant).toBeLessThanOrEqual(P.parSeconde * DT * P.multMax + 1e-6);
+      avant = pts;
+      if (e.mult !== mult) crans += 1;
+    }
+    expect(crans).toBe(P.multMax - 1);
+    expect(e.mult).toBe(P.multMax);
+    expect(e.progres).toBe(1);
+    // Un drift tenu 6 s vaut plus que quatre de 1,5 s séparés par une ligne droite.
+    const tenu = createEtatDrift();
+    rouler(tenu, 6, 0.5);
+    const morceaux = createEtatDrift();
+    for (let i = 0; i < 4; i += 1) {
+      rouler(morceaux, 1.5, 0.5);
+      rouler(morceaux, 3, 0, 15, 0, 0);
+    }
+    expect(bilanDrift(tenu).score).toBeGreaterThan(bilanDrift(morceaux).score * 1.5);
+  });
+
+  it('enchaîner de vrais drifts monte la chaîne ; trop courts ou trop pauvres, non ; attendre trop la casse', () => {
+    const e = createEtatDrift();
+    rouler(e, 1, 0.5);
     rouler(e, 0.6, 0);
     const premier = e.dernier;
     expect(e.mult).toBe(2);
-    rouler(e, 1.5, -0.5);
+    rouler(e, 1, -0.5);
     rouler(e, 0.6, 0);
     // Même drift, multiplicateur 2.
     expect(e.dernier).toBeGreaterThan(premier * 1.9);
     // Changement de côté sans se remettre droit : compté, le suivant monte d'un cran aussitôt.
-    rouler(e, 1.5, 0.5);
-    rouler(e, 1.5, -0.5);
+    rouler(e, 1, 0.5);
+    rouler(e, 1, -0.5);
     expect(e.nombre).toBe(3);
     expect(e.cote).toBe(-1);
     expect(e.mult).toBe(4);
-    rouler(e, 0.6, 0);
-    expect(e.nombre).toBe(4);
     // Trop long droit : la chaîne casse.
-    rouler(e, POINTS_DRIFT.enchainement + 0.5, 0);
+    rouler(e, P.enchainement + 0.5, 0);
     rouler(e, 1, 0.5);
     expect(e.mult).toBe(1);
     expect(e.multMax).toBe(4);
+    // Compté mais trop court, ou assez long mais au pas : pas de cran.
+    for (const [duree, vitesse] of [[P.dureeMin + 0.1, 15], [1.2, P.vitesseMin + 0.5]] as const) {
+      const f = createEtatDrift();
+      rouler(f, duree, 0.5, vitesse);
+      rouler(f, 0.6, 0);
+      expect(f.nombre).toBe(1);
+      expect(f.mult).toBe(1);
+    }
   });
 
-  it('rester au bord ou partir en tête-à-queue perd le drift en cours et la chaîne', () => {
+  it('en travers en ligne droite, la chaîne s’éteint quand même', () => {
     const e = createEtatDrift();
-    rouler(e, 1.5, 0.5);
+    rouler(e, 3.5, 0.5);
+    expect(e.mult).toBe(3);
+    const pris = e.points * e.mult;
+    rouler(e, P.enchainement + 0.2, 0.5, 15, 0, 0);
+    expect(e.cote).toBe(1);
+    expect(e.mult).toBe(1);
+    // Les points déjà pris gardent leur valeur.
+    expect(e.points * e.mult).toBeGreaterThanOrEqual(pris);
+  });
+
+  it('marteler ne paie pas : l’impulsion ne remplit pas la jauge, relancer la vide et ne rapporte presque rien', () => {
+    const e = createEtatDrift();
+    rouler(e, 0.5, 0.5, 15, 0, 3, 1);
+    expect(e.virage).toBe(true);
+    expect(e.progres).toBe(0);
+    rouler(e, 0.9, 0.5);
+    expect(e.progres).toBeGreaterThan(0.5);
+    const pts = e.points;
+    rouler(e, 0.5, 0.5, 15, 0, 3, 2);
+    expect(e.virage).toBe(false);
+    expect(e.progres).toBe(0);
+    expect(e.points - pts).toBeLessThan(2);
+  });
+
+  it('le bord perd le drift en cours et deux crans ; la toupie remet tout à 1', () => {
+    const e = createEtatDrift();
+    rouler(e, 5, 0.5);
     rouler(e, 0.6, 0);
     const avant = e.total;
-    rouler(e, 1, 0.5);
-    rouler(e, POINTS_DRIFT.bordMax + DT, 0.5, 15, -1);
+    expect(e.mult).toBe(4);
+    rouler(e, 0.5, 0.5);
+    rouler(e, P.bordMax + DT, 0.5, 15, -1);
     expect(e.total).toBe(avant);
     expect(e.dernier).toBeLessThan(0);
-    expect(e.mult).toBe(1);
-    rouler(e, 1, 0.6);
-    rouler(e, DT, POINTS_DRIFT.toupie + 0.1);
+    expect(e.cote).toBe(0);
+    expect(e.virage).toBe(false);
+    expect(e.progres).toBe(0);
+    expect(e.mult).toBe(4 - P.bordCrans);
+    // Le contact oublié, la chaîne repart de là.
+    rouler(e, 1, 0.5);
+    expect(e.cote).toBe(1);
+    expect(e.mult).toBe(2);
+    rouler(e, DT, P.toupie + 0.1);
     expect(e.total).toBe(avant);
     expect(e.cote).toBe(0);
+    expect(e.mult).toBe(1);
+    // Jamais sous 1.
+    const f = createEtatDrift();
+    rouler(f, 1, 0.5);
+    rouler(f, P.bordMax + DT, 0.5, 15, 1);
+    expect(f.mult).toBe(1);
   });
 
   it('un frôlement du bord ne perd rien ; le long d’un trottoir, un seul drift perdu, sans clignoter (retour du 19 novembre 2026)', () => {
@@ -118,7 +247,7 @@ describe('score des drifts', () => {
       let commences = 0;
       for (let i = 0; i < 2 / DT; i += 1) {
         const avant = f.cote;
-        pasDrift(f, DT, 0.5, 15, hache && i % 2 === 1 ? 0 : -1);
+        pasDrift(f, DT, 0.5, 15, hache && i % 2 === 1 ? 0 : -1, 3, 0);
         if (avant === 0 && f.cote !== 0) commences += 1;
       }
       expect(f.fins).toBe(1);
@@ -138,9 +267,9 @@ describe('score des drifts', () => {
 
   it('à l’arrivée, le drift en cours compte', () => {
     const e = createEtatDrift();
-    rouler(e, 2, 0.5);
+    rouler(e, 1.4, 0.5);
     const b = bilanDrift(e);
-    expect(b.score).toBeGreaterThan(190);
+    expect(b.score).toBeGreaterThan(130);
     expect(b.nombre).toBe(1);
     expect(b.meilleur).toBe(b.score);
   });
@@ -158,15 +287,27 @@ describe('médailles du drift', () => {
     expect(medailleDrift(5000, null)).toBeNull();
   });
 
-  it('lecture tolérante de drift.json ; chaque départ de chaque carte a sa référence', () => {
+  it('lecture tolérante de drift.json ; chaque départ de chaque carte a sa référence par météo, quel que soit le véhicule', () => {
     expect(lireFichierDrift({ format: 'autre' })).toBeNull();
-    expect(lireFichierDrift({ format: 'pmb-drift', version: 1, departs: { a: { score: -3 }, b: { score: 900, vehicules: { x: 800, y: 'non' } } } })).toEqual({ format: 'pmb-drift', version: 1, departs: { b: { score: 900, vehicules: { x: 800 } } } });
+    // Le barème a changé : un fichier d'avant ne vaut plus rien.
+    expect(lireFichierDrift({ format: 'pmb-drift', version: 1, departs: { b: { score: 900, vehicules: { x: 800 } } } })).toBeNull();
+    const lu = lireFichierDrift({ format: 'pmb-drift', version: 2, departs: { a: { sec: { score: -3 } }, b: { sec: { score: 900, vehicules: { x: 800, y: 'non' } }, pluie: 'non', brume: { score: 5 } } } });
+    expect(lu).toEqual({ format: 'pmb-drift', version: 2, departs: { b: { sec: { score: 900, vehicules: { x: 800 } } } } });
+    // La météo de la course, puis le véhicule, sinon la médiane ; sans référence, rien.
+    expect(scoreReference('c', 'b', 'sec', 'x', { c: lu! })).toBe(800);
+    expect(scoreReference('c', 'b', 'sec', 'y', { c: lu! })).toBe(900);
+    expect(scoreReference('c', 'b', 'neige', 'x', { c: lu! })).toBeNull();
     for (const map of MAPS) {
       const fichier = REFERENCES_DRIFT[map.id];
       expect(fichier, map.id).toBeDefined();
-      for (const [depart, ref] of Object.entries(fichier!.departs)) {
-        expect(ref.score, `${map.id} ${depart}`).toBeGreaterThan(0);
-        expect(scoreReference(map.id, depart, 'inconnu')).toBe(ref.score);
+      for (const [depart, meteos] of Object.entries(fichier!.departs)) {
+        for (const meteo of ['sec', 'pluie', 'neige'] as const) {
+          const ref = meteos[meteo]!;
+          expect(ref.score, `${map.id} ${depart} ${meteo}`).toBeGreaterThan(0);
+          expect(scoreReference(map.id, depart, meteo, 'inconnu')).toBe(ref.score);
+          // Un véhicule qui ne marque rien sur un sprint sans virage (le concept au Louvre sur la neige) prend la médiane.
+          for (const v of VEHICLES) expect(scoreReference(map.id, depart, meteo, v.id), `${map.id} ${depart} ${meteo} ${v.id}`).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -199,9 +340,14 @@ describe('le format « Drift » en course', () => {
     rouler(score, 3, 0.6, 20);
     const finie = courseFinie(etat, createMesures(), { carte: 'monaco-circuit', depart: 'port', vehicule: 'concept', format: 'drift', meteo: 'sec', moment: 'nuit' }, score);
     expect(finie?.drift?.score).toBeGreaterThan(0);
-    const ref = scoreReference('monaco-circuit', 'port', 'concept')!;
+    const ref = scoreReference('monaco-circuit', 'port', 'sec', 'concept')!;
     const r = resultatDe({ ...finie!, drift: { ...finie!.drift!, score: paliersDrift(ref).or } }, { 'course|monaco-circuit|port|drift': 1 });
     expect(r.medaille).toBe('or');
+    // La médaille lit la météo de la course.
+    for (const meteo of ['pluie', 'neige'] as const) {
+      const score = paliersDrift(scoreReference('monaco-circuit', 'port', meteo, 'concept')!).argent;
+      expect(resultatDe({ ...finie!, meteo, drift: { ...finie!.drift!, score } }, {}).medaille).toBe('argent');
+    }
     expect(r.ancienRecord).toBeNull();
     // Les autres formats ne portent pas de score.
     expect(courseFinie(etat, createMesures(), { carte: 'monaco-circuit', depart: 'port', vehicule: 'concept', format: 'tour1', meteo: 'sec', moment: 'nuit' }, score)?.drift).toBeUndefined();
@@ -235,5 +381,17 @@ describe('le format « Drift » en course', () => {
     expect(t).toContain('Médaille d’or');
     expect(t).toContain('2:23.2 · ');
     expect(t).not.toContain('record');
+  });
+
+  it('à l’arrivée : le record toutes catégories et celui du véhicule', () => {
+    expect(ligneRecordDrift(900, undefined, undefined)).toBeNull();
+    const dit = (score: number, ancien: number, vehicule?: number) => ligneRecordDrift(score, ancien, vehicule)!;
+    expect(dit(5000, 4000, 3000)).toEqual({ texte: 'Nouveau record toutes catégories (+' + formatPoints(1000) + ')', record: true });
+    expect(dit(3500, 4000, 3000).record).toBe(true);
+    expect(dit(3500, 4000, 3000).texte).toContain('Nouveau record avec ce véhicule (+500 points)');
+    expect(dit(3500, 4000)).toMatchObject({ record: false });
+    expect(dit(3500, 4000).texte).toContain('Premier score avec ce véhicule');
+    expect(dit(2000, 4000, 3000).texte).toContain(`avec ce véhicule · ${formatPoints(3000)}`);
+    expect(dit(2000, 4000, 4000).texte).toBe(`Record toutes catégories · ${formatPoints(4000)}`);
   });
 });

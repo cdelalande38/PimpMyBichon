@@ -2,16 +2,16 @@
 // @ts-check
 // npm run courses:drift — scores de référence du format « Drift » (src/data/drift.ts, médailles).
 //
-// Pour chaque carte construite (public/assets/maps/<id>/route.json, npm run maps:build) et chaque départ,
-// simule au sec un parcours de drift (un tour, ou du départ à son arrivée) avec chaque véhicule du catalogue :
-// la conduite de drift appliquée de src/drive/simulationDrift.ts (direction assistée, un coup de frein à
-// l'entrée de chaque virage serré, plein gaz ensuite), comptée par le vrai score (src/jeu/drift.ts).
-// Écrit public/assets/maps/<id>/drift.json (versionné) : le score médian du catalogue et celui de chaque
-// véhicule ; les paliers des médailles en sont des parts (src/data/drift.ts, MEDAILLES_DRIFT). Rien n'est
-// téléchargé.
+// Pour chaque carte construite (public/assets/maps/<id>/route.json, npm run maps:build), chaque départ et chaque
+// météo, simule un parcours de drift (un tour, ou du départ à son arrivée) avec chaque véhicule du catalogue : le
+// conducteur appliqué de src/drive/simulationDrift.ts (direction libre, bouton DRIFT tenu dans les virages, au pas
+// d'une image), compté par le vrai score (src/jeu/drift.ts). Écrit public/assets/maps/<id>/drift.json (versionné) : le
+// score médian du catalogue et celui de chaque véhicule ; les paliers des médailles en sont des parts
+// (src/data/drift.ts, MEDAILLES_DRIFT). Affiche aussi ce qu'obtient le conducteur maladroit (médiane de trois
+// parcours), qui justifie ces parts. Rien n'est téléchargé.
 //
-// Options : --carte <id> (une seule carte), --verifier (n'écrit rien, dit si les fichiers sont à jour),
-// --meteo (affiche aussi les scores sous la pluie et sur la neige, sans les écrire).
+// Options : --carte <id> (une seule carte ; une commande par carte peut tourner en parallèle), --verifier (n'écrit
+// rien, dit si les fichiers sont à jour).
 // Les modules de l'app (TypeScript) sont chargés par Vite (aucune dépendance de plus).
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 const seule = args.includes('--carte') ? args[args.indexOf('--carte') + 1] : null;
 const verifier = args.includes('--verifier');
-const meteos = args.includes('--meteo');
 
 /** Arrondi à la dizaine. */
 const arrondi = (/** @type {number} */ n) => Math.round(n / 10) * 10;
@@ -46,7 +45,8 @@ const server = await createServer({
 
 let ecarts = 0;
 try {
-  const { simulerDrift } = await server.ssrLoadModule('/src/drive/simulationDrift.ts');
+  const { simulerDrift, CONDUCTEURS } = await server.ssrLoadModule('/src/drive/simulationDrift.ts');
+  const { MEDAILLES_DRIFT } = await server.ssrLoadModule('/src/data/drift.ts');
   const { piloteDeSimulation } = await server.ssrLoadModule('/src/drive/simulationCourse.ts');
   const { VEHICLES } = await server.ssrLoadModule('/src/data/vehicles.ts');
   const { performanceDe } = await server.ssrLoadModule('/src/drive/pilote.ts');
@@ -60,40 +60,36 @@ try {
       continue;
     }
     const route = validateRoute(JSON.parse(readFileSync(routeFile, 'utf8')), map);
-    /** @type {Record<string, Record<string, number>>} */
-    const brut = {};
+    /** @type {Record<string, Record<string, { score: number, vehicules: Record<string, number> }>>} */
+    const departs = {};
+    /** @type {number[]} */
+    const parts = [];
     const lignes = [];
     const debut = Date.now();
-    for (const vehicle of VEHICLES) {
-      const pilot = piloteDeSimulation(route, performanceDe(vehicle));
-      for (const start of route.starts) {
-        const sec = simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo: 'sec' });
-        (brut[start.id] ??= {})[vehicle.id] = Number.isFinite(sec.temps) ? sec.score : Number.NaN;
-        let suite = '';
-        if (meteos) {
-          for (const m of /** @type {const} */ (['pluie', 'neige'])) suite += `  ${m} ${String(simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo: m }).score).padStart(6)}`;
+    const pilotes = VEHICLES.map((/** @type {any} */ v) => ({ id: v.id, pilot: piloteDeSimulation(route, performanceDe(v)) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.id.localeCompare(b.id));
+    for (const start of route.starts) {
+      for (const meteo of /** @type {const} */ (['sec', 'pluie', 'neige'])) {
+        /** @type {Record<string, number>} */
+        const vehicules = {};
+        for (const { id, pilot } of pilotes) {
+          const b = simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo });
+          const maladroit = mediane([1, 2, 3].map((graine) => simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo, conducteur: CONDUCTEURS.maladroit, graine }).score));
+          if (Number.isFinite(b.temps) && b.score > 0) {
+            vehicules[id] = arrondi(b.score);
+            parts.push(maladroit / b.score);
+          }
+          lignes.push(`  ${start.id.padEnd(14)} ${meteo.padEnd(5)} ${id.padEnd(9)} ${String(b.score).padStart(6)} pts  ${String(b.nombre).padStart(3)} drifts (${b.appuis} appuis, meilleur ${b.meilleur}, plus long ${b.plusLong} s, ×${b.multMax})  ${b.temps.toFixed(0)} s, au bord ${b.bord.toFixed(1)} s ; maladroit ${maladroit} (${Math.round((100 * maladroit) / b.score)} %)`);
         }
-        lignes.push(`  ${start.id.padEnd(14)} ${vehicle.id.padEnd(9)} ${String(sec.score).padStart(6)} pts  ${String(sec.nombre).padStart(3)} drifts (${sec.coups} coups de frein, meilleur ${sec.meilleur}, plus long ${sec.plusLong} s, ×${sec.multMax})  ${sec.temps.toFixed(1)} s  bord ${sec.contacts}${suite}`);
+        const score = arrondi(mediane(Object.values(vehicules)));
+        if (Number.isFinite(score) && score > 0) (departs[start.id] ??= {})[meteo] = { score, vehicules };
       }
     }
-    /** @type {Record<string, unknown>} */
-    const departs = {};
-    for (const start of route.starts) {
-      const ici = brut[start.id] ?? {};
-      const vehicules = Object.fromEntries(
-        Object.keys(ici)
-          .filter((id) => Number.isFinite(ici[id]) && /** @type {number} */ (ici[id]) > 0)
-          .sort((a, b) => a.localeCompare(b))
-          .map((id) => [id, arrondi(/** @type {number} */ (ici[id]))]),
-      );
-      const score = arrondi(mediane(Object.values(vehicules)));
-      if (Number.isFinite(score) && score > 0) departs[start.id] = { score, vehicules };
-    }
-    const fichier = { format: 'pmb-drift', version: 1, meteo: 'sec', outil: 'npm run courses:drift', departs };
+    const fichier = { format: 'pmb-drift', version: 2, outil: 'npm run courses:drift', departs };
     const out = join(ROOT, 'public/assets/maps', map.id, 'drift.json');
     const texte = `${JSON.stringify(fichier, null, 2)}\n`;
     console.log(`${map.id} (${route.loop ? 'boucle' : 'route ouverte'}, ${(route.length / 1000).toFixed(1)} km, ${VEHICLES.length} véhicules, ${((Date.now() - debut) / 1000).toFixed(0)} s)`);
     for (const ligne of lignes) console.log(ligne);
+    console.log(`  maladroit : ${Math.round(100 * mediane(parts))} % de l'appliqué (médiane de ${parts.length}) ; ${MEDAILLES_DRIFT.map((/** @type {any} */ m) => `${m.id} ${Math.round((100 * parts.filter((p) => p >= m.part).length) / parts.length)} %`).join(', ')}`);
     if (verifier) {
       const actuel = existsSync(out) ? readFileSync(out, 'utf8') : '';
       if (actuel !== texte) {

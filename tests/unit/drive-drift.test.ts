@@ -10,13 +10,15 @@ import { describe, expect, it } from 'vitest';
 import { intensiteDrift, virageSerre } from '../../src/audio/sfx/regles.ts';
 import { DRIFT, SURVIRAGE } from '../../src/data/adherence.ts';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
-import { vehicleById } from '../../src/data/vehicles.ts';
+import { paliersDrift, scoreReference } from '../../src/data/drift.ts';
+import { vehicleById, VEHICLES } from '../../src/data/vehicles.ts';
 import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
+import { armerDepart, createDepart, pasDepart } from '../../src/drive/depart.ts';
 import { createPilot, performanceDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
-import { mancheVersAxe } from '../../src/drive/simulationDrift.ts';
+import { CONDUCTEURS, mancheVersAxe, simulerDrift } from '../../src/drive/simulationDrift.ts';
 import { trouverVirages } from '../../src/drive/virages.ts';
-import { createEtatDrift, pasDrift } from '../../src/jeu/drift.ts';
+import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, zonesDrift } from '../../src/jeu/drift.ts';
 
 const DT = 1 / 60;
 const deg = (rad: number) => ((rad * 180) / Math.PI).toFixed(0);
@@ -311,7 +313,7 @@ describe.skipIf(!existsSync(fichierCarte('monaco-ville')))('drift : le long du t
       input.steer = Math.max(-1, Math.min(1, 2 * mancheVersAxe(pilot, pilot.rail.poseAt(pilot.motion.s, pose).curvature)));
       const m = pilot.step(DT, input, kind);
       if (pilot.contact !== 0) bord += DT;
-      pasDrift(e, DT, m.drift ?? 0, m.speed, pilot.contact);
+      pasDrift(e, DT, m.drift ?? 0, m.speed, pilot.contact, 3, m.elan ?? 0);
       if (cote === 0 && e.cote !== 0) commences += 1;
       if (e.fins !== fins && e.dernier < 0) perdus += 1;
       cote = e.cote;
@@ -369,5 +371,185 @@ describe('Frein à main', () => {
     pas(pilot, kind, 1, 0, 0, true);
     for (let i = 0; i < 25; i++) pas(pilot, kind, 1, 0, 0.45, true);
     expect(pilot.motion.drift).toBe(0);
+  });
+});
+
+/** Un pas, DRIFT tenu ou non, plein gaz, le manche sur l'axe plus `plus`. */
+function pasTenu(pilot: PilotWithProfile, kind: 'car' | 'bike', drift: boolean, plus = 0): number {
+  input.drift = drift;
+  const d = pas(pilot, kind, 1, 0, plus);
+  input.drift = false;
+  return d;
+}
+
+describe('DRIFT tenu', () => {
+  it('garde l’angle tout le virage, avec un coût en vitesse ; relâché, la caisse se referme sans à-coup', () => {
+    const { pilot, kind } = pilotOf('concept');
+    amener(pilot, kind, 60, ENTREE + 5);
+    pilot.demanderDrift?.();
+    for (let t = 0; t < 0.8; t += DT) pasTenu(pilot, kind, true);
+    let min = Infinity;
+    let max = 0;
+    for (let t = 0; t < 4; t += DT) {
+      const d = pasTenu(pilot, kind, true);
+      min = Math.min(min, d);
+      max = Math.max(max, d);
+    }
+    expect(pilot.motion.s).toBeLessThan(SORTIE);
+    // La même chose sans DRIFT, même vitesse d'entrée : plus vite au même moment.
+    const temoin = pilotOf('concept');
+    amener(temoin.pilot, temoin.kind, 60, ENTREE + 5);
+    for (let t = 0; t < 4.8; t += DT) pas(temoin.pilot, temoin.kind, 1);
+    relever(`concept, sec, DRIFT tenu 4,8 s dans la courbe de 60 m : ${deg(min)}° à ${deg(max)}°, ${(pilot.motion.speed * 3.6).toFixed(0)} km/h (sans drifter ${(temoin.pilot.motion.speed * 3.6).toFixed(0)} km/h)`);
+    expect(min).toBeGreaterThan(0.3);
+    expect(max).toBeLessThan(DRIFT.lache);
+    expect(pilot.motion.speed).toBeLessThan(temoin.pilot.motion.speed);
+    expect(pilot.motion.speed).toBeGreaterThan(DRIFT.freinMain.vitesse);
+    let droite = -1;
+    let saut = 0;
+    let avant = pilot.motion.drift ?? 0;
+    for (let t = 0; t < 2; t += DT) {
+      const d = pasTenu(pilot, kind, false);
+      saut = Math.max(saut, Math.abs(d - avant));
+      avant = d;
+      if (droite < 0 && Math.abs(d) < 0.05) droite = t;
+    }
+    expect(droite).toBeGreaterThan(0.15);
+    expect(droite).toBeLessThan(1.5);
+    // Moins de 3° d'une image à l'autre.
+    expect(saut).toBeLessThan(0.05);
+    expect(pilot.glisse).toBe(0);
+  });
+
+  it('posé avant le virage, il part dès que le manche braque ; fini de lui-même, il attend un nouvel appui', () => {
+    const { pilot, kind } = pilotOf('concept');
+    amener(pilot, kind, 60, 100);
+    pilot.demanderDrift?.();
+    for (let i = 0; i < 20; i += 1) pasTenu(pilot, kind, true);
+    expect(pilot.glisse).toBe(0);
+    for (let i = 0; i < 20; i += 1) pasTenu(pilot, kind, true, -0.4);
+    expect(pilot.glisse).toBe(1);
+    // Tenu tout droit, il perd sa vitesse : la glisse s'arrête, et ne repart pas tant que le doigt reste.
+    for (let t = 0; t < 30 && pilot.glisse !== 0; t += DT) pasTenu(pilot, kind, true);
+    expect(pilot.glisse).toBe(0);
+    let repart = false;
+    for (let t = 0; t < 4; t += DT) {
+      pasTenu(pilot, kind, true, -0.4);
+      repart ||= pilot.glisse !== 0;
+    }
+    expect(repart).toBe(false);
+    // Le véhicule n'est pas bloqué : il roule, et un nouvel appui repart.
+    expect(pilot.motion.speed).toBeGreaterThan(DRIFT.freinMain.vitesse);
+    pasTenu(pilot, kind, false);
+    pilot.demanderDrift?.();
+    pasTenu(pilot, kind, true, -0.4);
+    expect(pilot.glisse).not.toBe(0);
+  });
+
+  it('un appui bref garde l’effet d’avant : la glisse se tient ensuite au gaz', () => {
+    const angles = [0.1, 0.5].map((appui) => {
+      const { pilot, kind } = pilotOf('concept');
+      amener(pilot, kind, 60, ENTREE + 5);
+      pilot.demanderDrift?.();
+      for (let t = 0; t < 2.5; t += DT) pasTenu(pilot, kind, t < appui);
+      expect(pilot.glisse).toBe(1);
+      return pilot.motion.drift ?? 0;
+    });
+    expect(angles[0]).toBeGreaterThan(0.25);
+    expect(angles[1]).toBeCloseTo(angles[0]!, 1);
+  });
+
+  it('`driftPret` dit vrai exactement quand l’appui agit', () => {
+    let prets = 0;
+    let refus = 0;
+    for (const kmh of [15, 24, 28, 60]) {
+      for (const s of [150, ENTREE + 15]) {
+        for (const plus of [0, -0.1, -0.3, 0.4]) {
+          for (const frein of [0, 1]) {
+            const { pilot, kind } = pilotOf('concept');
+            amener(pilot, kind, kmh, s);
+            pas(pilot, kind, frein ? 0 : 1, frein, plus);
+            const pret = pilot.driftPret;
+            pilot.demanderDrift?.();
+            pilot.step(1e-4, input, kind);
+            expect(pilot.glisse !== 0, `${kmh} km/h, ${s} m, manche ${plus}, frein ${frein}`).toBe(pret);
+            if (pret) prets += 1;
+            else refus += 1;
+          }
+        }
+      }
+    }
+    expect(prets).toBeGreaterThan(5);
+    expect(refus).toBeGreaterThan(5);
+  });
+
+  it('une remise en place oublie tout de la glisse tenue', () => {
+    const { pilot, kind } = pilotOf('concept');
+    amener(pilot, kind, 60, ENTREE + 5);
+    pilot.demanderDrift?.();
+    for (let i = 0; i < 60; i += 1) pasTenu(pilot, kind, true);
+    expect(pilot.glisse).toBe(1);
+    pilot.reset(0);
+    expect(pilot.driftPret).toBe(false);
+    expect(pilot.motion.elan).toBe(0);
+    const neuf = pilotOf('concept');
+    for (const p of [pilot, neuf.pilot]) {
+      amener(p, kind, 60, ENTREE + 5);
+      p.demanderDrift?.();
+      for (let i = 0; i < 90; i += 1) pasTenu(p, kind, i < 6);
+    }
+    expect(pilot.motion.drift).toBeCloseTo(neuf.pilot.motion.drift!, 9);
+  });
+});
+
+// Le martelage (constat du 23 décembre 2026 : 37 000 à 70 000 points à Miami, pour un or de 900 à 9 760) : DRIFT appuyé
+// en alternant les côtés, gaz à fond, sans jamais freiner.
+describe.skipIf(!existsSync(fichierCarte('miami-beach')))('marteler DRIFT ne paie pas', () => {
+  it('Miami, Ocean Drive : chaque véhicule reste sous le bronze, toutes les 0,62 s comme toutes les 1,2 s ; le conducteur maladroit, lui, le prend', () => {
+    const r = JSON.parse(readFileSync(fichierCarte('miami-beach'), 'utf8')) as MapRoute;
+    const depart = r.starts.find((s) => s.id === 'ocean-drive')!;
+    for (const vehicule of VEHICLES) {
+      const { pilot, kind } = pilotOf(vehicule.id, 'sec', r);
+      const zones = zonesDrift(pilot.rail, trouverVirages(pilot.rail));
+      const { or, bronze } = paliersDrift(scoreReference('miami-beach', depart.id, 'sec', vehicule.id)!);
+      const scores: string[] = [];
+      for (const periode of [0.62, 1.2]) {
+        // Le manche donné par rapport à la route, ou franchement d'un côté puis de l'autre ; le doigt bref, ou une demi-période.
+        for (const [appui, pousse, absolu] of [[0.1, 0.3, false], [0.1, 0.5, true], [periode / 2, 0.3, false]] as const) {
+          pilot.reset(depart.at);
+          const etat = armerDepart(createDepart(), pilot.motion.s, r.loop, false, 1);
+          etat.phase = 'parti';
+          etat.vert = true;
+          etat.depuisVert = Infinity;
+          const e = createEtatDrift();
+          const doigt: DriveInput = { auto: false, throttle: 1, brake: 0, lane: 0, steer: 0, drift: false };
+          let depuis = 0;
+          let cote = 1;
+          for (let t = 0; t < 900; t += DT) {
+            depuis += DT;
+            if (depuis >= periode) {
+              depuis = 0;
+              cote = -cote;
+              pilot.demanderDrift?.();
+            }
+            const axe = mancheVersAxe(pilot, pilot.rail.poseAt(pilot.motion.s, pose).curvature);
+            doigt.drift = t > periode && depuis < appui;
+            doigt.steer = depuis < 0.1 ? Math.max(-1, Math.min(1, (absolu ? 0 : axe) - cote * pousse)) : axe;
+            const m = pilot.step(DT, doigt, kind);
+            pasDrift(e, DT, m.drift ?? 0, m.speed, pilot.contact, cotesPayes(zones, m.s), m.elan ?? 0);
+            pasDepart(etat, DT, true, m.s, pilot.rail, m.finished);
+            if (m.finished) break;
+          }
+          expect(etat.phase).toBe('arrive');
+          const { score } = bilanDrift(e);
+          scores.push(`${score}`);
+          expect(score, `${vehicule.id}, toutes les ${periode} s`).toBeLessThan(bronze);
+        }
+      }
+      const maladroit = simulerDrift(pilot, r, { at: depart.at, meteo: 'sec', conducteur: CONDUCTEURS.maladroit }).score;
+      relever(`${vehicule.id} : or ${or}, bronze ${bronze}, maladroit ${maladroit}, martelage ${scores.join(', ')}`);
+      expect(maladroit).toBeGreaterThanOrEqual(bronze);
+      expect(maladroit).toBeLessThan(or);
+    }
   });
 });

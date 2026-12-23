@@ -51,7 +51,8 @@ function Compteur() {
   const carte = resolveMap(useDrive((state) => state.choice.map));
   const choisi = useDrive((state) => state.choice.start);
   const route = useDeparts(carte)?.route;
-  const reference = carte && route ? scoreReference(carte.id, resolveStart(route, choisi).id, vehicule.id) : null;
+  const meteo = useDrive((state) => state.weather);
+  const reference = carte && route ? scoreReference(carte.id, resolveStart(route, choisi).id, meteo, vehicule.id) : null;
 
   const root = useRef<HTMLDivElement>(null);
   const aiguille = useRef<SVGGElement>(null);

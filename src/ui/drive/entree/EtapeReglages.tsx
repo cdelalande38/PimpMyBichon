@@ -102,7 +102,7 @@ export function EtapeReglages() {
           <div className="entree-departs" role="group" aria-label="Départ">
             {choix.map((item) => {
               const record = format === 'drift' && meilleurs[cleScore(map.id, item.id)];
-              const propre = starts ? distanceArrivee(starts, item) : 0;
+              const propre = starts && couru !== 'balade' ? distanceArrivee(starts, item) : 0;
               const longueur = starts?.loop && !propre ? `${kilometres(starts.length)} le tour` : kilometres(propre || (starts?.length ?? 0) - item.at);
               const conseilDrift = item === conseil ? 'Conseillé en drift' : longueur;
               return (

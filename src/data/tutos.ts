@@ -304,7 +304,7 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Course, duel, drift : tu pars aux feux. En balade, touche la route pour commencer : retour sur la ligne, puis les feux.', cible: '.drive-invite' },
       { texte: 'En portrait, monte le pouce pour accélérer et baisse-le pour freiner. En paysage, dirige à gauche. Garde le frein à l’arrêt pour reculer.', cible: '.drive-mid' },
       { texte: 'Au vert, le chrono part. Cadran : vert ça tire, orange passe la vitesse, rouge zone rouge. « NOS » envoie une poussée.' },
-      { texte: 'C’est toi qui tournes le volant. Trop dur ? La petite icône du coin range tout : « Conduite assistée », caméras, météo, son, « Repartir », « Rentrer au garage ».', cible: '.drive-reglages-btn' },
+      { texte: 'C’est toi qui tournes le volant. Trop dur ? La petite icône du coin range « Conduite assistée », la météo, le son et « Rentrer au garage ».', cible: '.drive-reglages-btn' },
       { texte: 'À l’arrivée, tes gains tombent un à un. « Rejouer » repart aux feux ; en carrière, « Course suivante » file à l’épreuve d’après.' },
     ],
   },

@@ -137,6 +137,11 @@ export const SURVIRAGE = {
  * - `vitesseMin` : vitesse (m/s) sous laquelle le coup de frein ne lance rien ; sous `vitesseFin`, la glisse s'arrête.
  * - `braquageMin` : manche (de 0 à 1) tenu d'un côté pendant l'appui : le côté du virage.
  * - `amorce`, `blocage` : angle visé (rad) pendant `blocage` s après le coup (l'arrière bloqué part).
+ * - `freinMain` : le bouton DRIFT. Il agit au-dessus de `vitesse` (m/s), manche braqué d'au moins `manche` ou véhicule
+ *   en appui d'au moins `appui` (m/s²) ; l'angle d'amorce est visé pendant `duree` s, puis tant que le doigt reste
+ *   dessus. Tenu, la vitesse se paie : au-delà de `limite` (part de l'adhérence prise en travers), `freine` m/s² par part
+ *   de plus ; et jusqu'à `perte` m/s² quand la marche tourne moins que `rayon` m du côté de la glisse (en ligne droite,
+ *   elle ne se tient pas longtemps). Manche poussé de l'autre côté d'au moins `bascule` : la caisse change de côté.
  * - `angle` : angle tenu plein gaz (rad) dans une courbe qui demande aux pneus au moins `1 / virage` de leur
  *   limite (moins, l'angle baisse d'autant ; en ligne droite, rien) ; `braquage` : ce qu'ajoute (en part de
  *   `angle`) le manche braqué dans le virage au-delà de ce que demande la route ; le gaz agit en puissance `expo`.
@@ -147,7 +152,7 @@ export const SURVIRAGE = {
  * - `transmission` : part de l'angle que le gaz tient selon les roues motrices (une propulsion drifte, une
  *   traction se redresse vite).
  * - `meteo` : facteur sur l'angle tenu (sur le mouillé, l'arrière décroche plus).
- * - `assiste` : angle le plus fort en direction assistée (rad) : l'aide tient l'angle, sous le tête-à-queue.
+ * - `assiste` : angle le plus fort en direction assistée, ou DRIFT tenu (rad) : l'aide tient l'angle, sous le tête-à-queue.
  * - `moto` : part de l'angle d'une moto, bornée par `SURVIRAGE.moto.max` : une glisse courte de l'arrière.
  */
 export const DRIFT = {
@@ -159,7 +164,7 @@ export const DRIFT = {
   braquageMin: 0.5,
   amorce: 0.5,
   blocage: 0.3,
-  freinMain: { vitesse: 7, manche: 0.16, appui: 1.4, duree: 0.56 },
+  freinMain: { vitesse: 7, manche: 0.16, appui: 1.4, duree: 0.56, limite: 0.75, perte: 2, rayon: 250, freine: 20, bascule: 0.8 },
   angle: 0.6,
   virage: 2.5,
   braquage: 1.5,

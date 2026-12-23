@@ -1,6 +1,6 @@
 // Le manche virtuel de la sortie (src/ui/drive/manche.ts) : zone morte, progressif, signes, bornes.
 import { describe, expect, it } from 'vitest';
-import { axeManche, boutonManche, directionSouris, lireManche, lireManettePhysique, MANCHE } from '../../src/ui/drive/manche.ts';
+import { axeManche, boutonManche, directionSouris, driftAuManche, lireManche, lireManettePhysique, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
 
 const R = MANCHE.rayon;
 
@@ -51,6 +51,18 @@ describe('manche virtuel', () => {
       }
       expect(lireManche(56*cote,-56).throttle).toBe(1);
     }
+  });
+
+  it('au format Drift en portrait : poussé plus haut que Gaz, il tient DRIFT, plein gaz et direction gardés', () => {
+    // Gaz à fond, au bord du cercle et un peu au-delà : pas encore.
+    expect(driftAuManche(-R * 1.3, false)).toBe(false);
+    const haut = -R * MANCHE_DRIFT.prend;
+    expect(driftAuManche(haut, false)).toBe(true);
+    expect(lireManche(R * 0.6, haut)).toMatchObject({ throttle: 1, brake: 0, steer: lireManche(R * 0.6, 0).steer });
+    // Tenu, il pardonne au pouce qui redescend un peu ; pas plus.
+    expect(driftAuManche(-R * 1.4, true)).toBe(true);
+    expect(driftAuManche(-R * 1.2, true)).toBe(false);
+    expect(driftAuManche(R * 3, true)).toBe(false);
   });
 
   it('le bouton reste dans le rayon ; valeurs folles ramenées à zéro', () => {

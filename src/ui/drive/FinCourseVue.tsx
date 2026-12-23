@@ -59,12 +59,25 @@ export function formatPoints(n: number): string {
   return `${Math.round(Number.isFinite(n) ? n : 0).toLocaleString('fr-FR')} points`;
 }
 
+/**
+ * Les records d'un score de drift, avant ce parcours : toutes catégories, et avec ce véhicule (dit seulement s'il en
+ * diffère). `null` : premier score ici.
+ */
+export function ligneRecordDrift(score: number, ancien: number | undefined, ancienVehicule: number | undefined): { texte: string; record: boolean } | null {
+  if (!ancien) return null;
+  if (score > ancien) return { texte: `Nouveau record toutes catégories (+${formatPoints(score - ancien)})`, record: true };
+  const general = `Record toutes catégories · ${formatPoints(ancien)}`;
+  if (!ancienVehicule) return { texte: `Premier score avec ce véhicule · ${general}`, record: false };
+  if (score > ancienVehicule) return { texte: `Nouveau record avec ce véhicule (+${formatPoints(score - ancienVehicule)}) · ${general}`, record: true };
+  return { texte: ancienVehicule === ancien ? general : `Record avec ce véhicule · ${formatPoints(ancienVehicule)} · ${general}`, record: false };
+}
+
 /** Le temps (ou, en drift, le score) à battre pour la médaille d'au-dessus ; `null` avec l'or ou sans référence. */
 export function prochaineMedaille(bilan: Bilan): string | null {
   const r = bilan.resultat;
   const visee = r.medaille === null ? 'bronze' : r.medaille === 'bronze' ? 'argent' : r.medaille === 'argent' ? 'or' : null;
   if (r.format === 'drift') {
-    const ref = scoreReference(r.carte, r.depart, r.vehicule);
+    const ref = scoreReference(r.carte, r.depart, r.meteo, r.vehicule);
     return ref === null || !visee ? null : `${POUR[visee]} : ${formatPoints(paliersDrift(ref)[visee])}.`;
   }
   const reference = tempsReference(r.carte, r.depart, r.format, r.vehicule);
@@ -131,16 +144,13 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
   const defilement = useDefilement({ notifications, anime, onSon });
   const defile = !defilement.fini;
   const drift = r.format === 'drift' ? (r.drift ?? { score: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1 }) : null;
-  const battu = drift && r.ancienScore !== undefined && drift.score > r.ancienScore;
-  const marque = !drift || !r.ancienScore ? '' : battu
-    ? `Nouveau record (+${formatPoints(drift.score - r.ancienScore)})`
-    : `Record du départ · ${formatPoints(r.ancienScore)}`;
+  const marque = drift && ligneRecordDrift(drift.score, r.ancienScore, r.ancienScoreVehicule);
   const record = drift
     ? {
-        texte: [marque, drift.nombre > 0
+        texte: [marque?.texte, drift.nombre > 0
           ? `Meilleur drift ${formatPoints(drift.meilleur)}, le plus long ${formatEcart(drift.plusLong)}, ×${drift.multMax} au plus.`
-          : 'Pour drifter, braque au-dessus de 25 km/h et appuie sur DRIFT.'].filter(Boolean).join(' · '),
-        record: !!battu,
+          : 'Pour drifter, braque au-dessus de 25 km/h et tiens DRIFT.'].filter(Boolean).join(' · '),
+        record: !!marque?.record,
       }
     : ligneRecord(r.temps, r.ancienRecord);
   const meilleurTour = r.tours.length > 1 ? Math.min(...r.tours) : -1;

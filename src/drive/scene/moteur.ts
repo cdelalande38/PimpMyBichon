@@ -443,9 +443,9 @@ export class DriveEngine {
     this.director.reset();
     // Aperçu (src/state/drive.ts) : départ lancé, sans feux ; la course, elle, part arrêtée aux feux.
     // Course (src/data/courses.ts) : les tours du format choisi ; la balade et l'aperçu n'en ont pas.
-    // Arrivée propre au départ : un seul passage, même sur une boucle.
-    this.arrivee = start.arrivee;
-    const aCourir = distanceArrivee(this.rail, start);
+    // Arrivée propre au départ : un seul passage, même sur une boucle. Une balade l'ignore et garde toute la route.
+    this.arrivee = drive.format === 'balade' ? undefined : start.arrivee;
+    const aCourir = distanceArrivee(this.rail, { at: start.at, arrivee: this.arrivee });
     const tours = toursDuFormat(formatCouru(drive.format, this.rail.loop && !aCourir));
     armerDepart(this.depart, this.pilot.motion.s, this.rail.loop, drive.apercu, tours, aCourir);
     this.suivi.remettre();
@@ -586,7 +586,7 @@ export class DriveEngine {
       if (finie) drive.terminerCourse(finie);
       else {
         drive.noterArrivee(cleTemps(drive.map, this.startId, this.vehicleId), depart.arrivee);
-        // Balade passée par une arrivée propre : comme après une course, le pilote automatique ralentit et suit la route.
+        // Course rendue en balade, puis reprise à la main : à l'arrivée propre, le pilote automatique ralentit, comme après une course.
         if (depart.aCourir > 0 && !drive.input.auto) drive.laisserConduire();
       }
       // Duel : le verdict s'ajoute au bilan (gains du duel, prime d'une première victoire, hauts faits).

@@ -15,7 +15,7 @@ Le périmètre, la stack, les budgets et les jalons sont dans [CAHIER_DES_CHARGE
   - **Custom · Peinture** : couleur libre par zone (palette, dernières couleurs, nuancier avec saisie hexadécimale et pipette), finitions, taille de paillette, seconde teinte du caméléon. Un petit cadenas par zone : fermé, la zone suit la carrosserie et ses choix sont verrouillés.
   - **Mécanique · Préparation** : reprogrammation, carburation et nitro, avec la puissance d'origine, le gain et la puissance préparée. Chiffres d'atelier ; aucune pièce visible, aucun son.
   - **Radio** : packs de musique en ZIP, importés depuis un fichier du téléphone, une adresse saisie, ou un lien vers l'app `?pack=<adresse>` qui lance le téléchargement tout seul. Lecture automatique (réglable), enchaînement en arrière-plan, barre de progression, mini-lecteur que le bouton rond déploie ou replie. Aucun morceau n'est fourni ; le pack se fabrique avec `npm run radio:pack`.
-  - Pas encore : stickers, flammes, pièces de carrosserie, moteur sur l'établi, intérieurs, sons des moteurs, sortie de nuit. Les entrées correspondantes du menu sont marquées « bientôt ». En cours : la pièce cliquable et la vue intérieure.
+- **Depuis (novembre et décembre 2026)** : stickers et flammes, pièces, moteur sur l'établi, intérieurs, sons, cartes de sortie (deux à Monaco, Miami, le plateau matheysin, Paris), courses, duel, drift, carrière. L'état à jour, ce qui n'est pas vérifié et la suite sont dans [docs/SUIVI.md](docs/SUIVI.md).
 
 ## Démarrer
 

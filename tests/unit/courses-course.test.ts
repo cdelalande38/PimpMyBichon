@@ -87,7 +87,7 @@ describe('machine de course', () => {
   it('le pilote automatique au volant pendant une course la rend balade (ni arrivée, ni résultat)', () => {
     const etat = auVert(1);
     const suivi = new SuiviCourse();
-    suivi.pas(etat, 0.1, { auto: true }, { speed: 20 }, 0, false);
+    suivi.pas(etat, 0.1, { auto: true }, { s: 0, speed: 20 }, 0, false);
     expect(enCourse(etat)).toBe(false);
     rouler(etat, 60, 20);
     expect(etat.phase).toBe('parti');
@@ -129,7 +129,7 @@ describe('mesures de la course (StatsCourse)', () => {
     let s = 0;
     for (let t = 0; t < 160 && etat.phase !== 'arrive'; t += 0.1) {
       s += 2;
-      suivi.pas(etat, 0.1, { auto: false }, { speed: 20 }, 0, false);
+      suivi.pas(etat, 0.1, { auto: false }, { s: 0, speed: 20 }, 0, false);
       pasDepart(etat, 0.1, true, s % 1000, BOUCLE, false);
     }
     const finie = courseFinie(etat, suivi.mesures, { carte: 'c', depart: 'd', vehicule: 'v', format: 'tours3', meteo: 'pluie', moment: 'nuit' });

@@ -4,12 +4,45 @@
 // (src/ui/drive/DriftCompteur.tsx) et, à l'arrivée, par l'écran de fin (`StatsDrift` du contrat du jeu).
 
 import { POINTS_DRIFT } from '../data/drift.ts';
+import type { Rail } from '../drive/contrat.ts';
+import { createPose } from '../drive/rail.ts';
+import type { Virages } from '../drive/virages.ts';
 import type { StatsDrift } from './contrat.ts';
+
+/** Où un drift est payé plein tarif : une case tous les `zone.pas` m ; 1 à gauche, 2 à droite, 3 les deux, 0 en ligne. */
+export type ZonesDrift = Uint8Array;
+
+/**
+ * Les zones payées d'un parcours, une fois au départ de la course : dans chaque virage, là où la route serre vraiment
+ * (un virage de `trouverVirages` peut porter 200 m presque droits), plus l'entrée et la sortie.
+ */
+export function zonesDrift(rail: Rail, virages: Virages): ZonesDrift {
+  const { pas, marge, rayonMax } = POINTS_DRIFT.zone;
+  const n = Math.max(1, Math.ceil(rail.length / pas));
+  const zones = new Uint8Array(n);
+  const pose = createPose();
+  for (const v of virages.liste) {
+    for (let s = v.debut; s <= v.fin; s += pas) {
+      if (v.sens * rail.poseAt(s, pose).curvature * rayonMax < 1) continue;
+      for (let d = -marge; d <= marge; d += pas) {
+        const i = Math.floor((s + d) / pas);
+        const k = rail.loop ? (i + n) % n : i;
+        if (k >= 0 && k < n) zones[k] = zones[k]! | (v.sens > 0 ? 1 : 2);
+      }
+    }
+  }
+  return zones;
+}
+
+/** Côtés payés plein tarif à l'abscisse `s` (sans zones, aucun). */
+export function cotesPayes(zones: ZonesDrift | null, s: number): number {
+  return zones?.[Math.floor(s / POINTS_DRIFT.zone.pas)] ?? 0;
+}
 
 export interface EtatDrift {
   /** Drift en cours : côté de la caisse (1 à gauche, −1 à droite), 0 aucun. */
   cote: number;
-  /** Points du drift en cours, avant le multiplicateur. */
+  /** Points du drift en cours, avant le multiplicateur (ramenés au cran du moment quand il change). */
   points: number;
   /** Durée du drift en cours (s). */
   duree: number;
@@ -17,7 +50,7 @@ export interface EtatDrift {
   droit: number;
   /** Multiplicateur du drift en cours, ou du prochain s'il vient à temps. */
   mult: number;
-  /** Temps depuis la fin du dernier drift compté (s) ; Infinity : aucun, ou la chaîne est rompue. */
+  /** Temps depuis le dernier instant payé plein tarif, ou le bord (s) ; Infinity : aucun, ou la chaîne est rompue. */
   depuis: number;
   total: number;
   meilleur: number;
@@ -30,9 +63,9 @@ export interface EtatDrift {
   fins: number;
   /** Contact avec le bord, cumulé (s, jusqu'à `bordMax`) : monte au contact, redescend deux fois moins vite dégagé. */
   bord: number;
-  /** Payé plein tarif en ce moment (en virage). */
+  /** Le drift est payé plein tarif en ce moment : la route tourne de son côté. */
   virage: boolean;
-  /** Avancement vers le prochain cran du multiplicateur, de 0 à 1. */
+  /** Avancement vers le prochain cran du multiplicateur pendant le drift en cours (0 à 1 ; 1 au plafond). */
   progres: number;
 }
 
@@ -60,10 +93,14 @@ export function remettreDrift(e: EtatDrift): EtatDrift {
   return e;
 }
 
-/** Points par seconde d'un drift à cet angle (rad, valeur absolue) et à cette vitesse (m/s). */
+/**
+ * Points par seconde d'un drift à cet angle (rad, valeur absolue) et à cette vitesse (m/s), comptée au-delà de
+ * `vitesseMin` : en simple proportion, un virage pris au pas rapportait autant qu'à fond (il dure plus longtemps).
+ */
 export function pointsParSeconde(angle: number, vitesse: number): number {
   const P = POINTS_DRIFT;
-  return (P.parSeconde * Math.min(Math.abs(angle), P.angleMax) * Math.min(Math.max(0, vitesse), P.vitesseMax)) / (P.angleRef * P.vitesseRef);
+  const v = Math.max(0, Math.min(vitesse, P.vitesseMax) - P.vitesseMin) / (P.vitesseRef - P.vitesseMin);
+  return P.parSeconde * (Math.min(Math.abs(angle), P.angleMax) / P.angleRef) * v;
 }
 
 /** Points du drift en cours, multiplicateur compris. */
@@ -71,13 +108,27 @@ export function pointsEnCours(e: EtatDrift): number {
   return Math.round(e.points * e.mult);
 }
 
-/** Le drift en cours est fini : compté (assez long) ; le multiplicateur monte pour le suivant. */
+/** Nouveau multiplicateur : il vaut pour les points à venir, ceux du drift en cours gardent leur valeur. */
+function changerMult(e: EtatDrift, mult: number): void {
+  e.points *= e.mult / mult;
+  e.mult = mult;
+}
+
+function fermer(e: EtatDrift): void {
+  e.cote = 0;
+  e.virage = false;
+  e.progres = 0;
+}
+
+/** Le drift en cours est fini : compté (assez long) ; s'il était bon, le multiplicateur monte pour le suivant. */
 export function compterDrift(e: EtatDrift): void {
   if (e.cote === 0) return;
-  e.cote = 0;
+  const P = POINTS_DRIFT;
   // La durée en travers : sans le temps passé droit à la fin.
   const duree = e.duree - e.droit;
-  if (duree < POINTS_DRIFT.dureeMin) return;
+  const bon = e.progres >= P.bon;
+  fermer(e);
+  if (duree < P.dureeMin) return;
   const valeur = pointsEnCours(e);
   e.total += valeur;
   e.meilleur = Math.max(e.meilleur, valeur);
@@ -86,26 +137,25 @@ export function compterDrift(e: EtatDrift): void {
   e.multMax = Math.max(e.multMax, e.mult);
   e.dernier = valeur;
   e.fins += 1;
-  e.mult = Math.min(POINTS_DRIFT.multMax, e.mult + 1);
-  e.depuis = 0;
+  if (bon) e.mult = Math.min(P.multMax, e.mult + 1);
 }
 
-/** Bord touché ou tête-à-queue : le drift en cours est perdu, la chaîne rompue. */
-export function perdreDrift(e: EtatDrift): void {
+/** Bord (la chaîne baisse de `bordCrans` crans) ou tête-à-queue (elle repart à 1) : le drift en cours est perdu. */
+export function perdreDrift(e: EtatDrift, toupie: boolean): void {
   if (e.cote === 0) return;
   e.dernier = -pointsEnCours(e);
   e.fins += 1;
-  e.cote = 0;
   e.points = 0;
-  e.mult = 1;
-  e.depuis = Infinity;
+  fermer(e);
+  e.mult = toupie ? 1 : Math.max(1, e.mult - POINTS_DRIFT.bordCrans);
+  e.depuis = toupie ? Infinity : 0;
 }
 
 /**
  * Un pas de `dt` s : dérive de la caisse `angle` (rad, positive à gauche), vitesse (m/s), bord touché
- * (`contact` ≠ 0). Rien d'alloué.
+ * (`contact` ≠ 0), côtés payés ici (`cotesPayes`), impulsion en cours (`DriveMotion.elan`). Rien d'alloué.
  */
-export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: number, contact: number): EtatDrift {
+export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: number, contact: number, payes: number, elan: number): EtatDrift {
   const P = POINTS_DRIFT;
   if (!(Number.isFinite(dt) && dt > 0)) return e;
   const a = Number.isFinite(angle) ? angle : 0;
@@ -115,7 +165,7 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
   e.bord = touche ? Math.min(P.bordMax, e.bord + dt) : Math.max(0, e.bord - dt / 2);
   // Un frôlement ne perd rien ; un contact qui dure (`bordMax`), ou la toupie, perd le drift.
   if (e.cote !== 0 && (toupie || e.bord >= P.bordMax)) {
-    perdreDrift(e);
+    perdreDrift(e, toupie);
     return e;
   }
   // Au bord ou en toupie, pas de points ; un nouveau drift attend que le contact soit oublié (`bord` à 0) : relancé
@@ -125,12 +175,16 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
   const cote = a > 0 ? 1 : -1;
   // Changement de côté sans se remettre droit : le drift compte, le suivant s'enchaîne aussitôt.
   if (glisse && e.cote !== 0 && cote !== e.cote) compterDrift(e);
+  // Relancer une glisse déjà partie (marteler DRIFT) ne paie pas.
+  e.virage = glisse && elan !== 2 && (payes & (cote > 0 ? 1 : 2)) !== 0;
+  // La chaîne ne vit que des virages : en ligne droite elle s'éteint, même en travers.
+  e.depuis = e.virage ? 0 : e.depuis + dt;
+  if (e.depuis > P.enchainement) {
+    changerMult(e, 1);
+    e.progres = 0;
+    e.depuis = Infinity;
+  }
   if (e.cote === 0) {
-    if (e.depuis !== Infinity) e.depuis += dt;
-    if (e.depuis > P.enchainement) {
-      e.mult = 1;
-      e.depuis = Infinity;
-    }
     if (!glisse) return e;
     e.cote = cote;
     e.points = 0;
@@ -138,13 +192,22 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
     e.droit = 0;
   }
   e.duree += dt;
-  if (glisse) {
-    e.droit = 0;
-    e.points += pointsParSeconde(a, v) * dt;
-  } else {
+  if (!glisse) {
     e.droit += dt;
     if (e.droit >= P.tolerance) compterDrift(e);
+    return e;
   }
+  e.droit = 0;
+  const debit = pointsParSeconde(a, v);
+  e.points += debit * dt * (e.virage ? 1 : P.horsVirage);
+  // Tenir paie : un cran de plus chaque fois que la jauge est pleine. Une impulsion n'est pas encore tenir ; relancer la vide.
+  if (elan === 2) e.progres = 0;
+  else if (e.virage && elan === 0) e.progres += (dt / P.cran) * Math.min(1, debit / P.franc);
+  if (e.progres >= 1 && e.mult < P.multMax) {
+    changerMult(e, e.mult + 1);
+    e.progres -= 1;
+  }
+  if (e.mult === P.multMax) e.progres = 1;
   return e;
 }
 

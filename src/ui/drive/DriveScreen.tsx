@@ -241,6 +241,8 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const commande = useDrive((state) => state.commande);
   // Au format Drift, libre d'office (src/state/drive.ts, `directionDe`).
   const libre = useDrive((state) => directionDe(state) === 'libre');
+  // En portrait, un seul pouce : le haut du manche tient DRIFT (au format Drift seulement, ailleurs rien ne change).
+  const driftAuPouce = useDrive((state) => state.format === 'drift') && !paysage;
   const slow = useDrive((state) => state.slow);
   const finished = useDrive((state) => state.telemetry.finished);
   const zone = useRef<HTMLDivElement>(null);
@@ -332,7 +334,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
     const held = stick.current;
     if (!held || held.id !== event.pointerId) return false;
     // En paysage, le second pouce contrôle les pédales.
-    bougerManche(mancheEl.current, event.clientX - held.x, paysage ? 0 : event.clientY - held.y, held.souris);
+    bougerManche(mancheEl.current, event.clientX - held.x, paysage ? 0 : event.clientY - held.y, held.souris, driftAuPouce);
     appliquerManuel();
     return true;
   };
@@ -474,8 +476,8 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           Ralenti
         </p>
       )}
-      {manche && !finished && !tenu && !faded && <Amorce libre={libre} paysage={paysage} sansNos={sansNos} />}
-      {manche && !finished && <MancheDessin el={mancheEl} />}
+      {manche && !finished && !tenu && !faded && <Amorce libre={libre} paysage={paysage} sansNos={sansNos} drift={driftAuPouce} />}
+      {manche && !finished && <MancheDessin el={mancheEl} drift={driftAuPouce} />}
       {!auto && !manche && !finished && (
         <div className="drive-pedals" aria-hidden="true" data-estompe={faded}>
           <span className="drive-pedal" data-pedale="frein" data-appui={brake > 0}>
@@ -542,7 +544,8 @@ function PaveManette({ paysage, sansNos, gaz, frein }: { paysage: boolean; sansN
 }
 
 /**
- * Frein à main indépendant des pédales et du doigt qui tient le manche.
+ * DRIFT : l'appui lance la glisse du côté du manche, le doigt qui reste dessus la tient, plein gaz (`usePave`).
+ * data-drift : `glisse`, `pret` (le pilote dit qu'un appui agirait), `attente` (trop lent, tout droit, au frein, au bord).
  */
 function DriftButton() {
   const ref = useRef<HTMLButtonElement>(null);
@@ -550,12 +553,12 @@ function DriftButton() {
     const bouton = ref.current;
     if (!bouton || !pilot) return;
     const angle = Math.abs(pilot.motion.drift ?? 0);
-    const etat = angle >= 0.12 ? 'glisse' : pilot.motion.speed >= 7 ? 'pret' : 'lent';
+    const etat = angle >= 0.12 ? 'glisse' : pilot.driftPret ? 'pret' : 'attente';
     if (bouton.dataset.drift !== etat) bouton.dataset.drift = etat;
   });
   const drift = () => livePilot.current?.demanderDrift?.();
   return (
-    <button ref={ref} type="button" className="drive-drift-btn" aria-label="Drift" title="Braque dès 26 km/h et appuie sur Drift ou X"
+    <button ref={ref} type="button" className="drive-drift-btn" aria-label="Drift" title="Braque dès 26 km/h et tiens Drift (ou X)"
       data-pouce="drift"
       onClick={(event) => { if (!event.detail) drift(); }}
       onContextMenu={(event) => event.preventDefault()}>

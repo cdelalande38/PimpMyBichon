@@ -2,11 +2,13 @@
 // de la manette en paysage. Chaque doigt a son identifiant (événements pointeur) : le manche sous un
 // pouce, un bouton sous l'autre, et un doigt levé ne relâche que ce qu'il tenait.
 //
-// - `MANUEL` mêle ce que tiennent les doigts (manche, GAZ, FREIN) et l'écrit d'un coup dans le store
-//   (`setManual`) : gaz et frein, le plus fort des deux sources ; placement, celui du manche.
+// - `MANUEL` mêle ce que tiennent les doigts (manche, GAZ, FREIN, DRIFT) et l'écrit d'un coup dans le store
+//   (`setManual`) : gaz et frein, le plus fort des deux sources ; placement, celui du manche ; DRIFT tenu
+//   vaut plein gaz.
 // - `MancheDessin` : la base apparaît sous le pouce posé, le bouton suit le doigt dans le rayon ; repères
-//   « GAZ » en haut, « FREIN » en bas ; il s'efface quand le doigt se lève. Mis à jour par référence à
-//   chaque mouvement, sans rendu React.
+//   « GAZ » en haut, « FREIN » en bas ; il s'efface quand le doigt se lève. Au format Drift en portrait, le
+//   pouce poussé plus haut que Gaz tient DRIFT, sans lâcher ni le gaz ni la direction. Mis à jour par
+//   référence à chaque mouvement, sans rendu React.
 // - `Amorce` : tant qu'on ne roule pas, dit où poser le pouce.
 // - `usePave` : glissés du pouce droit entre les pédales, le drift et le NOS.
 // - `useAppui` : un bouton qui répond aussi sous un second doigt (le navigateur n'envoie de « click »
@@ -18,28 +20,31 @@
 
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { livePilot, useDrive } from '../../state/drive.ts';
-import { appuyer, avancerClavier, etatClavierVide, relacher, TOUCHES_LANCEMENT, toutRelacher } from './clavier.ts';
+import { appuyer, avancerClavier, etatClavierVide, relacher, tient, TOUCHES_LANCEMENT, toutRelacher } from './clavier.ts';
 import { useBoucleImage } from './CompteTours.tsx';
-import { boutonDeLancement, boutonManche, directionSouris, SOURIS, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
+import { boutonDeLancement, boutonManche, directionSouris, driftAuManche, SOURIS, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
 import { premiereManette } from './manette.ts';
 
 /** Ce que tiennent les doigts, à la main. */
-export const MANUEL: { stick: LectureManche; pad: LectureManche & { nos: boolean }; clavier: LectureManche & { tenu: boolean }; gaz: boolean; frein: boolean } = {
-  stick: { throttle: 0, brake: 0, steer: 0 },
+export const MANUEL: { stick: LectureManche & { drift: boolean }; pad: LectureManche & { nos: boolean }; clavier: LectureManche & { drift: boolean; tenu: boolean }; gaz: boolean; frein: boolean; drift: boolean } = {
+  stick: { throttle: 0, brake: 0, steer: 0, drift: false },
   pad: { throttle: 0, brake: 0, steer: 0, nos: false },
-  clavier: { throttle: 0, brake: 0, steer: 0, tenu: false },
+  clavier: { throttle: 0, brake: 0, steer: 0, drift: false, tenu: false },
   gaz: false,
   frein: false,
+  drift: false,
 };
 
 /** Les pédales et le manche partagent la même direction analogique. */
 export function appliquerManuel(): void {
   const m = MANUEL;
   const steer = m.stick.steer !== 0 ? m.stick.steer : m.pad.steer !== 0 ? m.pad.steer : m.clavier.steer;
+  const drift = m.drift || m.stick.drift || m.clavier.drift;
   useDrive.getState().setManual({
-    throttle: Math.max(m.stick.throttle, m.pad.throttle, m.clavier.throttle, m.gaz ? 1 : 0),
+    throttle: Math.max(m.stick.throttle, m.pad.throttle, m.clavier.throttle, m.gaz || drift ? 1 : 0),
     brake: Math.max(m.stick.brake, m.pad.brake, m.clavier.brake, m.frein ? 1 : 0),
     reverse: m.frein || m.pad.brake > 0.1 || m.clavier.brake > 0 || undefined,
+    drift: drift || undefined,
     steer,
   });
 }
@@ -49,6 +54,7 @@ export function lacherManuel(): void {
   MANUEL.stick.throttle = 0;
   MANUEL.stick.brake = 0;
   MANUEL.stick.steer = 0;
+  MANUEL.stick.drift = false;
   MANUEL.pad.throttle = 0;
   MANUEL.pad.brake = 0;
   MANUEL.pad.steer = 0;
@@ -56,9 +62,11 @@ export function lacherManuel(): void {
   MANUEL.clavier.throttle = 0;
   MANUEL.clavier.brake = 0;
   MANUEL.clavier.steer = 0;
+  MANUEL.clavier.drift = false;
   MANUEL.clavier.tenu = false;
   MANUEL.gaz = false;
   MANUEL.frein = false;
+  MANUEL.drift = false;
 }
 
 /**
@@ -121,7 +129,7 @@ export function toucheAilleurs(event: KeyboardEvent, enCourse = false): boolean 
 
 /**
  * Le clavier, à la main : les flèches ou le pavé de gauche (Z Q S D sur un clavier français) pour le
- * gaz, le frein et la direction, Espace ou Maj pour le NOS (./clavier.ts). Le braquage monte et revient
+ * gaz, le frein et la direction, X pour DRIFT, Espace ou Maj pour le NOS (./clavier.ts). Le braquage monte et revient
  * dans la boucle d'image ; rien n'est écrit tant que le clavier ne donne rien.
  */
 export function useClavier(main: boolean): void {
@@ -172,6 +180,7 @@ export function useClavier(main: boolean): void {
       MANUEL.clavier.throttle = 0;
       MANUEL.clavier.brake = 0;
       MANUEL.clavier.steer = 0;
+      MANUEL.clavier.drift = false;
       MANUEL.clavier.tenu = false;
     };
   }, []);
@@ -185,7 +194,8 @@ export function useClavier(main: boolean): void {
       etat.current.steer = 0;
       return;
     }
-    const tenu = avancerClavier(etat.current, dt, MANUEL.clavier);
+    MANUEL.clavier.drift = tient(etat.current, 'drift');
+    const tenu = avancerClavier(etat.current, dt, MANUEL.clavier) || MANUEL.clavier.drift;
     MANUEL.clavier.tenu = tenu;
     // Écrit tant qu'il donne quelque chose, et une fois encore quand tout est revenu à zéro.
     if (tenu || !s.vide) appliquerManuel();
@@ -282,9 +292,11 @@ export function poserManche(el: HTMLElement | null, x: number, y: number): void 
   bougerManche(el, 0, 0);
 }
 
-/** Le bouton suit le doigt (dx, dy depuis la base) ; les commandes lues vont dans `MANUEL.stick`. */
-export function bougerManche(el: HTMLElement | null, dx: number, dy: number, souris = false): void {
-  lireManche(dx, dy, souris ? SOURIS.vertical : MANCHE.rayon, MANCHE.morte, MANUEL.stick);
+/** Le bouton suit le doigt (dx, dy depuis la base) ; les commandes lues vont dans `MANUEL.stick`. `drift` : le haut du manche tient DRIFT. */
+export function bougerManche(el: HTMLElement | null, dx: number, dy: number, souris = false, drift = false): void {
+  const rayon = souris ? SOURIS.vertical : MANCHE.rayon;
+  lireManche(dx, dy, rayon, MANCHE.morte, MANUEL.stick);
+  MANUEL.stick.drift = drift && driftAuManche(dy, MANUEL.stick.drift, rayon);
   if (souris) {
     MANUEL.stick.steer = directionSouris(dx);
     dx = MANCHE.rayon * MANUEL.stick.steer;
@@ -297,6 +309,7 @@ export function bougerManche(el: HTMLElement | null, dx: number, dy: number, sou
   el.dataset.gaz = MANUEL.stick.throttle.toFixed(2);
   el.dataset.frein = MANUEL.stick.brake.toFixed(2);
   el.dataset.placement = MANUEL.stick.steer.toFixed(2);
+  el.dataset.drift = String(MANUEL.stick.drift);
 }
 
 /** Le manche levé : il s'efface, les commandes retombent. */
@@ -304,15 +317,21 @@ export function leverManche(el: HTMLElement | null): void {
   MANUEL.stick.throttle = 0;
   MANUEL.stick.brake = 0;
   MANUEL.stick.steer = 0;
+  MANUEL.stick.drift = false;
   if (!el) return;
-  el.dataset.actif = 'false';
+  el.dataset.actif = el.dataset.drift = 'false';
   el.dataset.gaz = el.dataset.frein = el.dataset.placement = '0.00';
 }
 
-/** Le dessin du manche : anneau, bouton, repères. */
-export function MancheDessin({ el }: { el: RefObject<HTMLDivElement | null> }) {
+/** Le dessin du manche : anneau, bouton, repères (`drift` : celui de DRIFT, au-dessus de Gaz). */
+export function MancheDessin({ el, drift }: { el: RefObject<HTMLDivElement | null>; drift: boolean }) {
   return (
     <div ref={el} className="drive-manche" aria-hidden="true" data-actif="false" data-gaz="0.00" data-frein="0.00" data-placement="0.00" data-coupures="0" data-reprises="0" style={{ ['--rayon' as string]: `${MANCHE.rayon}px` }}>
+      {drift && (
+        <span className="drive-manche-repere" data-repere="drift">
+          Drift
+        </span>
+      )}
       <span className="drive-manche-repere" data-repere="gaz">
         Gaz
       </span>
@@ -326,14 +345,14 @@ export function MancheDessin({ el }: { el: RefObject<HTMLDivElement | null> }) {
 }
 
 /** Tant qu'on ne roule pas : où poser le pouce ; les côtés braquent (direction libre) ou placent (assistée). */
-export function Amorce({ libre, paysage, sansNos }: { libre: boolean; paysage: boolean; sansNos: boolean }) {
+export function Amorce({ libre, paysage, sansNos, drift }: { libre: boolean; paysage: boolean; sansNos: boolean; drift: boolean }) {
   const frein = useDrive((state) => state.input.brake > 0);
   const conseil = frein ? 'Garde le frein à l’arrêt pour reculer' : 'Glisse depuis Gaz sans lever le pouce';
   return (
     <div className="drive-amorce" aria-hidden="true">
       <i className="drive-amorce-rond" />
       <b>{paysage ? '← Direction →' : 'Pose ton pouce'}</b>
-      <small>{paysage ? conseil : `Haut · gaz / Bas · frein / Côtés · ${libre ? 'tourner' : 'placement'}`}</small>
+      <small>{paysage ? conseil : `${drift ? 'Tout en haut · drift / ' : ''}Haut · gaz / Bas · frein / Côtés · ${libre ? 'tourner' : 'placement'}`}</small>
       <small className="drive-amorce-clavier">Flèches ou Z Q S D · X pour drifter{!sansNos && ' · Espace pour le NOS'}</small>
     </div>
   );
@@ -378,17 +397,21 @@ function commandeSousLePouce(cible: Element | null): CommandePouce | undefined {
 function appliquerPedales(doigts: Map<number, AppuiPouce>) {
   let gaz = false;
   let frein = false;
+  let drift = false;
   for (const appui of doigts.values()) {
     gaz ||= appui.gaz;
     frein ||= appui.zone === 'frein';
+    drift ||= appui.zone === 'drift';
   }
   MANUEL.gaz = gaz;
   MANUEL.frein = frein;
+  MANUEL.drift = drift;
   appliquerManuel();
 }
 
 /** Les pédales suivent le pouce. Un détour vers Drift ou NOS conserve les gaz, sans répéter
- * l'impulsion tant qu'on reste sur la touche. Le manche gauche est capturé indépendamment. */
+ * l'impulsion tant qu'on reste sur la touche ; Drift se tient, plein gaz, même appuyé d'emblée. Le manche
+ * gauche est capturé indépendamment. */
 export function usePave() {
   const touches = useRef(new Map<number, AppuiPouce>());
   useEffect(() => {

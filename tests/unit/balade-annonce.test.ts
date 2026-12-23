@@ -5,7 +5,7 @@ import { armerDepart, createDepart, enCourse, type EtatDepart } from '../../src/
 import { SuiviCourse } from '../../src/drive/course.ts';
 import { BALADE_MONTREE, createVuBalade, MESSAGE_BALADE, PREVENIR_BALADE, pasBalade } from '../../src/ui/drive/baladeAnnonce.ts';
 
-const MOTION = { speed: 20, slip: 0, drift: 0 } as const;
+const MOTION = { s: 0, speed: 20, slip: 0, drift: 0 } as const;
 
 /** Une course de `tours` tours, partie (le vert est passé), à l'abscisse 0. */
 function courseEnRoute(tours: number): EtatDepart {

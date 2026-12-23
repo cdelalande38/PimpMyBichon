@@ -87,6 +87,10 @@
 // peu, sans tête-à-queue. Un freinage tenu, ou sans braquer, freine comme avant ; le pilote automatique ne
 // drifte jamais (les temps de référence ne changent pas).
 //
+// Le bouton DRIFT (`demanderDrift`, puis `DriveInput.drift` tant que le doigt reste dessus) lance la même glisse sans
+// toucher au frein, manche braqué ou véhicule en appui (`driftPret` : l'appui agirait). Bref, elle se tient ensuite au
+// gaz, comme ci-dessus ; tenu, l'angle reste, contre de la vitesse, jusqu'au relâcher, qui la referme en douceur.
+//
 // Tout est déterministe : l'intégration se fait en sous-pas d'au plus 1/120 s, quel que soit `dt`.
 // `step` n'alloue rien.
 
@@ -692,7 +696,7 @@ export interface PilotWithProfile extends Pilot {
   readonly weather: Weather;
   /** Part de l'adhérence du sec que gardent les pneus sous cette météo (préparation comprise). */
   readonly adherence: number;
-  /** Glisse lancée au frein (`DRIFT`) : 1 la caisse part à gauche, −1 à droite, 0 aucune. */
+  /** Glisse lancée au frein ou au bouton (`DRIFT`) : 1 la caisse part à gauche, −1 à droite, 0 aucune. */
   readonly glisse: number;
 }
 
@@ -1019,6 +1023,14 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   let appuiFrein = 0;
   let glisseCote = 0;
   let freinMain = false;
+  /** DRIFT est resté tenu au-delà de l'amorce : au relâcher, la glisse se referme. */
+  let glisseTenue = false;
+  /** DRIFT gardé enfoncé n'a pas encore lancé de glisse. */
+  let driftArme = true;
+  /** L'impulsion en cours a relancé une glisse déjà partie. */
+  let relance = false;
+  /** Dernières commandes reçues : `driftPret` les lit. */
+  let commandes: DriveInput | null = null;
   let sortieGrille = 0;
   let departPropre = 0;
   let amorce = 0;
@@ -1045,7 +1057,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     motion.s = pose.s;
     sortieGrille = grille ? 24 : 0;
     departPropre = grille === 'sans-choc' ? PILOT.departPropre.distance : 0;
-    freinMain = false;
+    freinMain = glisseTenue = relance = false;
+    driftArme = true;
+    commandes = null;
     motion.reversing = false;
     arretFreine = 0;
     motion.speed = 0;
@@ -1059,6 +1073,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     motion.travelYaw = 0;
     motion.slip = 0;
     motion.drift = 0;
+    motion.elan = 0;
     motion.spin = 0;
     drift = 0;
     driftRate = 0;
@@ -1220,10 +1235,29 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     rearSlide = Math.min(1, Math.abs(drift) / SURVIRAGE.glisse);
   }
 
+  /** Ce que la caisse en travers frotte (m/s²). */
+  function frottement(): number {
+    return SURVIRAGE.frottement * Math.max(0.5, performance.grip * wetGrip) * Math.abs(Math.sin(drift));
+  }
+
   /**
-   * Drift au frein (DRIFT), à la main : l'appui sur le frein est chronométré ; franc et relâché avant `coup` s, à
+   * Côté où un appui sur DRIFT ferait partir la caisse, à cet instant (1 à gauche, −1 à droite) ; 0 : il ne ferait
+   * rien. Le pilote et l'écran (`driftPret`) lisent la même réponse.
+   */
+  function coteDrift(speed: number, input: DriveInput): number {
+    const F = DRIFT.freinMain;
+    if (held || input.auto || motion.finished || motion.reversing || speed < F.vitesse || input.brake || bordTenu > 0) return 0;
+    if (kind0 === 'car' && Math.abs(drift) > DRIFT.lache) return 0;
+    const manche = Number.isFinite(input.steer) ? (input.steer as number) : 0;
+    // En conduite assistée on peut déjà être en courbe, manche au neutre.
+    if (Math.abs(manche) >= F.manche) return -Math.sign(manche);
+    return Math.abs(lateralNow) >= F.appui ? Math.sign(lateralNow) : 0;
+  }
+
+  /**
+   * Drift au frein et au bouton (DRIFT), à la main : l'appui sur le frein est chronométré ; franc et relâché avant `coup` s, à
    * bonne vitesse et le manche braqué, il lance la glisse du côté du manche ; tenu plus longtemps, c'est un freinage, qui
-   * arrête la glisse. Pendant la glisse, l'angle visé : le gaz l'ouvre, le manche le règle (direction libre) :
+   * arrête la glisse. Le bouton DRIFT la lance sans frein ; tenu, il garde l'angle. Pendant la glisse, l'angle visé : le gaz l'ouvre, le manche le règle (direction libre) :
    * braqué au-delà de ce que demande la route ici (`kRoad`), plus d'angle ; en deçà, moins.
    */
   function pasCoupDeFrein(h: number, input: DriveInput, speed: number, kRoad: number, assist: boolean, bike: boolean): void {
@@ -1239,21 +1273,29 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     } else if (appui >= 0) {
       if (appui <= D.coup && appuiFrein >= D.franc && speed >= D.vitesseMin && Math.abs(appuiManche) >= D.braquageMin) {
         // Manche à gauche (négatif) : virage à gauche, la caisse part à gauche (dérive positive).
+        relance = Math.abs(drift) >= D.fin;
         glisseCote = appuiManche < 0 ? 1 : -1;
         amorce = D.blocage;
+        glisseTenue = false;
       }
       appui = -1;
     }
-    if (freinMain && speed >= D.freinMain.vitesse && !input.brake && bordTenu <= 0) {
-      // En conduite assistée on peut déjà être en courbe, manche au neutre.
-      const cote = Math.abs(manche) >= D.freinMain.manche ? -Math.sign(manche)
-        : Math.abs(lateralNow) >= D.freinMain.appui ? Math.sign(lateralNow) : 0;
-      if (cote) {
-        glisseCote = cote;
-        amorce = D.freinMain.duree;
-      }
-    }
+    // DRIFT : l'appui, ou le doigt posé dessus un peu tôt (la glisse part dès qu'elle le peut). Un appui, une glisse :
+    // finie d'elle-même (trop lent, le bord), elle ne repart qu'au suivant, sinon DRIFT gardé partout paierait partout.
+    const tenu = input.drift === true;
+    if (!tenu) driftArme = true;
+    const cote = freinMain || (tenu && driftArme && glisseCote === 0) ? coteDrift(speed, input) : 0;
     freinMain = false;
+    if (cote) {
+      driftArme = false;
+      relance = Math.abs(drift) >= D.fin;
+      glisseCote = cote;
+      amorce = D.freinMain.duree;
+      glisseTenue = false;
+    } else if (tenu && (manche * glisseCote >= D.freinMain.bascule || lateralNow * glisseCote <= -D.freinMain.appui)) {
+      // Dans un S, sans lever le doigt : le manche poussé franchement de l'autre côté, ou la marche, y fait basculer la caisse.
+      glisseCote = -glisseCote;
+    }
     if (glisseCote === 0) return;
     if (speed < D.vitesseFin || (!bike && Math.abs(drift) > D.lache)) {
       glisseCote = 0;
@@ -1267,14 +1309,18 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     const virage = Math.min(1, Math.max(0, (D.virage * glisseCote * speed * speed * free.curvature) / Math.max(0.5, performance.grip * wetGrip)));
     let cible = D.angle * D.transmission[transmission] * D.meteo[weather] * Math.pow(gazMain, D.expo) * Math.max(0, virage + D.braquage * dansLeVirage);
     if (bike) cible *= D.moto;
-    if (assist) cible = Math.min(cible, D.assiste);
-    if (amorce > 0) {
+    if (assist || tenu) cible = Math.min(cible, D.assiste);
+    if (amorce > 0 || tenu) {
+      if (amorce <= 0) glisseTenue = true;
       amorce -= h;
       cible = Math.max(cible, D.amorce * (bike ? D.moto : 1));
-    } else if (cible < D.fin && Math.abs(drift) < D.fin) {
-      // Plus de gaz, caisse droite : la glisse est finie, la conduite d'avant reprend.
-      glisseCote = 0;
-      return;
+    } else {
+      if (glisseTenue) cible = 0;
+      if (cible < D.fin && Math.abs(drift) < D.fin) {
+        // Plus de gaz (ou DRIFT relâché), caisse droite : la glisse est finie, la conduite d'avant reprend.
+        glisseCote = 0;
+        return;
+      }
     }
     cibleGlisse = glisseCote * cible;
   }
@@ -1369,6 +1415,13 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         wanted = Math.min(wanted, relance);
       }
       if (throttle === 0 && brake === 0) wanted -= PILOT.manual.coast;
+      if (glisseCote !== 0 && glisseTenue && input.drift) {
+        // DRIFT tenu : le plein gaz ne fait plus élargir le virage près de la limite des pneus, et la caisse en travers
+        // ralentit d'autant plus que la marche tourne peu de son côté (en ligne droite, elle ne se tient pas longtemps).
+        const F = DRIFT.freinMain;
+        const droit = Math.min(1, Math.max(0, 1 - glisseCote * free.curvature * F.rayon));
+        if (droit > 0 || latUse > F.limite) wanted = Math.min(wanted, frottement() - F.perte * droit - F.freine * Math.max(0, latUse - F.limite));
+      }
       // Aucun frein posé par l'app : seuls le bord et la caisse en travers ralentissent, plus bas.
       wanted = Math.max(-PILOT.manual.brake, wanted);
       jerk = PILOT.manual.jerk;
@@ -1507,7 +1560,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       // seul motif de la vitesse, ni de coupure moteur après le dégagement.
       const perte = Math.max(0, motion.speed - 16 * tenueRelative) * 5 * choc ** 2 + appuiLong;
       // La caisse en travers frotte : elle perd de la vitesse (ce n'est pas un frein posé par l'app).
-      const sideways = SURVIRAGE.frottement * Math.max(0.5, performance.grip * wetGrip) * Math.abs(Math.sin(drift));
+      const sideways = frottement();
       if ((scrub > 0 || sideways > 0 || perte > 0) && !motion.finished) {
         const plafond = Math.min(25, motion.speed * 1.45);
         motion.speed = Math.max(0, motion.speed - (Math.min(plafond, scrub + perte) + sideways) * h);
@@ -1534,6 +1587,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       motion.slip = (motion.slip ?? 0) + (slipWanted - (motion.slip ?? 0)) * Math.min(1, h / F.slip.tau);
       motion.offset = free.offset;
       motion.drift = drift;
+      motion.elan = glisseCote === 0 || amorce <= 0 ? 0 : relance ? 2 : 1;
       motion.spin = spin;
       // En tête-à-queue le contact referme la dérive. Un amortisseur
       // critique freine la rotation avant de l’inverser, sans agir sur les
@@ -1647,6 +1701,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   function step(dt: number, input: DriveInput, kind: 'car' | 'bike'): DriveMotion {
     const span = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
     if (span > 0) touched = 0;
+    commandes = input;
     if (held || motion.finished || motion.reversing || input.auto) freinMain = false;
     if (span > 0 && !motion.finished && !held) {
       const count = Math.max(1, Math.ceil(span / PILOT.substep - 1e-9));
@@ -1731,6 +1786,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     },
     demanderDrift() {
       if (!held && !motion.finished && !motion.reversing) freinMain = true;
+    },
+    get driftPret() {
+      return commandes !== null && coteDrift(motion.speed, commandes) !== 0;
     },
     get gripDisponible() {
       return performance.grip * wetGrip;

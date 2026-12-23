@@ -323,7 +323,7 @@ export interface DriveState extends DriveStore {
    * Le manche (et les boutons de la manette) : gaz, frein et placement progressif écrits d'un coup ;
    * `steer` absent : le placement revient aux bords demandés (`lane`). Sans effet en pilote auto.
    */
-  setManual: (manual: { throttle: number; brake: number; reverse?: boolean; steer?: number }) => void;
+  setManual: (manual: { throttle: number; brake: number; reverse?: boolean; drift?: boolean; steer?: number }) => void;
   /** Commande préférée à la main, en portrait (gardée). */
   setCommande: (commande: DriveCommande) => void;
   /** Un appui sur « NOS » (à la main) : le pilote envoie une poussée si la réserve le permet. */
@@ -386,11 +386,13 @@ export function resultatDe(course: CourseFinie, meilleurs: Readonly<Record<strin
   // Drift (src/data/drift.ts) : la médaille se prend sur le score, pas sur le temps ; pas de record de temps.
   if (course.format === 'drift') {
     const ancienScore = meilleurs[cleScore(course.carte, course.depart)];
+    const ancienScoreVehicule = meilleurs[cleScore(course.carte, course.depart, course.vehicule)];
     return {
       ...course,
       ancienRecord: null,
       ...(ancienScore && ancienScore > 0 ? { ancienScore } : {}),
-      medaille: medailleDrift(course.drift?.score ?? 0, scoreReference(course.carte, course.depart, course.vehicule)),
+      ...(ancienScoreVehicule && ancienScoreVehicule > 0 ? { ancienScoreVehicule } : {}),
+      medaille: medailleDrift(course.drift?.score ?? 0, scoreReference(course.carte, course.depart, course.meteo, course.vehicule)),
     };
   }
   const old = meilleurs[cleRecord(course.carte, course.depart, course.format)];
@@ -502,17 +504,19 @@ export const useDrive = create<DriveState>()(
       setThrottle: (throttle) => set((state) => (state.input.auto ? state : { input: { ...state.input, throttle: unit(throttle) } })),
       setBrake: (brake) => set((state) => (state.input.auto ? state : { input: { ...state.input, brake: unit(brake) } })),
       setLane: (lane) => set((state) => (state.input.auto || state.input.lane === lane ? state : { input: { ...state.input, lane } })),
-      setManual: ({ throttle, brake, steer, reverse }) =>
+      setManual: ({ throttle, brake, steer, reverse, drift }) =>
         set((state) => {
           if (state.input.auto) return state;
           const t = unit(throttle);
           const b = unit(brake);
           const st = steer === undefined ? undefined : signed(steer);
           const input = state.input;
-          if (input.throttle === t && input.brake === b && input.steer === st && input.reverse === reverse) return state;
+          if (input.throttle === t && input.brake === b && input.steer === st && input.reverse === reverse && input.drift === drift) return state;
           const next: DriveInput = { ...input, throttle: t, brake: b };
           if (reverse) next.reverse = true;
           else delete next.reverse;
+          if (drift) next.drift = true;
+          else delete next.drift;
           if (st === undefined) delete next.steer;
           else next.steer = st;
           return { input: next };
@@ -553,13 +557,17 @@ export const useDrive = create<DriveState>()(
         // Carrière : le rendez-vous est jugé, sa prime (une fois) s'ajoute au bilan.
         if (state.rendezVous) fin = conclureRendezVous(state.rendezVous.id, fin);
         const drift = course.format === 'drift';
-        const cle = drift ? cleScore(course.carte, course.depart) : cleRecord(course.carte, course.depart, course.format);
+        const cles = drift
+          ? [cleScore(course.carte, course.depart), cleScore(course.carte, course.depart, course.vehicule)]
+          : [cleRecord(course.carte, course.depart, course.format)];
         const marque = drift ? (course.drift?.score ?? 0) : Math.round(course.temps * 1000);
         set((now) => {
           const meilleurs = { ...now.meilleurs };
-          const old = meilleurs[cle];
-          delete meilleurs[cle];
-          meilleurs[cle] = old && old > 0 ? (drift ? Math.max(old, marque) : Math.min(old, marque)) : marque;
+          for (const cle of cles) {
+            const old = meilleurs[cle];
+            delete meilleurs[cle];
+            meilleurs[cle] = old && old > 0 ? (drift ? Math.max(old, marque) : Math.min(old, marque)) : marque;
+          }
           const nos = now.input.nos === undefined ? {} : { nos: now.input.nos };
           return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...nos }, director: true };
         });

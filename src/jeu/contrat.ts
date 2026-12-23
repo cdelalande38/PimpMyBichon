@@ -49,8 +49,9 @@ export interface ResultatCourse {
   tours: readonly number[];
   /** Meilleur temps personnel d'avant cette course pour la même carte, le même départ et le même format ; `null` s'il n'y en avait pas. */
   ancienRecord: number | null;
-  /** Meilleur score antérieur sur ce départ, en points, uniquement en drift. */
+  /** Meilleurs scores antérieurs sur ce départ, en points, uniquement en drift : toutes catégories, et avec ce véhicule. */
   ancienScore?: number;
+  ancienScoreVehicule?: number;
   /** Médaille obtenue d'après les temps de référence de la carte ; `null` si aucune. */
   medaille: Medaille | null;
   stats: StatsCourse;
