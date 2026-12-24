@@ -136,6 +136,16 @@ export function etapeFondu(depuis: number, maintenant: number, reduit: boolean, 
 
 export const AUTO_INPUT: Readonly<DriveInput> = Object.freeze({ auto: true, throttle: 0, brake: 0, lane: 0 });
 
+/** Les compteurs d'appuis suivent d'une entrée à l'autre : le pilote ne compte que les nouveaux. */
+function appuisDe({ nos, rapport }: DriveInput): Partial<DriveInput> {
+  return { ...(nos !== undefined && { nos }), ...(rapport !== undefined && { rapport }) };
+}
+
+/** L'entrée au repos quand on prend le volant. */
+function entreeMain(state: { format: FormatCourse; direction: DriveDirection; input: DriveInput }): DriveInput {
+  return { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...appuisDe(state.input) };
+}
+
 /**
  * Début de sortie (vague X, décision du 21 novembre 2026) : l'aperçu (« Touche l'écran pour commencer ») ne
  * reste qu'en Balade ; une course, un duel, un drift ou un rendez-vous de carrière partent droit sur la
@@ -143,8 +153,7 @@ export const AUTO_INPUT: Readonly<DriveInput> = Object.freeze({ auto: true, thro
  */
 export function debutDeSortie(state: { format: FormatCourse; direction: DriveDirection; input: DriveInput }) {
   if (state.format === 'balade') return { apercu: true, input: { ...AUTO_INPUT }, director: true };
-  const nos = state.input.nos === undefined ? {} : { nos: state.input.nos };
-  const input: DriveInput = { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...nos };
+  const input = entreeMain(state);
   return { apercu: false, input, director: false, camera: CAMERA_A_LA_MAIN };
 }
 
@@ -328,6 +337,8 @@ export interface DriveState extends DriveStore {
   setCommande: (commande: DriveCommande) => void;
   /** Un appui sur « NOS » (à la main) : le pilote envoie une poussée si la réserve le permet. */
   fireNos: () => void;
+  /** Boîte à la main (`DriveInput.manuelle`) : « rapport suivant ». */
+  fireRapport: () => void;
   setOrbit: (orbit: Partial<OrbitView>) => void;
   setSlow: (slow: boolean) => void;
   setPaused: (paused: boolean) => void;
@@ -434,15 +445,13 @@ export const useDrive = create<DriveState>()(
       commencer: () =>
         set((state) => {
           if (state.map === null) return state;
-          const nos = state.input.nos === undefined ? {} : { nos: state.input.nos };
-          const input: DriveInput = { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...nos };
+          const input = entreeMain(state);
           return { apercu: false, fondu: 'non', fin: null, objectifRate: null, course: state.course + 1, input, camera: CAMERA_A_LA_MAIN, director: false, slow: false, paused: false };
         }),
       laisserConduire: () =>
         set((state) => {
           if (state.map === null) return state;
-          const nos = state.input.nos === undefined ? {} : { nos: state.input.nos };
-          return { input: { ...AUTO_INPUT, ...nos }, director: true, paused: false };
+          return { input: { ...AUTO_INPUT, ...appuisDe(state.input) }, director: true, paused: false };
         }),
       setFondu: (fondu) => set((state) => (state.fondu === fondu ? state : { fondu })),
       fail: () => set((state) => ({ telemetry: { ...state.telemetry, ready: false, failed: true } })),
@@ -486,9 +495,8 @@ export const useDrive = create<DriveState>()(
       // Le compteur du NOS suit d'un mode à l'autre : le pilote ne compte que les nouveaux appuis.
       setAuto: (auto) =>
         set((state) => {
-          const nos = state.input.nos === undefined ? {} : { nos: state.input.nos };
-          if (auto) return { input: { ...AUTO_INPUT, ...nos } };
-          const input: DriveInput = { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...nos };
+          if (auto) return { input: { ...AUTO_INPUT, ...appuisDe(state.input) } };
+          const input = entreeMain(state);
           // On prend le volant : caméra de poursuite, réalisateur coupé (une seule fois, au passage).
           return state.input.auto ? { input, camera: CAMERA_A_LA_MAIN, director: false } : { input };
         }),
@@ -524,6 +532,7 @@ export const useDrive = create<DriveState>()(
       setCommande: (commande) => set((state) => (state.commande === commande ? state : { commande })),
       setRegard: (regard) => set((state) => (!estRegard(regard) || state.regard === regard ? state : { regard })),
       fireNos: () => set((state) => (state.input.auto || state.rendezVous?.sansNos ? state : { input: { ...state.input, nos: (state.input.nos ?? 0) + 1 } })),
+      fireRapport: () => set((state) => (state.input.auto || !state.input.manuelle ? state : { input: { ...state.input, rapport: (state.input.rapport ?? 0) + 1 } })),
       setOrbit: (orbit) => set((state) => ({ orbit: clampOrbit({ ...state.orbit, ...orbit }) })),
       setSlow: (slow) => set((state) => (state.slow === slow ? state : { slow })),
       setPaused: (paused) => set((state) => (state.paused === paused ? state : { paused })),
@@ -568,8 +577,7 @@ export const useDrive = create<DriveState>()(
             delete meilleurs[cle];
             meilleurs[cle] = old && old > 0 ? (drift ? Math.max(old, marque) : Math.min(old, marque)) : marque;
           }
-          const nos = now.input.nos === undefined ? {} : { nos: now.input.nos };
-          return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...nos }, director: true };
+          return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...appuisDe(now.input) }, director: true };
         });
       },
       objectifRate: null,

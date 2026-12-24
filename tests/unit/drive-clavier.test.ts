@@ -18,6 +18,7 @@ describe('clavier de la sortie', () => {
     expect(actionDe('KeyD')).toBe('droite');
     expect(actionDe('Space')).toBe('nos');
     expect(actionDe('ShiftLeft')).toBe('nos');
+    expect(actionDe('KeyE')).toBe('rapport');
     expect(actionDe('KeyP')).toBeNull();
     expect(actionDe('toString')).toBeNull();
     // Chaque action a au moins deux touches ; on lance avec Entrée, Espace ou les gaz.

@@ -7,6 +7,7 @@
 // savent jouer.
 
 import type { BoiteSpec } from '../data/boites.ts';
+import { DEPART_MAIN, NOS_MAIN, PASSAGE_MAIN, type NoteMain } from '../data/rodeo.ts';
 
 export interface EtatBoite {
   /** Rapport engagé, de 1 au nombre de rapports. */
@@ -23,6 +24,8 @@ export interface EntreeBoite {
   charge: number;
   /** Frein appuyé : l'accélérateur est relâché. */
   frein: boolean;
+  /** Boîte à la main : aucun rapport ne monte tout seul (`monterALaMain`), et le moteur monte librement à l'arrêt. */
+  manuelle?: boolean;
 }
 
 export interface SortieBoite extends EtatBoite {
@@ -93,6 +96,7 @@ export function pasBoite(etat: EtatBoite, entree: EntreeBoite, boite: BoiteSpec,
 
   // À l'arrêt : premier rapport, débrayé ; un coup d'accélérateur fait monter un peu le régime.
   if (v < VITESSE_ARRET) {
+    if (entree.manuelle) return rendre(1, suivre(regime, ralenti + (boite.rupteur - ralenti) * charge, pas, DEPART_MAIN.reponse), 0, charge);
     const cible = ralenti + (Math.max(ralenti, boite.embrayage) - ralenti) * charge * 0.5;
     return rendre(1, suivre(regime, cible, pas, 0.15), 0, charge);
   }
@@ -106,6 +110,7 @@ export function pasBoite(etat: EtatBoite, entree: EntreeBoite, boite: BoiteSpec,
 
   // Choix du rapport.
   if (
+    !entree.manuelle &&
     rapport < n &&
     regimeRoues(v, boite, rapport) >= seuilPassage(boite, charge) &&
     regimeRoues(v, boite, rapport + 1) >= boite.retrograde * MARGE_POMPAGE
@@ -124,6 +129,59 @@ export function pasBoite(etat: EtatBoite, entree: EntreeBoite, boite: BoiteSpec,
   if (rapport === 1 && roues < boite.embrayage) cible = Math.max(cible, ralenti + (boite.embrayage - ralenti) * charge);
   cible = Math.min(boite.rupteur, cible);
   return rendre(rapport, suivre(regime, cible, pas, passage > 0 ? boite.dureePassage / 3 : TAU_REGIME), passage, charge);
+}
+
+/** Le bon régime (tr/min) et les bornes de ses deux fenêtres ; hors de `correct`, c'est raté. */
+export interface FenetreRegime {
+  cible: number;
+  parfait: readonly [number, number];
+  correct: readonly [number, number];
+}
+
+/** Où passer à la main : autour du passage à plein gaz de la boîte, sans jamais aller jusqu'au rupteur. */
+export function fenetrePassage(boite: BoiteSpec): FenetreRegime {
+  const { tot, tard } = PASSAGE_MAIN;
+  const cible = boite.passagePleinGaz;
+  const reste = boite.rupteur - cible;
+  const bornes = (note: 'parfait' | 'correct') => [cible - tot[note] * boite.rupteur, cible + Math.min(tot[note] * boite.rupteur, tard[note] * reste)] as const;
+  return { cible, parfait: bornes('parfait'), correct: bornes('correct') };
+}
+
+/** Régime à tenir au feu vert, à la main. */
+export function fenetreDepart(boite: BoiteSpec): FenetreRegime {
+  const D = DEPART_MAIN;
+  const cible = boite.embrayage + D.cible * (boite.passagePleinGaz - boite.embrayage);
+  const plage = boite.rupteur - boite.ralenti;
+  return { cible, parfait: [cible - D.parfait * plage, cible + D.parfait * plage], correct: [cible - D.correct * plage, cible + D.correct * plage] };
+}
+
+/** Où envoyer le NOS à la main : le moteur remonté de sa chute en deuxième, avant le passage suivant. */
+export function fenetreNos(boite: BoiteSpec): FenetreRegime {
+  const N = NOS_MAIN;
+  const chute = regimeRoues(boite.kmhPar1000[0]! * (boite.passagePleinGaz / 1000), boite, 2);
+  const plage = boite.passagePleinGaz - chute;
+  const cible = chute + N.cible * plage;
+  return { cible, parfait: [cible - N.parfait * plage, cible + N.parfait * plage], correct: [cible - N.correct * plage, cible + N.correct * plage] };
+}
+
+export function noteRegime(regime: number, fenetre: FenetreRegime): NoteMain {
+  const dans = (bornes: readonly [number, number]) => regime >= bornes[0] && regime <= bornes[1];
+  return dans(fenetre.parfait) ? 'parfait' : dans(fenetre.correct) ? 'correct' : 'rate';
+}
+
+/** Engage le rapport suivant à la main, avec la durée que vaut le régime. `null` : rien à engager (dernier rapport, passage en cours, arrêt). */
+export function monterALaMain(etat: EtatBoite, boite: BoiteSpec, fenetre: FenetreRegime, vitesseKmh: number): NoteMain | null {
+  if (etat.passage > 0 || etat.rapport >= boite.kmhPar1000.length || !(vitesseKmh >= VITESSE_ARRET)) return null;
+  const note = noteRegime(etat.regime, fenetre);
+  etat.rapport += 1;
+  etat.passage = boite.dureePassage * PASSAGE_MAIN.facteur[note] + PASSAGE_MAIN.retard[note];
+  return note;
+}
+
+/** Part de la poussée qui reste passé le bon régime, à la main : 1 jusque-là, 0 au rupteur. */
+export function essoufflement(regimeDesRoues: number, boite: BoiteSpec): number {
+  const x = (regimeDesRoues - boite.passagePleinGaz) / Math.max(1, boite.rupteur - boite.passagePleinGaz);
+  return 1 - Math.min(1, Math.max(0, x)) ** PASSAGE_MAIN.essoufflement;
 }
 
 /** Zones du compte-tours, en tr/min : début du vert, de l'orange (il est temps de passer), du rouge ; fin du cadran. */

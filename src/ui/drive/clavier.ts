@@ -4,11 +4,11 @@
 //
 // Les touches sont reconnues par leur PLACE sur le clavier (`KeyboardEvent.code`), pas par leur lettre :
 // les flèches, et le pavé de la main gauche, qui se lit Z Q S D sur un clavier français et W A S D sur un
-// clavier anglais : ce sont les mêmes touches. Espace ou Maj : le NOS.
+// clavier anglais : ce sont les mêmes touches. Espace ou Maj : le NOS. E : le rapport suivant, boîte à la main.
 
 import type { LectureManche } from './manche.ts';
 
-export type ActionClavier = 'gaz' | 'frein' | 'gauche' | 'droite' | 'nos' | 'drift';
+export type ActionClavier = 'gaz' | 'frein' | 'gauche' | 'droite' | 'nos' | 'drift' | 'rapport';
 
 /** Place de la touche (`event.code`) → ce qu'elle commande. */
 export const TOUCHES: Readonly<Record<string, ActionClavier>> = {
@@ -21,6 +21,7 @@ export const TOUCHES: Readonly<Record<string, ActionClavier>> = {
   ArrowRight: 'droite',
   KeyD: 'droite',
   KeyX: 'drift',
+  KeyE: 'rapport',
   Space: 'nos',
   ShiftLeft: 'nos',
   ShiftRight: 'nos',

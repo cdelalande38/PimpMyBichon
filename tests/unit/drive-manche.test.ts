@@ -81,13 +81,14 @@ describe('manette physique (disposition standard)', () => {
     axes,
     buttons: Array.from({ length: 17 }, (_, i) => ({ value: buttons[i] ?? 0, pressed: (buttons[i] ?? 0) > 0.5 })),
   });
-  const out = { throttle: 0, brake: 0, steer: 0, nos: false };
+  const out = { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false };
 
   it('gâchette droite le gaz, gauche le frein, manche gauche le placement, bouton du bas le NOS', () => {
-    expect(lireManettePhysique(pad([0.05, 0], {}), out)).toEqual({ throttle: 0, brake: 0, steer: 0, nos: false });
-    expect(lireManettePhysique(pad([-1, 0], { 7: 0.6, 0: 1 }), out)).toEqual({ throttle: 0.6, brake: 0, steer: -1, nos: true });
-    expect(lireManettePhysique(pad([1, 0], { 6: 1 }), out)).toEqual({ throttle: 0, brake: 1, steer: 1, nos: false });
-    expect(lireManettePhysique({ axes: [], buttons: [] }, out)).toEqual({ throttle: 0, brake: 0, steer: 0, nos: false });
+    expect(lireManettePhysique(pad([0.05, 0], {}), out)).toEqual({ throttle: 0, brake: 0, steer: 0, nos: false, rapport: false });
+    expect(lireManettePhysique(pad([-1, 0], { 7: 0.6, 0: 1 }), out)).toEqual({ throttle: 0.6, brake: 0, steer: -1, nos: true, rapport: false });
+    expect(lireManettePhysique(pad([1, 0], { 6: 1 }), out)).toEqual({ throttle: 0, brake: 1, steer: 1, nos: false, rapport: false });
+    expect(lireManettePhysique(pad([], { 5: 1 }), out)).toMatchObject({ nos: false, rapport: true });
+    expect(lireManettePhysique({ axes: [], buttons: [] }, out)).toEqual({ throttle: 0, brake: 0, steer: 0, nos: false, rapport: false });
   });
 });
 

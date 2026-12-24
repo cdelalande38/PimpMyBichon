@@ -36,6 +36,10 @@
 // (puissance relevée, vitesse de pointe relevée, plein gaz) tant que la réserve tient ; la réserve se
 // vide pendant la poussée et se recharge seule, lentement.
 //
+// Boîte à la main (`DriveInput.manuelle`, ligne droite départ arrêté) : le joueur passe ses rapports et tient son
+// régime au feu vert ; chaque geste est noté (`train.main`) et la note fait la durée du passage, la poussée du
+// départ ou celle du NOS, qui a deux envois par course, sans recharge. Réglages : src/data/rodeo.ts.
+//
 // Placement : la route est dégagée, on prend toute sa largeur. Le véhicule suit une trajectoire de
 // route dégagée (`createRacingLine`), calculée une fois : une ficelle tendue entre les bords, au
 // milieu sur les longues lignes droites, et dans les virages large à l'entrée, à la corde, large à la
@@ -98,11 +102,12 @@ import { familleOf } from '../data/moteurs.ts';
 import { optimisationMoteur } from '../data/optimisation.ts';
 import { adherenceMeteo, DRIFT, FREINAGE, MOTRICITE, PREPARATION_ORIGINE, PRUDENCE_AUTO, SURVIRAGE, TRANSMISSION_PAR_DEFAUT, type PreparationRoute, type Transmission } from '../data/adherence.ts';
 import { boiteDuVehicule, vitesseMaxBoite } from '../data/boites.ts';
+import { DEPART_MAIN, NOS_MAIN, PASSAGE_MAIN, type NoteMain } from '../data/rodeo.ts';
 import { computePrep } from '../data/enginePrep.ts';
 import { preparationDe } from '../data/preparation.ts';
 import type { Build, VehicleManifest } from '../data/vehicleTypes.ts';
-import { etatInitial, pasBoite, zonesCadran, type SortieBoite } from './boite.ts';
-import type { DriveInput, DriveMotion, DrivePerformance, DriveTrain, Pilot, Rail, RailPose, Weather } from './contrat.ts';
+import { essoufflement, etatInitial, fenetreDepart, fenetreNos, fenetrePassage, monterALaMain, noteRegime, pasBoite, regimeRoues, zonesCadran, type SortieBoite } from './boite.ts';
+import type { DriveInput, DriveMotion, DrivePerformance, DriveTrain, Pilot, Rail, RailPose, TrainMain, Weather } from './contrat.ts';
 import { createPose } from './rail.ts';
 
 export const PILOT = {
@@ -705,7 +710,7 @@ export interface PilotWithProfile extends Pilot {
   readonly line: RacingLine;
   readonly rail: Rail;
   readonly performance: PerformanceRoute;
-  readonly train: DriveTrain;
+  readonly train: DriveTrain & { readonly main: TrainMain };
   /** À la main : bord touché (−1 à droite, 1 à gauche, 0 libre) pendant le dernier pas. */
   readonly contact: number;
   /** Aide à la relance active après des chocs répétés à plein gaz. */
@@ -1002,8 +1007,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   const pose = createPose();
   const sample: [number, number] = [0, 0];
   const gearOut: SortieBoite = { rapport: 1, regime: box.ralenti, passage: 0, charge: 0 };
-  const gearIn = { vitesseKmh: 0, charge: 0, frein: false };
-  const train: DriveTrain = {
+  const gearIn = { vitesseKmh: 0, charge: 0, frein: false, manuelle: false };
+  const main: TrainMain = { passage: fenetrePassage(box), depart: fenetreDepart(box), nos: fenetreNos(box), numero: 0, quoi: 'depart', note: 'correct', ecart: 0 };
+  const train = {
     rpm: box.ralenti,
     gear: 1,
     gears: box.kmhPar1000.length,
@@ -1014,6 +1020,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     zones: zonesCadran(box),
     nos: false,
     nosReserve: 1,
+    main,
   };
   let gearState = etatInitial(box.ralenti);
   let halfWidth: number = performance.halfWidth ?? PILOT.halfWidth[kind0];
@@ -1043,6 +1050,15 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   let nosLeft = 0;
   /** Dernier compteur d'appuis du NOS vu (`null` : pas encore lu ; la première lecture ne lance rien). */
   let nosSeen: number | null = null;
+  /** Boîte à la main : dernier compteur d'appuis vu, temps dans le rouge (s), tenu sur la ligne au pas d'avant, part de poussée perdue au départ. */
+  let rapportVu: number | null = null;
+  let rouge = 0;
+  let surLaLigne = false;
+  let perteDepart = 0;
+  /** Moteur trop haut au vert : ce sont les roues qui patinent. */
+  let surregime = false;
+  /** Part de la poussée du NOS qui passe, à cet envoi (1 hors boîte à la main). */
+  let nosPart = 1;
   /** Tenu sur la ligne de départ (feux pas encore au vert, src/drive/depart.ts) : il n'avance pas. */
   let held = false;
   // Adhérence (src/data/adherence.ts) : météo, adhérence qu'elle laisse, motricité ; à la main, dérive de
@@ -1169,6 +1185,49 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     train.shifting = false;
     train.load = 0;
     train.nos = false;
+    main.numero = rouge = perteDepart = 0;
+    surLaLigne = false;
+  }
+
+  function noter(quoi: TrainMain['quoi'], note: NoteMain, ecart: number): void {
+    main.numero += 1;
+    main.quoi = quoi;
+    main.note = note;
+    main.ecart = Math.round(ecart);
+  }
+
+  /** Boîte à la main : note du départ au vert, appuis sur « rapport suivant », secours au rupteur. Rend la part de la poussée qui passe au sol. */
+  function stepMain(h: number, speed: number, input: DriveInput): number {
+    const count = input.rapport ?? 0;
+    const appuye = rapportVu !== null && count !== rapportVu;
+    rapportVu = count;
+    if (!gearIn.manuelle) {
+      surLaLigne = surregime = false;
+      perteDepart = 0;
+      return 1;
+    }
+    const regime = gearState.regime;
+    if (surLaLigne) {
+      surLaLigne = false;
+      const note = noteRegime(regime, main.depart);
+      const ecart = regime - main.depart.cible;
+      noter('depart', note, ecart);
+      train.nosReserve = 1;
+      perteDepart = DEPART_MAIN.perte[note];
+      surregime = ecart > 0;
+    }
+    perteDepart *= Math.exp(-h / DEPART_MAIN.reprise);
+    rouge = regime > main.passage.correct[1] && gearState.passage <= 0 ? rouge + h : 0;
+    if (appuye || rouge >= PASSAGE_MAIN.secours) {
+      const note = monterALaMain(gearState, box, main.passage, speed * 3.6);
+      if (note) {
+        noter('passage', note, regime - main.passage.cible);
+        train.shifting = true;
+        rouge = 0;
+      }
+    }
+    const souffle = gearState.rapport < train.gears ? essoufflement(regimeRoues(speed * 3.6, box, gearState.rapport), box) : 1;
+    return souffle * (1 - perteDepart);
   }
 
   /** Accélération voulue par l'asservissement sur un profil : suivi plus anticipation de sa pente. */
@@ -1206,7 +1265,17 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     const pressed = count !== nosSeen;
     nosSeen = count;
     if (input.auto || motion.reversing || input.brake > 0.05) nosLeft = 0;
-    else if (pressed && nosLeft <= 0 && train.nosReserve >= N.minReserve) nosLeft = N.duration;
+    else if (pressed && nosLeft <= 0 && train.nosReserve >= N.minReserve) {
+      nosLeft = N.duration;
+      nosPart = 1;
+      if (gearIn.manuelle) {
+        // Juste après un passage, l'aiguille finit de tomber : ce sont les roues qui disent le régime.
+        const regime = Math.min(gearState.regime, regimeRoues(motion.speed * 3.6, box, gearState.rapport));
+        const note = gearState.rapport === 1 || gearState.passage > 0 ? 'rate' : noteRegime(regime, main.nos);
+        noter('nos', note, regime - main.nos.cible);
+        nosPart = NOS_MAIN.part[note];
+      }
+    }
     const on = nosLeft > 0 && train.nosReserve > 0;
     if (on) {
       nosLeft = Math.max(0, nosLeft - h);
@@ -1214,7 +1283,8 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       if (train.nosReserve <= 0) nosLeft = 0;
     } else {
       nosLeft = 0;
-      train.nosReserve = Math.min(1, train.nosReserve + N.recharge * h);
+      // Boîte à la main : la réserve du départ, et rien de plus.
+      if (!gearIn.manuelle) train.nosReserve = Math.min(1, train.nosReserve + N.recharge * h);
     }
     train.nos = on;
     motion.boost = (motion.boost ?? 0) + ((on ? 1 : 0) - (motion.boost ?? 0)) * Math.min(1, h / N.ramp);
@@ -1425,7 +1495,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     arretFreine = reculDemande && v === 0 ? arretFreine + h : 0;
     if (arretFreine >= R.delay && (rail.loop || motion.s > 0)) motion.reversing = true;
     const recul = motion.reversing === true;
+    gearIn.manuelle = input.manuelle === true && !input.auto && !recul;
     const nos = stepNos(h, input);
+    const passe = stepMain(h, v, input);
     // Pendant un passage de rapport, la poussée est presque coupée.
     const cut = train.shifting ? PILOT.engine.cut : 1;
     let wanted: number;
@@ -1462,7 +1534,10 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       const mu = tenueMain();
       const latUse = Math.min(0.95, Math.abs(lateralNow) / mu);
       const tenue = traction * Math.sqrt(1 - latUse * latUse);
-      const force = engine.thrust(v, nos, train.rpm, tenue);
+      // Boîte à la main : en première, le NOS ne fait que patiner.
+      const nosPerdu = nos && gearIn.manuelle && gearState.rapport === 1;
+      let force = engine.thrust(v, nos && !nosPerdu, train.rpm, tenue);
+      if (nos && nosPart < 1) force = nosPart * force + (1 - nosPart) * engine.thrust(v, false, train.rpm);
       // Si la grille précède immédiatement une épingle, laisser aux pneus de quoi tourner.
       // L'horizon se réduit jusqu'à disparaître. Pas de frein automatique ni de contact effacé.
       if (departPropre > 0 && input.assist && !nos && !freinMain && !glisseCote && throttle > 0 && force > 0) {
@@ -1485,13 +1560,16 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       // plus de roues qui patinent, moins de poussée transmise).
       const pousse = Math.min(push, throttle * torquePush * (nos ? 1 + (performance.nosBoost ?? PILOT.nos.boost) : 1));
       const lisse = Math.min(1, h / MOTRICITE.tau);
-      spin += (patinageDe(pousse, tenue) - spin) * lisse;
+      spin += (Math.max(patinageDe(pousse, tenue), nosPerdu ? 1 : surregime ? Math.min(1, 1.5 * perteDepart) : 0) - spin) * lisse;
       if (spin < 1e-4) spin = 0;
-      exces += (excesDe(pousse, tenue) - exces) * lisse;
+      // Boîte à la main : la glisse d'un moteur à plein régime, sans NOS. Sinon, là où les pneus ne passent pas la
+      // puissance, un moteur mal tenu irait plus vite qu'un moteur bien mené.
+      const glisse = gearIn.manuelle ? throttle * Math.min(engine.thrust(v, false), torquePush) : pousse;
+      exces += (excesDe(glisse, tenue) - exces) * lisse;
       if (exces < 1e-4) exces = 0;
       driveUse = push / traction;
       brakeUse = brake;
-      wanted = Math.min(push, tenue * (1 - Math.min(MOTRICITE.perteMax, (MOTRICITE.perte * exces) / MOTRICITE.plein))) - resist - brake * PILOT.manual.brake * wetGrip;
+      wanted = passe * Math.min(push, tenue * (1 - Math.min(MOTRICITE.perteMax, (MOTRICITE.perte * exces) / MOTRICITE.plein))) - resist - brake * PILOT.manual.brake * wetGrip;
       if (chocsConsecutifs >= 2) {
         // La relance reste franche à basse vitesse. Au-delà, seule la
         // poussée est plafonnée, la voiture continue d’accélérer.
@@ -1560,7 +1638,8 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         let target = Math.max(right + inset, Math.min(left - inset, sampleLine(line.offset, line, lead)));
         // Départ de campagne au centre. Rejoindre la ligne progressivement sur les premiers mètres.
         if (sortieGrille > 0) target *= 1 - sortieGrille / 24;
-        if (input.steer !== undefined) target = pasPlacement(manche, placementDoux(input.steer), target, here[0], here[1], speed, h, free.offset);
+        if (input.voie !== undefined) target = input.voie;
+        else if (input.steer !== undefined) target = pasPlacement(manche, placementDoux(input.steer), target, here[0], here[1], speed, h, free.offset);
         else {
           manche.weight = 0;
           if (input.lane < 0) target = left - PILOT.lane.request;
@@ -1845,6 +1924,8 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       if (held) {
         // Tenu sur la ligne : un appui sur le NOS ne part pas ; l'accélérateur fait monter le régime à vide.
         nosSeen = input.nos ?? 0;
+        rapportVu = input.rapport ?? 0;
+        surLaLigne = gearIn.manuelle = input.manuelle === true && !input.auto;
         nosLeft = 0;
         motion.speed = 0;
         motion.accel = 0;

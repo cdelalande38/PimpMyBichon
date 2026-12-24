@@ -14,6 +14,8 @@
 import type { Transmission } from '../data/adherence.ts';
 import type { BoiteSpec } from '../data/boites.ts';
 import type { MapId, MapRoute, RailGround } from '../data/mapTypes.ts';
+import type { NoteMain } from '../data/rodeo.ts';
+import type { FenetreRegime } from './boite.ts';
 import type { PhaseDepart } from './depart.ts';
 
 export type Vec3 = [number, number, number];
@@ -88,6 +90,12 @@ export interface DriveInput {
    * réserve suffisante) ; absent ou inchangé : rien.
    */
   nos?: number;
+  /** Boîte à la main (ligne droite départ arrêté) : le joueur passe ses rapports et dose son régime au feu vert. Absent ou faux : boîte automatique. */
+  manuelle?: boolean;
+  /** « Rapport suivant » : compteur d'appuis, comme `nos` ; ignoré sans `manuelle`. */
+  rapport?: number;
+  /** Direction assistée : écart à l'axe (m, positif à gauche) à tenir, à la place de la trajectoire et du manche. */
+  voie?: number;
   /** DRIFT tenu : la glisse part dès qu'elle le peut et garde son angle ; relâché, elle se referme. */
   drift?: boolean;
 }
@@ -195,6 +203,20 @@ export interface DriveTrain {
   nos: boolean;
   /** Réserve de NOS, de 0 à 1 : se vide pendant la poussée, se recharge seule, lentement. */
   nosReserve: number;
+  /** Boîte à la main : où passer, où tenir le moteur au feu vert, où envoyer le NOS, et la dernière note. */
+  readonly main?: TrainMain;
+}
+
+export interface TrainMain {
+  readonly passage: FenetreRegime;
+  readonly depart: FenetreRegime;
+  readonly nos: FenetreRegime;
+  /** Notes données depuis le départ : une nouvelle valeur, une nouvelle note à montrer. */
+  numero: number;
+  quoi: 'depart' | 'passage' | 'nos';
+  note: NoteMain;
+  /** Écart au bon régime, en tr/min : négatif trop tôt (ou moteur trop bas au vert), positif trop tard. */
+  ecart: number;
 }
 
 /** Fait avancer le véhicule. Fourni par `createPilot` (src/drive/pilote.ts). */

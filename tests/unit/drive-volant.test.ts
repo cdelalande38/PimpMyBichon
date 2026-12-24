@@ -36,7 +36,7 @@ const ENTREES: Record<string, (course: number) => number> = {
   pouce: (x) => lireManche(x * MANCHE.rayon, 0).steer,
   souris: (x) => directionSouris(x * SOURIS.horizontal),
   'glissé sur les pédales': (x) => axeManche(x),
-  manette: (x) => lireManettePhysique({ axes: [x], buttons: [] }, { throttle: 0, brake: 0, steer: 0, nos: false }).steer,
+  manette: (x) => lireManettePhysique({ axes: [x], buttons: [] }, { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false }).steer,
 };
 
 describe('volant : une seule courbe de réponse', () => {

@@ -26,9 +26,9 @@ import { boutonDeLancement, boutonManche, directionSouris, driftAuManche, SOURIS
 import { premiereManette } from './manette.ts';
 
 /** Ce que tiennent les doigts, à la main. */
-export const MANUEL: { stick: LectureManche & { drift: boolean }; pad: LectureManche & { nos: boolean }; clavier: LectureManche & { drift: boolean; tenu: boolean }; gaz: boolean; frein: boolean; drift: boolean } = {
+export const MANUEL: { stick: LectureManche & { drift: boolean }; pad: LectureManche & { nos: boolean; rapport: boolean }; clavier: LectureManche & { drift: boolean; tenu: boolean }; gaz: boolean; frein: boolean; drift: boolean } = {
   stick: { throttle: 0, brake: 0, steer: 0, drift: false },
-  pad: { throttle: 0, brake: 0, steer: 0, nos: false },
+  pad: { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false },
   clavier: { throttle: 0, brake: 0, steer: 0, drift: false, tenu: false },
   gaz: false,
   frein: false,
@@ -59,6 +59,7 @@ export function lacherManuel(): void {
   MANUEL.pad.brake = 0;
   MANUEL.pad.steer = 0;
   MANUEL.pad.nos = false;
+  MANUEL.pad.rapport = false;
   MANUEL.clavier.throttle = 0;
   MANUEL.clavier.brake = 0;
   MANUEL.clavier.steer = 0;
@@ -74,13 +75,13 @@ export function lacherManuel(): void {
  * main ; rien n'est écrit tant qu'elle ne donne rien. Aucune marque n'est nommée.
  */
 export function useManettePhysique(main: boolean): void {
-  const etat = useRef({ branchee: false, vide: true, nos: false });
+  const etat = useRef({ branchee: false, vide: true, nos: false, rapport: false });
   useEffect(() => {
     const suivre = () => {
       const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
       etat.current.branchee = pads.some((pad) => pad?.connected);
       if (!etat.current.branchee && !etat.current.vide) {
-        Object.assign(MANUEL.pad, { throttle: 0, brake: 0, steer: 0, nos: false });
+        Object.assign(MANUEL.pad, { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false });
         etat.current.vide = true;
         appliquerManuel();
       }
@@ -110,6 +111,8 @@ export function useManettePhysique(main: boolean): void {
     e.vide = vide;
     if (lu.nos && !e.nos) useDrive.getState().fireNos();
     e.nos = lu.nos;
+    if (lu.rapport && !e.rapport) useDrive.getState().fireRapport();
+    e.rapport = lu.rapport;
   });
 }
 
@@ -129,7 +132,7 @@ export function toucheAilleurs(event: KeyboardEvent, enCourse = false): boolean 
 
 /**
  * Le clavier, à la main : les flèches ou le pavé de gauche (Z Q S D sur un clavier français) pour le
- * gaz, le frein et la direction, X pour DRIFT, Espace ou Maj pour le NOS (./clavier.ts). Le braquage monte et revient
+ * gaz, le frein et la direction, X pour DRIFT, Espace ou Maj pour le NOS, E pour le rapport suivant (./clavier.ts). Le braquage monte et revient
  * dans la boucle d'image ; rien n'est écrit tant que le clavier ne donne rien.
  */
 export function useClavier(main: boolean): void {
@@ -152,6 +155,7 @@ export function useClavier(main: boolean): void {
       event.preventDefault();
       if (action === 'drift' && aLaMain.current && !event.repeat) livePilot.current?.demanderDrift?.();
       if (action === 'nos' && aLaMain.current && !event.repeat) useDrive.getState().fireNos();
+      if (action === 'rapport' && aLaMain.current && !event.repeat) useDrive.getState().fireRapport();
     };
     const relachee = (event: KeyboardEvent) => {
       // Une touche de conduite relâchée n'active pas le bouton qui a le focus (Espace, au relâchement).

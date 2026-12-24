@@ -5,7 +5,7 @@ import { createPilot, performanceDe } from './pilote.ts';
 import { createRail } from './rail.ts';
 
 const longueur = 1100;
-const piste = createRail({
+export const piste = createRail({
   format: 'pmb-carte', version: 1, id: 'banc', loop: false, length: longueur, step: 10,
   rail: Array.from({ length: longueur / 10 + 1 }, (_, i) => [i * 10, 0, 0]).flat(),
   sections: [{ from: 0, to: longueur, ground: 'sol', urban: false, lanes: 2, width: 10 }],
