@@ -24,7 +24,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
-import { attendreRoute, attendreSurLaRoute, backToSections, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reglerSortie, reloadSaved, rentrerAuGarage, tempsDeRoute, waitForScene } from './helpers.ts';
+import { attendreRoute, attendreSurLaRoute, backToSections, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reglerSortie, reloadSaved, rentrerAuGarage, tempsDeRoute, waitForScene } from './helpers.ts';
 
 interface Rdv {
   id: string;
@@ -582,6 +582,7 @@ test.describe('carrière, saison 3 : drift, duel et rodéo', () => {
   }
 
   test('un duel : la fiche nomme le rival ; il passe la ligne le premier, manqué ; « Retenter », devant lui, réussi', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(900_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

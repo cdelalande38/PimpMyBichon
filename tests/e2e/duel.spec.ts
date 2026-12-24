@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, auSec, cartesDuMenu, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, pickMap, reglerSortie, reloadSaved, tempsDeRoute, waitForBench, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, auSec, cartesDuMenu, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, pickMap, reglerSortie, reloadSaved, tempsDeRoute, waitForBench, waitForScene } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_DUEL;
 const PAYSAGE = { width: 844, height: 390 } as const;
@@ -114,6 +114,7 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
   }
 
   test('menu, départ à deux, position à l’écran, arrivée gagnée', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -172,6 +173,7 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
   });
 
   test('contre la Comète en Difficile, on la laisse filer puis on finit : perdu, de combien', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

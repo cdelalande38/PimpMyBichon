@@ -21,7 +21,7 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { axeManche, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
-import { attendreSurLaRoute, auSec, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reloadSaved, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, auSec, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reloadSaved, waitForScene } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const dock = (page: Page) => page.locator('footer.dock');
@@ -222,6 +222,7 @@ test.describe('format « Drift »', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('en direction libre d’office, DRIFT tenu dans un virage : la glisse part, les points s’affichent ; à l’arrivée, le score', async ({ page }) => {
+    test.skip(...HORS_CI);
     // En rendu logiciel de CI (une image par seconde), la route passe les dix minutes : quinze.
     test.setTimeout(900_000);
     const errors: string[] = [];

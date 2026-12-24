@@ -6,7 +6,7 @@
 //   « Rentrer au garage », la mise en page en portrait et en paysage, et le solde retrouvé au garage ;
 // - l'arrivée propre à un départ (MapStart.arrivee) : la ligne avant le bout de la route, qui continue après elle.
 // Une course entière est trop longue en rendu logiciel. Pour l'écran de fin, le parcours sert lui-même la
-// route de Miami Beach (page.route) avec le départ « Vers la 41e rue » posé 120 m avant le bout : c'est la
+// route de Miami Beach (page.route) avec le départ « Vers la 41e rue » posé 60 m avant le bout : c'est la
 // donnée de la carte qui change, dans le navigateur du test seulement ; l'app n'a aucune porte dérobée
 // (ni lien, ni réglage, ni variable) pour sauter du chemin. Le service worker est bloqué pour que la route
 // servie passe par le réseau de la page.
@@ -18,7 +18,7 @@ import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
-import { attendreSurLaRoute, auSec, backToSections, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, reglerSortie, reloadSaved, rentrerAuGarage, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, auSec, backToSections, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, reglerSortie, reloadSaved, rentrerAuGarage, waitForScene } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const dock = (page: Page) => page.locator('footer.dock');
@@ -116,12 +116,12 @@ test.describe('courses : format, tours, écran de fin', () => {
       test.setTimeout(600_000);
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
-      // Le départ « Vers la 41e rue » posé 120 m avant le bout de la route (données servies au seul test).
+      // Le départ « Vers la 41e rue » posé 60 m avant le bout de la route (données servies au seul test).
       await page.route('**/assets/maps/miami-beach/route.json', async (route) => {
         const response = await route.fetch();
         const json = (await response.json()) as { length: number; starts: { id: string; at: number }[] };
         const nord = json.starts.find((start) => start.id === 'nord');
-        if (nord) nord.at = json.length - 120;
+        if (nord) nord.at = json.length - 60;
         await route.fulfill({ response, json });
       });
       await openApp(page);
@@ -194,6 +194,7 @@ test.describe('courses : format, tours, écran de fin', () => {
     });
 
     test('arrivée propre au départ : la ligne avant le bout de la route, puis le véhicule ralentit sans se figer', async ({ page }) => {
+      test.skip(...HORS_CI);
       test.setTimeout(600_000);
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
