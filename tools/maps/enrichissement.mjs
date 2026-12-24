@@ -313,7 +313,8 @@ export function filtrerOverpass(json) {
     const tags = {};
     for (const [k, v] of Object.entries(g)) {
       // Numéro de route seulement (« D1085 », « SR A1A ») : pas les références d'itinéraires de randonnée.
-      if (k === 'ref' && !(/\d/.test(String(v)) && String(v).length <= 12)) continue;
+      // Une route peut en porter plusieurs, séparés par des points-virgules (« CR 10;US 66 Hist »).
+      if (k === 'ref' && !String(v).split(';').every((r) => /\d/.test(r) && r.trim().length <= 12)) continue;
       if (CLES_GARDEES.has(k)) tags[k] = String(v);
       else if (CLES_NOMS.test(k) && (g.amenity || g.shop || g.tourism || g.craft || g.office || g.brand)) noms.push(String(v));
     }

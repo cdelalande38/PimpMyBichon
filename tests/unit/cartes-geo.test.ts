@@ -2,6 +2,7 @@
 // carte, géométrie plane (distance à une polyligne, point dans un polygone, découpe, hachage).
 
 import { describe, expect, it } from 'vitest';
+import { projectionLocale } from '../../tools/maps/fournisseurs/osm.mjs';
 import { LAMBERT93, repereCarte } from '../../tools/maps/geo.mjs';
 import { aire, dansPolygone, decouperRectangle, hasard, indexPolyligne, simplifier } from '../../tools/maps/geom2d.mjs';
 
@@ -36,6 +37,27 @@ describe('Lambert-93', () => {
     expect(LAMBERT93.scale(49)).toBeCloseTo(1, 9);
     expect(LAMBERT93.scale(45)).toBeLessThan(1);
     expect(LAMBERT93.scale(45)).toBeGreaterThan(0.999);
+  });
+});
+
+describe('projection locale', () => {
+  it('fait l’aller et retour en longitude et latitude, au nord et au sud de l’équateur', () => {
+    for (const [lon, lat] of [
+      [138.9, 36.48], // Japon
+      [-114.35, 35.03], // Arizona
+      [12.48, 41.9], // Rome
+      [151.21, -33.85], // Sydney
+      [-70.3, -23.6], // Chili
+    ] as const) {
+      const p = projectionLocale([lon - 0.05, lat - 0.05, lon + 0.05, lat + 0.05]);
+      const [x, y] = p.forward(lon + 0.03, lat + 0.02);
+      expect(x).toBeGreaterThan(500000); // est à droite,
+      expect(y).toBeGreaterThan(500000); // nord en haut
+      const [lon2, lat2] = p.inverse(x, y);
+      expect(lon2).toBeCloseTo(lon + 0.03, 8);
+      expect(lat2).toBeCloseTo(lat + 0.02, 8);
+      expect(p.scale(lat)).toBeCloseTo(1, 3);
+    }
   });
 });
 

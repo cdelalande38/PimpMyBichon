@@ -3,8 +3,7 @@
 // longitude et latitude, ramenées dans une projection conique conforme centrée sur la carte.
 // Deux usages :
 // - seul, hors de France : routes, bâtiments, eau, trait de côte et végétation (même interface que
-//   fournisseurs/ign.mjs) ; le relief est demandé au service d'altimétrie de l'IGN (ressource
-//   mondiale), faute de quoi le terrain est plat ;
+//   fournisseurs/ign.mjs) ; le relief vient de la source que nomme carte.json (fournisseurs/relief.mjs) ;
 // - en enrichissement d'une carte de l'IGN (tools/maps/fetch.mjs, enrichirOsm) : lampadaires, arbres
 //   isolés et alignements, parcs, feux, passages piétons, glissières et murs, attributs des routes
 //   (voies, sens unique, vitesse limite, pont, tunnel, niveau) et des bâtiments (étages, toit,
@@ -18,9 +17,28 @@
 
 import { filtrerOverpass } from '../enrichissement.mjs';
 import { lambertConique } from '../geo.mjs';
-import ign from './ign.mjs';
+import { indexPolyligne } from '../geom2d.mjs';
+import { longueurPlane } from '../trace.mjs';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
+/** Second service public, à jour, quand le premier échoue deux fois. */
+const SECOURS = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter';
+
+/**
+ * Une requête Overpass. Un service qui abandonne en route répond quand même 200, avec un début de
+ * réponse et une remarque : refusé, pour ne pas garder dans brut/ une carte à moitié vide.
+ * @param {import('./ign.mjs').Ctx} ctx @param {string} requete
+ */
+const demander = (ctx, requete) => {
+  const q = `?data=${encodeURIComponent(requete)}`;
+  return ctx.lire(OVERPASS + q, {
+    secours: SECOURS + q,
+    filtre: (json) => {
+      if (!Array.isArray(json.elements) || /error|timed out/i.test(json.remark ?? '')) throw new Error(`OpenStreetMap : réponse incomplète (${json.remark ?? 'aucun élément'})`);
+      return filtrerOverpass(json);
+    },
+  });
+};
 
 /** Classes de routes carrossables, de la plus importante à la moins importante (importance 1 à 6). */
 const CLASSES = {
@@ -108,6 +126,9 @@ export function vitesseOsm(v) {
   return Math.round(/mph/i.test(s) ? n * 1.609344 : n);
 }
 
+/** Une voie peut porter plusieurs numéros : « CR 10;US 66 Hist ». @param {string} ref @param {string} numero */
+export const porteNumero = (ref, numero) => ref.split(';').some((r) => r.trim() === numero);
+
 /** Hauteur en mètres d'un attribut height (« 12 », « 12 m », « 40'»). @param {string | undefined} v */
 function hauteurOsm(v) {
   const n = nombreOsm(v);
@@ -175,7 +196,7 @@ export function creer(proj = null) {
   const f = {
     nom: 'osm',
     projection: proj,
-    /** Le relief des routes n'est pas dans la donnée : fetch.mjs le demande au service d'altimétrie. */
+    /** Le relief des routes n'est pas dans la donnée : fetch.mjs le demande à la source de relief. */
     altitudeRoutes: false,
     /** @param {[number, number, number, number]} emprise */
     projectionPour(emprise) {
@@ -185,7 +206,6 @@ export function creer(proj = null) {
     /** @param {string} date */
     credits: (date) => [
       { source: '© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)', licence: 'ODbL 1.0', date },
-      { source: 'IGN, service d’altimétrie de la Géoplateforme, ressource mondiale (relief)', licence: 'Licence Ouverte 2.0', date },
     ],
     /** @param {string} date */
     creditsEnrichissement: (date) => [{ source: '© les contributeurs d’OpenStreetMap (lampadaires, arbres, parcs, feux, passages piétons, glissières et murs, vitesses limites, nature des commerces)', licence: 'ODbL 1.0', date }],
@@ -209,19 +229,19 @@ export function creer(proj = null) {
 
     /** @param {any} ctx @param {[number, number, number, number]} bbox */
     async routes(ctx, bbox) {
-      const r = await ctx.lire(`${OVERPASS}?data=${encodeURIComponent(requeteReseau(bboxOverpass(bbox)))}`, { filtre: filtrerOverpass });
+      const r = await demander(ctx, requeteReseau(bboxOverpass(bbox)));
       return decouperRoutes(r.elements ?? [], /** @type {NonNullable<typeof proj>} */ (f.projection));
     },
-    /** Pas de route numérotée dans ce fournisseur : les étapes passent par toutes les rues. */
-    async routeNumerotee() {
-      throw new Error('fournisseur osm : itinéraire par étapes seulement (itineraire.etapes, sans routes)');
+    /** Tronçons d'une route numérotée (attribut ref). @param {any} ctx @param {[number, number, number, number]} bbox @param {string} numero */
+    async routeNumerotee(ctx, bbox, numero) {
+      return (await f.routes(ctx, bbox)).filter((r) => porteNumero(r.numero, numero));
     },
     /** @param {any} ctx @param {[number, number, number, number]} bbox */
     async tuile(ctx, bbox) {
       const k = bbox.join(',');
       let t = tuiles.get(k);
       if (!t) {
-        const r = await ctx.lire(`${OVERPASS}?data=${encodeURIComponent(requeteTuile(bboxOverpass(bbox)))}`, { filtre: filtrerOverpass });
+        const r = await demander(ctx, requeteTuile(bboxOverpass(bbox)));
         t = lireTuile(r.elements ?? [], /** @type {NonNullable<typeof proj>} */ (f.projection));
         tuiles.set(k, t);
       }
@@ -240,7 +260,7 @@ export function creer(proj = null) {
       const k = `eaux:${bbox.join(',')}`;
       let t = tuiles.get(k);
       if (!t) {
-        const r = await ctx.lire(`${OVERPASS}?data=${encodeURIComponent(requeteEaux(bboxOverpass(bbox)))}`, { filtre: filtrerOverpass });
+        const r = await demander(ctx, requeteEaux(bboxOverpass(bbox)));
         t = lireTuile(r.elements ?? [], /** @type {NonNullable<typeof proj>} */ (f.projection));
         tuiles.set(k, t);
       }
@@ -259,12 +279,19 @@ export function creer(proj = null) {
       const t = await f.tuile(ctx, bbox);
       return { zones: t.bois, haies: t.alignements };
     },
-    /** Relief : service d'altimétrie de l'IGN (ressource mondiale). @param {any} ctx @param {Array<[number, number]>} lonlat */
-    async altitudes(ctx, lonlat) {
-      return ign.altitudes(ctx, lonlat);
-    },
   };
   return f;
+}
+
+/**
+ * En agglomération : un bâtiment au moins tous les 100 m, à moins de 40 m de la route. La vitesse limite seule
+ * mettrait des lampadaires tout le long d'une route de montagne limitée à 50.
+ * @param {number[][]} points tronçon @param {Array<{ anneau: number[][] }>} batiments
+ */
+export function enAgglomeration(points, batiments) {
+  const index = indexPolyligne(points, { cellule: 40 });
+  const n = batiments.filter((b) => b.anneau.some((p) => index.proche(p[0] ?? 0, p[1] ?? 0, 40).d <= 40)).length;
+  return n > 0 && n >= longueurPlane(points) / 100;
 }
 
 /** Coordonnées projetées d'une géométrie Overpass. @param {Array<{ lat: number, lon: number }>} g @param {{ forward: (lon: number, lat: number) => [number, number] }} proj */

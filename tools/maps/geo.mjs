@@ -38,8 +38,9 @@ export function lambertConique(p) {
     },
     /** @param {number} x @param {number} y @returns {[number, number]} */
     inverse(x, y) {
-      const dx = x - p.x0;
-      const dy = rho0 - (y - p.y0);
+      // Au sud de l'équateur, n est négatif et le cône s'ouvre de l'autre côté.
+      const dx = Math.sign(n) * (x - p.x0);
+      const dy = Math.sign(n) * (rho0 - (y - p.y0));
       const rho = Math.sign(n) * Math.hypot(dx, dy);
       const t = (rho / (A * FF)) ** (1 / n);
       const theta = Math.atan2(dx, dy);

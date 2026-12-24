@@ -348,10 +348,64 @@ Une carte = un dossier `assets-src/maps/<id>/` avec sa définition écrite à la
 (fournisseur de données, emprise, itinéraire, couloir, pas du relief, départs proposés, points de
 vue des captures). Aucun identifiant de carte dans le code.
 
+### Ajouter une carte, du lieu aux temps de référence
+
+1. **Choisir le lieu.** Une route connue par sa forme (lacets, front de mer, ligne droite) sort mieux qu'un
+   lieu connu par ses monuments, qu'il faut modeler. Compter 3 à 20 km. Vérifier sur
+   openstreetmap.org que la route est d'un seul tenant et noter son numéro (attribut `ref`).
+2. **Choisir les sources** : `fournisseur` et `relief`, deux choix séparés (tableau ci-dessous). Avec
+   `monde`, ajouter `pays`. Une source nouvelle : lire sa licence à la page d'origine avant de télécharger.
+3. **Écrire `assets-src/maps/<id>/carte.json`** en partant d'une carte voisine : `mont-haruna` ou `route-66`
+   (route numérotée à l'étranger), `miami-beach` (ville étrangère, mer), `plateau-matheysin` (route en
+   France), `monaco-circuit` (boucle), `paris-seine` (fleuve et monuments). L'`emprise` déborde le parcours de 500 m
+   au moins ; `lointain.loin.pas` est un multiple de `lointain.proche.pas`. Dire dans `note` pourquoi chaque valeur.
+4. **Télécharger** : `npm run maps:fetch -- <id>`, avec le réseau, de 2 à 30 minutes. À lire dans le relevé :
+   longueur, suite des rues, `demi-tours` (étape mal posée : la mettre sur un carrefour, ou rogner), et
+   « attention » (relief troué). S'il s'arrête, corriger `carte.json` et relancer : ce qui est déjà dans
+   `brut/` n'est pas redemandé.
+5. **Fabriquer** : `npm run maps:build -- <id>`. À lire : `pente` (plus de 15 % sur une vraie route : monter
+   `lissageAltitude`), `rayon`, `fautes` de chaussée, `herbe`. Une épingle qui se replie : baisser `rayonMin`
+   (8 au moins) ou `largeurMin.virage`.
+6. **Regarder** : `node tools/maps/plan.mjs <id>`, puis `node tools/captures/carte.mjs <id>`.
+7. **Recaler les départs** sur les virages et le profil de `route.json` (règles plus bas), et refaire le point 5.
+8. **Écrire le manifeste** `public/assets/maps/<id>/map.json` (`src/data/mapTypes.ts`, `MapManifest`) : nom,
+   `kind`, `order`, `zone`, et `credits`, recopiés de `sources` dans `donnees.json`. C'est lui qui fait
+   apparaître la carte dans l'app. Ajouter la source et sa licence à `CREDITS.md`.
+9. **Contrôler** : `npm run maps:check -- <id>`, puis `npm run assets:check`.
+10. **Temps et scores** : `npm run courses:temps -- --carte <id>`, puis `npm run courses:drift -- --carte <id>`.
+    Ils écrivent `courses.json` et `drift.json` à côté du manifeste : sans eux, pas de médailles. À refaire
+    chaque fois que le tracé, la largeur ou un départ change.
+11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>`.
+12. **Verser** : `carte.json`, `donnees.json`, `map.json`, `courses.json`, `drift.json` et les deux fonds. `brut/`,
+    `route.json`, `apercu.json`, `chunks/` et `lointain.glb` ne sont jamais versionnés.
+
+### Relief (`relief` dans `carte.json`, `tools/maps/fournisseurs/relief.mjs`)
+
+| `relief` | Où | Ce que c'est | Licence |
+|---|---|---|---|
+| `ign` (à défaut) | France, Monaco | sol nu, service d'altimétrie de l'IGN | Licence Ouverte 2.0 |
+| `japon` | Japon | sol nu à 5 m, à défaut 10 m, tuiles de l'autorité japonaise (GSI) | libre avec mention de la source |
+| `etats-unis` | États-Unis | sol nu (1 m par endroits), interpolé par le service de l'USGS | domaine public |
+| `monde` | ailleurs, avec `pays` | haut des arbres et des toits, au mètre entier, tous les 30 m | mention propre au pays |
+| `plat` | bord de mer sans relief | 0 m partout, déclaré | aucune |
+
+- `monde` est lissé sur 75 m, sinon chaque pâté de maisons et chaque lisière fait une bosse. On y perd ce qui
+  est plus étroit que 100 m environ (talus, replats d'épingles, ravins : 28 m d'écart au pire dans un essai en
+  montagne) et le sol reste 5 à 15 m trop haut sous une forêt ou un centre-ville continus : une route de lacets
+  y sera mauvaise. Un pays dont la mention n'est pas dans `MENTIONS` est refusé.
+- Un point sans donnée ne vaut 0 m qu'en mer (ou à 15 m du rivage), sur une carte qui déclare `mer`. Hors de
+  l'emprise, c'est le trait de côte d'OpenStreetMap qui dit où est la mer, même pour une carte de l'IGN : une
+  requête de plus, faite seulement s'il manque des points. À terre, un trou est rempli d'après ses voisins et
+  annoncé ; plus de 5 % de points manquants arrêtent le téléchargement.
+- Sur un pont et dans un tunnel, l'altitude de la route est interpolée d'un bout à l'autre.
+
+### Champs de `carte.json`
+
 - **Itinéraire** : `route`, `depart` et `arrivee` (une route numérotée de bout en bout), ou
   `itineraire` : des `etapes` (longitude et latitude, ou `carrefour` de deux rues nommées, avec
   `par` : les rues préférées pour y arriver), reliées par le plus court chemin sur les `routes`
-  numérotées données ou, sans elles, sur toutes les rues carrossables de l'emprise ; `boucle` pour
+  numérotées données (« D1085 » pour l'IGN ; avec OpenStreetMap, un des numéros de l'attribut `ref`, écrit
+  pareil : « 33 », « US 66 Hist ») ou, sans elles, sur toutes les rues carrossables de l'emprise ; `boucle` pour
   un circuit refermé, `sensIgnore` pour une route fermée (sens uniques ignorés), `penalite` (4) :
   coût des rues non préférées. Le relevé de `maps:fetch` liste les rues traversées et les demi-tours.
 - **Mer** : `"mer": true` referme le trait de côte (limite terre-mer) sur l'emprise, du côté où le
@@ -392,9 +446,9 @@ vue des captures). Aucun identifiant de carte dans le code.
   ouverte), puis relancer `npm run courses:temps` et `npm run courses:drift`.
 
 - `npm run maps:fetch -- <id>` (`tools/maps/fetch.mjs`) : interroge le fournisseur déclaré
-  (`tools/maps/fournisseurs/<nom>.mjs` ; aujourd'hui `ign` : WFS de la BD TOPO et calcul
-  altimétrique du RGE ALTI, Géoplateforme, sans clé, Licence Ouverte 2.0), une requête à la fois,
-  300 ms entre deux ; garde chaque réponse brute dans `assets-src/maps/<id>/brut/` (ignoré par git,
+  (`tools/maps/fournisseurs/<nom>.mjs` : `ign`, WFS de la BD TOPO, Géoplateforme, sans clé, Licence
+  Ouverte 2.0 ; `osm`, OpenStreetMap par l'API Overpass, avec un second service public après deux échecs
+  du premier) et la source de relief, une requête à la fois, 300 ms entre deux (4 s vers Overpass) ; garde chaque réponse brute dans `assets-src/maps/<id>/brut/` (ignoré par git,
   jamais redemandée ; altitudes aussi mémorisées point par point) et écrit `donnees.json`
   (versionné, 3 Mo au plus) dans le repère de la carte.
 - `npm run maps:build` (`tools/maps/build.mjs`, branché sur predev, prebuild et check) : hors ligne

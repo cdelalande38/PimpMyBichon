@@ -16,7 +16,7 @@ export const ALTI_LOT = 200;
 
 /**
  * @typedef {object} Ctx
- * @property {(url: string) => Promise<any>} lire   requête GET mise en cache sur le disque (brut/)
+ * @property {(url: string, o?: import('../fetch.mjs').OptionsLire) => Promise<any>} lire   requête mise en cache sur le disque (brut/)
  */
 
 /**
@@ -101,7 +101,6 @@ export default {
   /** @param {string} date année et mois */
   credits: (date) => [
     { source: 'IGN, BD TOPO (routes, bâtiments, plans d’eau, végétation)', licence: 'Licence Ouverte 2.0', date },
-    { source: 'IGN, RGE ALTI (relief)', licence: 'Licence Ouverte 2.0', date },
   ],
 
   /**
@@ -207,7 +206,7 @@ export default {
   },
 
   /**
-   * Altitudes du terrain nu (RGE ALTI) en des points donnés en longitude et latitude, par lots.
+   * Altitudes du terrain nu (RGE ALTI ; lu par fournisseurs/relief.mjs) en des points donnés en longitude et latitude, par lots.
    * @param {Ctx} ctx @param {Array<[number, number]>} lonlat @returns {Promise<number[]>}
    */
   async altitudes(ctx, lonlat) {

@@ -11,8 +11,11 @@
 // Réseau : une requête à la fois, 300 ms entre deux (4 s vers Overpass), nom de client générique,
 // aucun identifiant.
 //
+// Relief : la source que nomme carte.json (« relief », fournisseurs/relief.mjs ; l'IGN à défaut). Un
+// relief qui manque arrête le téléchargement, sauf en mer (comblerRelief).
+//
 // OpenStreetMap : une carte dont le fournisseur est « osm » en tire tout (routes, bâtiments, eau, trait
-// de côte, végétation ; relief demandé au service d'altimétrie de l'IGN). Une carte de l'IGN qui le
+// de côte, végétation), sauf le relief. Une carte de l'IGN qui le
 // demande (carte.json : « osm »: true) est enrichie par OpenStreetMap (enrichirOsm) : la géométrie
 // des routes, le bâti et le relief restent ceux de l'IGN. Enrichir seul une carte déjà téléchargée,
 // sans redemander l'IGN :
@@ -24,8 +27,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LAMBERT93, repereCarte } from './geo.mjs';
-import { aire, boite, couperLigne, couperLigneEnMorceaux, dansPolygone, fermerSurBoite, hasard, indexPolyligne, raccorder, simplifier } from './geom2d.mjs';
-import { creer as creerOsm, projectionLocale } from './fournisseurs/osm.mjs';
+import { aire, boite, couperLigne, couperLigneEnMorceaux, dansPolygone, distanceEnMer, fermerSurBoite, hasard, indexPolyligne, raccorder, simplifier } from './geom2d.mjs';
+import { creer as creerOsm, enAgglomeration, projectionLocale } from './fournisseurs/osm.mjs';
+import { choisirRelief } from './fournisseurs/relief.mjs';
 import { compter, empreinteNom, enrichir, normaliserNom } from './enrichissement.mjs';
 import { chainerEtapes } from './trace.mjs';
 
@@ -34,7 +38,7 @@ export const SRC = join(ROOT, 'assets-src', 'maps');
 const CLIENT = 'outil-cartes/1.0';
 const PAUSE = 300;
 /** Pause plus longue vers les services partagés (Overpass : quelques requêtes par minute au plus). */
-const PAUSES = /** @type {Record<string, number>} */ ({ 'overpass-api.de': 4000 });
+const PAUSES = /** @type {Record<string, number>} */ ({ 'overpass-api.de': 4000, 'maps.mail.ru': 4000 });
 
 /** Fournisseurs connus : le nom vient de carte.json. */
 const FOURNISSEURS = {
@@ -74,57 +78,135 @@ export function noterNoms(brut, noms) {
 }
 
 /**
+ * @typedef {object} OptionsLire
+ * @property {(json: any) => { json: any, noms: string[] }} [filtre] réduit ou refuse (exception) la réponse avant qu'elle soit écrite
+ * @property {string} [secours] même demande à un second service, après deux échecs du premier
+ * @property {string} [corps] formulaire à envoyer (requête POST)
+ * @property {'json' | 'texte' | 'binaire'} [format] json à défaut
+ * @property {boolean} [absentPermis] une réponse 404 veut dire « rien ici » : gardée vide
+ */
+
+/**
  * Lecteur avec cache disque : une réponse par adresse, jamais redemandée. Un filtre peut réduire la
  * réponse avant qu'elle soit écrite (OpenStreetMap : ni nom de commerce, ni contact, ni adresse).
  * @param {string} brut
  */
-function lecteur(brut) {
+export function lecteur(brut) {
   mkdirSync(brut, { recursive: true });
   let dernier = 0;
   const stats = { reseau: 0, cache: 0 };
+  /** Services qui ont échoué deux fois de suite : laissés de côté jusqu'à la fin. @type {Set<string>} */
+  const enPanne = new Set();
   return {
     stats,
-    /** @param {string} url @param {{ filtre?: (json: any) => { json: any, noms: string[] } }} [o] */
+    /** @param {string} url @param {OptionsLire} [o] */
     async lire(url, o = {}) {
-      const file = join(brut, `${createHash('sha1').update(url).digest('hex').slice(0, 20)}.json`);
+      const ext = { json: 'json', texte: 'txt', binaire: 'bin' }[o.format ?? 'json'];
+      const file = join(brut, `${createHash('sha1').update(o.corps ? `${url}\n${o.corps}` : url).digest('hex').slice(0, 20)}.${ext}`);
+      const lireOctets = (/** @type {Buffer} */ b) => (o.format === 'binaire' ? b : o.format === 'texte' ? b.toString('utf8') : JSON.parse(b.toString('utf8')));
       if (existsSync(file)) {
         stats.cache += 1;
-        return JSON.parse(readFileSync(file, 'utf8'));
+        return lireOctets(readFileSync(file));
       }
-      const pause = PAUSES[new URL(url).host] ?? PAUSE;
-      const attente = dernier + pause - Date.now();
-      if (attente > 0) await new Promise((r) => setTimeout(r, attente));
+      let adresse = o.secours && enPanne.has(new URL(url).host) ? o.secours : url;
       for (let essai = 1; ; essai += 1) {
+        const hote = new URL(adresse).host;
+        const attente = dernier + (PAUSES[hote] ?? PAUSE) - Date.now();
+        if (attente > 0) await new Promise((r) => setTimeout(r, attente));
+        let encombre = false;
         try {
-          const res = await fetch(url, { headers: { 'User-Agent': CLIENT, Accept: 'application/json' } });
-          const texte = await res.text();
+          const res = await fetch(adresse, { headers: { 'User-Agent': CLIENT, Accept: 'application/json, */*' }, ...(o.corps ? { method: 'POST', body: new URLSearchParams(o.corps) } : {}) });
+          let octets = Buffer.from(await res.arrayBuffer());
           dernier = Date.now();
-          // Service encombré (429, 502, 503, 504) : attente doublée à chaque essai (30 s, 1 min, 2 min, 4 min).
-          if ([429, 502, 503, 504].includes(res.status)) {
-            if (essai >= 5) throw new Error(`HTTP ${res.status} : service encombré`);
-            process.stdout.write(`  service encombré (HTTP ${res.status}), nouvel essai dans ${15 * 2 ** essai} s\n`);
-            await new Promise((r) => setTimeout(r, 15000 * 2 ** essai));
-            continue;
+          encombre = [429, 502, 503, 504].includes(res.status);
+          if (encombre) throw new Error(`HTTP ${res.status} : service encombré`);
+          if (res.status === 404 && o.absentPermis) octets = Buffer.alloc(0);
+          else if (!res.ok) throw new Error(`HTTP ${res.status} : ${octets.toString('utf8', 0, 200)}`);
+          let lu;
+          try {
+            lu = lireOctets(octets);
+          } catch {
+            // Une page d'erreur rendue avec un code 200.
+            throw new Error(`réponse qui n'est pas du JSON : ${octets.toString('utf8', 0, 80).replace(/\s+/g, ' ')}`);
           }
-          if (!res.ok) throw new Error(`HTTP ${res.status} : ${texte.slice(0, 200)}`);
-          let json = JSON.parse(texte);
           if (o.filtre) {
-            const f = o.filtre(json);
-            json = f.json;
+            const f = o.filtre(lu);
+            lu = f.json;
             noterNoms(brut, f.noms);
-            writeFileSync(file, JSON.stringify(json));
-          } else writeFileSync(file, texte);
+            writeFileSync(file, JSON.stringify(lu));
+          } else writeFileSync(file, octets);
           stats.reseau += 1;
           if (stats.reseau % 25 === 0) process.stdout.write(`  … ${stats.reseau} requêtes\n`);
-          return json;
+          return lu;
         } catch (error) {
           dernier = Date.now();
-          if (essai >= 3) throw error;
-          await new Promise((r) => setTimeout(r, 2000 * essai));
+          const cause = `${hote} : ${error instanceof Error ? error.message : error}`;
+          if (essai >= 2 && o.secours && adresse !== o.secours) {
+            process.stdout.write(`  ${cause} ; je passe à ${new URL(o.secours).host}\n`);
+            enPanne.add(hote);
+            adresse = o.secours;
+            essai = 0;
+            continue;
+          }
+          if (essai >= (encombre ? 5 : 3)) throw new Error(cause, { cause: error });
+          // Service encombré : attente doublée à chaque essai (30 s, 1 min, 2 min, 4 min).
+          const pause = encombre ? 15 * 2 ** essai : 2 * essai;
+          process.stdout.write(`  ${cause}, nouvel essai dans ${pause} s\n`);
+          await new Promise((r) => setTimeout(r, pause * 1000));
         }
       }
     },
   };
+}
+
+/** Part d'un relief qui peut manquer à terre avant que le téléchargement s'arrête. */
+const TROU_MAX = 0.05;
+
+/** Rivage, en mètres : la source de relief et le trait de côte ne le placent pas au même endroit. */
+const RIVAGE = 15;
+
+/**
+ * Relief sans donnée (NaN) : 0 en mer seulement. À terre, les trous sont remplis d'après leurs voisins et
+ * annoncés, ou arrêtent le téléchargement au-delà de TROU_MAX. Modifie `z`.
+ * @param {string} nom ce qu'on remplit, pour les messages
+ * @param {number[]} z altitudes @param {Array<[number, number]>} noeuds colonne et ligne de chaque altitude
+ * @param {((i: number, j: number) => boolean) | null} [enMer] un nœud est-il en mer (ou sur le rivage), quand la carte en a une
+ * @returns {number} nœuds remplis à terre
+ */
+export function comblerRelief(nom, z, noeuds, enMer = null) {
+  const rang = new Map(noeuds.map(([i, j], k) => [`${i},${j}`, k]));
+  const voisins = (/** @type {number} */ k) => {
+    const [i, j] = /** @type {[number, number]} */ (noeuds[k]);
+    return [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => rang.get(`${i + a},${j + b}`))).filter((q) => q !== undefined && q !== k);
+  };
+  /** @type {number[]} */
+  const trous = [];
+  z.forEach((v, k) => {
+    if (!Number.isNaN(v)) return;
+    if (enMer?.(...(/** @type {[number, number]} */ (noeuds[k])))) z[k] = 0;
+    else trous.push(k);
+  });
+  if (!trous.length) return 0;
+  const part = `${trous.length} points sur ${z.length} sans altitude à terre (${((100 * trous.length) / z.length).toFixed(1)} %)`;
+  if (trous.length > z.length * TROU_MAX)
+    throw new Error(`${nom} : ${part}. La source de relief ne couvre pas ce lieu : choisis-en une autre dans carte.json (« relief » : japon, etats-unis, monde, ign, ou plat en dernier recours), réduis « marge », ou déclare « mer » si c'est de l'eau`);
+  // De proche en proche depuis le bord, puis adouci : la surface la plus tendue entre les voisins connus.
+  const reste = new Set(trous);
+  const moyenne = (/** @type {number} */ k) => {
+    const v = voisins(k).map((q) => z[q ?? 0] ?? NaN).filter((x) => !Number.isNaN(x));
+    return v.length ? v.reduce((s, x) => s + x, 0) / v.length : NaN;
+  };
+  while (reste.size) {
+    const couche = [...reste].map((k) => /** @type {[number, number]} */ ([k, moyenne(k)])).filter(([, v]) => !Number.isNaN(v));
+    if (!couche.length) throw new Error(`${nom} : ${part}, sans aucun voisin connu`);
+    for (const [k, v] of couche) {
+      z[k] = v;
+      reste.delete(k);
+    }
+  }
+  for (let passe = 0; passe < 100; passe += 1) for (const k of trous) z[k] = moyenne(k);
+  console.log(`  attention, ${nom} : ${part}, remplis d'après leurs voisins`);
+  return trous.length;
 }
 
 /** @param {number} v @param {number} [n] */
@@ -146,15 +228,15 @@ export async function fetchMap(id) {
   const fournisseur = carte.fournisseur === 'osm' ? mod.creer(projectionLocale(emprise)) : mod.default;
   const proj = fournisseur.projection;
   const ctx = lecteur(join(SRC, id, 'brut'));
-  // Altitudes déjà connues, point par point (brut/altitudes.json) : un parcours retouché ne
+  const relief = choisirRelief(carte);
+  // Altitudes déjà connues, point par point (brut/altitudes-<source>.json) : un parcours retouché ne
   // redemande que les points nouveaux, même si les lots de requêtes ne tombent plus pareil.
-  const fichierPoints = join(SRC, id, 'brut', 'altitudes.json');
-  /** @type {Record<string, number>} */
+  const fichierPoints = join(SRC, id, 'brut', `altitudes-${relief.nom}.json`);
+  /** @type {Record<string, number | null>} */
   const connus = existsSync(fichierPoints) ? JSON.parse(readFileSync(fichierPoints, 'utf8')) : {};
-  /** @param {Array<[number, number]>} pts */
-  const altitudes = async (pts) => {
-    // Relief plat déclaré (carte.json : « relief »: « plat ») : le service n'a pas de donnée ici.
-    if (carte.relief === 'plat') return pts.map(() => 0);
+  /** Altitudes, NaN sans donnée. @param {Array<[number, number]>} pts @param {number} pasPts mètres entre deux points voisins */
+  const altitudes = async (pts, pasPts) => {
+    if (relief.tuiles) return relief.altitudes(ctx, pts, pasPts);
     const cle = (/** @type {[number, number]} */ p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
     const vus = new Set();
     const manquants = pts.filter((p) => {
@@ -164,12 +246,11 @@ export async function fetchMap(id) {
       return true;
     });
     if (manquants.length) {
-      const z = await fournisseur.altitudes(ctx, manquants);
-      // Hors des terres, le service rend −99 999 (pas de donnée) : niveau de la mer.
-      manquants.forEach((p, i) => (connus[cle(p)] = (z[i] ?? 0) < -1000 ? 0 : (z[i] ?? 0)));
+      const z = await relief.altitudes(ctx, manquants, pasPts);
+      manquants.forEach((p, i) => (connus[cle(p)] = z[i] ?? NaN));
       writeFileSync(fichierPoints, JSON.stringify(connus));
     }
-    return pts.map((p) => connus[cle(p)] ?? 0);
+    return pts.map((p) => connus[cle(p)] ?? NaN);
   };
 
   // L'itinéraire : une route numérotée de son départ à son arrivée (forme historique de carte.json :
@@ -182,6 +263,9 @@ export async function fetchMap(id) {
   console.log(`projection : écart ${verif.ecart.toFixed(3)} m sur ${verif.points} points`);
   if (verif.ecart > 0.5) throw new Error(`projection : écart de ${verif.ecart.toFixed(2)} m, conversion fausse`);
 
+  const dl = carte.couloir.demiLargeur;
+  const pas = carte.couloir.pasRelief;
+
   // 2. Le réseau, puis le parcours chaîné d'étape en étape.
   /** @type {any[]} */
   let aretes = [];
@@ -191,10 +275,12 @@ export async function fetchMap(id) {
   const etapes = it.etapes.map((/** @type {any} */ e, /** @type {number} */ k) => ({ p: pointEtape(e, aretes, proj, k), par: e.par }));
   const ch = chainerEtapes(aretes, etapes, { boucle: Boolean(it.boucle), sensIgnore: Boolean(it.sensIgnore), penalite: it.penalite });
   if (ch.demiTours.length) console.log(`  attention : demi-tours à ${ch.demiTours.join(', ')} m (étape mal placée ?)`);
-  // Routes sans altitude (OpenStreetMap) : celle du terrain nu, demandée au service d'altimétrie.
+  // Routes sans altitude (OpenStreetMap) : celle du terrain, demandée à la source de relief.
   if (fournisseur.altitudeRoutes === false) {
-    const z = await altitudes(ch.points.map((p) => proj.inverse(p[0] ?? 0, p[1] ?? 0)));
-    ch.points.forEach((p, i) => (p[2] = z[i] ?? 0));
+    // Une longue ligne droite n'a que ses deux bouts : un point tous les 20 m au plus, pour suivre ses bosses.
+    if (relief.nom !== 'plat') Object.assign(ch, serrer(ch.points, ch.rang, 20));
+    const z = await altitudes(ch.points.map((p) => proj.inverse(p[0] ?? 0, p[1] ?? 0)), pas);
+    poserAltitudes(ch, z);
   }
   // Altitude inconnue (−1 000 dans la BD TOPO, quais et bretelles) : interpolée le long du parcours
   // entre les sommets connus les plus proches.
@@ -206,8 +292,6 @@ export async function fetchMap(id) {
   console.log(`${it.routes?.join(' + ') || 'rues de l’emprise'} : ${aretes.length} tronçons dans l'emprise, parcours de ${(ch.longueur / 1000).toFixed(2)} km en ${ch.troncons.length} tronçons${it.boucle ? ', en boucle' : ''}`);
   console.log(`  ${resumeRues(ch.troncons)}`);
   const index = indexPolyligne(axe, { ix: 0, iz: 2, cellule: 100 });
-  const dl = carte.couloir.demiLargeur;
-  const pas = carte.couloir.pasRelief;
 
   // 3. Emprises de requête le long du couloir (une tous les 1,5 km), en longitude et latitude.
   const tuiles = tuilesCouloir(axe, dl, rep, proj);
@@ -262,9 +346,13 @@ export async function fetchMap(id) {
     flush();
   }
 
+  // OpenStreetMap ne dit pas où commence la ville : le bâti le dit.
+  const batUniques = uniques(batBruts, (b) => `${b.id}|${b.anneau.length}`);
+  if (carte.fournisseur === 'osm') for (const t of ch.troncons) t.urbain &&= enAgglomeration(t.points, batUniques);
+
   // 5. Bâtiments du couloir.
   const batiments = [];
-  for (const b of uniques(batBruts, (b) => `${b.id}|${b.anneau.length}`)) {
+  for (const b of batUniques) {
     let anneau = b.anneau.map(plan);
     if (!anneau.some((p) => index.proche(p[0] ?? 0, p[1] ?? 0, dl + 10).d <= dl + 10)) continue;
     const f = /** @type {number[]} */ (anneau[0]);
@@ -333,7 +421,42 @@ export async function fetchMap(id) {
     }
   }
 
-  // 8. Relief du couloir : grille de `pas` mètres dans le repère de la carte, limitée aux nœuds à
+  // 8. La mer, si la carte en a une : trait de côte raccordé, coupé à l'emprise et refermé par le
+  //     large (des deux anneaux possibles, celui où le parcours ne passe pas). Altitude 0.
+  /** En mer ou sur le rivage ; null hors de l'emprise, où ce trait de côte s'arrête. @type {((x: number, z: number) => boolean | null) | null} */
+  let merEmprise = null;
+  if (carte.mer) {
+    const lignesCote = (await fournisseur.cote(ctx, emprise)).map((/** @type {{ points: number[][] }} */ l) => l.points.map(plan));
+    const coins = [
+      [emprise[0], emprise[1]],
+      [emprise[2], emprise[1]],
+      [emprise[2], emprise[3]],
+      [emprise[0], emprise[3]],
+    ].map(([lon, lat]) => plan(proj.forward(lon ?? 0, lat ?? 0)));
+    const xs = coins.map((c) => c[0] ?? 0);
+    const zs = coins.map((c) => c[1] ?? 0);
+    // Rectangle inscrit dans l'emprise (le repère de la carte est tourné de la convergence des méridiens).
+    /** @type {[number, number, number, number]} */
+    const r = [Math.max(xs[0] ?? 0, xs[3] ?? 0), Math.max(zs[2] ?? 0, zs[3] ?? 0), Math.min(xs[1] ?? 0, xs[2] ?? 0), Math.min(zs[0] ?? 0, zs[1] ?? 0)];
+    // Le plus long trait de côte, ou celui qui passe le plus près d'un point en mer donné par la carte
+    // (« mer »: { « pres »: { lon, lat } }) : une île barrière a une côte de chaque bord.
+    const raccordees = raccorder(lignesCote, 1);
+    const pres = carte.mer?.pres ? plan(proj.forward(carte.mer.pres.lon, carte.mer.pres.lat)) : null;
+    const loin = (/** @type {number[][]} */ l) => (pres ? Math.min(...l.map((p) => Math.hypot((p[0] ?? 0) - (pres[0] ?? 0), (p[1] ?? 0) - (pres[1] ?? 0)))) : 0);
+    const cote = pres
+      ? ([...raccordees.flatMap((l) => couperLigneEnMorceaux(l, r)).filter((l) => l.length >= 2)].sort((a, b) => loin(a) - loin(b))[0] ?? [])
+      : couperLigne(raccordees[0] ?? [], r);
+    if (cote.length < 2) throw new Error('mer : aucun trait de côte dans l’emprise');
+    const dedans = (/** @type {number[][]} */ an) => axe.filter((p, i) => i % 10 === 0 && dansPolygone(p[0] ?? 0, p[2] ?? 0, [an])).length;
+    const [a1, a2] = fermerSurBoite(cote, r);
+    const mer = simplifier([...(dedans(a1) <= dedans(a2) ? a1 : a2)], 1);
+    const rivage = indexPolyligne(cote, { ix: 0, iz: 1, cellule: 100 });
+    merEmprise = (x, z) => (x < r[0] || x > r[2] || z < r[1] || z > r[3] ? null : dansPolygone(x, z, [mer]) || rivage.proche(x, z, RIVAGE).d <= RIVAGE);
+    lacs.push({ nom: 'La mer', nature: 'Mer', y: arr(0 - (p0[2] ?? 0), 2), anneaux: [mer], b: boite([mer]) });
+    console.log(`mer : trait de côte de ${cote.length} sommets, ${(Math.abs(aire(mer)) / 1e6).toFixed(2)} km² dans l’emprise`);
+  }
+
+  // 9. Relief du couloir : grille de `pas` mètres dans le repère de la carte, limitée aux nœuds à
   //    moins de dl + 2 pas de l'axe, rangée par lignes en suites continues.
   const gx0 = Math.floor((bx[0] - dl - 2 * pas) / pas);
   const gx1 = Math.ceil((bx[2] + dl + 2 * pas) / pas);
@@ -358,9 +481,26 @@ export async function fetchMap(id) {
     }
   }
   console.log(`relief du couloir : ${ptsCouloir.length} points`);
-  const zCouloir = await altitudes(ptsCouloir);
+  const zCouloir = await altitudes(ptsCouloir, pas);
+  // Hors de l'emprise, un point sans donnée est en mer ou dans un pays que la source ne couvre pas : seul le
+  // trait de côte d'OpenStreetMap, connu partout, le dit. Demandé une fois, et seulement s'il en faut un.
+  /** @type {number[][][] | null} */
+  let cotesLarge = null;
+  const cotesDuLointain = async () => {
+    const m = Math.max(carte.lointain.proche.marge + carte.lointain.proche.pas, carte.lointain.loin.marge + carte.lointain.loin.pas);
+    const c = [bx[0] - m, bx[2] + m].flatMap((x) => [bx[1] - m, bx[3] + m].map((z) => proj.inverse(...rep.versProjete(x, z))));
+    const lignes = await creerOsm(proj).cote(ctx, [Math.min(...c.map((p) => p[0])), Math.min(...c.map((p) => p[1])), Math.max(...c.map((p) => p[0])), Math.max(...c.map((p) => p[1]))]);
+    return lignes.map((/** @type {{ points: number[][] }} */ l) => l.points.map(plan));
+  };
+  /** @param {string} nom @param {number[]} z @param {Array<[number, number]>} noeuds @param {number} p */
+  const combler = async (nom, z, noeuds, p) => {
+    const auLarge = merEmprise && z.some((v, k) => Number.isNaN(v) && merEmprise?.((noeuds[k]?.[0] ?? 0) * p, (noeuds[k]?.[1] ?? 0) * p) === null);
+    if (auLarge) cotesLarge ??= await cotesDuLointain();
+    comblerRelief(nom, z, noeuds, merEmprise && ((i, j) => merEmprise?.(i * p, j * p) ?? distanceEnMer(i * p, j * p, cotesLarge ?? []) > -RIVAGE));
+  };
+  await combler('relief du couloir', zCouloir, suites.flatMap(([j, i0, n]) => Array.from({ length: n }, (_, t) => /** @type {[number, number]} */ ([i0 + t, j]))), pas);
 
-  // 9. Relief lointain : deux grilles régulières (proche, fine ; loin, large) autour du parcours.
+  // 10. Relief lointain : deux grilles régulières (proche, fine ; loin, large) autour du parcours.
   /** @param {{ pas: number, marge: number }} g */
   const grille = async (g) => {
     const i0 = Math.floor((bx[0] - g.marge) / g.pas);
@@ -368,9 +508,10 @@ export async function fetchMap(id) {
     const j0 = Math.floor((bx[1] - g.marge) / g.pas);
     const j1 = Math.ceil((bx[3] + g.marge) / g.pas);
     /** @type {Array<[number, number]>} */
-    const pts = [];
-    for (let j = j0; j <= j1; j += 1) for (let i = i0; i <= i1; i += 1) pts.push(proj.inverse(...rep.versProjete(i * g.pas, j * g.pas)));
-    const z = await altitudes(pts);
+    const noeuds = [];
+    for (let j = j0; j <= j1; j += 1) for (let i = i0; i <= i1; i += 1) noeuds.push(/** @type {[number, number]} */ ([i, j]));
+    const z = await altitudes(noeuds.map(([i, j]) => proj.inverse(...rep.versProjete(i * g.pas, j * g.pas))), g.pas);
+    await combler(`relief lointain (pas de ${g.pas} m)`, z, noeuds, g.pas);
     return { pas: g.pas, i0, j0, nx: i1 - i0 + 1, nz: j1 - j0 + 1, dm: z.map((v) => Math.round((v - (p0[2] ?? 0)) * 10)) };
   };
   const lointainProche = await grille(carte.lointain.proche);
@@ -405,40 +546,10 @@ export async function fetchMap(id) {
           const z = l.b[1] + ((l.b[3] - l.b[1]) * b) / 6;
           if (dansPolygone(x, z, l.anneaux)) pts.push(proj.inverse(...rep.versProjete(x, z)));
         }
-      for (const v of await altitudes(pts)) vals.push(v - (p0[2] ?? 0));
+      for (const v of await altitudes(pts, pas)) if (!Number.isNaN(v)) vals.push(v - (p0[2] ?? 0));
     }
     vals.sort((a, b) => a - b);
     l.y = arr(vals[Math.floor(vals.length / 2)] ?? 0, 2);
-  }
-  // 10. La mer, si la carte en a une : trait de côte raccordé, coupé à l'emprise et refermé par le
-  //     large (des deux anneaux possibles, celui où le parcours ne passe pas). Altitude 0.
-  if (carte.mer) {
-    const lignesCote = (await fournisseur.cote(ctx, emprise)).map((/** @type {{ points: number[][] }} */ l) => l.points.map(plan));
-    const coins = [
-      [emprise[0], emprise[1]],
-      [emprise[2], emprise[1]],
-      [emprise[2], emprise[3]],
-      [emprise[0], emprise[3]],
-    ].map(([lon, lat]) => plan(proj.forward(lon ?? 0, lat ?? 0)));
-    const xs = coins.map((c) => c[0] ?? 0);
-    const zs = coins.map((c) => c[1] ?? 0);
-    // Rectangle inscrit dans l'emprise (le repère de la carte est tourné de la convergence des méridiens).
-    /** @type {[number, number, number, number]} */
-    const r = [Math.max(xs[0] ?? 0, xs[3] ?? 0), Math.max(zs[2] ?? 0, zs[3] ?? 0), Math.min(xs[1] ?? 0, xs[2] ?? 0), Math.min(zs[0] ?? 0, zs[1] ?? 0)];
-    // Le plus long trait de côte, ou celui qui passe le plus près d'un point en mer donné par la carte
-    // (« mer »: { « pres »: { lon, lat } }) : une île barrière a une côte de chaque bord.
-    const raccordees = raccorder(lignesCote, 1);
-    const pres = carte.mer?.pres ? plan(proj.forward(carte.mer.pres.lon, carte.mer.pres.lat)) : null;
-    const loin = (/** @type {number[][]} */ l) => (pres ? Math.min(...l.map((p) => Math.hypot((p[0] ?? 0) - (pres[0] ?? 0), (p[1] ?? 0) - (pres[1] ?? 0)))) : 0);
-    const cote = pres
-      ? ([...raccordees.flatMap((l) => couperLigneEnMorceaux(l, r)).filter((l) => l.length >= 2)].sort((a, b) => loin(a) - loin(b))[0] ?? [])
-      : couperLigne(raccordees[0] ?? [], r);
-    if (cote.length < 2) throw new Error('mer : aucun trait de côte dans l’emprise');
-    const dedans = (/** @type {number[][]} */ an) => axe.filter((p, i) => i % 10 === 0 && dansPolygone(p[0] ?? 0, p[2] ?? 0, [an])).length;
-    const [a1, a2] = fermerSurBoite(cote, r);
-    const mer = simplifier([...(dedans(a1) <= dedans(a2) ? a1 : a2)], 1);
-    lacs.push({ nom: 'La mer', nature: 'Mer', y: arr(0 - (p0[2] ?? 0), 2), anneaux: [mer], b: boite([mer]) });
-    console.log(`mer : trait de côte de ${cote.length} sommets, ${(Math.abs(aire(mer)) / 1e6).toFixed(2)} km² dans l’emprise`);
   }
   const lacsSortie = lacs.map((l) => ({ nom: l.nom, nature: l.nature, y: l.y, anneaux: l.anneaux.map((a) => a.flat()) }));
 
@@ -449,8 +560,7 @@ export async function fetchMap(id) {
     id,
     fournisseur: fournisseur.nom,
     date,
-    // Relief plat : le service d'altimétrie n'a rien donné, il n'est pas crédité.
-    sources: fournisseur.credits(date).filter((c) => carte.relief !== 'plat' || !/altim/i.test(c.source)),
+    sources: [...fournisseur.credits(date), ...relief.credits(date)],
     repere: {
       note: 'mètres ; X vers l’est, Y vers le haut, Z vers le sud ; origine au départ du parcours, à son altitude',
       origineProjetee: [arr(p0[0] ?? 0, 2), arr(p0[1] ?? 0, 2)],
@@ -481,7 +591,7 @@ export async function fetchMap(id) {
     /** @type {any} */ (donnees).osm = await enrichir(osm, ctx, tuiles, rep, axe, dl, donnees.batiments);
     console.log(`OpenStreetMap : ${JSON.stringify(compter(/** @type {any} */ (donnees).osm))}`);
     if (carte.fournisseur !== 'osm') donnees.sources.push(...osm.creditsEnrichissement(date));
-  }
+  } else if (cotesLarge) donnees.sources.push({ source: '© les contributeurs d’OpenStreetMap (trait de côte)', licence: 'ODbL 1.0', date });
   const out = join(SRC, id, 'donnees.json');
   const texte = `${JSON.stringify(donnees)}\n`;
   writeFileSync(out, texte);
@@ -550,7 +660,7 @@ export async function enrichirOsm(id) {
   const date = new Date().toISOString().slice(0, 7);
   d.osm = await enrichir(osm, ctx, tuiles, rep, axe, dl, d.batiments);
   d.sources = d.sources.filter((/** @type {{ source: string }} */ s) => !/OpenStreetMap/.test(s.source));
-  d.sources.push(...(d.fournisseur === 'osm' ? osm.credits(date).slice(0, 1) : osm.creditsEnrichissement(date)));
+  d.sources.push(...(d.fournisseur === 'osm' ? osm.credits(date) : osm.creditsEnrichissement(date)));
   const texte = `${JSON.stringify(d)}\n`;
   writeFileSync(file, texte);
   console.log(`${id} : OpenStreetMap ${JSON.stringify(compter(d.osm))} · ${(texte.length / 1e6).toFixed(2)} Mo · réseau ${ctx.stats.reseau} requêtes, cache ${ctx.stats.cache}`);
@@ -582,6 +692,47 @@ export function pointEtape(e, aretes, proj, k) {
     }
   if (!best) throw new Error(`étape ${k} : « ${A} » et « ${B} » ne se croisent pas`);
   return best;
+}
+
+/**
+ * Ajoute des points le long d'une polyligne pour que deux voisins soient à `max` mètres au plus ; les points
+ * d'origine restent, chacun ajouté porte le rang du segment.
+ * @param {number[][]} points @param {number[]} rang @param {number} max
+ */
+export function serrer(points, rang, max) {
+  /** @type {{ points: number[][], rang: number[] }} */
+  const out = { points: [], rang: [] };
+  points.forEach((p, i) => {
+    out.points.push(p);
+    out.rang.push(rang[i] ?? 0);
+    const q = points[i + 1];
+    if (!q) return;
+    const n = Math.ceil(Math.hypot((q[0] ?? 0) - (p[0] ?? 0), (q[1] ?? 0) - (p[1] ?? 0)) / max);
+    for (let k = 1; k < n; k += 1) {
+      out.points.push(p.map((v, a) => v + (((q[a] ?? 0) - v) * k) / n));
+      out.rang.push(rang[i] ?? 0);
+    }
+  });
+  return out;
+}
+
+/**
+ * Pose les altitudes du terrain sur le parcours. Dans un tunnel ou sur un pont, le terrain n'est pas la route :
+ * altitude inconnue, donc interpolée d'un bout à l'autre (altitudesManquantes). Ailleurs, un relief absent sur
+ * plus de TROU_MAX des points arrête le téléchargement.
+ * @param {{ points: number[][], rang: number[], troncons: Array<{ sol?: string }> }} ch @param {number[]} z
+ */
+export function poserAltitudes(ch, z) {
+  const ouvrage = (/** @type {number} */ i) => (ch.troncons[ch.rang[i] ?? 0]?.sol ?? 'sol') !== 'sol';
+  let perdus = 0;
+  ch.points.forEach((p, i) => {
+    const dessus = i > 0 && ouvrage(i) && ouvrage(i - 1);
+    const v = z[i] ?? NaN;
+    if (Number.isNaN(v) && !dessus) perdus += 1;
+    p[2] = dessus || Number.isNaN(v) ? -1000 : v;
+  });
+  if (perdus > ch.points.length * TROU_MAX)
+    throw new Error(`relief : ${perdus} points de la route sur ${ch.points.length} sans altitude. La source de relief ne couvre pas ce lieu : choisis-en une autre dans carte.json (« relief » : japon, etats-unis, monde, ign, ou plat en dernier recours)`);
 }
 
 /**

@@ -1,0 +1,39 @@
+{
+  "id": "route-66",
+  "nom": "Route 66, le col d’Oatman",
+  "fournisseur": "osm",
+  "relief": "etats-unis",
+  "note": "États-Unis, Arizona : l'ancien tracé de la route 66, du village d'Oatman au col de Sitgreaves, puis le versant est jusqu'au bas de la descente, 13,7 km. EMPRISE : le parcours et 600 m autour. ÉTAPES : la route se suit par son numéro d'OpenStreetMap, « US 66 Hist » (la voie porte aussi « CR 10 »), sans demi-tour. L'arrivée est le premier bout de tronçon après la descente, 370 m trop loin : fabrication.rogner les retire (14,069 km dans les données, 13,7 km sur la carte ; essai du 24/12/2026). COULOIR : 110 m, le terrain est nu et se voit de loin ; relief à 10 m, tiré d'un sol nu relevé au mètre. LOINTAIN : 4 km fins pour les crêtes autour du col, 12 km larges pour le désert. FABRICATION : l'épingle la plus serrée fait 8,8 m de rayon, ses branches sont à 18 m : rayonMin 8 (le minimum du rail) n'y touche pas. Chaussée élargie à 8 m, 9 m dans les virages (la donnée ne donne pas la vraie largeur). lissageAltitude 20 : la vraie route suit ses bosses. DÉPARTS : à recaler sur route.json après la fabrication ; épingles de la donnée à 2660, 3865, 4710, 4885, 6505, 6680, 8655, 9170 et 9970 m, col vers 6 900 m d'après sa position connue, pas encore d'après le relief. La fin du parcours, presque droite, est faite pour rouler à fond.",
+  "emprise": { "lonMin": -114.402, "latMin": 35.02, "lonMax": -114.298, "latMax": 35.053 },
+  "itineraire": {
+    "routes": ["US 66 Hist"],
+    "etapes": [
+      { "nom": "Oatman, la rue principale", "lon": -114.3838732, "lat": 35.0266291 },
+      { "nom": "Le bas du versant est", "lon": -114.3050168, "lat": 35.0256729 }
+    ]
+  },
+  "couloir": { "demiLargeur": 110, "pasRelief": 10 },
+  "lointain": { "proche": { "pas": 200, "marge": 4000 }, "loin": { "pas": 600, "marge": 12000 } },
+  "fabrication": {
+    "rogner": { "fin": 370 },
+    "rayonMin": 8,
+    "largeurMin": { "uneVoie": 7.5, "plusieursVoies": 8, "virage": 9 },
+    "pasRail": 2,
+    "pasProfil": 3,
+    "lissagePlan": 5,
+    "lissageAltitude": 20,
+    "longueurTroncon": 400
+  },
+  "departs": [
+    { "id": "village", "label": "Le village", "debut": true },
+    { "id": "drift", "label": "Les lacets du col", "debut": true, "decalage": 4500, "arrivee": 2350 },
+    { "id": "col", "label": "Du col au désert", "debut": true, "decalage": 6950 },
+    { "id": "plein-gaz", "label": "Le bout droit", "debut": true, "decalage": 11100, "arrivee": 2300 }
+  ],
+  "captures": [
+    { "nom": "plan", "vue": "dessus", "s": 6800, "regard": 0, "hauteur": 5200 },
+    { "nom": "village", "vue": "conducteur", "s": 60, "regard": 0 },
+    { "nom": "lacets", "vue": "oiseau", "s": 4800, "regard": -20 },
+    { "nom": "col", "vue": "conducteur", "s": 6950, "regard": 0 }
+  ]
+}

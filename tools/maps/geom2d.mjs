@@ -106,6 +106,34 @@ export function dansPolygone(x, z, anneaux) {
   return dedans;
 }
 
+/**
+ * Distance au trait de côte le plus proche, positive en mer. Les traits sont ceux d'OpenStreetMap, dans leur sens :
+ * la terre à gauche, la mer à droite (Z vers le sud).
+ * @param {number} x @param {number} z @param {number[][][]} cotes @returns {number} −Infinity sans aucun trait
+ */
+export function distanceEnMer(x, z, cotes) {
+  let proche = Infinity;
+  let ecart = 0;
+  for (const c of cotes)
+    for (let i = 1; i < c.length; i += 1) {
+      const [ax = 0, az = 0] = c[i - 1] ?? [];
+      const [bx = 0, bz = 0] = c[i] ?? [];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const L = Math.hypot(dx, dz);
+      if (!L) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L)));
+      const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      const e = (dx * (z - az) - dz * (x - ax)) / L;
+      // Au sommet de deux segments, à égalité de distance, celui dont la droite est la plus loin dit le bon côté.
+      if (d < proche - 1e-6 || (d < proche + 1e-6 && Math.abs(e) > Math.abs(ecart))) {
+        proche = d;
+        ecart = e;
+      }
+    }
+  return ecart > 0 ? proche : -proche;
+}
+
 /** Boîte d'anneaux : [minX, minZ, maxX, maxZ]. @param {number[][][]} anneaux */
 export function boite(anneaux) {
   const b = [Infinity, Infinity, -Infinity, -Infinity];
