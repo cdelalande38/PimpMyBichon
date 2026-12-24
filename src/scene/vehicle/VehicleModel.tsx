@@ -530,13 +530,14 @@ const NO_MOUNT: WheelMount = Object.freeze({ stamp: 0, spins: [] });
  * Roues et assiette du véhicule préparé, d'après son build : pose la jante et le pneu choisis sur
  * chaque ancre, à la cote choisie, et la caisse à sa hauteur. Rend un tampon qui change à chaque
  * pose (l'ombre de contact se refait) et les nœuds qui tournent (sortie de nuit). `merge` : au
- * garage, les roues immobiles sont fusionnées par matériau.
+ * garage, les roues immobiles sont fusionnées par matériau. `origine` : roues du modèle, sans lire le
+ * build (l'adversaire d'un duel, même dans la voiture du joueur).
  */
 
-export function useVehicleWheels(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void, options: { merge: boolean }): WheelMount {
-  const { merge } = options;
-  const signature = useBuilds((state) => wheelSignature(state.builds[vehicle.id]));
-  const color = useBuilds((state) => state.builds[vehicle.id]?.partPaints?.[TIRE_PAINT]?.color);
+export function useVehicleWheels(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void, options: { merge: boolean; origine?: boolean }): WheelMount {
+  const { merge, origine = false } = options;
+  const signature = useBuilds((state) => wheelSignature(origine ? undefined : state.builds[vehicle.id]));
+  const color = useBuilds((state) => (origine ? undefined : state.builds[vehicle.id]?.partPaints?.[TIRE_PAINT]?.color));
   const resolved = useMemo(() => resolveWheels(vehicle, JSON.parse(signature) as Build), [vehicle, signature]);
   const sources = useWheelSources(wheelFiles(vehicle, resolved));
   const mark = useMemo(() => createMarkMaterial(), []);
@@ -549,14 +550,15 @@ export function useVehicleWheels(prepared: Prepared, vehicle: VehicleManifest, i
     const mounted = mountWheels(prepared.wheels, vehicle, resolved, sources ? { ...sources, rimPaint, mark } : null);
     // Au garage, rien ne tourne : roues et pièces au sol fusionnées par matériau.
     const unmerge = merge ? mergeGround(prepared.wheels) : null;
-    useBodyPose.getState().setPose(vehicle.id, mounted.pose);
+    // La pose publiée est celle du véhicule du joueur (ses néons la suivent).
+    if (!origine) useBodyPose.getState().setPose(vehicle.id, mounted.pose);
     useWheelMounts.getState().publish(key, mounted.spins);
     invalidate();
     return () => {
       unmerge?.();
       mounted.dispose();
     };
-  }, [prepared, key, vehicle, resolved, sources, mark, invalidate, merge]);
+  }, [prepared, key, vehicle, resolved, sources, mark, invalidate, merge, origine]);
   useEffect(() => () => useWheelMounts.getState().publish(key, null), [key]);
   // Couleur de la marque du pneu : repeinte sans reposer les roues.
   const tireColor = resolved?.swap ? (color ?? resolved.tire?.color ?? '#efece2') : null;

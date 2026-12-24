@@ -141,8 +141,8 @@ test.describe('habitacle', () => {
     await body.getByRole('button', { name: 'Sièges', exact: true }).tap();
     await expect(body.locator('[data-siege="baquet"]')).toHaveAttribute('aria-pressed', 'true');
 
-    // « D'origine » : tout revient, la sauvegarde aussi.
-    const reset = body.getByRole('button', { name: 'D’origine', exact: true });
+    // « Tout d'origine » : tout revient, la sauvegarde aussi.
+    const reset = body.getByRole('button', { name: 'Tout d’origine', exact: true });
     await expect(reset).toBeEnabled();
     await changes(page, () => reset.tap(), 'l’habitacle revient d’origine');
     await expect(body.locator('[data-siege="bas"]')).toHaveAttribute('aria-pressed', 'true');

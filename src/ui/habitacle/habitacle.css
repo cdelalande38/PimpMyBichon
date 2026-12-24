@@ -180,13 +180,12 @@ footer.dock[data-taille='compact'] .habitacle .chip small {
   min-height: var(--tap);
 }
 
-/* Quatre volets et « D'origine » sur une ligne, jusqu'au texte « très grand » sur 360 px : chaque volet
+/* Quatre volets et « Tout d'origine » sur une ligne, jusqu'au texte « très grand » sur 360 px : chaque volet
    prend la largeur de son mot (« Pommeau » plus que « Ciel »), jamais sous 48 px, et se partage le
-   reste ; « D'origine » se range comme eux, son icône au-dessus du mot. */
-/* Six volets (un modèle à pièces et à teintes) : la rangée défile au doigt au lieu de passer sous « D'origine ». */
+   reste ; « Tout d'origine » se range comme eux, son icône au-dessus des mots. Six volets (un modèle à pièces et
+   à teintes), ou une colonne étroite (couché) : ils passent à la ligne. */
 .habitacle-volets {
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
 }
 
 .habitacle-volets > .habitacle-volet {
@@ -208,11 +207,10 @@ footer.dock[data-taille='compact'] .habitacle .chip small {
   text-transform: none;
 }
 
-/* Couché, la colonne est étroite : les volets passent à la ligne au lieu de passer sous « D'origine ». */
-@media (orientation: landscape) and (max-height: 540px) {
-  .habitacle-volets {
-    flex-wrap: wrap;
-  }
+/* Sur deux lignes : pas plus large que « D'origine » seul. */
+.habitacle-head > .habitacle-reset > span {
+  max-width: 5em;
+  white-space: normal;
 }
 
 .habitacle-reset .icon {

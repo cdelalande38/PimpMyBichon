@@ -269,6 +269,12 @@ footer.dock[data-taille='compact'] .wheels .chip:not(.wheels-cote) small:not(.wh
   text-transform: none;
 }
 
+/* Sur deux lignes : pas plus large que « D'origine » seul. */
+.wheels-head > .wheels-reset > span {
+  max-width: 5em;
+  white-space: normal;
+}
+
 .wheels-reset .icon {
   width: 1.125rem;
   height: 1.125rem;

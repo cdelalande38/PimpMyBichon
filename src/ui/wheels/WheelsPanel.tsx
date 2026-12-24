@@ -338,7 +338,7 @@ export function WheelsPanel() {
         </div>
         <button type="button" className="btn wheels-reset" disabled={!wheelsTouched(build, 'roues')} onClick={reset}>
           <Icon name="origine" />
-          <span>D’origine</span>
+          <span>Tout d’origine</span>
         </button>
       </div>
       {volet === 'jantes' && <RimChoices vehicle={vehicle} wheels={wheels} />}

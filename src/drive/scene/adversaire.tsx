@@ -172,7 +172,7 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
   const peintures = useMemo(() => peinturesAdversaire(vehicle, duel.adversaire.couleur), [vehicle, duel.adversaire.couleur]);
   usePiloteAdversaire(drive.prepared, vehicle, duel.adversaire.couleur);
   useLayoutEffect(() => paintZones(drive.prepared.zones, peintures, bodyEnv), [drive, peintures, bodyEnv]);
-  const { stamp, spins } = useVehicleWheels(drive.prepared, vehicle, invalidate, { merge: false });
+  const { stamp, spins } = useVehicleWheels(drive.prepared, vehicle, invalidate, { merge: false, origine: true });
   const wheels = useMemo(() => rollingWheels(drive.prepared.root, spins, vehicle.kind), [drive, spins, vehicle.kind]);
   const { halfLength, halfWidth, height } = drive.prepared;
   const isBike = vehicle.kind === 'bike';

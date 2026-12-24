@@ -183,7 +183,7 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Tu préfères une autre place ? Touche Conducteur, Passager ou Arrière, juste au-dessus du menu.', cible: '.places' },
       { texte: 'Les pastilles colorent la jante du volant, le pommeau ou les étoiles. Le « + » ouvre toutes les couleurs.' },
       { texte: 'Dans Ciel, allume ou éteins les étoiles et choisis leur densité. Glisse un doigt sur l’image pour lever les yeux.' },
-      { texte: '« D’origine » remet l’habitacle comme avant. Quitte l’entrée et tu ressors dans l’atelier.' },
+      { texte: '« Tout d’origine » remet l’habitacle comme avant. Quitte l’entrée et tu ressors dans l’atelier.' },
     ],
   },
   {

@@ -198,7 +198,7 @@ export function HabitaclePanel() {
   const origin = vehicle.interior;
   const seatZone = interior?.seatZone ?? null;
   const seatZoneLabel = vehicle.zones.find((zone) => zone.id === seatZone)?.label ?? 'Sellerie';
-  // « D'origine » rend aussi les teintes de l'habitacle d'un vrai modèle et éteint ses LED.
+  // « Tout d'origine » (la puce « D'origine » ne rend que sa pièce) rend aussi les teintes de l'habitacle d'un vrai modèle et éteint ses LED.
   const keys = interiorKeys();
   const ledPoste = ledSlot(vehicle);
   const reset = () =>
@@ -223,7 +223,7 @@ export function HabitaclePanel() {
         </div>
         <button type="button" className="btn habitacle-reset" disabled={!touched} onClick={reset}>
           <Icon name="origine" />
-          <span>D’origine</span>
+          <span>Tout d’origine</span>
         </button>
       </div>
       {volet === 'volant' && interior?.steering && (
