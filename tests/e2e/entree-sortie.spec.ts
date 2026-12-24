@@ -383,6 +383,37 @@ test.describe('écran Jouer', () => {
     await expect(sortir(page)).toContainText('Balade');
   });
 
+  test.describe('route longue à lire', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('les choix attendent la route et arrivent ensemble : rien ne bouge sous le doigt', async ({ page }) => {
+      let servir = (): void => {};
+      const lue = new Promise<void>((ok) => {
+        servir = ok;
+      });
+      await page.route(`**/assets/maps/${cartesDuMenu()[0]!.id}/route.json`, async (route) => {
+        await lue;
+        await route.continue();
+      });
+      await openApp(page);
+      await openEntry(page, ENTREE_SORTIE);
+      const arrivee = pickMap(page);
+      const plan = dock(page).locator('.plan-depart');
+      const jouer = dock(page).locator('.drive-go');
+      await expect(plan).toHaveText('Le circuit arrive…');
+      await expect(dock(page).locator('.entree-corps .chip:visible')).toHaveCount(0);
+      const avant = await jouer.boundingBox();
+      servir();
+      await arrivee;
+      await expect(plan.locator('svg')).toBeVisible();
+      await expect(dock(page).getByRole('group', { name: 'Format' })).toBeVisible();
+      const apres = await jouer.boundingBox();
+      expect(Math.abs(apres!.y - avant!.y)).toBeLessThanOrEqual(1);
+      await dock(page).locator('.entree-ciel-resume').tap();
+      await expect(dock(page).getByRole('group', { name: 'Météo' })).toBeVisible();
+    });
+  });
+
   test.describe('dix départs sur une carte', () => {
     // La route servie par le parcours doit passer par le réseau de la page, pas par le service worker.
     test.use({ serviceWorkers: 'block' });

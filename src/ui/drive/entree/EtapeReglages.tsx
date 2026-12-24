@@ -82,21 +82,28 @@ export function EtapeReglages() {
   const redit = (rodeo && start ? reditRodeo(map.id, start, weather) : duel ? reditDuel() : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
   const departs = starts?.status === 'pret' && starts.list.length > 1 ? starts.list : [];
   const choix = [...glisse, ...departs.filter((d) => !glisse.includes(d))];
+  // Tant que la route se lit, les choix attendent : ils arrivent ensemble, rien ne bouge sous le doigt.
+  const attente = starts?.status === 'chargement';
   const meteo = WEATHERS.find((item) => item.id === weather)?.label ?? '';
   const momentLabel = MOMENTS.find((item) => item.id === moment)?.label ?? '';
 
   return (
     <>
-      <div className="entree-corps">
+      <div className="entree-corps" data-attente={attente || undefined}>
         <div className="entree-rappel entree-rappel-reglages">
           <p>
-            <b>{nomMode}</b> · {rappel(map, starts?.status === 'chargement' ? null : (libelle ?? null))}
+            <b>{nomMode}</b> · {rappel(map, attente ? null : (libelle ?? null))}
           </p>
           <button type="button" className="btn entree-changer" aria-label="Changer de circuit" onClick={() => setLevels([niveauLieu(nomMode)])}>
             Changer
           </button>
         </div>
         {starts?.route && start && <PlanDepart route={starts.route} start={start} format={couru} meteo={weather} duel={duel} />}
+        {attente && (
+          <div className="plan-depart plan-attente" role="status">
+            Le circuit arrive…
+          </div>
+        )}
         {mode === 'course' && (
           <div ref={formatRow} className="chips drive-formats" role="group" aria-label="Format" data-boucle={boucle ? 'oui' : 'non'}>
             {FORMATS.filter((item) => item.tours !== null && item.id !== 'drift' && item.id !== 'rodeo').map((item) => {
@@ -104,7 +111,7 @@ export function EtapeReglages() {
               return (
                 <button key={item.id} type="button" className="chip" data-format={item.id} aria-pressed={item.id === couru} disabled={!possible} onClick={() => setFormat(item.id)}>
                   <b>{item.label}</b>
-                  {!possible && starts?.status !== 'chargement' && <small>{starts?.loop ? RAISON_ARRIVEE_PROPRE : RAISON_SANS_BOUCLE}</small>}
+                  {!possible && <small>{starts?.loop ? RAISON_ARRIVEE_PROPRE : RAISON_SANS_BOUCLE}</small>}
                 </button>
               );
             })}

@@ -553,6 +553,15 @@
   height: 56px;
 }
 
+.plan-attente {
+  min-height: 58px;
+}
+
+/* La route se lit encore : le rappel et l'attente seulement, les choix arrivent ensemble. */
+.entree-corps[data-attente] > :not(.entree-rappel, .plan-attente) {
+  display: none;
+}
+
 .plan-depart b {
   display: block;
   color: var(--chrome);
