@@ -22,11 +22,11 @@
 import { useMemo } from 'react';
 import { formatChrono } from '../../drive/depart.ts';
 import type { SonInterface } from '../../data/bruitages.ts';
-import type { RendezVous } from '../../data/carriere.ts';
+import { METEO_LABEL, type RendezVous } from '../../data/carriere.ts';
 import { formatSpec, indulgence, seuilsMedailles, tempsReference } from '../../data/courses.ts';
 import { paliersDrift, scoreReference } from '../../data/drift.ts';
 import { verdictDe, type VerdictRendezVous } from '../../jeu/carriereCloture.ts';
-import type { Bilan, Medaille } from '../../jeu/contrat.ts';
+import type { Bilan, Medaille, MeteoCourse } from '../../jeu/contrat.ts';
 import { AnnonceVocale, ListeNotifications, useDefilement } from '../jeu/NotificationsGain.tsx';
 import { FAMILLES_ARTICLE, notificationsDuBilan } from '../jeu/notifications.ts';
 import { DriveIcon, type DriveIconName } from './icones.tsx';
@@ -60,13 +60,14 @@ export function formatPoints(n: number): string {
 }
 
 /**
- * Les records d'un score de drift, avant ce parcours : toutes catégories, et avec ce véhicule (dit seulement s'il en
- * diffère). `null` : premier score ici.
+ * Les records d'un score de drift sous cette météo, avant ce parcours : toutes catégories, et avec ce véhicule (dit
+ * seulement s'il en diffère). `null` : premier score ici.
  */
-export function ligneRecordDrift(score: number, ancien: number | undefined, ancienVehicule: number | undefined): { texte: string; record: boolean } | null {
+export function ligneRecordDrift(score: number, meteo: MeteoCourse, ancien: number | undefined, ancienVehicule: number | undefined): { texte: string; record: boolean } | null {
   if (!ancien) return null;
-  if (score > ancien) return { texte: `Nouveau record toutes catégories (+${formatPoints(score - ancien)})`, record: true };
-  const general = `Record toutes catégories · ${formatPoints(ancien)}`;
+  const sous = METEO_LABEL[meteo].toLowerCase();
+  if (score > ancien) return { texte: `Nouveau record toutes catégories ${sous} (+${formatPoints(score - ancien)})`, record: true };
+  const general = `Record toutes catégories ${sous} · ${formatPoints(ancien)}`;
   if (!ancienVehicule) return { texte: `Premier score avec ce véhicule · ${general}`, record: false };
   if (score > ancienVehicule) return { texte: `Nouveau record avec ce véhicule (+${formatPoints(score - ancienVehicule)}) · ${general}`, record: true };
   return { texte: ancienVehicule === ancien ? general : `Record avec ce véhicule · ${formatPoints(ancienVehicule)} · ${general}`, record: false };
@@ -144,7 +145,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
   const defilement = useDefilement({ notifications, anime, onSon });
   const defile = !defilement.fini;
   const drift = r.format === 'drift' ? (r.drift ?? { score: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1 }) : null;
-  const marque = drift && ligneRecordDrift(drift.score, r.ancienScore, r.ancienScoreVehicule);
+  const marque = drift && ligneRecordDrift(drift.score, r.meteo, r.ancienScore, r.ancienScoreVehicule);
   const record = drift
     ? {
         texte: [marque?.texte, drift.nombre > 0
@@ -179,7 +180,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
           <VerdictDuelFin bilan={bilan} />
           <p className="fin-course-medaille" data-medaille={r.medaille ?? 'aucune'}>
             <i aria-hidden="true" />
-            {r.medaille ? MEDAILLE_LABEL[r.medaille] : 'Pas de médaille cette fois'}
+            {r.medaille ? `${MEDAILLE_LABEL[r.medaille]} ${METEO_LABEL[r.meteo].toLowerCase()}` : 'Pas de médaille cette fois'}
           </p>
           <p className="fin-course-temps" role="status" aria-label={drift ? `Score ${formatPoints(drift.score)}` : `Temps total ${formatChrono(r.temps * 1000)}`} data-score={drift?.score}>
             {drift ? formatPoints(drift.score) : formatChrono(r.temps * 1000)}

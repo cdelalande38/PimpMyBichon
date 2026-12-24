@@ -7,9 +7,9 @@
 // payé il freine jusqu'à la vitesse qu'il pourra tenir, braque du côté du virage en appuyant sur DRIFT, garde le
 // doigt dessus jusqu'à la sortie, puis relâche, plein gaz. Pas de NOS ; l'angle n'est pas ouvert au manche.
 //
-// Deux conducteurs : l'appliqué fait tout cela à l'heure, sans se tromper (l'or) ; le maladroit réagit en retard et
-// se trompe à chaque virage sur la vitesse, le moment de l'appui et le dosage du manche. Il ne sert qu'à justifier les
-// parts des médailles (src/data/drift.ts, `MEDAILLES_DRIFT`).
+// Deux conducteurs : l'appliqué fait tout cela à l'heure, sans se tromper (l'or, dans son meilleur style : `APPLIQUES`) ; le
+// maladroit réagit en retard et se trompe à chaque virage sur la vitesse, le moment de l'appui et le dosage du manche : il
+// garde le bronze à sa portée. Et deux gestes qui ne doivent pas payer (`marteler`, `tenirPartout`), pour le vérifier.
 
 import { DRIFT } from '../data/adherence.ts';
 import { POINTS_DRIFT } from '../data/drift.ts';
@@ -51,12 +51,27 @@ export interface Conducteur {
   retard: number;
   /** Erreur la plus forte, tirée à chaque virage : part sur la vitesse et sur le manche, secondes sur l'appui. */
   erreur: number;
+  /** Son style, à la place des réglages de même nom de `SIMULATION_DRIFT`. */
+  marge?: number;
+  tolere?: number;
+  avance?: number;
 }
 
 export const CONDUCTEURS = {
   applique: { retard: 0, erreur: 0 },
   maladroit: { retard: 0.2, erreur: 0.2 },
 } as const satisfies Record<string, Conducteur>;
+
+/**
+ * Les appliqués dont le meilleur parcours donne l'or : un seul style ratait des virages sur la neige, ou à une épingle, et
+ * l'or y tombait à presque rien. Freiner ou garder DRIFT quand la caisse va trop vite, appuyer tôt ou à l'entrée.
+ */
+export const APPLIQUES: readonly Conducteur[] = [
+  CONDUCTEURS.applique,
+  { retard: 0, erreur: 0, tolere: 9 },
+  { retard: 0, erreur: 0, tolere: 9, marge: 1 },
+  { retard: 0, erreur: 0, tolere: 9, avance: 1.2 },
+];
 
 /**
  * Manche (de −1 à 1, comme `DriveInput.steer`) qui ramène le véhicule sur l'axe de la route : la courbure de
@@ -70,6 +85,21 @@ export function mancheVersAxe(pilot: PilotWithProfile, kRoute: number): number {
   const cap = m.travelYaw ?? ((m.yaw ?? 0) - (m.drift ?? 0));
   const voulue = Math.max(-courbureBraquage(kind), Math.min(courbureBraquage(kind), kRoute + (2 * (-m.offset - cap * L)) / (L * L)));
   return volantPour(voulue, v, pilot.performance.grip, kind);
+}
+
+/** Virages payés du départ à l'arrivée : les changements de côté comptent, un virage continu n'en fait qu'un. */
+export function viragesPayes(rail: Rail, depart: Pick<OptionsDrift, 'at' | 'arrivee'>): number {
+  const { pas } = POINTS_DRIFT.zone;
+  const cotes = cotesAPrendre(rail, zonesDrift(rail, trouverVirages(rail)));
+  const longueur = distanceArrivee(rail, depart) || (rail.loop ? rail.length : rail.length - depart.at);
+  let n = 0;
+  let avant = 0;
+  for (let d = 0; d < longueur; d += pas) {
+    const cote = cotes[Math.floor(((depart.at + d) % rail.length) / pas)] ?? 0;
+    if (cote !== 0 && cote !== avant) n += 1;
+    avant = cote;
+  }
+  return n;
 }
 
 /** Côté où drifter, par case de `zones` (1 à gauche, −1 à droite, 0 aucun) : là où les deux sont payés, celui de la courbe la plus proche. */
@@ -90,6 +120,52 @@ function cotesAPrendre(rail: Rail, zones: ZonesDrift): Int8Array {
   });
 }
 
+/**
+ * Un geste qui ne doit pas payer : ce que fait le pouce à cette image (`doigt`, réécrit), et s'il vient d'appuyer sur DRIFT.
+ * `axe` : le manche qui suit la route ; `cote` : le virage payé ici ou juste devant (1 à gauche, −1 à droite, 0 aucun).
+ */
+export type Geste = (doigt: DriveInput, pilot: PilotWithProfile, axe: number, cote: number) => boolean;
+
+/** Marteler DRIFT toutes les `periode` s, un côté puis l'autre, plein gaz : le doigt reste `appui` s, le manche poussé de `pousse` depuis l'axe (ou le milieu : `absolu`). */
+export function marteler(periode: number, appui: number, pousse: number, absolu = false): Geste {
+  let depuis = 0;
+  let cote = 1;
+  let parti = false;
+  return (doigt, _pilot, axe) => {
+    depuis += SIMULATION_DRIFT.dt;
+    const appuie = depuis >= periode;
+    if (appuie) {
+      depuis = 0;
+      cote = -cote;
+      parti = true;
+    }
+    doigt.drift = parti && depuis < appui;
+    doigt.steer = depuis < 0.1 ? Math.max(-1, Math.min(1, (absolu ? 0 : axe) - cote * pousse)) : axe;
+    return appuie;
+  };
+}
+
+/** Les martelages essayés : une impulsion après l'autre, ou une glisse par côté ; doigt bref ou à demi. */
+export const MARTELAGES = [0.62, 1.2].flatMap((periode) => [
+  [periode, 0.1, 0.3, false],
+  [periode, 0.1, 0.5, true],
+  [periode, periode / 2, 0.3, false],
+]) as readonly (readonly [number, number, number, boolean])[];
+
+/** Garder DRIFT partout, plein gaz, sans jamais freiner, et réappuyer dès que la glisse meurt ; `ouvre` : manche de plus dans le virage. */
+export function tenirPartout(ouvre = 0): Geste {
+  let depuis = 0;
+  return (doigt, pilot, axe, cote) => {
+    depuis += SIMULATION_DRIFT.dt;
+    const mort = pilot.glisse === 0 && depuis > SIMULATION_DRIFT.rythme;
+    const appuie = mort && pilot.driftPret === true;
+    doigt.drift = !mort || appuie;
+    doigt.steer = Math.max(-1, Math.min(1, axe - cote * ouvre));
+    if (appuie) depuis = 0;
+    return appuie;
+  };
+}
+
 export interface SimulationDrift extends StatsDrift {
   /** Temps du parcours, en s ; Infinity s'il n'a pas fini dans le temps donné. */
   temps: number;
@@ -106,6 +182,8 @@ export interface OptionsDrift {
   arrivee?: number;
   meteo: Weather;
   conducteur?: Conducteur;
+  /** À la place du conducteur : un geste qui ne doit pas payer. */
+  geste?: Geste;
   /** Graine des erreurs du maladroit (1 par défaut) : un autre parcours, reproductible. */
   graine?: number;
   /** Temps de route au plus, en s. */
@@ -117,7 +195,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
   const S = SIMULATION_DRIFT;
   const { rail } = pilot;
   const kind = pilot.performance.kind;
-  const { retard, erreur } = options.conducteur ?? CONDUCTEURS.applique;
+  const { retard, erreur, marge = S.marge, tolere = S.tolere, avance = S.avance }: Conducteur = options.conducteur ?? CONDUCTEURS.applique;
   const zones = zonesDrift(rail, trouverVirages(rail));
   const cotes = cotesAPrendre(rail, zones);
   const coteA = (s: number) => cotes[Math.floor((rail.loop ? s % rail.length : Math.min(s, rail.length - 1)) / POINTS_DRIFT.zone.pas)] ?? 0;
@@ -129,7 +207,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
   etat.vert = true;
   etat.depuisVert = Infinity;
   const score = createEtatDrift();
-  const grip = pilot.performance.grip * pilot.adherence * S.marge;
+  const grip = pilot.performance.grip * pilot.adherence * marge;
   const frein = PILOT.manual.brake * pilot.adherence * S.frein;
   const pose = createPose();
   // Tirage reproductible (congruentiel) des erreurs du maladroit, de −erreur à +erreur.
@@ -143,6 +221,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
   let surManche = tirer();
   // Ce que le conducteur décide n'arrive au pouce que `retard` s plus tard.
   const attente = Array.from({ length: Math.round(retard / S.dt) + 1 }, (): DriveInput => ({ auto: false, throttle: 1, brake: 0, lane: 0, steer: 0, drift: false }));
+  const doigt: DriveInput = { auto: false, throttle: 1, brake: 0, lane: 0, steer: 0, drift: false };
   let freine = false;
   let depuis = Infinity;
   let avant = 0;
@@ -151,7 +230,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
   const arrivee = () => etat.phase === 'arrive';
   for (let i = 0; i * S.dt < (options.max ?? 3600) && !arrivee(); i += 1) {
     const m = pilot.motion;
-    const cote = coteA(m.s) || coteA(m.s + m.speed * Math.max(0, S.avance + surAppui));
+    const cote = coteA(m.s) || coteA(m.s + m.speed * Math.max(0, avance + surAppui));
     if (cote !== avant) {
       avant = cote;
       surVitesse = tirer();
@@ -164,7 +243,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
       vitesseTenable(pilot, m.s, m.speed, grip, frein, pose, 0),
       vitesseTenable(pilot, m.s + S.avant, m.speed, grip, frein, pose, 0),
     );
-    freine = m.speed > (1 + surVitesse) * (freine ? S.relache : cote !== 0 && pilot.glisse === cote ? S.tolere : 1) * tenable;
+    freine = m.speed > (1 + surVitesse) * (freine ? S.relache : cote !== 0 && pilot.glisse === cote ? tolere : 1) * tenable;
     const voulu = attente[i % attente.length]!;
     voulu.drift = !freine && cote !== 0 && m.speed > DRIFT.freinMain.vitesse * 1.05;
     voulu.throttle = freine ? 0 : 1;
@@ -173,10 +252,10 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
     // Il regarde la route là où il sera quand son pouce agira.
     const suivi = (1 + surManche) * mancheVersAxe(pilot, rail.poseAt(m.s + m.speed * retard, pose).curvature);
     voulu.steer = Math.max(-1, Math.min(1, voulu.drift && pilot.glisse !== cote ? suivi - cote * S.manche : suivi));
-    const input = attente[(i + 1) % attente.length]!;
+    const input = options.geste ? doigt : attente[(i + 1) % attente.length]!;
     // Le doigt se pose sur DRIFT quand le bouton est prêt ; si la caisse n'est pas du bon côté, il se relève et se repose.
     depuis += S.dt;
-    if (input.drift && pilot.glisse !== cote && pilot.driftPret && depuis >= S.rythme) {
+    if (options.geste ? options.geste(doigt, pilot, mancheVersAxe(pilot, rail.poseAt(m.s, pose).curvature), cote) : input.drift && pilot.glisse !== cote && pilot.driftPret && depuis >= S.rythme) {
       pilot.demanderDrift?.();
       appuis += 1;
       depuis = 0;

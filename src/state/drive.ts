@@ -31,7 +31,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { CAMERA_IDS, type CameraId, type DriveInput, type DriveStore, type DriveTelemetry, type OrbitView, type Pilot, type Weather } from '../drive/contrat.ts';
 import { clampOrbit, DEFAULT_ORBIT } from '../drive/cameras.ts';
-import type { EtatDepart } from '../drive/depart.ts';
+import { meteoFigee, type EtatDepart } from '../drive/depart.ts';
 import type { CourseFinie } from '../drive/course.ts';
 import { cleRecord, estFormat, FORMAT_PAR_DEFAUT, indulgence, medailleDe, seuilsMedailles, tempsReference } from '../data/courses.ts';
 import { cleScore, medailleDrift, scoreReference } from '../data/drift.ts';
@@ -179,9 +179,9 @@ export interface ArriveeSortie {
 
 /**
  * Chronos et scores gardés au plus (les plus anciens partent d'abord) : large au-dessus de tous les départs,
- * formats et véhicules du catalogue, pour qu'une carte ou une course de plus n'efface aucun record.
+ * formats, météos et véhicules du catalogue, pour qu'une carte ou une course de plus n'efface aucun record.
  */
-export const MEILLEURS_MAX = 1000;
+export const MEILLEURS_MAX = 5000;
 
 /** Temps en ms et scores en points, valeurs positives bornées et clés courtes. */
 export function sanitizeMeilleurs(raw: unknown): Record<string, number> {
@@ -396,8 +396,8 @@ export function bilanVide(resultat: ResultatCourse): Bilan {
 export function resultatDe(course: CourseFinie, meilleurs: Readonly<Record<string, number>>): ResultatCourse {
   // Drift (src/data/drift.ts) : la médaille se prend sur le score, pas sur le temps ; pas de record de temps.
   if (course.format === 'drift') {
-    const ancienScore = meilleurs[cleScore(course.carte, course.depart)];
-    const ancienScoreVehicule = meilleurs[cleScore(course.carte, course.depart, course.vehicule)];
+    const ancienScore = meilleurs[cleScore(course.carte, course.depart, course.meteo)];
+    const ancienScoreVehicule = meilleurs[cleScore(course.carte, course.depart, course.meteo, course.vehicule)];
     return {
       ...course,
       ancienRecord: null,
@@ -489,8 +489,8 @@ export const useDrive = create<DriveState>()(
       setCamera: (camera) => set({ camera, director: false }),
       nextCamera: () => set((state) => ({ camera: nextCameraOf(state.camera), director: false })),
       setDirector: (director) => set({ director }),
-      // Pendant un rendez-vous de carrière, la météo, le moment et le format sont imposés.
-      setWeather: (weather) => set((state) => (state.rendezVous ? state : { weather })),
+      // Pendant un rendez-vous de carrière, la météo, le moment et le format sont imposés ; la météo d'une course, dès la ligne quittée.
+      setWeather: (weather) => set((state) => (state.rendezVous || meteoFigee(liveDepart.current) ? state : { weather })),
       setMoment: (moment) => set((state) => (state.rendezVous ? state : { moment })),
       // Le compteur du NOS suit d'un mode à l'autre : le pilote ne compte que les nouveaux appuis.
       setAuto: (auto) =>
@@ -567,7 +567,7 @@ export const useDrive = create<DriveState>()(
         if (state.rendezVous) fin = conclureRendezVous(state.rendezVous.id, fin);
         const drift = course.format === 'drift';
         const cles = drift
-          ? [cleScore(course.carte, course.depart), cleScore(course.carte, course.depart, course.vehicule)]
+          ? [cleScore(course.carte, course.depart, course.meteo), cleScore(course.carte, course.depart, course.meteo, course.vehicule)]
           : [cleRecord(course.carte, course.depart, course.format)];
         const marque = drift ? (course.drift?.score ?? 0) : Math.round(course.temps * 1000);
         set((now) => {

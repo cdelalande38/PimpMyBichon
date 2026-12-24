@@ -67,10 +67,18 @@ export interface EtatDrift {
   virage: boolean;
   /** Avancement vers le prochain cran du multiplicateur pendant le drift en cours (0 à 1 ; 1 au plafond). */
   progres: number;
+  /** Côté du dernier drift fini qui a été payé plein tarif, tant que la chaîne vit (0 : aucun) : l'autre côté, c'est le virage d'après. */
+  avant: number;
+  /** Le drift en cours a été payé plein tarif. */
+  paye: boolean;
+  /** Pneus (s de glisse hors virage, jusqu'à `pneus.max`) : cuits au-delà de `pneus.cuits`, ils ne marquent plus tant qu'ils n'ont pas refroidi. */
+  chauffe: number;
+  /** Le drift en cours vient d'un virage de l'autre côté : son premier appui se paie sans attendre. */
+  libre: boolean;
 }
 
 export function createEtatDrift(): EtatDrift {
-  return { cote: 0, points: 0, duree: 0, droit: 0, mult: 1, depuis: Infinity, total: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1, dernier: 0, fins: 0, bord: 0, virage: false, progres: 0 };
+  return { cote: 0, points: 0, duree: 0, droit: 0, mult: 1, depuis: Infinity, total: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1, dernier: 0, fins: 0, bord: 0, virage: false, progres: 0, avant: 0, paye: false, chauffe: 0, libre: false };
 }
 
 export function remettreDrift(e: EtatDrift): EtatDrift {
@@ -90,6 +98,10 @@ export function remettreDrift(e: EtatDrift): EtatDrift {
   e.bord = 0;
   e.virage = false;
   e.progres = 0;
+  e.avant = 0;
+  e.paye = false;
+  e.chauffe = 0;
+  e.libre = false;
   return e;
 }
 
@@ -115,6 +127,8 @@ function changerMult(e: EtatDrift, mult: number): void {
 }
 
 function fermer(e: EtatDrift): void {
+  if (e.paye) e.avant = e.cote;
+  e.paye = false;
   e.cote = 0;
   e.virage = false;
   e.progres = 0;
@@ -177,13 +191,23 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
   const cote = a > 0 ? 1 : -1;
   // Changement de côté sans se remettre droit : le drift compte, le suivant s'enchaîne aussitôt.
   if (glisse && e.cote !== 0 && cote !== e.cote) compterDrift(e);
-  // Relancer une glisse déjà partie (marteler DRIFT) ne paie pas.
-  e.virage = glisse && elan !== 2 && (payes & (cote > 0 ? 1 : 2)) !== 0;
+  // Relancer une glisse déjà partie (marteler DRIFT) ne paie pas. Sauf d'un virage à l'autre d'un S : le doigt levé puis
+  // reposé de l'autre côté ne coûte rien, le temps de cette impulsion.
+  if (e.cote === 0) e.libre = e.avant === -cote;
+  if (elan === 0) e.libre = false;
+  const impulsion = e.libre ? 0 : elan;
+  // Traîner la glisse d'un virage à l'autre cuit les pneus : le virage ne paie plus. Rouler droit les refroidit vite, le virage peu.
+  const { pneus } = P;
+  if (Math.abs(a) < P.angleMin) e.chauffe = Math.max(0, e.chauffe - pneus.droit * dt);
+  else if (payes !== 0) e.chauffe = Math.max(0, e.chauffe - pneus.virage * dt);
+  else e.chauffe = Math.min(pneus.max, e.chauffe + dt);
+  e.virage = glisse && e.chauffe <= pneus.cuits && impulsion !== 2 && (payes & (cote > 0 ? 1 : 2)) !== 0;
   // La chaîne ne vit que des virages : en ligne droite elle s'éteint, même en travers.
   e.depuis = e.virage ? 0 : e.depuis + dt;
   if (e.depuis > P.enchainement) {
     changerMult(e, 1);
     e.progres = 0;
+    e.avant = 0;
     e.depuis = Infinity;
   }
   if (e.cote === 0) {
@@ -203,8 +227,9 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
   const debit = pointsParSeconde(a, v);
   e.points += debit * dt * (e.virage ? 1 : P.horsVirage);
   // Tenir paie : un cran de plus chaque fois que la jauge est pleine. Une impulsion n'est pas encore tenir ; relancer la vide.
-  if (elan === 2) e.progres = 0;
-  else if (e.virage && elan === 0) e.progres += (dt / P.cran) * Math.min(1, debit / P.franc);
+  if (e.virage) e.paye = true;
+  if (impulsion === 2) e.progres = 0;
+  else if (e.virage && impulsion === 0) e.progres += (dt / P.cran) * Math.min(1, debit / P.franc);
   if (e.progres >= 1 && e.mult < P.multMax) {
     changerMult(e, e.mult + 1);
     e.progres -= 1;

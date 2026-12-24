@@ -13,7 +13,13 @@
 // multiplicateur (jusqu'à `multMax`) monte quand on tient : un cran toutes les `cran` s payées plein tarif, moins vite
 // sous `franc` points par seconde (un drift pauvre), et un de plus à la fin du drift si la jauge a dépassé `bon`. Un
 // cran vaut pour les points à venir. Il se garde `enchainement` s sans drift payé, d'un virage à l'autre. Marteler DRIFT
-// ne paie pas : l'impulsion d'un appui ne remplit pas la jauge, et relancer une glisse déjà partie la vide, sans points.
+// ne paie pas : l'impulsion d'un appui ne remplit pas la jauge, et relancer une glisse déjà partie la vide, sans points ;
+// d'un virage à l'autre d'un S, relever puis reposer le doigt ne coûte rien.
+//
+// Traîner DRIFT partout, sans jamais freiner, ne paie pas non plus : hors virage, la glisse chauffe les pneus ; au-delà de
+// `pneus.cuits` s cumulées (comptées jusqu'à `pneus.max`), le virage ne rapporte plus que `horsVirage`, le temps qu'ils
+// refroidissent : `pneus.droit` s par seconde caisse droite, `pneus.virage` en glisse dans un virage payé. Appuyer une seconde
+// trop tôt et lâcher une demi-seconde trop tard ne coûte rien.
 //
 // Frôler le bord ne coûte rien, rouler sur le trottoir non plus ; un vrai choc (`SURVIRAGE.choc`, src/data/adherence.ts)
 // perd le drift en cours et `bordCrans` crans ; partir en tête-à-queue (au-delà de `toupie`) perd aussi toute la chaîne.
@@ -52,14 +58,20 @@ export const POINTS_DRIFT = {
   cran: 1.5,
   franc: 25,
   bon: 0.5,
+  pneus: { cuits: 1.5, max: 6, droit: 0.5, virage: 0.3 },
 } as const;
 
 /**
- * Clé d'un record de drift dans `meilleurs` : toutes catégories, ou celui d'un véhicule. Les scores d'avant le barème du
- * 23 décembre 2026 (clés `score|…`, dont certains au martelage) restent dans la sauvegarde sans plus être proposés.
+ * Clé d'un record de drift dans `meilleurs`, par météo : toutes catégories, ou celui d'un véhicule. Les scores d'avant le
+ * barème du 23 décembre 2026 (clés `score|…`, dont certains au martelage) restent dans la sauvegarde sans plus être proposés.
  */
-export function cleScore(carte: string, depart: string, vehicule?: string): string {
-  return `drift2|${carte}|${depart}${vehicule ? `|${vehicule}` : ''}`;
+export function cleScore(carte: string, depart: string, meteo: Weather, vehicule?: string): string {
+  return `drift3|${carte}|${depart}|${meteo}${vehicule ? `|${vehicule}` : ''}`;
+}
+
+/** Le record gardé avant le 24 décembre 2026, sans sa météo et d’avant les pneus cuits : il se lit encore, à part, sans être à battre. */
+export function ancienRecordDrift(meilleurs: Readonly<Record<string, number>>, carte: string, depart: string): number | undefined {
+  return meilleurs[`drift2|${carte}|${depart}`];
 }
 
 /**
@@ -69,15 +81,21 @@ export function cleScore(carte: string, depart: string, vehicule?: string): stri
 export const AIDE_DRIFT = 'À l’entrée du virage, braque et tiens DRIFT jusqu’à la sortie.';
 
 /**
- * Part du score de référence (le conducteur simulé appliqué) qu'il faut pour chaque médaille, de la plus haute à la plus
- * basse. Justifiées par le conducteur maladroit (0,2 s de retard, 20 % d'erreur) : presque toujours le bronze, l'argent
- * une fois sur deux, presque jamais l'or ; `npm run courses:drift` redonne ces parts.
+ * Part du score de référence (le meilleur parcours des conducteurs simulés appliqués) qu'il faut pour chaque médaille, de
+ * la plus haute à la plus basse. Le conducteur maladroit (0,2 s de retard, 20 % d'erreur) a le bronze partout (l'outil y
+ * ramène la référence), l'argent une fois sur deux, presque jamais l'or ; `npm run courses:drift` redonne ces parts.
  */
 export const MEDAILLES_DRIFT: readonly { id: Medaille; part: number }[] = [
   { id: 'or', part: 1 },
-  { id: 'argent', part: 0.6 },
+  { id: 'argent', part: 0.5 },
   { id: 'bronze', part: 0.3 },
 ];
+
+/**
+ * Virages payés qu'il faut sur un parcours pour le proposer en drift (l'outil écarte les autres) : avec un seul, l'or se
+ * prenait en une glisse ; avec trois, un conducteur maladroit n'avait pas toujours le bronze.
+ */
+export const VIRAGES_MIN = 4;
 
 /** Score de référence d'un départ par une météo, dans drift.json : la médiane du catalogue, et par véhicule. */
 export interface ReferenceDrift {
@@ -125,6 +143,12 @@ export function scoreReference(carte: string, depart: string, meteo: Weather, ve
   const ref = references[carte]?.departs[depart]?.[meteo];
   if (!ref) return null;
   return (vehicule ? ref.vehicules[vehicule] : undefined) ?? ref.score;
+}
+
+/** Un départ est-il proposé en drift ? L'outil écarte ceux qui n'ont presque pas de virage ; sans fichier, la carte les garde tous. */
+export function driftPropose(carte: string, depart: string, references: Readonly<Record<string, FichierDrift>> = REFERENCES_DRIFT): boolean {
+  const fichier = references[carte];
+  return !fichier || fichier.departs[depart] !== undefined;
 }
 
 /** Paliers des médailles (points), arrondis à la dizaine. */

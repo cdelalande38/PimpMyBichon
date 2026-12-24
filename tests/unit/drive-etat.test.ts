@@ -168,9 +168,9 @@ describe('une sortie', () => {
     const drive = await launch();
     const { cleScore } = await import('../../src/data/drift.ts');
     drive.setState({ meilleurs: { 'course|monaco-ville|drift|drift': 92000 } });
-    const arriver = (score: number, depart = 'drift', vehicule = 'concept') => {
+    const arriver = (score: number, depart = 'drift', vehicule = 'concept', meteo: 'sec' | 'pluie' = 'sec') => {
       drive.getState().terminerCourse({
-        carte: 'monaco-ville', depart, format: 'drift', temps: 91, tours: [91], moment: 'jour', meteo: 'sec', vehicule,
+        carte: 'monaco-ville', depart, format: 'drift', temps: 91, tours: [91], moment: 'jour', meteo, vehicule,
         stats: { distance: 2400, vitesseMax: 98, glisse: 6, nos: 0, chocs: 0 },
         drift: { score, meilleur: score, nombre: 1, plusLong: 6, multMax: 1 },
       });
@@ -180,22 +180,28 @@ describe('une sortie', () => {
     expect(arriver(880).ancienScore).toBe(1234);
     expect(arriver(2300).ancienScore).toBe(1234);
     expect(arriver(760, 'casino').ancienScore).toBeUndefined();
-    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift')]).toBe(2300);
-    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'casino')]).toBe(760);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'sec')]).toBe(2300);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'casino', 'sec')]).toBe(760);
     // Un autre véhicule : son record à lui, à côté du record toutes catégories.
     expect(arriver(900, 'drift', 'van')).toMatchObject({ ancienScore: 2300 });
     expect(drive.getState().fin!.resultat.ancienScoreVehicule).toBeUndefined();
     expect(arriver(800, 'drift', 'van')).toMatchObject({ ancienScore: 2300, ancienScoreVehicule: 900 });
-    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'van')]).toBe(900);
-    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'concept')]).toBe(2300);
-    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift')]).toBe(2300);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'sec', 'van')]).toBe(900);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'sec', 'concept')]).toBe(2300);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'sec')]).toBe(2300);
+    // Une autre météo : un autre record, le premier reste.
+    expect(arriver(500, 'drift', 'concept', 'pluie').ancienScore).toBeUndefined();
+    expect(arriver(600, 'drift', 'concept', 'pluie').ancienScore).toBe(500);
+    expect(drive.getState().meilleurs[cleScore('monaco-ville', 'drift', 'sec')]).toBe(2300);
   });
 
   it('les scores de l’ancien barème restent dans la sauvegarde sans être le record à battre', async () => {
-    await set(DRIVE_KEY, JSON.stringify({ state: { meilleurs: { 'score|miami-beach|ocean-drive': 69799, 'course|miami-beach|nord|tour1': 61000 } }, version: 2 }), db());
+    await set(DRIVE_KEY, JSON.stringify({ state: { meilleurs: { 'score|miami-beach|ocean-drive': 69799, 'drift2|miami-beach|ocean-drive': 9000, 'course|miami-beach|nord|tour1': 61000 } }, version: 2 }), db());
     const drive = await launch();
-    const { cleScore } = await import('../../src/data/drift.ts');
-    expect(drive.getState().meilleurs[cleScore('miami-beach', 'ocean-drive')]).toBeUndefined();
+    const { ancienRecordDrift, cleScore } = await import('../../src/data/drift.ts');
+    expect(drive.getState().meilleurs[cleScore('miami-beach', 'ocean-drive', 'sec')]).toBeUndefined();
+    // Le record d'avant, sans sa météo : il se lit encore au menu.
+    expect(ancienRecordDrift(drive.getState().meilleurs, 'miami-beach', 'ocean-drive')).toBe(9000);
     drive.getState().terminerCourse({
       carte: 'miami-beach', depart: 'ocean-drive', format: 'drift', temps: 140, tours: [140], moment: 'jour', meteo: 'sec', vehicule: 'concept',
       stats: { distance: 4700, vitesseMax: 98, glisse: 6, nos: 0, chocs: 0 },
@@ -204,8 +210,39 @@ describe('une sortie', () => {
     expect(drive.getState().fin!.resultat.ancienScore).toBeUndefined();
     await vi.waitFor(async () => {
       const garde = (JSON.parse((await get(DRIVE_KEY, db())) as string) as { state: { meilleurs: Record<string, number> } }).state.meilleurs;
-      expect(garde).toMatchObject({ 'score|miami-beach|ocean-drive': 69799, 'course|miami-beach|nord|tour1': 61000, [cleScore('miami-beach', 'ocean-drive')]: 5000, [cleScore('miami-beach', 'ocean-drive', 'concept')]: 5000 });
+      expect(garde).toMatchObject({ 'score|miami-beach|ocean-drive': 69799, 'drift2|miami-beach|ocean-drive': 9000, 'course|miami-beach|nord|tour1': 61000, [cleScore('miami-beach', 'ocean-drive', 'sec')]: 5000, [cleScore('miami-beach', 'ocean-drive', 'sec', 'concept')]: 5000 });
     });
+  });
+
+  it('une course quitte la ligne avec sa météo : elle ne change plus jusqu’à l’arrivée', async () => {
+    const drive = await launch();
+    const { liveDepart } = await import('../../src/state/drive.ts');
+    const { armerDepart, createDepart } = await import('../../src/drive/depart.ts');
+    const etat = armerDepart(createDepart(), 0, false, false, 1);
+    liveDepart.current = etat;
+    const change = (weather: 'sec' | 'pluie' | 'neige') => {
+      drive.getState().setWeather(weather);
+      return drive.getState().weather === weather;
+    };
+    try {
+      // Aux feux, et au vert sans avoir roulé : elle se choisit encore.
+      etat.phase = 'feux';
+      expect(change('sec')).toBe(true);
+      etat.phase = 'parti';
+      expect(change('neige')).toBe(true);
+      etat.parcouru = 5;
+      expect(change('sec')).toBe(false);
+      // Rendue en balade, arrivée, ou repartie de la ligne : elle est libre.
+      etat.toursCourse = 0;
+      expect(change('sec')).toBe(true);
+      etat.toursCourse = 1;
+      etat.phase = 'arrive';
+      expect(change('pluie')).toBe(true);
+      armerDepart(etat, 0, false, false, 1);
+      expect(change('sec')).toBe(true);
+    } finally {
+      liveDepart.current = null;
+    }
   });
 
   it('bloque chaque impulsion du NOS pendant le contrat, puis rend la commande au pilote', async () => {

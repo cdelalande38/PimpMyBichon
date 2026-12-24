@@ -14,7 +14,7 @@ import { CAMERA_IDS, type CameraId } from '../../drive/contrat.ts';
 import { basculerMoteur, useSonSortie } from '../../drive/son.ts';
 import { MOMENTS } from '../../data/moments.ts';
 import { REGARDS } from '../../data/regard.ts';
-import { enCourse } from '../../drive/depart.ts';
+import { enCourse, meteoFigee } from '../../drive/depart.ts';
 import { CAMERA_LABELS, COMMANDES, directionDe, DIRECTIONS, liveDepart, useDrive, WEATHERS } from '../../state/drive.ts';
 import { useEngineSoundPrefs } from '../../state/engineSound.ts';
 import { useSettings } from '../../state/store.ts';
@@ -181,6 +181,7 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
   const phase = useDrive((state) => state.telemetry.depart);
   const etatDepart = liveDepart.current;
   const courseEnCours = !apercu && phase !== 'arrive' && etatDepart !== null && enCourse(etatDepart);
+  const figee = !impose && meteoFigee(etatDepart);
   const croix = useRef<HTMLButtonElement>(null);
   const fermerRef = useRef(fermer);
   useLayoutEffect(() => {
@@ -231,7 +232,8 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
           <Rubrique titre="Route">
             {impose && <RouteImposee />}
             {!impose && <Choix nom="Moment" options={MOMENTS} valeur={moment} onChoix={(id) => drive().setMoment(id)} />}
-            {!impose && <Choix nom="Météo" options={WEATHERS} valeur={weather} onChoix={(id) => drive().setWeather(id)} />}
+            {!impose && <Choix nom="Météo" options={WEATHERS} valeur={weather} onChoix={(id) => drive().setWeather(id)} impose={figee} />}
+            {figee && <p className="drive-impose">Tu es parti : la médaille se joue sous cette météo. Pour en changer, touche « Repartir » et reviens ici avant de rouler.</p>}
           </Rubrique>
           <Rubrique titre="Conduite">
             {/* En paysage, toujours la manette : le choix du manche ou des pédales vaut en portrait. */}

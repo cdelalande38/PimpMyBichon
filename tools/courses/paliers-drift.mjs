@@ -2,13 +2,17 @@
 // @ts-check
 // npm run courses:drift — scores de référence du format « Drift » (src/data/drift.ts, médailles).
 //
-// Pour chaque carte construite (public/assets/maps/<id>/route.json, npm run maps:build), chaque départ et chaque
-// météo, simule un parcours de drift (un tour, ou du départ à son arrivée) avec chaque véhicule du catalogue : le
-// conducteur appliqué de src/drive/simulationDrift.ts (direction libre, bouton DRIFT tenu dans les virages, au pas
-// d'une image), compté par le vrai score (src/jeu/drift.ts). Écrit public/assets/maps/<id>/drift.json (versionné) : le
-// score médian du catalogue et celui de chaque véhicule ; les paliers des médailles en sont des parts
-// (src/data/drift.ts, MEDAILLES_DRIFT). Affiche aussi ce qu'obtient le conducteur maladroit (médiane de trois
-// parcours), qui justifie ces parts. Rien n'est téléchargé.
+// Pour chaque carte construite (public/assets/maps/<id>/route.json, npm run maps:build), chaque départ d'au moins
+// VIRAGES_MIN virages payés (src/data/drift.ts ; les autres ne sont pas proposés en drift) et chaque météo, simule un
+// parcours (un tour, ou du départ à son arrivée) avec chaque véhicule du catalogue : les conducteurs appliqués de
+// src/drive/simulationDrift.ts (direction libre, bouton DRIFT tenu dans les virages, au pas d'une image), comptés par le
+// vrai score (src/jeu/drift.ts). Écrit public/assets/maps/<id>/drift.json (versionné) : pour chaque véhicule le meilleur
+// de ces parcours, et la médiane du catalogue ; les paliers des médailles en sont des parts (MEDAILLES_DRIFT).
+//
+// Le bronze doit rester à la portée du conducteur maladroit (médiane de trois parcours) : là où il ferait moins, la
+// référence est ramenée à ce qu'il lui faut. À l'inverse, elle monte 5 % au-dessus des gestes qui ne doivent pas payer
+// (marteler DRIFT : pas de bronze ; le garder partout sans jamais freiner : pas d'or), et l'outil échoue si l'un d'eux paie
+// quand même. Rien n'est téléchargé.
 //
 // Options : --carte <id> (une seule carte ; une commande par carte peut tourner en parallèle), --verifier (n'écrit
 // rien, dit si les fichiers sont à jour).
@@ -44,14 +48,16 @@ const server = await createServer({
 });
 
 let ecarts = 0;
+let triches = 0;
 try {
-  const { simulerDrift, CONDUCTEURS } = await server.ssrLoadModule('/src/drive/simulationDrift.ts');
-  const { MEDAILLES_DRIFT } = await server.ssrLoadModule('/src/data/drift.ts');
+  const { simulerDrift, viragesPayes, APPLIQUES, CONDUCTEURS, marteler, MARTELAGES, tenirPartout } = await server.ssrLoadModule('/src/drive/simulationDrift.ts');
+  const { MEDAILLES_DRIFT, paliersDrift, VIRAGES_MIN } = await server.ssrLoadModule('/src/data/drift.ts');
   const { piloteDeSimulation } = await server.ssrLoadModule('/src/drive/simulationCourse.ts');
   const { VEHICLES } = await server.ssrLoadModule('/src/data/vehicles.ts');
   const { performanceDe } = await server.ssrLoadModule('/src/drive/pilote.ts');
   const { MAPS, validateRoute } = await server.ssrLoadModule('/src/data/maps.ts');
 
+  const BRONZE = MEDAILLES_DRIFT.find((/** @type {any} */ m) => m.id === 'bronze').part;
   for (const map of MAPS) {
     if (seule && map.id !== seule) continue;
     const routeFile = join(ROOT, 'public/assets/maps', map.id, map.route);
@@ -68,17 +74,33 @@ try {
     const debut = Date.now();
     const pilotes = VEHICLES.map((/** @type {any} */ v) => ({ id: v.id, pilot: piloteDeSimulation(route, performanceDe(v)) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.id.localeCompare(b.id));
     for (const start of route.starts) {
+      const virages = viragesPayes(pilotes[0].pilot.rail, start);
+      if (virages < VIRAGES_MIN) {
+        lignes.push(`  ${start.id.padEnd(14)} pas proposé en drift : ${virages} virage(s) payé(s)`);
+        continue;
+      }
       for (const meteo of /** @type {const} */ (['sec', 'pluie', 'neige'])) {
         /** @type {Record<string, number>} */
         const vehicules = {};
         for (const { id, pilot } of pilotes) {
-          const b = simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo });
-          const maladroit = mediane([1, 2, 3].map((graine) => simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo, conducteur: CONDUCTEURS.maladroit, graine }).score));
-          if (Number.isFinite(b.temps) && b.score > 0) {
-            vehicules[id] = arrondi(b.score);
-            parts.push(maladroit / b.score);
+          const courir = (/** @type {any} */ plus) => simulerDrift(pilot, route, { at: start.at, arrivee: start.arrivee, meteo, ...plus });
+          const essais = APPLIQUES.map((/** @type {any} */ conducteur) => courir({ conducteur })).filter((/** @type {any} */ b) => Number.isFinite(b.temps));
+          const b = essais.sort((/** @type {any} */ x, /** @type {any} */ y) => y.score - x.score)[0];
+          const maladroit = mediane([1, 2, 3].map((graine) => courir({ conducteur: CONDUCTEURS.maladroit, graine }).score));
+          const martele = Math.max(...MARTELAGES.map((/** @type {any} */ m) => courir({ geste: marteler(...m), max: 1500 }).score));
+          const [tenu, ouvert] = [0, 0.3].map((ouvre) => courir({ geste: tenirPartout(ouvre), max: 1500 }).score);
+          // 5 % au-dessus des gestes qui ne doivent pas payer, puis à la portée du maladroit, qui a le dernier mot.
+          const reference = b ? arrondi(Math.min(Math.max(b.score, 1.05 * Math.max(tenu, ouvert, martele / BRONZE)), (maladroit - 5) / BRONZE)) : 0;
+          if (!b || !(reference > 0)) {
+            lignes.push(`  ${start.id.padEnd(14)} ${meteo.padEnd(5)} ${id.padEnd(9)} sans score`);
+            continue;
           }
-          lignes.push(`  ${start.id.padEnd(14)} ${meteo.padEnd(5)} ${id.padEnd(9)} ${String(b.score).padStart(6)} pts  ${String(b.nombre).padStart(3)} drifts (${b.appuis} appuis, meilleur ${b.meilleur}, plus long ${b.plusLong} s, ×${b.multMax})  ${b.temps.toFixed(0)} s, au bord ${b.bord.toFixed(1)} s ; maladroit ${maladroit} (${Math.round((100 * maladroit) / b.score)} %)`);
+          vehicules[id] = reference;
+          parts.push(maladroit / reference);
+          const { or, bronze } = paliersDrift(reference);
+          const triche = martele >= bronze || tenu >= or;
+          if (triche) triches += 1;
+          lignes.push(`  ${start.id.padEnd(14)} ${meteo.padEnd(5)} ${id.padEnd(9)} ${String(reference).padStart(6)} pts (appliqué ${b.score})  ${String(b.nombre).padStart(3)} drifts (${b.appuis} appuis, meilleur ${b.meilleur}, plus long ${b.plusLong} s, ×${b.multMax})  ${b.temps.toFixed(0)} s, au bord ${b.bord.toFixed(1)} s ; maladroit ${maladroit} (${Math.round((100 * maladroit) / reference)} %), martelé ${Math.round((100 * martele) / reference)} %, tenu partout ${Math.round((100 * tenu) / reference)} % (en braquant ${Math.round((100 * ouvert) / reference)} %)${triche ? ' ← TRICHE' : ''}`);
         }
         const score = arrondi(mediane(Object.values(vehicules)));
         if (Number.isFinite(score) && score > 0) (departs[start.id] ??= {})[meteo] = { score, vehicules };
@@ -89,7 +111,7 @@ try {
     const texte = `${JSON.stringify(fichier, null, 2)}\n`;
     console.log(`${map.id} (${route.loop ? 'boucle' : 'route ouverte'}, ${(route.length / 1000).toFixed(1)} km, ${VEHICLES.length} véhicules, ${((Date.now() - debut) / 1000).toFixed(0)} s)`);
     for (const ligne of lignes) console.log(ligne);
-    console.log(`  maladroit : ${Math.round(100 * mediane(parts))} % de l'appliqué (médiane de ${parts.length}) ; ${MEDAILLES_DRIFT.map((/** @type {any} */ m) => `${m.id} ${Math.round((100 * parts.filter((p) => p >= m.part).length) / parts.length)} %`).join(', ')}`);
+    console.log(`  maladroit : ${Math.round(100 * mediane(parts))} % de la référence (médiane de ${parts.length}) ; ${MEDAILLES_DRIFT.map((/** @type {any} */ m) => `${m.id} ${Math.round((100 * parts.filter((p) => p >= m.part).length) / parts.length)} %`).join(', ')}`);
     if (verifier) {
       const actuel = existsSync(out) ? readFileSync(out, 'utf8') : '';
       if (actuel !== texte) {
@@ -104,4 +126,5 @@ try {
 } finally {
   await server.close();
 }
-if (ecarts > 0) process.exit(1);
+if (triches > 0) console.log(`${triches} cas où un geste qui ne doit pas payer paie (← TRICHE)`);
+if (ecarts + triches > 0) process.exit(1);

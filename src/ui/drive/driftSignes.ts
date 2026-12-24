@@ -32,20 +32,29 @@ export function zoneAngle(angle: number, vitesse: number, jauge: (typeof JAUGES)
   return a >= jauge.rouge || bientot >= jauge.perdu * (avant === 'rouge' ? 0.8 : 1) ? 'rouge' : 'bon';
 }
 
-/** La ligne sous les points, du plus pressé au moins : se redresser, payé plein tarif, enchaîner, hors virage. */
-export type SigneDrift = '' | 'redresse' | 'plein' | 'enchaine' | 'hors';
+/** La ligne sous les points, du plus pressé au moins : se redresser, payé plein tarif, pneus cuits, enchaîner, hors virage. */
+export type SigneDrift = '' | 'redresse' | 'plein' | 'cuit' | 'enchaine' | 'hors';
 
-export function signeDrift(e: Pick<EtatDrift, 'cote' | 'mult' | 'depuis' | 'virage'>, zone: ZoneAngle): SigneDrift {
+export function signeDrift(e: Pick<EtatDrift, 'cote' | 'mult' | 'depuis' | 'virage' | 'chauffe'>, zone: ZoneAngle): SigneDrift {
   if (e.cote !== 0 && zone === 'rouge') return 'redresse';
   if (e.cote !== 0 && e.virage) return 'plein';
+  if (e.cote !== 0 && e.chauffe > POINTS_DRIFT.pneus.cuits) return 'cuit';
   if (e.mult > 1 && e.depuis <= POINTS_DRIFT.enchainement) return 'enchaine';
   return e.cote !== 0 ? 'hors' : '';
 }
 
 /** Sa barre, de 0 à 1 : le temps qui reste pour enchaîner, sinon l'avancement vers le prochain cran. */
 export function barreDrift(e: Pick<EtatDrift, 'depuis' | 'progres'>, signe: SigneDrift): number {
-  if (signe === 'redresse') return 1;
+  if (signe === 'redresse' || signe === 'cuit') return 1;
   return signe === 'enchaine' ? 1 - e.depuis / POINTS_DRIFT.enchainement : e.progres;
+}
+
+/** Au bout de la ligne : le cran que la barre remplit (« puis ×3 »), le multiplicateur du drift à enchaîner, ou le remède des pneus cuits. */
+export function suiteDrift(e: Pick<EtatDrift, 'mult'>, signe: SigneDrift): string {
+  if (signe === 'enchaine') return `×${e.mult}`;
+  if (signe === 'cuit') return 'va droit';
+  if (signe !== 'plein' && signe !== 'hors') return '';
+  return e.mult < POINTS_DRIFT.multMax ? `puis ×${e.mult + 1}` : 'max';
 }
 
 /** Ce qui vient d'arriver depuis l'image d'avant (`fins`, `mult`) ; une seule annonce, la plus forte. */

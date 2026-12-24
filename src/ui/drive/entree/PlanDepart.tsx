@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { indulgence, seuilsMedailles, tempsReference, toursDuFormat } from '../../../data/courses.ts';
-import { cleScore, paliersDrift, scoreReference } from '../../../data/drift.ts';
+import { METEO_LABEL } from '../../../data/carriere.ts';
+import { ancienRecordDrift, cleScore, paliersDrift, scoreReference } from '../../../data/drift.ts';
 import type { MapRoute, MapStart } from '../../../data/mapTypes.ts';
 import { resolveVehicle } from '../../../data/vehicles.ts';
 import { distanceArrivee, formatChrono } from '../../../drive/depart.ts';
@@ -32,10 +33,11 @@ function objectifOr({ route, start, format, meteo, duel }: Props, vehicule: stri
 }
 
 export function PlanDepart(props: Props) {
-  const { route, start, format } = props;
+  const { route, start, format, meteo } = props;
   const { id: vehicule, name } = useBuilds((state) => resolveVehicle(state.current));
-  const record = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id)] : undefined));
-  const recordVehicule = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, vehicule)] : undefined));
+  const record = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, meteo)] : undefined));
+  const recordVehicule = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, meteo, vehicule)] : undefined));
+  const ancien = useDrive((state) => (format === 'drift' && !record ? ancienRecordDrift(state.meilleurs, route.id, start.id) : undefined));
   // Une balade ignore l'arrivée d'une course : elle va au bout de la route, ou tourne sans fin.
   const arrivee = format === 'balade' ? undefined : start.arrivee;
   const plan = useMemo(() => traceDepart(route, start.at, arrivee), [route, start.at, arrivee]);
@@ -67,8 +69,14 @@ export function PlanDepart(props: Props) {
       )}
       {record && (
         <span className="plan-record">
-          Record<b>{points(record)}</b>
+          Record {METEO_LABEL[meteo].toLowerCase()}<b>{points(record)}</b>
           <small>{recordVehicule === record ? `avec ${name}` : recordVehicule ? `${name} : ${points(recordVehicule)}` : `${name} : à poser`}</small>
+        </span>
+      )}
+      {ancien && (
+        <span className="plan-record">
+          Ancien record<b>{points(ancien)}</b>
+          <small>météo non notée</small>
         </span>
       )}
     </div>

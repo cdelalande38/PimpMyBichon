@@ -6,10 +6,11 @@
 // ce qui défile : il est sous le corps de l'étape, entier, sur toute la largeur du menu, sous le pouce, et
 // redit le mode.
 
-import { cleScore } from '../../../data/drift.ts';
+import { cleScore, driftPropose } from '../../../data/drift.ts';
 import { useState } from 'react';
 import { openSheet } from '../../../app/useRoute.ts';
 import { AIDES_FORMAT, FORMATS, formatCouru, formatPossible, formatSpec } from '../../../data/courses.ts';
+import type { MapStart } from '../../../data/mapTypes.ts';
 import { creditLine, mapById } from '../../../data/maps.ts';
 import { MODES_JEU, modeDe } from '../../../data/modes.ts';
 import { MOMENTS } from '../../../data/moments.ts';
@@ -28,6 +29,7 @@ import { ChoixAdversaire, reditDuel, useDuelChoisi } from '../Duel.tsx';
 /** Phrase de la case « 3 tours » grisée : la raison est sur la case, pas en petit plus bas. */
 const RAISON_SANS_BOUCLE = 'Sur un circuit fermé seulement';
 const RAISON_ARRIVEE_PROPRE = 'Ce départ a sa propre arrivée';
+const RAISON_SANS_VIRAGE = 'Pas assez de virages';
 
 export function EtapeReglages() {
   const meilleurs = useDrive((state) => state.meilleurs);
@@ -43,8 +45,9 @@ export function EtapeReglages() {
   const setMoment = useDrive((state) => state.setMoment);
   const setLevels = useDock((state) => state.setLevels);
   const starts = useDeparts(map);
-  const conseil = format === 'drift' ? starts?.list.find((item) => item.id === 'drift') : undefined;
-  const start = starts?.list.find((item) => item.id === chosen) ?? conseil ?? starts?.list[0];
+  const propose = (item: MapStart) => format !== 'drift' || !map || driftPropose(map.id, item.id);
+  const conseil = format === 'drift' ? starts?.list.find((item) => item.id === 'drift' && propose(item)) : undefined;
+  const start = starts?.list.find((item) => item.id === chosen && propose(item)) ?? conseil ?? starts?.list.find(propose);
   // Un départ qui a sa propre arrivée se court en un passage, même sur un circuit.
   const boucle = starts?.loop === true && start?.arrivee === undefined;
   const couru = formatCouru(format, boucle);
@@ -102,14 +105,15 @@ export function EtapeReglages() {
         {departs.length > 0 && (
           <div ref={departRow} className="entree-departs" role="group" aria-label="Départ">
             {choix.map((item) => {
-              const record = format === 'drift' && meilleurs[cleScore(map.id, item.id)];
+              const record = format === 'drift' && meilleurs[cleScore(map.id, item.id, weather)];
+              const possible = propose(item);
               const propre = starts && couru !== 'balade' ? distanceArrivee(starts, item) : 0;
               const longueur = starts?.loop && !propre ? `${kilometres(starts.length)} le tour` : kilometres(propre || (starts?.length ?? 0) - item.at);
               const conseilDrift = item === conseil ? 'Conseillé en drift' : longueur;
               return (
-                <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} onClick={() => chooseStart(item.id)}>
+                <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} disabled={!possible} onClick={() => chooseStart(item.id)}>
                   <b>{item.label}</b>
-                  <small>{record ? `Record · ${record.toLocaleString('fr-FR')} pts` : conseilDrift}</small>
+                  <small>{!possible ? RAISON_SANS_VIRAGE : record ? `Record · ${record.toLocaleString('fr-FR')} pts` : conseilDrift}</small>
                 </button>
               );
             })}

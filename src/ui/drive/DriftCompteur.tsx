@@ -23,7 +23,7 @@ import { pointsEnCours } from '../../jeu/drift.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { liveDepart, useDrive } from '../../state/drive.ts';
 import { useBoucleImage } from './CompteTours.tsx';
-import { barreDrift, JAUGES, retourDrift, signeDrift, versMedaille, zoneAngle, type SigneDrift, type ZoneAngle } from './driftSignes.ts';
+import { barreDrift, JAUGES, retourDrift, signeDrift, suiteDrift, versMedaille, zoneAngle, type SigneDrift, type ZoneAngle } from './driftSignes.ts';
 import { useDeparts } from './entree/useDeparts.ts';
 import { vibrer } from './vibration.ts';
 import './drift.css';
@@ -34,7 +34,7 @@ const PERDU_MS = 700;
 /** L'aide s'efface ce temps après le vert (s de sortie). */
 const AIDE_S = 3;
 
-const SIGNES: Readonly<Record<SigneDrift, string>> = { '': '', redresse: 'Redresse !', plein: 'Plein tarif', enchaine: 'Enchaîne !', hors: 'Hors virage' };
+const SIGNES: Readonly<Record<SigneDrift, string>> = { '': '', redresse: 'Redresse !', plein: 'Plein tarif', cuit: 'Pneus cuits', enchaine: 'Enchaîne !', hors: 'Hors virage' };
 
 const nombre = (n: number) => Math.round(n).toLocaleString('fr-FR');
 
@@ -96,8 +96,8 @@ function Compteur() {
     const aide = e.nombre === 0 && !parti && !drive.input.auto && !drive.telemetry.finished ? 'oui' : 'non';
     if (aide !== v.aide) v.aide = el.dataset.aide = aide;
     const pts = etat === 'glisse' ? pointsEnCours(e) : etat === 'compte' ? e.dernier : 0;
-    // Le multiplicateur reste affiché tant que l'enchaînement est possible.
-    const m = e.cote !== 0 || e.depuis <= POINTS_DRIFT.enchainement ? e.mult : 1;
+    // À côté des points, le multiplicateur du drift en cours, jamais celui d'après : lui se lit sur la ligne (« puis ×3 »).
+    const m = etat === 'glisse' ? e.mult : 0;
     if (etat !== v.etat) {
       v.etat = el.dataset.etat = etat;
       v.points = -1;
@@ -111,7 +111,7 @@ function Compteur() {
     }
     if (m !== v.mult) {
       v.mult = m;
-      mult.current.textContent = m > 1 ? `×${m}` : '';
+      mult.current.textContent = m > 0 ? `×${m}` : '';
     }
     const derive = pilot?.motion.drift ?? 0;
     // Vitesse à laquelle l'angle change (rad/s), lissée sur 0,06 s : l'alerte prend de l'avance.
@@ -132,7 +132,7 @@ function Compteur() {
       v.signe = el.dataset.signe = s;
       signe.current.textContent = SIGNES[s];
     }
-    const suivant = s !== 'plein' && s !== 'hors' ? '' : e.mult < POINTS_DRIFT.multMax ? `×${e.mult + 1}` : 'max';
+    const suivant = suiteDrift(e, s);
     if (suivant !== v.cran) cran.current.textContent = v.cran = suivant;
     const plein = Math.round(barreDrift(e, s) * 50);
     if (plein !== v.barre) {

@@ -111,7 +111,8 @@
 
 /* Format de la sortie (src/data/courses.ts) : le format qui ne se court pas ici reste visible, grisé,
    avec sa phrase dessous. */
-.drive-formats .chip:disabled {
+.drive-formats .chip:disabled,
+.entree-departs .chip:disabled {
   border-style: dashed;
   opacity: 0.68;
 }

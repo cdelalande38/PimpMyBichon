@@ -123,10 +123,13 @@ export class SuiviCourse {
   /** Score des drifts. */
   readonly drift = createEtatDrift();
   private zones: ZonesDrift | null = null;
+  /** Le plus loin atteint depuis la ligne (m) : un virage refait après une marche arrière ne se paie pas une seconde fois. */
+  private loin = 0;
 
   remettre(): void {
     remettreMesures(this.mesures);
     remettreDrift(this.drift);
+    this.loin = 0;
     const route = liveVirages.current;
     this.zones = route && zonesDrift(route.rail, route.virages);
   }
@@ -141,9 +144,14 @@ export class SuiviCourse {
       etat.toursCourse = 0;
       return;
     }
-    // Une manœuvre ne rapporte ni mètres de course, ni glisse.
-    if (motion.reversing) return;
+    // Une manœuvre ne rapporte ni mètres de course, ni glisse ; la chaîne s'y éteint comme en ligne droite.
+    if (motion.reversing) {
+      pasDrift(this.drift, dt, 0, 0, 0, 0, 0);
+      return;
+    }
     pasMesures(this.mesures, dt, motion, contact, nosAllume);
-    pasDrift(this.drift, dt, motion.drift ?? 0, motion.speed, contact, cotesPayes(this.zones, motion.s), motion.elan ?? 0, motion.choc === true);
+    const neuf = etat.parcouru >= this.loin;
+    if (neuf) this.loin = etat.parcouru;
+    pasDrift(this.drift, dt, motion.drift ?? 0, motion.speed, contact, neuf ? cotesPayes(this.zones, motion.s) : 0, motion.elan ?? 0, motion.choc === true);
   }
 }

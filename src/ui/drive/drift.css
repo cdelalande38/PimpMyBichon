@@ -83,6 +83,7 @@
   position: relative;
   display: flex;
   justify-content: space-between;
+  gap: 0.5rem;
   overflow: hidden;
   padding: 0 0.5rem;
   border-radius: 999px;
@@ -122,7 +123,7 @@
   background: #b0278a;
 }
 
-.drive-drift[data-signe='redresse'] .drive-drift-signe i {
+.drive-drift:is([data-signe='redresse'], [data-signe='cuit']) .drive-drift-signe i {
   background: #c21f3a;
 }
 
@@ -251,6 +252,21 @@
 
   .drive-drift-points {
     font-size: 1.5rem;
+  }
+
+  .drive-drift .drive-drift-signe {
+    font-size: 0.6875rem;
+  }
+}
+
+/* Très étroit : la ligne qui dit quoi faire passe avant le dessin de l'angle. */
+@media (orientation: portrait) and (max-width: 340px) {
+  .drive-drift-angle {
+    display: none;
+  }
+
+  .drive-drift-en-cours {
+    grid-template-columns: minmax(6.5rem, auto);
   }
 }
 

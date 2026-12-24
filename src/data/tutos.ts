@@ -291,7 +291,7 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Une carte par mode. « Carrière » : des épreuves par saisons, avec des primes. « Continuer » reprend là où tu t’es arrêté.', cible: 'footer.dock [aria-label="Mode"][role="group"]' },
       { texte: 'Les autres modes : le lieu, puis le circuit. « Retour » ou Échap remonte d’une étape.', cible: 'footer.dock .dock-back' },
       { texte: 'Dernière étape : le départ, le format, et le moment et la météo d’une touche. La balade ne rapporte rien ; la course, oui.' },
-      { texte: '« Drift » : en virage, un coup sec sur FREIN puis plein gaz, ça glisse et ça marque. « Duel » : un adversaire part avec toi aux feux.', cible: 'footer.dock [data-mode="drift"]' },
+      { texte: '« Drift » : braque à l’entrée du virage et tiens DRIFT, ça glisse et ça marque. « Duel » : un adversaire part avec toi aux feux.', cible: 'footer.dock [data-mode="drift"]' },
       { texte: 'Touche « Jouer » : tu pars droit sur la grille, feux au rouge. En balade, la route défile d’abord : touche l’écran pour commencer.' },
     ],
   },
@@ -303,7 +303,7 @@ export const TUTOS: readonly Tuto[] = [
     etapes: [
       { texte: 'Course, duel, drift : tu pars aux feux. En balade, touche la route pour commencer : retour sur la ligne, puis les feux.', cible: '.drive-invite' },
       { texte: 'En portrait, monte le pouce pour accélérer et baisse-le pour freiner. En paysage, dirige à gauche. Garde le frein à l’arrêt pour reculer.', cible: '.drive-mid' },
-      { texte: 'Au vert, le chrono part. Cadran : vert ça tire, orange passe la vitesse, rouge zone rouge. « NOS » envoie une poussée.' },
+      { texte: 'Au vert, chrono ! Cadran orange : passe la vitesse. « NOS » pousse. En drift, braque à l’entrée du virage et tiens DRIFT jusqu’à la sortie.' },
       { texte: 'C’est toi qui tournes le volant. Trop dur ? La petite icône du coin range « Conduite assistée », la météo, le son et « Rentrer au garage ».', cible: '.drive-reglages-btn' },
       { texte: 'À l’arrivée, tes gains tombent un à un. « Rejouer » repart aux feux ; en carrière, « Course suivante » file à l’épreuve d’après.' },
     ],

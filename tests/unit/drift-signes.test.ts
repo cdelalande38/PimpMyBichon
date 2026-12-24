@@ -7,7 +7,7 @@ import { RETOURS_DRIFT, SONS_INTERFACE } from '../../src/data/bruitages.ts';
 import { paliersDrift, POINTS_DRIFT } from '../../src/data/drift.ts';
 import { createEtatDrift } from '../../src/jeu/drift.ts';
 import { useSettings } from '../../src/state/store.ts';
-import { barreDrift, JAUGES, retourDrift, signeDrift, versMedaille, zoneAngle } from '../../src/ui/drive/driftSignes.ts';
+import { barreDrift, JAUGES, retourDrift, signeDrift, suiteDrift, versMedaille, zoneAngle } from '../../src/ui/drive/driftSignes.ts';
 import { vibrer } from '../../src/ui/drive/vibration.ts';
 
 describe('jauge d’angle', () => {
@@ -44,6 +44,7 @@ describe('ligne et barre', () => {
     expect(signeDrift({ ...glisse, virage: true, mult: 3, depuis: 0 }, 'bon')).toBe('plein');
     expect(signeDrift({ ...glisse, mult: 3, depuis: 0.4 }, 'bon')).toBe('enchaine');
     expect(signeDrift(glisse, 'bon')).toBe('hors');
+    expect(signeDrift({ ...glisse, mult: 3, depuis: 0.4, chauffe: POINTS_DRIFT.pneus.cuits + 0.1 }, 'bon')).toBe('cuit');
     expect(signeDrift({ ...glisse, cote: 0, mult: 3, depuis: 0.4 }, 'droit')).toBe('enchaine');
     expect(signeDrift({ ...glisse, cote: 0 }, 'rouge')).toBe('');
   });
@@ -53,6 +54,14 @@ describe('ligne et barre', () => {
     expect(barreDrift({ depuis: POINTS_DRIFT.enchainement, progres: 0.2 }, 'enchaine')).toBe(0);
     expect(barreDrift({ depuis: Infinity, progres: 0.2 }, 'plein')).toBe(0.2);
   });
+});
+
+it('au bout de la ligne : le cran d’après, jamais pris pour celui en cours ; à enchaîner, celui du prochain drift', () => {
+  expect(suiteDrift({ mult: 1 }, 'plein')).toBe('puis ×2');
+  expect(suiteDrift({ mult: 4 }, 'hors')).toBe('puis ×5');
+  expect(suiteDrift({ mult: POINTS_DRIFT.multMax }, 'plein')).toBe('max');
+  expect(suiteDrift({ mult: 3 }, 'enchaine')).toBe('×3');
+  expect(suiteDrift({ mult: 3 }, 'redresse')).toBe('');
 });
 
 describe('retours', () => {
@@ -99,7 +108,7 @@ describe('vibration', () => {
 it('dit la prochaine médaille et ce qui manque', () => {
   const paliers = paliersDrift(1000);
   expect(versMedaille(0, paliers)).toBe('Encore 300 pour le bronze');
-  expect(versMedaille(300, paliers)).toBe('Encore 300 pour l’argent');
+  expect(versMedaille(300, paliers)).toBe('Encore 200 pour l’argent');
   expect(versMedaille(999, paliers)).toBe('Encore 1 pour l’or');
   expect(versMedaille(1000, paliers)).toBe('L’or est à toi !');
 });

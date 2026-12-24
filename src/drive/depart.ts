@@ -295,6 +295,11 @@ export function texteTour(etat: Pick<EtatDepart, 'tours' | 'toursCourse'>): stri
   return `Tour ${Math.min(etat.tours + 1, etat.toursCourse)}/${etat.toursCourse}`;
 }
 
+/** La course a quitté la ligne : jusqu'à l'arrivée, sa météo ne change plus (la médaille et le record la disent). */
+export function meteoFigee(etat: EtatDepart | null): boolean {
+  return etat !== null && enCourse(etat) && etat.phase === 'parti' && etat.parcouru > 1;
+}
+
 /** Course (pas balade, pas aperçu) ? */
 export function enCourse(etat: EtatDepart): boolean {
   return etat.toursCourse > 0 && !etat.lance;

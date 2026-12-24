@@ -8,8 +8,10 @@
 // (réglage grisé, préférence intacte au retour) ; une ligne dit le geste jusqu'au premier drift compté ; le compteur
 // ne clignote pas (il changeait d'état à chaque image le long d'un trottoir).
 // Une course entière est trop longue en rendu logiciel : comme tests/e2e/courses.spec.ts, le parcours sert lui-même
-// la route de Miami Beach avec le départ « Vers la 41e rue » posé 180 m avant le bout, 70 m avant le dernier virage (donnée de la carte changée
-// dans le navigateur du test seulement ; le service worker est bloqué pour que la route servie passe par le réseau).
+// la route de Miami Beach avec le départ « Vers la 41e rue » posé au début de la longue courbe à gauche de 113 m de rayon,
+// l'arrivée juste après (donnée de la carte changée dans le navigateur du test seulement ; le service worker est bloqué
+// pour que la route servie passe par le réseau). L'ancien endroit, l'équerre de 18 m du bout de la route, finissait dans
+// le mur avant que le drift compte, une fois sur quatre, dès que la machine était chargée.
 // Appuis tactiles par le protocole du navigateur
 // (plusieurs doigts à la fois). Captures de revue à la demande : PMB_CAPTURES_DRIFT=<dossier>.
 
@@ -25,8 +27,11 @@ const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const dock = (page: Page) => page.locator('footer.dock');
 const kmh = async (page: Page) => Number(await stage(page).getAttribute('data-vitesse'));
 
-/** Du départ avancé à l'entrée payée du dernier virage (m). */
-const VIRAGE = 45;
+/** Le départ déplacé (m), son arrivée, et l'élan pris avant DRIFT. */
+const DEPART = { at: 3000, arrivee: 3235 };
+const ELAN = 45;
+/** Points affichés avant de lâcher DRIFT : relâché au premier point, le drift dure moins de 0,4 s et ne compte pas. */
+const POINTS_FRANCS = 60;
 
 const CAPTURES = process.env.PMB_CAPTURES_DRIFT;
 async function shot(page: Page, name: string): Promise<void> {
@@ -104,42 +109,74 @@ async function centre(page: Page, selector: string): Promise<{ x: number; y: num
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Relève, sur le compteur du drift, les points les plus hauts et les états vus (glisse, compte, perdu). */
+/** Relève, sur le compteur du drift, les points les plus hauts et les états vus (glisse, compte, perdu), et si le bouton DRIFT a dit la glisse, plein gaz. */
 async function suivreCompteur(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const w = window as unknown as { __drift: { points: number; etats: string[] } };
-    w.__drift = { points: 0, etats: [] };
+    const w = window as unknown as { __drift: { points: number; etats: string[]; bouton: boolean } };
+    w.__drift = { points: 0, etats: [], bouton: false };
     const el = document.querySelector<HTMLElement>('.drive-drift');
     if (!el) return;
+    // Le bouton dit la glisse, et DRIFT seul vaut plein gaz : le pavé GAZ s'allume sans doigt dessus.
+    const auBouton = () => {
+      if (document.querySelector<HTMLElement>('.drive-drift-btn')?.dataset.drift === 'glisse' && document.querySelector<HTMLElement>('.drive-pave-gaz')?.dataset.appui === 'true') w.__drift.bouton = true;
+    };
     new MutationObserver(() => {
+      auBouton();
       w.__drift.points = Math.max(w.__drift.points, Number(el.dataset.points) || 0);
       const etat = el.dataset.etat ?? '';
       if (!w.__drift.etats.includes(etat)) w.__drift.etats.push(etat);
     }).observe(el, { attributes: true, attributeFilter: ['data-points', 'data-etat'] });
   });
 }
-const compteur = (page: Page) => page.evaluate(() => (window as unknown as { __drift: { points: number; etats: string[] } }).__drift);
+const compteur = (page: Page) => page.evaluate(() => (window as unknown as { __drift: { points: number; etats: string[]; bouton: boolean } }).__drift);
 
 /**
- * Direction libre : le manche tenu par le doigt 1 (base en x0, y0) ramène la voiture dans l'axe, d'après le cap
- * (°, positif à gauche, glisse comprise) et l'écart à l'axe (m, positif à gauche) que publie la zone des gestes.
- * `virage` : en travers dans une courbe à droite, le manche un peu à droite, sans contre-braquer l'angle.
+ * Direction libre : le pouce de la main gauche, tenu image par image DANS la page (sur une machine chargée, un aller-retour
+ * du test prend une demi-seconde de route : la correction arrivait trop tard et finissait dans le mur). Le premier doigt
+ * posé après l'appel tient le manche, base en x0, y0 : il ramène la voiture dans l'axe, d'après le cap (°, positif à
+ * gauche, glisse comprise) et l'écart à l'axe (m, positif à gauche) que publie la zone des gestes. Un doigt posé sur
+ * DRIFT : le manche reste un peu à gauche, vers le virage, jusqu'à `POINTS_FRANCS` ; puis ce doigt-là se lève tout seul.
  */
-async function redresser(page: Page, doigts: Doigts, x0: number, y0: number, virage = false): Promise<void> {
-  const zone = page.locator('.drive-mid');
-  const cap = Number(await zone.getAttribute('data-cap')) || 0;
-  const ecart = Number(await zone.getAttribute('data-ecart')) || 0;
-  const braquage = Math.max(-1, Math.min(1, (virage ? 0.2 : 0.04 * cap) + 0.2 * ecart));
-  // Retrouver la position du pouce en tenant compte de la courbe
-  // progressive et de la zone morte, y compris pour le contre-braquage.
-  let bas = 0, haut = 1;
-  for (let i = 0; i < 10; i++) {
-    const milieu = (bas + haut) / 2;
-    if (axeManche(milieu) < Math.abs(braquage)) bas = milieu;
-    else haut = milieu;
-  }
-  const dx = Math.abs(braquage) < 0.05 ? 0 : Math.sign(braquage) * haut * MANCHE.rayon;
-  await doigts.glisser(1, x0 + dx, y0, 1);
+async function tenirLeManche(page: Page, x0: number, y0: number): Promise<void> {
+  // La course du pouce pour chaque centième de braquage : courbe progressive et zone morte à l'envers.
+  const courses = Array.from({ length: 101 }, (_, i) => {
+    let bas = 0, haut = 1;
+    for (let k = 0; k < 10; k++) {
+      const milieu = (bas + haut) / 2;
+      if (axeManche(milieu) < i / 100) bas = milieu;
+      else haut = milieu;
+    }
+    return i < 5 ? 0 : haut * MANCHE.rayon;
+  });
+  await page.evaluate(
+    ({ x0, y0, courses, francs }) => {
+      const zone = document.querySelector<HTMLElement>('.drive-mid')!;
+      const compteur = document.querySelector<HTMLElement>('.drive-drift')!;
+      let manche = -1;
+      let drift: { cible: EventTarget; id: number } | null = null;
+      const envoyer = (cible: EventTarget, type: string, id: number, x = 0) =>
+        cible.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: id, clientX: x, clientY: y0 }));
+      window.addEventListener('pointerdown', (e) => {
+        if (manche < 0) manche = e.pointerId;
+        else if ((e.target as Element).closest('.drive-drift-btn')) drift = { cible: e.target!, id: e.pointerId };
+      }, true);
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerId === manche && e.isTrusted) manche = -2;
+      }, true);
+      const image = () => {
+        if (manche === -2) return;
+        if (drift && Number(compteur.dataset.points) >= francs) {
+          envoyer(drift.cible, 'pointerup', drift.id);
+          drift = null;
+        }
+        const braquage = drift ? -0.24 : Math.max(-1, Math.min(1, 0.04 * (Number(zone.dataset.cap) || 0) + 0.2 * (Number(zone.dataset.ecart) || 0)));
+        if (manche >= 0) envoyer(zone, 'pointermove', manche, x0 + Math.sign(braquage) * courses[Math.round(Math.abs(braquage) * 100)]!);
+        requestAnimationFrame(image);
+      };
+      image();
+    },
+    { x0, y0, courses, francs: POINTS_FRANCS },
+  );
 }
 
 /** La direction assistée préférée, posée dans la sauvegarde de l'app ouverte (comme tests/e2e/entree-sortie.spec.ts), puis relue. */
@@ -191,9 +228,9 @@ test.describe('format « Drift »', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/assets/maps/miami-beach/route.json', async (route) => {
       const response = await route.fetch();
-      const json = (await response.json()) as { length: number; starts: { id: string; at: number }[] };
+      const json = (await response.json()) as { starts: { id: string; at: number; arrivee?: number }[] };
       const nord = json.starts.find((start) => start.id === 'nord');
-      if (nord) nord.at = json.length - 180;
+      if (nord) Object.assign(nord, DEPART);
       await route.fulfill({ response, json });
     });
     await poserVehicule(page, 'concept');
@@ -204,6 +241,10 @@ test.describe('format « Drift »', () => {
     expect(await directionGardee(page)).toBe('assistee');
     await openEntry(page, ENTREE_SORTIE);
     await choisirCarte(page, 'Miami Beach', 'drift');
+    // Trop peu de virages : grisé en drift, avec la raison.
+    const frontDeMer = dock(page).getByRole('group', { name: 'Départ' }).getByRole('button', { name: /Front de mer/ });
+    await expect(frontDeMer).toBeDisabled();
+    await expect(frontDeMer).toContainText('Pas assez de virages');
     await choisirDepart(page, /Vers la 41e rue/);
     // Le mode « Drift », une carte de l'écran « Jouer » (vague X) : pas de rangée de formats, « Jouer » le redit.
     await expect(dock(page).getByRole('group', { name: 'Format' })).toHaveCount(0);
@@ -221,7 +262,7 @@ test.describe('format « Drift »', () => {
     await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
 
     const abscisse = async () => Number(await stage(page).getAttribute('data-s'));
-    const entree = (await abscisse()) + VIRAGE;
+    const entree = (await abscisse()) + ELAN;
     await expect(page.locator('.drive-drift-aide')).toBeVisible();
     const carte = await page.locator('.drive-minicarte-place').boundingBox();
     const aide = await page.locator('.drive-drift-aide').boundingBox();
@@ -273,18 +314,29 @@ test.describe('format « Drift »', () => {
     const doigts = new Doigts(await page.context().newCDPSession(page));
     const gaz = await centre(page, '.drive-pave-gaz');
     const drift = await centre(page, '.drive-drift-btn');
-    // GAZ tenu (levé au-dessus de 45 km/h) jusqu'à l'entrée du virage à droite, le manche tenu pour rester dans l'axe.
+    // Dès les premiers mètres, la météo de la course est figée : le choix grisé, et la raison.
+    const ligne = entree - ELAN;
+    await doigts.poser(2, gaz.x, gaz.y);
+    await attendreSurLaRoute(page, 'premiers mètres', abscisse, (s) => s > ligne + 1.5, { secondes: 8, horloge: 120_000, intervalle: 50 });
+    await doigts.lever(2);
+    const enCourse = await ouvrirReglages(page);
+    for (const nom of ['Sec', 'Pluie', 'Neige']) await expect(enCourse.getByRole('group', { name: 'Météo' }).getByRole('button', { name: nom, exact: true })).toBeDisabled();
+    await expect(enCourse).toContainText('la médaille se joue sous cette météo');
+    if (CAPTURES) await enCourse.getByText('la médaille se joue sous cette météo').scrollIntoViewIfNeeded();
+    await shot(page, '01e-meteo-figee-844x390');
+    await fermerReglages(page);
+    // GAZ tenu (levé au-dessus de 45 km/h) jusqu'à l'élan voulu, le manche tenu pour rester dans l'axe.
     const mid = await page.locator('.drive-mid').boundingBox();
     if (!mid) throw new Error('zone des gestes introuvable');
     const x0 = mid.x + 150;
     const y0 = mid.y + mid.height * 0.55;
+    await tenirLeManche(page, x0, y0);
     await doigts.poser(1, x0, y0);
     let gazTenu = false;
     await attendreSurLaRoute(
       page,
       'entrée du virage',
       async () => {
-        await redresser(page, doigts, x0, y0);
         const vite = (await kmh(page)) >= 45;
         if (vite && gazTenu) await doigts.lever(2);
         if (!vite && !gazTenu) await doigts.poser(2, gaz.x, gaz.y);
@@ -295,23 +347,16 @@ test.describe('format « Drift »', () => {
       { secondes: 25, horloge: 240_000, intervalle: 100 },
     );
     await doigts.lever(2);
-    // Le pouce posé directement sur DRIFT, manche à droite, et gardé : plein gaz sans toucher GAZ.
-    await redresser(page, doigts, x0, y0, true);
+    // Le pouce posé directement sur DRIFT et gardé, le manche à gauche : plein gaz sans toucher GAZ.
     await doigts.poser(2, drift.x, drift.y);
-    await expect(page.locator('.drive-manche')).toHaveAttribute('data-actif', 'true');
-    await expect(page.locator('.drive-pave-gaz')).toHaveAttribute('data-appui', 'true');
     // La glisse part, le virage la paie : les points du drift en cours à l'écran.
     await attendreSurLaRoute(
       page,
       'points du drift',
-      async () => {
-        await redresser(page, doigts, x0, y0, true);
-        return compteur(page);
-      },
-      (c) => c.points > 0,
+      () => compteur(page),
+      (c) => c.points >= POINTS_FRANCS,
       { secondes: 5, horloge: 120_000, intervalle: 50 },
     );
-    await expect(page.locator('.drive-drift-btn')).toHaveAttribute('data-drift', 'glisse');
     // Tourner l’écran relâche les deux doigts. Contrôler le portrait
     // avant les appuis et à l’arrivée, garder la manette pendant la glisse.
     await shot(page, '02-drift-en-cours-844x390');
@@ -323,24 +368,21 @@ test.describe('format « Drift »', () => {
       page,
       'score',
       async () => {
-        await redresser(page, doigts, x0, y0);
-        // Le bout de la route est proche : sur une machine lente, l'arrivée peut compter le drift la première.
+        // L'arrivée est proche : sur une machine lente, l'arrivée peut compter le drift la première.
         return (await fin.isVisible()) || Number(await affichage.getAttribute('data-score')) > 0;
       },
       (compte) => compte,
       { secondes: 8, horloge: 240_000, intervalle: 100 },
     );
-    expect((await compteur(page)).etats).toContain('glisse');
+    const vu = await compteur(page);
+    expect(vu.etats).toContain('glisse');
+    expect(vu.bouton).toBe(true);
 
-    // GAZ tenu jusqu'au bout de la route : l'écran de fin, le score à la place du temps.
+    // GAZ tenu jusqu'à l'arrivée : l'écran de fin, le score à la place du temps.
     await attendreSurLaRoute(
       page,
       'écran de fin',
-      async () => {
-        if (await fin.isVisible()) return true;
-        await redresser(page, doigts, x0, y0);
-        return false;
-      },
+      () => fin.isVisible(),
       (vu) => vu,
       { secondes: 60, horloge: 600_000, intervalle: 250 },
     );
