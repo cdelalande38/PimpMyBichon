@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { auSec, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, pickMap, waitForScene } from './helpers.ts';
 
-const TAILLES = [[844, 390], [780, 360], [740, 330], [390, 844]] as const;
-const ELEMENTS = ['.drive-where', '.drive-freinage', '.drive-chrono', '.drive-chrono-tour', '.duel-position', '.drive-drift-en-cours', '.drive-drift-score', '.minicarte', '.drive-dial', '.drive-reglages-btn', '.drive-pause', '.drive-nos', '.drive-drift-btn', '.drive-pave-btn'];
+const TAILLES = [[844, 390], [780, 360], [740, 330], [390, 844], [844, 390, 'tres-grand'], [740, 330, 'tres-grand'], [360, 780]] as const;
+const ELEMENTS = ['.drive-where', '.drive-freinage', '.drive-chrono', '.drive-chrono-tour', '.duel-position', '.drive-drift-en-cours', '.drive-drift-score', '.minicarte', '.drive-dial', '.drive-reglages-btn', '.drive-pause', '.drive-nos', '.drive-drift-btn', '.drive-pave-btn', '.drive-amorce-rond', '.drive-amorce b', '.drive-amorce small'];
 
 for (const mode of ['drift', 'duel'] as const) {
   test(`${mode} : rien ne se recouvre pendant qu’on roule, couché comme debout`, async ({ page }) => {
@@ -19,8 +19,9 @@ for (const mode of ['drift', 'duel'] as const) {
     await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
     await expect(page.locator(`.${DRIVE_STAGE_CLASS}`)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
     await commencerCourse(page, { parti: true });
-    for (const [width, height] of TAILLES) {
+    for (const [width, height, texte = 'normal'] of TAILLES) {
       await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.dataset.text = t; }, texte);
       await page.waitForTimeout(500);
       const croises = await page.evaluate(([elements, duel]) => {
         const haut = document.querySelector('.drive-top');
@@ -33,17 +34,28 @@ for (const mode of ['drift', 'duel'] as const) {
           tour.dataset.visible = 'oui';
           tour.style.transition = 'none';
         }
+        // Un grand drift en cours : cinq chiffres, le multiplicateur, le score à six chiffres.
+        const drift = document.querySelector<HTMLElement>('.drive-drift');
+        if (drift) {
+          drift.dataset.etat = 'glisse';
+          drift.querySelector('.drive-drift-points')!.textContent = '15 270';
+          drift.querySelector('.drive-drift-mult')!.textContent = '×4';
+          drift.querySelector('.drive-drift-score b')!.textContent = '115 270';
+        }
+        const sortis = [...document.querySelectorAll('.drive-drift-valeur > *, .drive-drift-score')]
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < 0 || r.right > innerWidth); })
+          .map((e) => `${e.className} hors de l’écran`);
         const vus = elements.flatMap((nom) => [...document.querySelectorAll<HTMLElement>(nom)].map((e) => ({ nom, e, r: e.getBoundingClientRect() })))
           .filter(({ e, r }) => r.width > 2 && e.checkVisibility() && (!e.matches('.duel-position, .drive-chrono-tour') || Number(getComputedStyle(e).opacity) > 0.5));
-        return vus.flatMap((a, i) => vus.slice(i + 1).flatMap((b) => {
+        return sortis.concat(vus.flatMap((a, i) => vus.slice(i + 1).flatMap((b) => {
           if (a.e.contains(b.e) || b.e.contains(a.e)) return [];
           const l = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
           const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
           return l > 2 && h > 2 ? [`${a.nom} × ${b.nom} (${Math.round(l)} × ${Math.round(h)})`] : [];
-        }));
+        })));
       }, [ELEMENTS, mode === 'duel'] as const);
-      if (process.env.PMB_CAPTURES_SUPERPOSITIONS) await page.screenshot({ path: `${process.env.PMB_CAPTURES_SUPERPOSITIONS}/${mode}-${width}x${height}.png` });
-      expect.soft(croises, `${mode} en ${width} × ${height}`).toEqual([]);
+      if (process.env.PMB_CAPTURES_SUPERPOSITIONS) await page.screenshot({ path: `${process.env.PMB_CAPTURES_SUPERPOSITIONS}/${mode}-${width}x${height}-${texte}.png` });
+      expect.soft(croises, `${mode} en ${width} × ${height}, texte ${texte}`).toEqual([]);
     }
   });
 }

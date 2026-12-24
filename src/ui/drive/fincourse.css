@@ -10,6 +10,11 @@ body:has(.fin-course) .tuto-aide {
   visibility: hidden;
 }
 
+/* Un panneau d'arrivée est à l'écran : ni compte-tours, ni nom de carte, ni compteur de drift sous lui ou à travers. */
+body:has(.fin-course-voile, .drive-arrivee-voile) :is(.drive-top > :not(.drive-top-droite), .drive-drift) {
+  visibility: hidden;
+}
+
 .fin-course-voile {
   z-index: 4;
   justify-content: flex-end;

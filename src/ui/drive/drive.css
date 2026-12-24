@@ -171,6 +171,8 @@
 .drive-entry > .jouer-modes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Jamais de rangée plus basse que son texte (texte très grand, couché) : le menu défile. */
+  grid-auto-rows: min-content;
   gap: 8px;
   align-content: start;
 }
@@ -1714,7 +1716,8 @@ body:has(.drive-top) .tuto-aide {
 
   .drive-where {
     justify-self: start;
-    max-width: 17rem;
+    /* En texte agrandi, le nom passe à la ligne avant d'atteindre le chrono. */
+    max-width: min(17rem, 32vw);
     margin-top: 0;
   }
 
@@ -1852,6 +1855,37 @@ body:has(.drive-top) .tuto-aide {
   font-weight: 400;
   font-size: 1rem;
   text-transform: none;
+}
+
+/* Écran très bas (barres du navigateur visibles) : empilé, le rond de l'amorce passait sur la mini-carte.
+   Le texte se met à côté du rond, qui reste dans le coin du pouce. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .drive-amorce {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: end;
+    column-gap: 0.625rem;
+  }
+
+  /* Une taille fixe : ce n'est pas du texte, et agrandi il passait sous le conseil jaune. */
+  .drive-amorce .drive-amorce-rond {
+    grid-row: 1 / span 4;
+    align-self: end;
+    width: 88px;
+    height: 88px;
+  }
+
+  .drive-mid[data-commande='manche'] .drive-amorce {
+    max-width: 18rem;
+  }
+}
+
+/* Debout et étroit, le conseil passe à la ligne avant le compte-tours. */
+@media (orientation: portrait) {
+  .drive-freinage {
+    max-width: 39vw;
+    padding-inline: 0.4rem;
+  }
 }
 
 .drive-pause-voile {

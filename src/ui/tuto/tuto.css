@@ -287,17 +287,17 @@
 
 /* « ? » dans l'en-tête d'un panneau ouvert (Radio, Atelier) : en haut à droite de la carte, le titre
    s'arrête avant lui. */
-.card:has(> .tuto-aide-panneau) {
+.card-scroll:has(> .tuto-aide-panneau) {
   position: relative;
 }
 
-.card:has(> .tuto-aide-panneau) .card-scroll > :is(.eyebrow, h2):first-of-type {
+.card-scroll > .tuto-aide-panneau ~ :is(.eyebrow, h2):first-of-type {
   padding-right: calc(max(48px, 3rem) + 0.5rem);
 }
 
 .tuto-aide-panneau {
   position: absolute;
-  top: 0.5rem;
+  top: 0;
   right: calc(0.75rem + var(--safe-r));
   z-index: 1;
   display: inline-grid;
@@ -314,6 +314,13 @@
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Debout, le double du bouton Radio (src/ui/radio/radio.css) est au coin : le « ? » se met à sa gauche. */
+@media (orientation: portrait) {
+  body:has(.radio-twin) .tuto-aide-panneau {
+    right: calc(var(--gutter) + var(--safe-r) + var(--tap) + 0.5rem);
+  }
 }
 
 .tuto-aide-panneau:active {

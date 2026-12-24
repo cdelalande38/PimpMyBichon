@@ -202,6 +202,13 @@ footer.dock[data-taille='compact'] .habitacle .chip small {
   text-transform: none;
 }
 
+/* Couché, la colonne est étroite : les volets passent à la ligne au lieu de passer sous « D'origine ». */
+@media (orientation: landscape) and (max-height: 540px) {
+  .habitacle-volets {
+    flex-wrap: wrap;
+  }
+}
+
 .habitacle-reset .icon {
   width: 1.125rem;
   height: 1.125rem;

@@ -442,6 +442,8 @@
 
 .paint-picker-head {
   display: flex;
+  /* Texte très grand, couché : « C’est bon » passe à la ligne au lieu de sortir du menu. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;

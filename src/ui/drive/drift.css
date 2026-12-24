@@ -202,6 +202,11 @@
     grid-template-columns: auto minmax(6.5rem, auto);
   }
 
+  /* Cinq chiffres tiennent à côté de la mini-carte. */
+  .drive-drift-points {
+    font-size: 1.875rem;
+  }
+
   .drive-drift[data-etat='non'][data-aide='oui'] .drive-drift-en-cours {
     display: none;
   }
@@ -223,12 +228,29 @@
     font-size: 1.875rem;
   }
 
+  /* Texte agrandi : sous le nom de la carte et un peu à gauche, loin du compte-tours, qui grandit aussi. */
+  html:is([data-text='grand'], [data-text='tres-grand']) .drive-drift {
+    top: calc(var(--safe-t) + 3.75rem);
+    left: calc(50% - 4.5rem);
+  }
+
   /* L'un sous l'autre : un grand score toucherait le compte-tours. */
   .drive-drift-score {
     flex-direction: column;
     align-items: center;
     border-radius: 0.75rem;
     line-height: 1.25;
+  }
+}
+
+/* Écran très étroit, debout : à côté de la mini-carte, « 15 270 ×4 » doit tenir. */
+@media (orientation: portrait) and (max-width: 374px) {
+  .drive-drift-angle {
+    width: 3rem;
+  }
+
+  .drive-drift-points {
+    font-size: 1.5rem;
   }
 }
 

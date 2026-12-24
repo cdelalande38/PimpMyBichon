@@ -27,6 +27,25 @@ export function useRevealPressed<T extends HTMLElement>(key: unknown): RefObject
   return ref;
 }
 
+/**
+ * À l'ouverture d'une étape : si le choix pressé est sous le bas de la zone défilante `zone`, elle remonte juste
+ * assez pour le montrer. Elle seule défile (jamais ses ancêtres), et pas quand le joueur choisit ensuite.
+ */
+export function useRevealBelow<T extends HTMLElement>(zone: string, key: unknown): RefObject<T | null> {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const box = ref.current?.closest<HTMLElement>(zone);
+      const pressed = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!box || !pressed) return;
+      const hidden = pressed.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+      if (hidden > 1) box.scrollTop += hidden + 8;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [zone, key]);
+  return ref;
+}
+
 interface SavedScroll {
   top: number;
   rows: Record<string, number>;

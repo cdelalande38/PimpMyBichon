@@ -183,6 +183,8 @@
   /* ───────────── Boutons ronds : une colonne à gauche, sous le pouce gauche ───────────── */
 
   body:has(.app > .dock) .hud {
+    /* Les boutons et le mini-lecteur passent devant les pastilles de la pièce (src/ui/overlay). */
+    z-index: 2;
     position: absolute;
     top: 0;
     left: 0;
@@ -312,13 +314,20 @@
     flex: 1 1 100%;
   }
 
+  /* Aucun libellé ne déborde de son bouton : en texte très grand, les actions passent sous les cadrages. */
   body:has(.app > .dock) .photo-bar .framings {
     flex: 1 1 0;
-    min-width: 18rem;
+    min-width: max-content;
   }
 
   body:has(.app > .dock) .photo-bar .acts {
-    flex: 0 0 min(18rem, 38%);
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+
+  /* À parts égales, « Enregistrer » débordait de son bouton. */
+  body:has(.app > .dock) .photo-bar .acts > .btn {
+    flex: auto;
   }
 
   /* ───────────── Panneaux : une feuille latérale à droite ───────────── */
@@ -393,7 +402,8 @@
 
   .tuto-carte:not(.tuto-carte-liste) .tuto-defile {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Le titre garde son mot le plus long (texte très grand) : c'est « Tous les tutos » qui passe à la ligne. */
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, auto);
     column-gap: 0.5rem;
     row-gap: 0.25rem;
     align-items: center;

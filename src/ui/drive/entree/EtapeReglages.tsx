@@ -17,7 +17,7 @@ import { useDock } from '../../../state/dock.ts';
 import { useDrive, WEATHERS } from '../../../state/drive.ts';
 import { distanceArrivee } from '../../../drive/depart.ts';
 import { kilometres } from '../../jeu/libelles.ts';
-import { useRevealPressed } from '../../scroll.ts';
+import { useRevealBelow, useRevealPressed } from '../../scroll.ts';
 import { DriveIcon } from '../icones.tsx';
 import { LIBELLE_DEBUT, niveauLieu, rappel } from './etapes.ts';
 import { PlanDepart } from './PlanDepart.tsx';
@@ -49,6 +49,7 @@ export function EtapeReglages() {
   const boucle = starts?.loop === true && start?.arrivee === undefined;
   const couru = formatCouru(format, boucle);
   const formatRow = useRevealPressed<HTMLDivElement>(couru);
+  const departRow = useRevealBelow<HTMLDivElement>('.entree-corps', starts?.status);
   const [cielOuvert, setCielOuvert] = useState(false);
   const duel = useDuelChoisi();
   useDuel((state) => state.adversaire);
@@ -99,7 +100,7 @@ export function EtapeReglages() {
         )}
         <ChoixAdversaire />
         {departs.length > 0 && (
-          <div className="entree-departs" role="group" aria-label="Départ">
+          <div ref={departRow} className="entree-departs" role="group" aria-label="Départ">
             {choix.map((item) => {
               const record = format === 'drift' && meilleurs[cleScore(map.id, item.id)];
               const propre = starts && couru !== 'balade' ? distanceArrivee(starts, item) : 0;

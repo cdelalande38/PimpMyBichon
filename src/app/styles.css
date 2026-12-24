@@ -1224,6 +1224,11 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   max-width: 100%;
 }
 
+/* Son sous-titre passe à la ligne, au lieu de sortir de la puce (colonne étroite, texte très grand). */
+.dock[data-taille='agrandi'] .dock-tab .chip-text small {
+  white-space: normal;
+}
+
 /* Quatre sections : elles tiennent sans défiler à 390 px (lettres plus serrées, marges réduites,
    chaque onglet prend sa part de la ligne) ; à 360 px, les marges se resserrent encore. Un libellé
    n'est jamais plus large que son bouton : faute de place, la rangée défile. */

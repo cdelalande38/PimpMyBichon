@@ -55,9 +55,10 @@ export function Sheet({ open, eyebrow, title, onClose, children, actions, switch
     >
       {open && (
         <div className="card">
-          {/* Le « ? » du garage passe derrière le panneau (modal) : le panneau a le sien, en tête. */}
-          <AidePanneau />
           <div className="card-scroll">
+            {/* Le « ? » du garage passe derrière le panneau (modal) : le panneau a le sien, en tête. Il défile
+                avec le titre : posé sur la carte, il recouvrait ce qui défilait dessous. */}
+            <AidePanneau />
             <p className="eyebrow">{eyebrow}</p>
             <h2 id={titleId}>{title}</h2>
             {children}
