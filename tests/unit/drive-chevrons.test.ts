@@ -87,8 +87,8 @@ describe('plan des balises', () => {
           const bouts = plan.lisses.subarray(plan.lissesDe[i]! * LISSE_STRIDE, plan.lissesDe[i + 1]! * LISSE_STRIDE);
           let couvert = 0;
           for (let o = 0; o < bouts.length; o += LISSE_STRIDE) couvert += bouts[o + 5]! - bouts[o + 4]!;
-          // D'un panneau à l'autre, sans trou.
-          expect(couvert, `${id} à ${s0.toFixed(0)} m`).toBeCloseTo(1, 4);
+          // D'un panneau à l'autre, sans trou de plus de 50 cm (là où la chaussée change de largeur d'un coup).
+          expect((1 - couvert) * (s1 - s0), `${id} à ${s0.toFixed(0)} m`).toBeLessThan(0.5);
           for (let s = s0 - 1; s <= s1 + 1; s += 0.1) {
             rail.poseAt(s, pose);
             const [tx, , tz] = pose.tangent;

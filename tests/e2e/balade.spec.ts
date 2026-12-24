@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { BALADE_MONTREE, MESSAGE_BALADE, PREVENIR_BALADE } from '../../src/ui/drive/baladeAnnonce.ts';
-import { attendreSurLaRoute, auSec, backToSections, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, ouvrirReglages, pickMap, rentrerAuGarage, tempsDeRoute, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, auSec, backToSections, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, HORS_CI, openApp, openEntry, ouvrirReglages, pickMap, rentrerAuGarage, tempsDeRoute, waitForScene } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_BALADE;
 
@@ -43,6 +43,7 @@ async function partir(page: Page, nomFormat: string): Promise<void> {
 
 test.describe('la course devient une balade quand le pilote automatique prend le volant', () => {
   test('course en 1 tour : la commande prévient, l’annonce vient et s’efface, pas de résultat', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

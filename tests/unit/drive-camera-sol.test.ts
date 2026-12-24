@@ -197,6 +197,15 @@ describe.skipIf(BUILT.length === 0)('les cartes fabriquées : aucune caméra sou
       { kind: 'bike', position: [0, 0, 0], heading: 0, pitch: 0, roll: 0, halfLength: 1.1, halfWidth: 0.45, height: 1.2 },
     ];
     let before = 0;
+    const dessus = createPose();
+    const sousLeParcours = () => {
+      for (let s = 0; s < rail.length; s += 2) {
+        rail.poseAt(s, dessus);
+        const [dx, dy, dz] = [0, 1, 2].map((i) => dessus.position[i]! - pose.position[i]!) as [number, number, number];
+        if (dessus.ground === 'pont' && dy > 4.5 && Math.hypot(dx, dz) < dessus.width / 2 + 2 + RELIEF_CELL) return true;
+      }
+      return false;
+    };
     let covered = 0;
     let checked = 0;
     const failures: string[] = [];
@@ -206,7 +215,8 @@ describe.skipIf(BUILT.length === 0)('les cartes fabriquées : aucune caméra sou
         if (pose.ground === 'tunnel') continue;
         // Chaussée recouverte (terrain ou ouvrage à plus de LAYER_GAP au-dessus, hors tunnel déclaré) :
         // un défaut de la carte, où aucune caméra ne voit le véhicule de dehors. Aucun toléré.
-        if (relief.ground(pose.position[0], pose.position[2]) > pose.position[1] + LAYER_GAP) {
+        // Sauf le viaduc du parcours lui-même, 4,5 m plus haut au moins (Moscou) : les caméras y sont contrôlées comme ailleurs.
+        if (relief.ground(pose.position[0], pose.position[2]) > pose.position[1] + LAYER_GAP && !sousLeParcours()) {
           covered += 1;
           failures.push(`${frame.kind} s=${s} : chaussée recouverte`);
           continue;

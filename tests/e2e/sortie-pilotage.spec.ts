@@ -22,7 +22,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreApercu, attendreSurLaRoute, commencerCourse, fermerReglages, ouvrirReglages, preferBalade, reglagesSortie, reglerSortie } from './helpers.ts';
+import { attendreApercu, attendreSurLaRoute, commencerCourse, fermerReglages, HORS_CI, ouvrirReglages, preferBalade, reglagesSortie, reglerSortie } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const dial = (page: Page) => page.locator('.drive-dial');
@@ -212,6 +212,7 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
   test.setTimeout(1_500_000);
 
   test('chargement, aperçu, course à la main, manche, deux doigts, réglages, pédales au choix, compte-tours, NOS, radio, pilote', async ({ page }) => {
+    test.skip(...HORS_CI);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');

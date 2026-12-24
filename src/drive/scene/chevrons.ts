@@ -82,7 +82,7 @@ function pied(rail: Rail, s: number, cote: 1 | -1, c: ReglagesVirages['chevrons'
 }
 
 /** Lisse : distance gardée avec la place libre, pas de contrôle, et longueur sous laquelle on ne coupe plus (m, le long du rail). */
-const LISSE = { garde: 0.1, pas: 0.25, min: 1.5 } as const;
+const LISSE = { garde: 0.1, pas: 0.25, min: 0.35 } as const;
 
 /**
  * La lisse entre deux panneaux, des abscisses s0 à s1 : une barre droite, coupée en deux sur le rail tant qu'elle rentre

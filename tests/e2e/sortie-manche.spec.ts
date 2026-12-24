@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { commencerCourse, DELAI_ROUTE, rentrerAuGarage } from './helpers.ts';
+import { commencerCourse, DELAI_ROUTE, HORS_CI, rentrerAuGarage } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 
@@ -65,6 +65,7 @@ test.describe('sortie de nuit : le manche garde le doigt', () => {
   test.setTimeout(600_000);
 
   test('hors de la zone, sur le NOS, en haut, avec un second doigt, une capture perdue ; seul le pointercancel coupe', async ({ page }) => {
+    test.skip(...HORS_CI);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./#/sortie');

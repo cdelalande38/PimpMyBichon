@@ -111,6 +111,7 @@ export function pasContact(c: EtatContact, joueur: CorpsRoute, adv: CorpsRoute, 
   const largeurs = joueur.demiLargeur + adv.demiLargeur;
   const jour = Math.abs(d) - longueurs;
   const g = largeurs + reglage.garde;
+  const frottait = c.frotte;
   c.frotte = false;
   c.recul = 0;
   // La poussée du joueur retombe en douceur ; le contact la remettra s'il le faut.
@@ -137,7 +138,9 @@ export function pasContact(c: EtatContact, joueur: CorpsRoute, adv: CorpsRoute, 
   const dl = ao - jo;
   const penW = largeurs - Math.abs(dl);
   if (penL <= 0 || penW <= 0) return null;
-  if (penW <= penL) {
+  // Flancs déjà l'un contre l'autre au pas d'avant : ils le restent jusqu'à se séparer. Sinon celui qui se dégage par
+  // l'avant arrêtait net l'autre, le temps d'une image, comme un nez contre un pare-chocs.
+  if (penW <= penL || frottait) {
     // Flanc contre flanc : chacun repoussé de son côté de la moitié du recouvrement, le reste à l'autre s'il est au bord.
     const cote = dl > 0 ? 1 : dl < 0 ? -1 : c.cote || 1;
     const ecarter = penW + 1e-3;

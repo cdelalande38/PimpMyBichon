@@ -304,7 +304,7 @@ export async function preferBalade(page: Page, preferences: { commande?: 'manche
 export const DELAI_ROUTE = 150_000;
 
 /**
- * Arrivées jouées en entier (`test.skip(...HORS_CI)`) : au rendu logiciel de la CI, une image par seconde, dix secondes de
+ * Longs parcours sur la route (`test.skip(...HORS_CI)`) : au rendu logiciel de la CI, une image par seconde, dix secondes de
  * route en prennent trois cents. Elles passent sur la puce graphique avant chaque publication (docs/SUIVI.md).
  */
 export const HORS_CI = [Boolean(process.env.CI), 'trop long au rendu logiciel de la CI'] as const;
