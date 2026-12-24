@@ -52,6 +52,11 @@ describe('lecture d’OpenStreetMap', () => {
     expect(r[0]).toMatchObject({ nom: 'Rue A', vitesse: 30, sens: 'direct', importance: 5 });
   });
 
+  it('prend une rue piétonne si le parcours la demande par son nom, et pas les autres', () => {
+    const rue = (id: number, name: string) => ({ type: 'way', id, nodes: [id, id + 1], geometry: [{ lon: 0, lat: 0 }, { lon: 0.001, lat: 0 }], tags: { highway: 'pedestrian', name } });
+    expect(decouperRoutes([rue(1, 'Grande place'), rue(5, 'Autre place')], proj, ['Grande place']).map((x) => x.nom)).toEqual(['Grande place']);
+  });
+
   it('ne lit aucun nom de commerce, de marque ni d’exploitant', () => {
     const t = lireTuile(
       [

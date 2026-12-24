@@ -164,8 +164,9 @@ export function projectionLocale(e) {
 /** @param {[number, number, number, number]} b lonMin, latMin, lonMax, latMax */
 const bboxOverpass = (b) => [b[1], b[0], b[3], b[2]].map((v) => v.toFixed(5)).join(',');
 
-/** Réseau routier seul (itinéraire). @param {string} bb */
-const requeteReseau = (bb) => `[out:json][timeout:120][bbox:${bb}];way["highway"~"${RE_ROUTES}"];out body geom qt;`;
+/** Réseau routier seul (itinéraire) ; `aussi` : rues prises par leur nom, quel que soit leur type. @param {string} bb @param {string[]} aussi */
+const requeteReseau = (bb, aussi) =>
+  `[out:json][timeout:120][bbox:${bb}];(way["highway"~"${RE_ROUTES}"];${aussi.map((n) => `way["highway"]["name"="${n.replace(/["\\]/g, '')}"];`).join('')});out body geom qt;`;
 
 /** Eau et trait de côte seuls, sur toute l'emprise de la carte (plans d'eau à 3 km, mer). @param {string} bb */
 const requeteEaux = (bb) =>
@@ -227,10 +228,10 @@ export function creer(proj = null) {
       return { ecart: max, points: 4 };
     },
 
-    /** @param {any} ctx @param {[number, number, number, number]} bbox */
-    async routes(ctx, bbox) {
-      const r = await demander(ctx, requeteReseau(bboxOverpass(bbox)));
-      return decouperRoutes(r.elements ?? [], /** @type {NonNullable<typeof proj>} */ (f.projection));
+    /** `aussi` : une grande rue fermée aux voitures (piétonne, voie de service) que le parcours prend quand même. @param {any} ctx @param {[number, number, number, number]} bbox @param {string[]} [aussi] */
+    async routes(ctx, bbox, aussi = []) {
+      const r = await demander(ctx, requeteReseau(bboxOverpass(bbox), aussi));
+      return decouperRoutes(r.elements ?? [], /** @type {NonNullable<typeof proj>} */ (f.projection), aussi);
     },
     /** Tronçons d'une route numérotée (attribut ref). @param {any} ctx @param {[number, number, number, number]} bbox @param {string} numero */
     async routeNumerotee(ctx, bbox, numero) {
@@ -325,11 +326,15 @@ function attributsRoute(t) {
  * L'altitude (troisième coordonnée) est inconnue : −1 000.
  * @param {any[]} elements @param {{ forward: (lon: number, lat: number) => [number, number] }} proj
  */
-export function decouperRoutes(elements, proj) {
+export function decouperRoutes(elements, proj, aussi = /** @type {string[]} */ ([])) {
   // Rues carrossables seulement (RE_ROUTES), sans accès privé : les autres attireraient les étapes.
   const ways = elements.filter(
     (e) =>
-      e.type === 'way' && new RegExp(RE_ROUTES).test(e.tags?.highway ?? '') && Array.isArray(e.nodes) && Array.isArray(e.geometry) && e.tags.access !== 'private',
+      e.type === 'way' &&
+      (new RegExp(RE_ROUTES).test(e.tags?.highway ?? '') || (/^(service|pedestrian|busway)$/.test(e.tags?.highway ?? '') && aussi.includes(e.tags.name))) &&
+      Array.isArray(e.nodes) &&
+      Array.isArray(e.geometry) &&
+      e.tags.access !== 'private',
   );
   /** @type {Map<number, number>} */
   const usage = new Map();

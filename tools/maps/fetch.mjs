@@ -270,7 +270,10 @@ export async function fetchMap(id) {
   /** @type {any[]} */
   let aretes = [];
   if (it.routes?.length) for (const n of it.routes) aretes.push(...(await fournisseur.routeNumerotee(ctx, emprise, n)));
-  else aretes = await fournisseur.routes(ctx, emprise);
+  else aretes = await /** @type {any} « aussi » : OpenStreetMap seulement */ (fournisseur).routes(ctx, emprise, it.aussi);
+  // Un passage qui n'est pas une rue (une place piétonne, le chemin de ronde d'une muraille) : sa ligne, donnée en longitude et latitude.
+  for (const [k, l] of (it.liaisons ?? []).entries())
+    aretes.push({ id: `liaison-${k}`, points: l.points.map((/** @type {[number, number]} */ q) => [...proj.forward(q[0], q[1]), -1000]), numero: '', nom: l.nom, importance: 6, nature: 'pedestrian', largeur: null, voies: null, sol: 'sol', couche: 0, urbain: true, sens: 'double', vitesse: null });
   /** @type {Array<{ p: number[], par?: string[] }>} */
   const etapes = it.etapes.map((/** @type {any} */ e, /** @type {number} */ k) => ({ p: pointEtape(e, aretes, proj, k), par: e.par }));
   const ch = chainerEtapes(aretes, etapes, { boucle: Boolean(it.boucle), sensIgnore: Boolean(it.sensIgnore), penalite: it.penalite });
