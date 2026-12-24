@@ -238,7 +238,7 @@ describe('score des drifts', () => {
     expect(virageApres(4, (4 - P.pneus.cuits) / P.pneus.droit + 0.2)).toBeGreaterThan(140);
   });
 
-  it('un vrai choc perd le drift en cours et deux crans ; la toupie remet tout à 1', () => {
+  it('un vrai choc perd le drift en cours et deux crans, jamais sous 1', () => {
     const e = createEtatDrift();
     rouler(e, 5, 0.5);
     rouler(e, 0.6, 0);
@@ -256,11 +256,6 @@ describe('score des drifts', () => {
     rouler(e, 1, 0.5);
     expect(e.cote).toBe(1);
     expect(e.mult).toBe(2);
-    rouler(e, DT, P.toupie + 0.1);
-    expect(e.total).toBe(avant);
-    expect(e.cote).toBe(0);
-    expect(e.mult).toBe(1);
-    // Jamais sous 1.
     const f = createEtatDrift();
     rouler(f, 1, 0.5);
     pasDrift(f, DT, 0.5, 15, 1, 3, 0, true);
@@ -297,12 +292,6 @@ describe('score des drifts', () => {
       rouler(f, 2, 0.5);
       expect(f.cote).toBe(1);
     }
-    // En toupie : perdu une fois, rien ne recommence tant qu'elle dure.
-    const g = createEtatDrift();
-    rouler(g, 1, 0.5);
-    rouler(g, 1, POINTS_DRIFT.toupie + 0.2);
-    expect(g.fins).toBe(1);
-    expect(g.cote).toBe(0);
   });
 
   it('à l’arrivée, le drift en cours compte', () => {
@@ -317,25 +306,25 @@ describe('score des drifts', () => {
 
 describe('médailles du drift', () => {
   it('paliers en parts du score de référence ; au-dessus du bronze, une médaille', () => {
-    const p = paliersDrift(1000);
-    expect(p.or).toBeGreaterThan(p.argent);
-    expect(p.argent).toBeGreaterThan(p.bronze);
-    expect(medailleDrift(p.or, 1000)).toBe('or');
-    expect(medailleDrift(p.argent, 1000)).toBe('argent');
-    expect(medailleDrift(p.bronze, 1000)).toBe('bronze');
-    expect(medailleDrift(p.bronze - 10, 1000)).toBeNull();
+    const ref = { or: 1000, bronze: 240 };
+    const p = paliersDrift(ref);
+    expect(p).toEqual({ or: 1000, argent: 500, bronze: 240 });
+    expect(medailleDrift(p.or, ref)).toBe('or');
+    expect(medailleDrift(p.argent, ref)).toBe('argent');
+    expect(medailleDrift(p.bronze, ref)).toBe('bronze');
+    expect(medailleDrift(p.bronze - 10, ref)).toBeNull();
     expect(medailleDrift(5000, null)).toBeNull();
   });
 
   it('lecture tolérante de drift.json ; chaque départ de chaque carte a sa référence par météo, quel que soit le véhicule', () => {
     expect(lireFichierDrift({ format: 'autre' })).toBeNull();
     // Le barème a changé : un fichier d'avant ne vaut plus rien.
-    expect(lireFichierDrift({ format: 'pmb-drift', version: 1, departs: { b: { score: 900, vehicules: { x: 800 } } } })).toBeNull();
-    const lu = lireFichierDrift({ format: 'pmb-drift', version: 2, departs: { a: { sec: { score: -3 } }, b: { sec: { score: 900, vehicules: { x: 800, y: 'non' } }, pluie: 'non', brume: { score: 5 } } } });
-    expect(lu).toEqual({ format: 'pmb-drift', version: 2, departs: { b: { sec: { score: 900, vehicules: { x: 800 } } } } });
+    expect(lireFichierDrift({ format: 'pmb-drift', version: 2, departs: { b: { sec: { score: 900, vehicules: { x: 800 } } } } })).toBeNull();
+    const lu = lireFichierDrift({ format: 'pmb-drift', version: 3, departs: { a: { sec: { or: -3, bronze: 1 } }, b: { sec: { or: 900, bronze: 270, vehicules: { x: { or: 800, bronze: 200 }, y: { or: 5 } } }, pluie: 'non', brume: { or: 5, bronze: 1 } } } });
+    expect(lu).toEqual({ format: 'pmb-drift', version: 3, departs: { b: { sec: { or: 900, bronze: 270, vehicules: { x: { or: 800, bronze: 200 } } } } } });
     // La météo de la course, puis le véhicule, sinon la médiane ; sans référence, rien.
-    expect(scoreReference('c', 'b', 'sec', 'x', { c: lu! })).toBe(800);
-    expect(scoreReference('c', 'b', 'sec', 'y', { c: lu! })).toBe(900);
+    expect(scoreReference('c', 'b', 'sec', 'x', { c: lu! })).toEqual({ or: 800, bronze: 200 });
+    expect(scoreReference('c', 'b', 'sec', 'y', { c: lu! })).toMatchObject({ or: 900, bronze: 270 });
     expect(scoreReference('c', 'b', 'neige', 'x', { c: lu! })).toBeNull();
     // Un départ écarté par l'outil n'est pas proposé ; une carte sans fichier les garde tous.
     expect(driftPropose('c', 'b', { c: lu! })).toBe(true);
@@ -348,9 +337,11 @@ describe('médailles du drift', () => {
       for (const [depart, meteos] of Object.entries(fichier!.departs)) {
         for (const meteo of ['sec', 'pluie', 'neige'] as const) {
           const ref = meteos[meteo]!;
-          expect(ref.score, `${map.id} ${depart} ${meteo}`).toBeGreaterThan(0);
-          expect(scoreReference(map.id, depart, meteo, 'inconnu')).toBe(ref.score);
-          for (const v of VEHICLES) expect(scoreReference(map.id, depart, meteo, v.id), `${map.id} ${depart} ${meteo} ${v.id}`).toBeGreaterThan(0);
+          expect(scoreReference(map.id, depart, meteo, 'inconnu')).toBe(ref);
+          for (const id of ['inconnu', ...VEHICLES.map((v) => v.id)]) {
+            const p = paliersDrift(scoreReference(map.id, depart, meteo, id)!);
+            expect(p.or > p.argent && p.argent > p.bronze && p.bronze > 0, `${map.id} ${depart} ${meteo} ${id}`).toBe(true);
+          }
         }
       }
     }

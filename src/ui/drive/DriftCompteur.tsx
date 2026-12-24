@@ -1,9 +1,9 @@
 // Le drift en cours, à l'écran (format « Drift », vague V ; demande du 18 novembre 2026 : « Les drift donnent
 // des points ») : pendant la glisse, les points du drift en cours et le multiplicateur, en gros ; à côté, l'angle de
 // la caisse sur sa jauge (vert : la bonne plage, jusqu'à l'angle le plus fort) ; dessous, une ligne qui dit
-// quoi faire (plein tarif dans le virage, enchaîner, redresser) et sa barre (le prochain cran, ou le temps qui
+// quoi faire (plein tarif dans le virage, enchaîner) et sa barre (le prochain cran, ou le temps qui
 // reste) ; puis le score et ce qui manque pour la prochaine médaille (src/ui/drive/driftSignes.ts). Le drift fini
-// s'affiche « + 1 240 » un instant ; perdu (bord, tête-à-queue), « Perdu » ; sous
+// s'affiche « + 1 240 » un instant ; perdu (vrai choc contre le bord), « Perdu » ; sous
 // `POINTS_DRIFT.affichage` points, rien (un drift de 2 points clignotait). Compté, monté d'un cran ou perdu, il
 // s'entend et se sent (`RETOURS_DRIFT`). Pendant les feux et les `AIDE_S` secondes qui suivent, une
 // ligne dit le geste (`AIDE_DRIFT`), puis la vue est dégagée (demande du 23 décembre 2026). Au milieu,
@@ -16,14 +16,14 @@ import { useEffect, useRef } from 'react';
 import { jouerSonInterface, sonsInterface } from '../../audio/sfx/interface.ts';
 import { driftEnDirect } from '../../drive/course.ts';
 import { RETOURS_DRIFT } from '../../data/bruitages.ts';
-import { AIDE_DRIFT, paliersDrift, POINTS_DRIFT, scoreReference } from '../../data/drift.ts';
+import { AIDE_DRIFT, paliersDrift, POINTS_DRIFT, scoreReference, type SeuilsDrift } from '../../data/drift.ts';
 import { resolveMap, resolveStart } from '../../data/maps.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import { pointsEnCours } from '../../jeu/drift.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { liveDepart, useDrive } from '../../state/drive.ts';
 import { useBoucleImage } from './CompteTours.tsx';
-import { barreDrift, JAUGES, retourDrift, signeDrift, suiteDrift, versMedaille, zoneAngle, type SigneDrift, type ZoneAngle } from './driftSignes.ts';
+import { barreDrift, JAUGES, retourDrift, signeDrift, suiteDrift, versMedaille, type SigneDrift } from './driftSignes.ts';
 import { useDeparts } from './entree/useDeparts.ts';
 import { vibrer } from './vibration.ts';
 import './drift.css';
@@ -34,12 +34,12 @@ const PERDU_MS = 700;
 /** L'aide s'efface ce temps après le vert (s de sortie). */
 const AIDE_S = 3;
 
-const SIGNES: Readonly<Record<SigneDrift, string>> = { '': '', redresse: 'Redresse !', plein: 'Plein tarif', cuit: 'Pneus cuits', enchaine: 'Enchaîne !', hors: 'Hors virage' };
+const SIGNES: Readonly<Record<SigneDrift, string>> = { '': '', plein: 'Plein tarif', cuit: 'Pneus cuits', enchaine: 'Enchaîne !', hors: 'Hors virage' };
 
 const nombre = (n: number) => Math.round(n).toLocaleString('fr-FR');
 
 /** Bout de la jauge à l'écran (°) : l'angle vrai d'une voiture ; la courte glisse d'une moto y est agrandie. */
-const BOUT = (JAUGES.car.bout * 180) / Math.PI;
+const BOUT = (JAUGES.car * 180) / Math.PI;
 
 /** Un arc de la jauge, des deux côtés, de `a` à `b` (°, depuis l'axe de la marche). */
 function arcs(a: number, b: number): string {
@@ -65,7 +65,7 @@ function Compteur() {
   const cran = useRef<HTMLElement>(null);
   const total = useRef<HTMLElement>(null);
   const medaille = useRef<HTMLElement>(null);
-  const vu = useRef({ etat: '', points: -1, mult: -1, total: -1, reference: null as number | null, fins: -1, crans: 1, depuis: 0, aide: '', changements: 0, zone: 'droit' as ZoneAngle, derive: 0, tourne: 0, image: 0, angle: 0, signe: '', cran: '', barre: -1 });
+  const vu = useRef({ etat: '', points: -1, mult: -1, total: -1, reference: null as SeuilsDrift | null, fins: -1, crans: 1, depuis: 0, aide: '', changements: 0, zone: 'droit', angle: 0, signe: '', cran: '', barre: -1 });
 
   // Le premier drift compté s'entend sans attendre le chargement.
   useEffect(() => sonsInterface.precharger(), []);
@@ -114,20 +114,15 @@ function Compteur() {
       mult.current.textContent = m > 0 ? `×${m}` : '';
     }
     const derive = pilot?.motion.drift ?? 0;
-    // Vitesse à laquelle l'angle change (rad/s), lissée sur 0,06 s : l'alerte prend de l'avance.
-    const dt = Math.max(1, now - v.image) / 1000;
-    v.tourne += ((derive - v.derive) / dt - v.tourne) * (1 - Math.exp(-dt / 0.06));
-    v.derive = derive;
-    v.image = now;
-    const zone = zoneAngle(derive, v.tourne, jauge, v.zone);
+    const zone = Math.abs(derive) < POINTS_DRIFT.angleMin ? 'droit' : 'bon';
     if (zone !== v.zone) v.zone = el.dataset.angle = zone;
     // Nez à gauche : dérive positive, aiguille à gauche.
-    const angle = Math.round(Math.max(-1, Math.min(1, -derive / jauge.bout)) * BOUT);
+    const angle = Math.round(Math.max(-1, Math.min(1, -derive / jauge)) * BOUT);
     if (angle !== v.angle) {
       v.angle = angle;
       aiguille.current.setAttribute('transform', `rotate(${angle})`);
     }
-    const s = signeDrift(e, zone);
+    const s = signeDrift(e);
     if (s !== v.signe) {
       v.signe = el.dataset.signe = s;
       signe.current.textContent = SIGNES[s];
@@ -148,13 +143,11 @@ function Compteur() {
     }
   });
 
-  const fin = Math.min(jauge.bout, jauge.rouge);
   return (
     <div ref={root} className="drive-drift" data-etat="non" data-points="0" data-score="0" data-aide="non" data-changements="0" data-angle="droit" data-signe="" aria-hidden="true">
       <div className="drive-drift-en-cours">
         <svg className="drive-drift-angle" viewBox="-30 -29 60 43">
-          <path className="drive-drift-bon" d={arcs((POINTS_DRIFT.angleMin / jauge.bout) * BOUT, (fin / jauge.bout) * BOUT)} />
-          {fin < jauge.bout && <path className="drive-drift-rouge" d={arcs((fin / jauge.bout) * BOUT, BOUT)} />}
+          <path className="drive-drift-bon" d={arcs((POINTS_DRIFT.angleMin / jauge) * BOUT, BOUT)} />
           <g ref={aiguille}>
             <path d="M0-21V-14M-5-8Q-4.5-12 0-12T5-8V9Q5 12 0 12T-5 9ZM-3-4.5H3M-3 6H3" />
           </g>

@@ -3,40 +3,17 @@
 
 import { DRIFT, SURVIRAGE } from '../../data/adherence.ts';
 import type { RetourDrift } from '../../data/bruitages.ts';
-import { MEDAILLES_DRIFT, POINTS_DRIFT } from '../../data/drift.ts';
+import { POINTS_DRIFT } from '../../data/drift.ts';
 import type { Medaille } from '../../jeu/contrat.ts';
 import type { EtatDrift } from '../../jeu/drift.ts';
 
-/**
- * Jauge d'angle (rad) : son bout, l'angle le plus fort ; `perdu`, où l'arrière ne se rattrape plus tout seul ; le début du
- * rouge. L'angle est borné, en voiture comme à moto (retour du 24 décembre 2026) : ni toupie, ni rouge.
- */
-export const JAUGES = {
-  car: { bout: DRIFT.assiste, perdu: Infinity, rouge: Infinity },
-  bike: { bout: SURVIRAGE.moto.max, perdu: Infinity, rouge: Infinity },
-} as const;
+/** Bout de la jauge d'angle (rad) : l'angle le plus fort, borné en voiture comme à moto (retour du 24 décembre 2026). */
+export const JAUGES = { car: DRIFT.assiste, bike: SURVIRAGE.moto.max } as const;
 
-/**
- * Avance de l'alerte (s) : le temps de la lire et de contre-braquer. Sur l'angle seul, elle précédait la perte de 0,1 s,
- * trop tard pour s'en servir ; une conduite simulée qui réagit en 0,3 s évite ainsi 5 têtes-à-queue sur 6 au sec.
- */
-const AVANCE = 0.35;
+/** La ligne sous les points, du plus pressé au moins : payé plein tarif, pneus cuits, enchaîner, hors virage. */
+export type SigneDrift = '' | 'plein' | 'cuit' | 'enchaine' | 'hors';
 
-export type ZoneAngle = 'droit' | 'bon' | 'rouge';
-
-/** Zone de l'angle (rad), qui tourne à `vitesse` (rad/s) ; `avant` : la zone de l'image d'avant (le rouge ne clignote pas). */
-export function zoneAngle(angle: number, vitesse: number, jauge: (typeof JAUGES)[keyof typeof JAUGES], avant: ZoneAngle): ZoneAngle {
-  const a = Math.abs(angle);
-  if (a < POINTS_DRIFT.angleMin) return 'droit';
-  const bientot = a + Math.sign(angle) * vitesse * AVANCE;
-  return a >= jauge.rouge || bientot >= jauge.perdu * (avant === 'rouge' ? 0.8 : 1) ? 'rouge' : 'bon';
-}
-
-/** La ligne sous les points, du plus pressé au moins : se redresser, payé plein tarif, pneus cuits, enchaîner, hors virage. */
-export type SigneDrift = '' | 'redresse' | 'plein' | 'cuit' | 'enchaine' | 'hors';
-
-export function signeDrift(e: Pick<EtatDrift, 'cote' | 'mult' | 'depuis' | 'virage' | 'chauffe'>, zone: ZoneAngle): SigneDrift {
-  if (e.cote !== 0 && zone === 'rouge') return 'redresse';
+export function signeDrift(e: Pick<EtatDrift, 'cote' | 'mult' | 'depuis' | 'virage' | 'chauffe'>): SigneDrift {
   if (e.cote !== 0 && e.virage) return 'plein';
   if (e.cote !== 0 && e.chauffe > POINTS_DRIFT.pneus.cuits) return 'cuit';
   if (e.mult > 1 && e.depuis <= POINTS_DRIFT.enchainement) return 'enchaine';
@@ -45,7 +22,7 @@ export function signeDrift(e: Pick<EtatDrift, 'cote' | 'mult' | 'depuis' | 'vira
 
 /** Sa barre, de 0 à 1 : le temps qui reste pour enchaîner, sinon l'avancement vers le prochain cran. */
 export function barreDrift(e: Pick<EtatDrift, 'depuis' | 'progres'>, signe: SigneDrift): number {
-  if (signe === 'redresse' || signe === 'cuit') return 1;
+  if (signe === 'cuit') return 1;
   return signe === 'enchaine' ? 1 - e.depuis / POINTS_DRIFT.enchainement : e.progres;
 }
 
@@ -69,6 +46,6 @@ const POUR: Readonly<Record<Medaille, string>> = { or: 'l’or', argent: 'l’ar
 
 /** « Encore 560 pour l’argent » : la prochaine médaille au-dessus du score. */
 export function versMedaille(total: number, paliers: Readonly<Record<Medaille, number>>): string {
-  const prochaine = MEDAILLES_DRIFT.findLast((m) => total < paliers[m.id]);
-  return prochaine ? `Encore ${(paliers[prochaine.id] - total).toLocaleString('fr-FR')} pour ${POUR[prochaine.id]}` : 'L’or est à toi !';
+  const prochaine = (['bronze', 'argent', 'or'] as const).find((id) => total < paliers[id]);
+  return prochaine ? `Encore ${(paliers[prochaine] - total).toLocaleString('fr-FR')} pour ${POUR[prochaine]}` : 'L’or est à toi !';
 }

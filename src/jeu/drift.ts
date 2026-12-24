@@ -154,15 +154,15 @@ export function compterDrift(e: EtatDrift): void {
   if (bon) e.mult = Math.min(P.multMax, e.mult + 1);
 }
 
-/** Vrai choc (la chaîne baisse de `bordCrans` crans) ou tête-à-queue (elle repart à 1) : le drift en cours est perdu. */
-export function perdreDrift(e: EtatDrift, toupie: boolean): void {
+/** Vrai choc : le drift en cours est perdu, la chaîne baisse de `bordCrans` crans. */
+export function perdreDrift(e: EtatDrift): void {
   if (e.cote === 0) return;
   e.dernier = -pointsEnCours(e);
   e.fins += 1;
   e.points = 0;
   fermer(e);
-  e.mult = toupie ? 1 : Math.max(1, e.mult - POINTS_DRIFT.bordCrans);
-  e.depuis = toupie ? Infinity : 0;
+  e.mult = Math.max(1, e.mult - POINTS_DRIFT.bordCrans);
+  e.depuis = 0;
 }
 
 /**
@@ -176,18 +176,17 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
   const a = Number.isFinite(angle) ? angle : 0;
   const v = Number.isFinite(vitesse) ? vitesse : 0;
   const touche = contact !== 0 && Number.isFinite(contact);
-  const toupie = Math.abs(a) > P.toupie;
   e.bord = touche ? Math.min(P.bordMax, e.bord + dt) : Math.max(0, e.bord - dt / 2);
   if (choc) e.bord = P.bordMax;
-  // Seul un vrai choc, ou la toupie, perd le drift (retour du 23 décembre 2026 : « dès qu'on frôle les bords ça casse le drift »).
-  if (e.cote !== 0 && (toupie || choc)) {
-    perdreDrift(e, toupie);
+  // Seul un vrai choc perd le drift (retour du 23 décembre 2026 : « dès qu'on frôle les bords ça casse le drift »).
+  if (e.cote !== 0 && choc) {
+    perdreDrift(e);
     return e;
   }
   // Un frôlement paie comme le reste ; appuyé au mur au-delà de `frole` s, plus rien ne se paie, et le drift finit compté.
   // Un nouveau drift attend que le contact soit oublié (`bord` à 0) : relancé aussitôt, le compteur clignotait tout le
   // long d'un trottoir (retour du 19 novembre 2026).
-  const glisse = Math.abs(a) >= P.angleMin && v >= P.vitesseMin && !toupie && (e.cote !== 0 ? e.bord < P.frole : e.bord === 0);
+  const glisse = Math.abs(a) >= P.angleMin && v >= P.vitesseMin && (e.cote !== 0 ? e.bord < P.frole : e.bord === 0);
   const cote = a > 0 ? 1 : -1;
   // Changement de côté sans se remettre droit : le drift compte, le suivant s'enchaîne aussitôt.
   if (glisse && e.cote !== 0 && cote !== e.cote) compterDrift(e);

@@ -98,8 +98,6 @@ export const FREINAGE = { avant: 0.4, arriere: 0.3 } as const;
  * - `amortissement` : part de l'amortissement critique du retour.
  * - `amortiGlisse` : amortissement de la dérive quand l'arrière glisse (1/s).
  * - `frottement` : décélération de la caisse en travers, en part de l'adhérence, par sinus de dérive.
- * - `teteAQueue` : garde-fou, plus aucun geste n'y mène. Au-delà de cette dérive (rad), le véhicule part en toupie : plus rien ne le tient,
- *   il tourne sur lui-même en glissant jusqu'à presque s'arrêter.
  * - `remise` : sous `remise.vitesse` m/s, la caisse se remet dans l'axe de la route en `remise.tau` s
  *   (pas de marche arrière dans le jeu : on repart dans le bon sens).
  * - `moto` : dérive la plus forte d'une moto (rad) et raideur de son retour : la roue arrière glisse un
@@ -122,7 +120,6 @@ export const SURVIRAGE = {
   amortiGlisse: 1.2,
   frottement: 0.7,
   retenue: { de: 0.15, a: 0.6 },
-  teteAQueue: 1.35,
   remise: { vitesse: 2.5, tau: 0.8 },
   moto: { max: 0.3, raideur: 14 },
   glisse: 0.35,

@@ -22,7 +22,7 @@
 // trop tôt et lâcher une demi-seconde trop tard ne coûte rien.
 //
 // Frôler le bord ne coûte rien, rouler sur le trottoir non plus ; un vrai choc (`SURVIRAGE.choc`, src/data/adherence.ts)
-// perd le drift en cours et `bordCrans` crans ; partir en tête-à-queue (au-delà de `toupie`) perd aussi toute la chaîne.
+// perd le drift en cours et `bordCrans` crans.
 // Longer un mur ne paie pas : au-delà de `frole` s de contact cumulé (compté jusqu'à `bordMax`, oublié deux fois moins
 // vite), plus de points, et le drift finit, compté ; tant qu'on y est, aucun ne commence. Le compteur ne montre un drift (en cours, compté ou perdu) qu'à partir de `affichage`
 // points : pas de « 2 » qui clignote.
@@ -32,7 +32,6 @@
 // pluie et sur la neige. Résultat versionné dans public/assets/maps/<id>/drift.json, lu ici au build ; sans ce fichier,
 // le format se court, sans médaille.
 
-import { SURVIRAGE } from './adherence.ts';
 import type { Weather } from '../drive/contrat.ts';
 import type { Medaille } from '../jeu/contrat.ts';
 
@@ -48,7 +47,6 @@ export const POINTS_DRIFT = {
   dureeMin: 0.4,
   enchainement: 1.5,
   multMax: 5,
-  toupie: SURVIRAGE.teteAQueue,
   frole: 0.2,
   bordMax: 0.3,
   bordCrans: 2,
@@ -81,52 +79,57 @@ export function ancienRecordDrift(meilleurs: Readonly<Record<string, number>>, c
 export const AIDE_DRIFT = 'À l’entrée du virage, braque et tiens DRIFT jusqu’à la sortie.';
 
 /**
- * Part du score de référence (le meilleur parcours des conducteurs simulés appliqués) qu'il faut pour chaque médaille, de
- * la plus haute à la plus basse. Le conducteur maladroit (0,2 s de retard, 20 % d'erreur) a le bronze partout (l'outil y
- * ramène la référence), l'argent une fois sur deux, presque jamais l'or ; `npm run courses:drift` redonne ces parts.
+ * Part de l'or (le meilleur parcours des conducteurs simulés appliqués, au-dessus de ceux qui ne freinent jamais) qu'il faut
+ * pour chaque médaille, de la plus haute à la plus basse. Celle du bronze est un plafond : l'outil l'abaisse là où le conducteur
+ * maladroit (0,2 s de retard, 20 % d'erreur) ne l'aurait pas neuf fois sur dix. `npm run courses:drift` redonne ce qu'il gagne.
  */
-export const MEDAILLES_DRIFT: readonly { id: Medaille; part: number }[] = [
-  { id: 'or', part: 1 },
-  { id: 'argent', part: 0.5 },
-  { id: 'bronze', part: 0.3 },
-];
+export const PARTS_DRIFT = { or: 1, argent: 0.5, bronze: 0.3 } as const satisfies Record<Medaille, number>;
+const MEDAILLES = Object.keys(PARTS_DRIFT) as readonly Medaille[];
 
 /**
  * Virages payés qu'il faut sur un parcours pour le proposer en drift (l'outil écarte les autres) : avec un seul, l'or se
- * prenait en une glisse ; avec trois, un conducteur maladroit n'avait pas toujours le bronze.
+ * prenait en une glisse ; avec trois, un conducteur maladroit n'avait pas toujours le bronze. L'outil écarte aussi ceux où
+ * deux virages suffisent à l'or (une seule longue courbe y porte presque tout le score).
  */
 export const VIRAGES_MIN = 4;
 
-/** Score de référence d'un départ par une météo, dans drift.json : la médiane du catalogue, et par véhicule. */
-export interface ReferenceDrift {
-  score: number;
-  vehicules: Readonly<Record<string, number>>;
+/** Les points qu'il faut pour l'or et pour le bronze. */
+export interface SeuilsDrift {
+  or: number;
+  bronze: number;
+}
+
+/** Seuils d'un départ par une météo, dans drift.json : la médiane du catalogue, et par véhicule. */
+export interface ReferenceDrift extends SeuilsDrift {
+  vehicules: Readonly<Record<string, SeuilsDrift>>;
 }
 
 /** public/assets/maps/<id>/drift.json, écrit par l'outil. */
 export interface FichierDrift {
   format: 'pmb-drift';
-  version: 2;
+  version: 3;
   /** Par départ (MapStart.id), puis par météo. */
   departs: Readonly<Record<string, Readonly<Partial<Record<Weather, ReferenceDrift>>>>>;
 }
 
 const objet = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {});
 const positif = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
+const seuils = (value: unknown): value is SeuilsDrift => positif(objet(value).or) && positif(objet(value).bronze);
 
 /** Lecture tolérante d'un drift.json : ce qui est mal formé est écarté (pas de médaille, le format se court). */
 export function lireFichierDrift(raw: unknown): FichierDrift | null {
   const source = objet(raw);
-  if (source.format !== 'pmb-drift' || source.version !== 2) return null;
+  if (source.format !== 'pmb-drift' || source.version !== 3) return null;
   const departs: Record<string, Partial<Record<Weather, ReferenceDrift>>> = {};
   for (const [depart, parMeteo] of Object.entries(objet(source.departs))) {
     for (const meteo of ['sec', 'pluie', 'neige'] as const) {
-      const { score, vehicules } = objet(objet(parMeteo)[meteo]);
-      if (!positif(score)) continue;
-      (departs[depart] ??= {})[meteo] = { score, vehicules: Object.fromEntries(Object.entries(objet(vehicules)).filter((e): e is [string, number] => positif(e[1]))) };
+      const reference = objet(objet(parMeteo)[meteo]);
+      if (!seuils(reference)) continue;
+      const vehicules = Object.fromEntries(Object.entries(objet(reference.vehicules)).filter((e): e is [string, SeuilsDrift] => seuils(e[1])));
+      (departs[depart] ??= {})[meteo] = { or: reference.or, bronze: reference.bronze, vehicules };
     }
   }
-  return { format: 'pmb-drift', version: 2, departs };
+  return { format: 'pmb-drift', version: 3, departs };
 }
 
 const FICHIERS = import.meta.glob<unknown>('../../public/assets/maps/*/drift.json', { eager: true, import: 'default' });
@@ -138,11 +141,11 @@ export const REFERENCES_DRIFT: Readonly<Record<string, FichierDrift>> = Object.f
     .filter((entry): entry is readonly [string, FichierDrift] => entry[0] !== '' && entry[1] !== null),
 );
 
-/** Score de référence d'un départ par cette météo : celui du véhicule s'il a été simulé, sinon la médiane ; `null` sans référence. */
-export function scoreReference(carte: string, depart: string, meteo: Weather, vehicule?: string, references: Readonly<Record<string, FichierDrift>> = REFERENCES_DRIFT): number | null {
+/** Seuils d'un départ par cette météo : ceux du véhicule s'il a été simulé, sinon la médiane ; `null` sans référence. */
+export function scoreReference(carte: string, depart: string, meteo: Weather, vehicule?: string, references: Readonly<Record<string, FichierDrift>> = REFERENCES_DRIFT): SeuilsDrift | null {
   const ref = references[carte]?.departs[depart]?.[meteo];
   if (!ref) return null;
-  return (vehicule ? ref.vehicules[vehicule] : undefined) ?? ref.score;
+  return (vehicule ? ref.vehicules[vehicule] : undefined) ?? ref;
 }
 
 /** Un départ est-il proposé en drift ? L'outil écarte ceux qui n'ont presque pas de virage ; sans fichier, la carte les garde tous. */
@@ -151,17 +154,14 @@ export function driftPropose(carte: string, depart: string, references: Readonly
   return !fichier || fichier.departs[depart] !== undefined;
 }
 
-/** Paliers des médailles (points), arrondis à la dizaine. */
-export function paliersDrift(reference: number): Readonly<Record<Medaille, number>> {
-  const out: Record<Medaille, number> = { or: 0, argent: 0, bronze: 0 };
-  for (const item of MEDAILLES_DRIFT) out[item.id] = Math.max(10, Math.round((reference * item.part) / 10) * 10);
-  return out;
+/** Paliers des médailles (points) : l'argent est une part de l'or, arrondie à la dizaine. */
+export function paliersDrift({ or, bronze }: SeuilsDrift): Readonly<Record<Medaille, number>> {
+  return { or, argent: Math.round((or * PARTS_DRIFT.argent) / 10) * 10, bronze };
 }
 
 /** Médaille d'un score ; `null` sous le bronze ou sans référence. */
-export function medailleDrift(score: number, reference: number | null): Medaille | null {
+export function medailleDrift(score: number, reference: SeuilsDrift | null): Medaille | null {
   if (reference === null || !(Number.isFinite(score) && score > 0)) return null;
   const paliers = paliersDrift(reference);
-  for (const item of MEDAILLES_DRIFT) if (score >= paliers[item.id]) return item.id;
-  return null;
+  return MEDAILLES.find((id) => score >= paliers[id]) ?? null;
 }

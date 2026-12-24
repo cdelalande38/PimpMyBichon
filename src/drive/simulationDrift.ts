@@ -9,7 +9,7 @@
 //
 // Deux conducteurs : l'appliqué fait tout cela à l'heure, sans se tromper (l'or, dans son meilleur style : `APPLIQUES`) ; le
 // maladroit réagit en retard et se trompe à chaque virage sur la vitesse, le moment de l'appui et le dosage du manche : il
-// garde le bronze à sa portée. Et deux gestes qui ne doivent pas payer (`marteler`, `tenirPartout`), pour le vérifier.
+// garde le bronze à sa portée. Et des gestes qui ne doivent pas payer (`marteler`, `sansFrein`), pour le vérifier.
 
 import { DRIFT } from '../data/adherence.ts';
 import { POINTS_DRIFT } from '../data/drift.ts';
@@ -26,11 +26,13 @@ import { trouverVirages } from './virages.ts';
 export const SIMULATION_DRIFT = {
   /** Pas imposé, en s : une image à 60 par seconde, comme en jeu. */
   dt: 1 / 60,
-  /** Part de l'adhérence visée en courbe, part du freinage le plus fort. */
-  marge: 0.7,
+  /** Part visée en courbe de l'adhérence du catalogue (les pneus en tiennent `PILOT.free.tenue` fois), part du freinage le plus fort. */
+  marge: 1,
   frein: 0.8,
   /** Il a fini de freiner cette distance (m) avant le virage : il y entre déjà en travers. */
   avant: 20,
+  /** Il relit la route devant une image sur tant (20 fois par seconde). */
+  regard: 3,
   /** Part de la vitesse tenable où il relâche le frein, et celle qu'il tolère en glisse. */
   relache: 0.94,
   tolere: 1.4,
@@ -68,9 +70,9 @@ export const CONDUCTEURS = {
  */
 export const APPLIQUES: readonly Conducteur[] = [
   CONDUCTEURS.applique,
-  { retard: 0, erreur: 0, tolere: 9 },
-  { retard: 0, erreur: 0, tolere: 9, marge: 1 },
   { retard: 0, erreur: 0, tolere: 9, avance: 1.2 },
+  { retard: 0, erreur: 0, tolere: 9, avance: 1.2, marge: 0.7 },
+  { retard: 0, erreur: 0, avance: 1.2, marge: 1.8 },
 ];
 
 /**
@@ -152,19 +154,26 @@ export const MARTELAGES = [0.62, 1.2].flatMap((periode) => [
   [periode, periode / 2, 0.3, false],
 ]) as readonly (readonly [number, number, number, boolean])[];
 
-/** Garder DRIFT partout, plein gaz, sans jamais freiner, et réappuyer dès que la glisse meurt ; `ouvre` : manche de plus dans le virage. */
-export function tenirPartout(ouvre = 0): Geste {
+/**
+ * Plein gaz sans jamais freiner, DRIFT gardé partout et réappuyé dès que la glisse meurt ; `ouvre` : manche de plus dans le
+ * virage ; `leve` : le doigt se lève en ligne droite, et le manche lance la glisse comme l'appliqué.
+ */
+export function sansFrein(ouvre = 0, leve = false): Geste {
   let depuis = 0;
   return (doigt, pilot, axe, cote) => {
     depuis += SIMULATION_DRIFT.dt;
     const mort = pilot.glisse === 0 && depuis > SIMULATION_DRIFT.rythme;
-    const appuie = mort && pilot.driftPret === true;
-    doigt.drift = !mort || appuie;
-    doigt.steer = Math.max(-1, Math.min(1, axe - cote * ouvre));
+    const veut = !leve || cote !== 0;
+    const appuie = veut && mort && pilot.driftPret === true;
+    doigt.drift = veut && (!mort || appuie);
+    doigt.steer = Math.max(-1, Math.min(1, axe - cote * (leve && pilot.glisse === 0 ? SIMULATION_DRIFT.manche : ouvre)));
     if (appuie) depuis = 0;
     return appuie;
   };
 }
+
+/** Les conducteurs sans frein essayés : le manche sur l'axe, ou de plus en plus ouvert. */
+export const TENUS: readonly (readonly [number, boolean])[] = [...[0, 0.15, 0.3, 0.5].map((ouvre) => [ouvre, false] as const), ...[0, 0.1, 0.2, 0.3].map((ouvre) => [ouvre, true] as const)];
 
 export interface SimulationDrift extends StatsDrift {
   /** Temps du parcours, en s ; Infinity s'il n'a pas fini dans le temps donné. */
@@ -184,6 +193,8 @@ export interface OptionsDrift {
   conducteur?: Conducteur;
   /** À la place du conducteur : un geste qui ne doit pas payer. */
   geste?: Geste;
+  /** Les seuls virages payés où le conducteur drifte (0 : le premier après le départ) ; tous par défaut. */
+  seulement?: readonly number[];
   /** Graine des erreurs du maladroit (1 par défaut) : un autre parcours, reproductible. */
   graine?: number;
   /** Temps de route au plus, en s. */
@@ -223,26 +234,32 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
   const attente = Array.from({ length: Math.round(retard / S.dt) + 1 }, (): DriveInput => ({ auto: false, throttle: 1, brake: 0, lane: 0, steer: 0, drift: false }));
   const doigt: DriveInput = { auto: false, throttle: 1, brake: 0, lane: 0, steer: 0, drift: false };
   let freine = false;
+  let tenable = Infinity;
   let depuis = Infinity;
   let avant = 0;
+  let virage = -1;
   let appuis = 0;
   let bord = 0;
   const arrivee = () => etat.phase === 'arrive';
   for (let i = 0; i * S.dt < (options.max ?? 3600) && !arrivee(); i += 1) {
     const m = pilot.motion;
-    const cote = coteA(m.s) || coteA(m.s + m.speed * Math.max(0, avance + surAppui));
-    if (cote !== avant) {
-      avant = cote;
+    const paye = coteA(m.s) || coteA(m.s + m.speed * Math.max(0, avance + surAppui));
+    if (paye !== avant) {
+      avant = paye;
+      if (paye !== 0) virage += 1;
       surVitesse = tirer();
       surAppui = tirer();
       surManche = tirer();
     }
+    const cote = !options.seulement || options.seulement.includes(virage) ? paye : 0;
     // Il freine au-delà de ce qu'il pourra tenir, un peu en dessous pour ne pas y revenir aussitôt ; en glisse, la caisse
     // en travers ralentit déjà : il ne lâche DRIFT pour le frein que bien au-delà.
-    const tenable = Math.min(
-      vitesseTenable(pilot, m.s, m.speed, grip, frein, pose, 0),
-      vitesseTenable(pilot, m.s + S.avant, m.speed, grip, frein, pose, 0),
-    );
+    if (!options.geste && i % S.regard === 0) {
+      tenable = Math.min(
+        vitesseTenable(pilot, m.s, m.speed, grip, frein, pose, 0),
+        vitesseTenable(pilot, m.s + S.avant, m.speed, grip, frein, pose, 0),
+      );
+    }
     freine = m.speed > (1 + surVitesse) * (freine ? S.relache : cote !== 0 && pilot.glisse === cote ? tolere : 1) * tenable;
     const voulu = attente[i % attente.length]!;
     voulu.drift = !freine && cote !== 0 && m.speed > DRIFT.freinMain.vitesse * 1.05;

@@ -268,6 +268,13 @@ test.describe('format « Drift »', () => {
     const aide = await page.locator('.drive-drift-aide').boundingBox();
     expect(carte && aide && carte.x + carte.width < aide.x).toBe(true);
     await shot(page, '01a-ligne-d-aide-390x844');
+    // Couché aussi, tout de suite : elle s'efface trois secondes après le vert, vite passées sur une machine chargée.
+    const affichage = page.locator('.drive-drift');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(affichage.locator('.drive-drift-aide')).toBeVisible();
+    await expect(affichage.locator('.drive-drift-aide')).toContainText('DRIFT');
+    await shot(page, '01c-ligne-d-aide-844x390');
+    await page.setViewportSize({ width: 390, height: 844 });
     // En portrait, sur la grille : un seul pouce, le manche poussé plus haut que Gaz tient DRIFT, plein gaz, et garde la direction.
     const pouce = new Doigts(await page.context().newCDPSession(page));
     const manche = page.locator('.drive-manche');
@@ -298,11 +305,6 @@ test.describe('format « Drift »', () => {
     // Le téléphone vibre à chaque drift, et ce réglage le coupe.
     await expect(panneau.getByRole('button', { name: 'Vibrations' })).toHaveAttribute('aria-pressed', 'true');
     await fermerReglages(page);
-    // La ligne qui dit le geste, jusqu'au feu vert, puis trois secondes.
-    const affichage = page.locator('.drive-drift');
-    await expect(affichage.locator('.drive-drift-aide')).toBeVisible();
-    await expect(affichage.locator('.drive-drift-aide')).toContainText('DRIFT');
-    await shot(page, '01c-ligne-d-aide-844x390');
     await commencerCourse(page, { parti: true });
     await expect(affichage).toHaveAttribute('data-score', '0');
     await expect(affichage).toHaveAttribute('data-etat', 'non');

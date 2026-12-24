@@ -59,23 +59,13 @@
   stroke: var(--ok);
 }
 
-.drive-drift-rouge {
-  stroke: var(--rouge);
-}
-
-.drive-drift[data-angle='bon'] .drive-drift-bon,
-.drive-drift[data-angle='rouge'] .drive-drift-rouge {
+.drive-drift[data-angle='bon'] .drive-drift-bon {
   opacity: 1;
   stroke-width: 6;
 }
 
 .drive-drift[data-angle='bon'] .drive-drift-angle g {
   stroke: var(--ok);
-}
-
-.drive-drift[data-angle='rouge'] .drive-drift-angle g {
-  stroke: #fff;
-  fill: var(--rouge);
 }
 
 /* La ligne qui dit quoi faire, sur sa barre. */
@@ -123,7 +113,7 @@
   background: #b0278a;
 }
 
-.drive-drift:is([data-signe='redresse'], [data-signe='cuit']) .drive-drift-signe i {
+.drive-drift[data-signe='cuit'] .drive-drift-signe i {
   background: #c21f3a;
 }
 

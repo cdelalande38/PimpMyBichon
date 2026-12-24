@@ -1,7 +1,7 @@
 // Drift au frein (src/data/adherence.ts, `DRIFT` ; src/drive/pilote.ts ; demande du 18 novembre 2026) : un coup
 // de frein bref, à bonne vitesse et le manche braqué, fait décrocher l'arrière ; le freinage droit ou tenu
 // freine comme avant ; la glisse se tient au gaz dans le virage, s'éteint en ligne droite, se rattrape en
-// relâchant ou en contre-braquant, part en tête-à-queue si l'on insiste ; la direction assistée tient l'angle ;
+// relâchant ou en contre-braquant, reste bornée si l'on insiste ; la direction assistée tient l'angle ;
 // une propulsion tient plus d'angle qu'une traction ; une moto glisse peu ; le pilote automatique ne drifte pas.
 // Le manche des essais suit l'axe de la route (`mancheVersAxe`, la conduite des paliers de médaille).
 
@@ -17,7 +17,7 @@ import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
 import { distanceArrivee } from '../../src/drive/depart.ts';
 import { createPilot, performanceDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
-import { CONDUCTEURS, mancheVersAxe, MARTELAGES, marteler, simulerDrift, tenirPartout, viragesPayes } from '../../src/drive/simulationDrift.ts';
+import { CONDUCTEURS, mancheVersAxe, MARTELAGES, marteler, sansFrein, simulerDrift, viragesPayes } from '../../src/drive/simulationDrift.ts';
 import { trouverVirages } from '../../src/drive/virages.ts';
 import { createEtatDrift, pasDrift } from '../../src/jeu/drift.ts';
 
@@ -281,15 +281,13 @@ describe.skipIf(!existsSync(fichierCarte(CARTES.lacet)) || !existsSync(fichierCa
           let max = 0;
           let glisse = 0;
           let bord = false;
-          let toupie = false;
           for (let t = 0; t < 8 && pilot.motion.s < virage.fin + 20; t += DT) {
             const d = Math.abs(pas(pilot, kind, 1));
             max = Math.max(max, d);
             if (d >= 0.17) glisse += DT;
             if (pilot.contact !== 0) bord = true;
-            if (d > SURVIRAGE.teteAQueue) toupie = true;
           }
-          cells.push(`${meteo} ${lancee ? '' : '(pas lancée) '}${deg(max)}° ${glisse.toFixed(1)} s${bord ? ' bord' : ''}${toupie ? ' toupie' : ''} [${vitesse.toFixed(0)} km/h]`);
+          cells.push(`${meteo} ${lancee ? '' : '(pas lancée) '}${deg(max)}° ${glisse.toFixed(1)} s${bord ? ' bord' : ''} [${vitesse.toFixed(0)} km/h]`);
         }
         lignes.push(`  ${id.padEnd(9)} ${cells.join(' · ')}`);
       }
@@ -530,27 +528,34 @@ describe.skipIf(!existsSync(fichierCarte('miami-beach')))('ni marteler DRIFT, ni
     const { or, bronze } = paliersDrift(scoreReference(map.id, depart.id, meteo, vehicule.id)!);
     const score = (plus: Partial<Parameters<typeof simulerDrift>[2]>) => simulerDrift(pilot, r, { at: depart.at, arrivee: depart.arrivee, meteo, max: 1500, ...plus }).score;
     const marteles = [MARTELAGES[0]!, MARTELAGES[3]!, MARTELAGES[5]!].map((m) => score({ geste: marteler(...m) }));
-    const tenu = score({ geste: tenirPartout() });
-    relever(`${map.id} ${depart.id} ${vehicule.id} ${meteo} : or ${or}, bronze ${bronze}, martelage ${marteles.join(', ')}, tenu partout ${tenu}`);
+    const tenus = [sansFrein(), sansFrein(0.3), sansFrein(0.15, true)].map((geste) => score({ geste }));
+    relever(`${map.id} ${depart.id} ${vehicule.id} ${meteo} : or ${or}, bronze ${bronze}, martelage ${marteles.join(', ')}, sans frein ${tenus.join(', ')}`);
     expect(Math.max(...marteles)).toBeLessThan(bronze);
-    expect(tenu).toBeLessThan(or);
+    expect(Math.max(...tenus)).toBeLessThan(or);
   });
 
-  it('Miami, Ocean Drive, au sec : le conducteur maladroit a le bronze, pas l’or', () => {
+  it('Miami, Ocean Drive, au sec : le conducteur maladroit a le bronze, pas l’or, sur d’autres parcours que ceux du calage', () => {
     const { r, depart } = proposes.find((p) => p.map.id === 'miami-beach' && p.depart.id === 'ocean-drive')!;
     for (const vehicule of VEHICLES) {
       const { pilot } = pilotOf(vehicule.id, 'sec', r);
       const { or, bronze } = paliersDrift(scoreReference('miami-beach', depart.id, 'sec', vehicule.id)!);
-      const scores = [1, 2, 3].map((graine) => simulerDrift(pilot, r, { at: depart.at, meteo: 'sec', conducteur: CONDUCTEURS.maladroit, graine }).score).sort((a, b) => a - b);
+      const scores = [201, 202, 203].map((graine) => simulerDrift(pilot, r, { at: depart.at, meteo: 'sec', conducteur: CONDUCTEURS.maladroit, graine }).score).sort((a, b) => a - b);
       expect(scores[1], vehicule.id).toBeGreaterThanOrEqual(bronze);
       expect(scores[2], vehicule.id).toBeLessThan(or);
     }
   });
 
-  it('un départ presque sans virage n’est pas proposé en drift', () => {
-    for (const { map, r } of proposes) {
+  it('un départ presque sans virage n’est pas proposé en drift ; là où il en reste le moins, deux virages n’y donnent pas l’or', () => {
+    for (const { map, r, depart } of proposes) {
       const { pilot } = pilotOf('concept', 'sec', r);
-      for (const s of r.starts) expect(driftPropose(map.id, s.id), `${map.id} ${s.id}`).toBe(viragesPayes(pilot.rail, s) >= VIRAGES_MIN);
+      const virages = viragesPayes(pilot.rail, depart);
+      expect(virages, `${map.id} ${depart.id}`).toBeGreaterThanOrEqual(VIRAGES_MIN);
+      if (virages > 6) continue;
+      const { or } = paliersDrift(scoreReference(map.id, depart.id, 'sec', 'concept')!);
+      for (let i = 1; i < virages; i += 1) {
+        const deux = simulerDrift(pilot, r, { at: depart.at, arrivee: depart.arrivee, meteo: 'sec', seulement: [i - 1, i] });
+        expect(deux.score, `${map.id} ${depart.id}, virages ${i - 1} et ${i}`).toBeLessThan(or);
+      }
     }
   });
 });

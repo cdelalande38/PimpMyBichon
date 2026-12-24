@@ -1,6 +1,6 @@
 // Adhérence à la main (src/data/adherence.ts, src/drive/pilote.ts ; demande du 17 novembre 2026) :
 // la météo abaisse la tenue en courbe et allonge les freinages ; l'arrière d'une propulsion puissante
-// décroche plein gaz en appui ou au lever de pied brutal, se rattrape en contre-braquant, part en
+// décroche plein gaz en appui ou au lever de pied brutal, se rattrape en contre-braquant, sans
 // tête-à-queue si l'on insiste ; une traction sous-vire ; une moto glisse un peu, sans tête-à-queue ;
 // les roues patinent au départ plein gaz sous la pluie et sur la neige. Jamais de frein posé par l'app.
 // Les tableaux de chiffres (par météo et par véhicule) sont écrits dans la sortie du test.

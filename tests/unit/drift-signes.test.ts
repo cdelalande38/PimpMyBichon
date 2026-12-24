@@ -1,5 +1,5 @@
-// Le compteur du drift (src/ui/drive/driftSignes.ts, vibration.ts) : la jauge d'angle avertit avant que l'arrière soit
-// perdu, la ligne et sa barre disent l'état du moment, une seule annonce par image, la prochaine médaille.
+// Le compteur du drift (src/ui/drive/driftSignes.ts, vibration.ts) : la jauge d'angle va jusqu'au
+// plus fort, la ligne et sa barre disent l'état du moment, une seule annonce par image, la prochaine médaille.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DRIFT, SURVIRAGE } from '../../src/data/adherence.ts';
@@ -7,33 +7,23 @@ import { RETOURS_DRIFT, SONS_INTERFACE } from '../../src/data/bruitages.ts';
 import { paliersDrift, POINTS_DRIFT } from '../../src/data/drift.ts';
 import { createEtatDrift } from '../../src/jeu/drift.ts';
 import { useSettings } from '../../src/state/store.ts';
-import { barreDrift, JAUGES, retourDrift, signeDrift, suiteDrift, versMedaille, zoneAngle } from '../../src/ui/drive/driftSignes.ts';
+import { barreDrift, JAUGES, retourDrift, signeDrift, suiteDrift, versMedaille } from '../../src/ui/drive/driftSignes.ts';
 import { vibrer } from '../../src/ui/drive/vibration.ts';
 
-describe('jauge d’angle', () => {
-  const { car, bike } = JAUGES;
-  it('vert dès que la glisse compte, jusqu’à l’angle le plus fort', () => {
-    expect(zoneAngle(0.05, 0, car, 'droit')).toBe('droit');
-    expect(zoneAngle(POINTS_DRIFT.angleMin, 0, car, 'droit')).toBe('bon');
-    expect(car.bout).toBe(DRIFT.assiste);
-    expect(bike.bout).toBe(SURVIRAGE.moto.max);
-  });
-
-  it('ni voiture ni moto ne part en toupie : jamais de rouge', () => {
-    for (const jauge of [car, bike]) for (const cote of [1, -1]) expect(zoneAngle(cote * jauge.bout, cote * 5, jauge, 'bon')).toBe('bon');
-  });
+it('la jauge d’angle va jusqu’à l’angle le plus fort, au-delà de celui où la glisse compte', () => {
+  expect(JAUGES).toEqual({ car: DRIFT.assiste, bike: SURVIRAGE.moto.max });
+  expect(JAUGES.bike).toBeGreaterThan(POINTS_DRIFT.angleMin);
 });
 
 describe('ligne et barre', () => {
   const glisse = { ...createEtatDrift(), cote: 1 };
-  it('se redresser passe avant tout, puis le plein tarif, l’enchaînement, hors virage', () => {
-    expect(signeDrift({ ...glisse, virage: true }, 'rouge')).toBe('redresse');
-    expect(signeDrift({ ...glisse, virage: true, mult: 3, depuis: 0 }, 'bon')).toBe('plein');
-    expect(signeDrift({ ...glisse, mult: 3, depuis: 0.4 }, 'bon')).toBe('enchaine');
-    expect(signeDrift(glisse, 'bon')).toBe('hors');
-    expect(signeDrift({ ...glisse, mult: 3, depuis: 0.4, chauffe: POINTS_DRIFT.pneus.cuits + 0.1 }, 'bon')).toBe('cuit');
-    expect(signeDrift({ ...glisse, cote: 0, mult: 3, depuis: 0.4 }, 'droit')).toBe('enchaine');
-    expect(signeDrift({ ...glisse, cote: 0 }, 'rouge')).toBe('');
+  it('le plein tarif d’abord, puis les pneus cuits, l’enchaînement, hors virage', () => {
+    expect(signeDrift({ ...glisse, virage: true, mult: 3, depuis: 0 })).toBe('plein');
+    expect(signeDrift({ ...glisse, mult: 3, depuis: 0.4 })).toBe('enchaine');
+    expect(signeDrift(glisse)).toBe('hors');
+    expect(signeDrift({ ...glisse, mult: 3, depuis: 0.4, chauffe: POINTS_DRIFT.pneus.cuits + 0.1 })).toBe('cuit');
+    expect(signeDrift({ ...glisse, cote: 0, mult: 3, depuis: 0.4 })).toBe('enchaine');
+    expect(signeDrift({ ...glisse, cote: 0 })).toBe('');
   });
 
   it('la barre : temps qui reste, sinon avancement vers le cran', () => {
@@ -48,7 +38,7 @@ it('au bout de la ligne : le cran d’après, jamais pris pour celui en cours ; 
   expect(suiteDrift({ mult: 4 }, 'hors')).toBe('puis ×5');
   expect(suiteDrift({ mult: POINTS_DRIFT.multMax }, 'plein')).toBe('max');
   expect(suiteDrift({ mult: 3 }, 'enchaine')).toBe('×3');
-  expect(suiteDrift({ mult: 3 }, 'redresse')).toBe('');
+  expect(suiteDrift({ mult: 1 }, 'cuit')).toBe('va droit');
 });
 
 describe('retours', () => {
@@ -93,7 +83,7 @@ describe('vibration', () => {
 });
 
 it('dit la prochaine médaille et ce qui manque', () => {
-  const paliers = paliersDrift(1000);
+  const paliers = paliersDrift({ or: 1000, bronze: 300 });
   expect(versMedaille(0, paliers)).toBe('Encore 300 pour le bronze');
   expect(versMedaille(300, paliers)).toBe('Encore 200 pour l’argent');
   expect(versMedaille(999, paliers)).toBe('Encore 1 pour l’or');
