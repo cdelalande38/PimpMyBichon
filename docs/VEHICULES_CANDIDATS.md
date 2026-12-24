@@ -1,5 +1,7 @@
 # Modèles à essayer pour le garage
 
+**25 décembre 2026 : le buggy et le 4x4 sont retenus par le commanditaire.** Fichiers téléchargés, CC0 1.0 confirmée par la licence du site et par le `LICENSE.txt` de chaque modèle (géométrie fabriquée par des scripts, sans marque), importés par `tools/vehicles/origine.mjs`.
+
 Repérage du 19 décembre 2026 à partir des fiches des éditeurs. Aucun fichier de modèle téléchargé, aucune modification du catalogue ni des crédits du jeu. Les tailles, licences et nombres de triangles sont ceux annoncés sur les fiches. Le découpage réel des modèles, l’absence de logos et leur comportement dans le moteur restent à contrôler sur les fichiers après le choix du modèle.
 
 | Priorité d’essai | Modèle et fiche de l’éditeur | Licence annoncée | Usage envisagé et vérifications |

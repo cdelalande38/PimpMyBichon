@@ -31,6 +31,17 @@ export default function cox(k) {
 
 Le générateur importe `model.mjs`, appelle sa fonction par défaut avec la boîte à outils et attend un `k.Model` en retour. Node seul : pas de DOM, pas de hasard (le résultat doit être identique d'une fois à l'autre et sous Node 20 comme 24), aucune dépendance en plus de `three`.
 
+## Partir d'un modèle téléchargé
+
+`node tools/vehicles/origine.mjs <source.glb> <id>` découpe un GLB sous licence ouverte en coques nommées (`body_01`, la plus grosse d'abord), une matière par teinte d'origine (`t_f0c090`), le tourne vers les axes du projet et écrit `assets-src/vehicles/<id>/origine.glb` : géométrie seule, sans textures ni roues (leurs cotes sont affichées, avec la boîte et les teintes de chaque coque). Le fichier source ne va pas dans le dépôt ; sa licence, son adresse et son empreinte vont dans `CREDITS.md`. `model.mjs` relit la matière première et donne un rôle à chaque morceau, puis complète avec la boîte à outils :
+
+```js
+import { coque, lireOrigine } from '../../../tools/vehicles/origine.mjs';
+const o = lireOrigine(new URL('./origine.glb', import.meta.url));
+m.add('carrosserie', coque(o, 'body_01', 'paint_carrosserie'));                 // toute la coque
+m.add('phares', coque(o, 'body_09', { t_9090a0_metal: 'chrome', reste: 'lamp' })); // un rôle par teinte
+```
+
 ## Repères et conventions (§ 8)
 
 - **Unités** : mètres, radians.
