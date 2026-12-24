@@ -70,6 +70,20 @@ export function driftAuManche(dy: number, tenu: boolean, rayon: number = MANCHE.
   return -dy >= rayon * (tenu ? MANCHE_DRIFT.garde : MANCHE_DRIFT.prend);
 }
 
+/** Un pouce qui se repose vite au même endroit retrouve sa base, donc sa direction : délai après un doigt levé, après une coupure du système (ms). */
+export const REPOSE = { leve: 250, coupure: 1000 } as const;
+
+/** Abscisse de la base, entraînée par un pouce parti bien au-delà du cercle : revenir de l'autre côté répond tout de suite. */
+export function baseSuivie(base: number, pouce: number): number {
+  const loin = MANCHE.rayon * 1.25;
+  return Math.max(pouce - loin, Math.min(pouce + loin, base));
+}
+
+/** Écart du pouce à la base, étiré quand un bord d'écran est tout proche (`place`, px de la base à ce bord) : à fond au bord, même posé à côté. */
+export function ecartManche(dx: number, place: number): number {
+  return (dx * MANCHE.rayon) / Math.max(20, Math.min(MANCHE.rayon, place - 6));
+}
+
 /** Ce qu'une manette physique (API Gamepad, disposition standard) donne à lire. */
 export interface ManettePhysique {
   readonly axes: readonly number[];

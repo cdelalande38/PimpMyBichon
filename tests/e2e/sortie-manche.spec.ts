@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { commencerCourse, DELAI_ROUTE, HORS_CI, rentrerAuGarage } from './helpers.ts';
+import { choisirCarte, commencerCourse, DELAI_ROUTE, HORS_CI, openEntry, rentrerAuGarage } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 
@@ -130,7 +130,8 @@ test.describe('sortie de nuit : le manche garde le doigt', () => {
     await doigts.bouger(1, base.x + 30, base.y - 100);
     await expect.poll(() => lire('gaz')).toBe(1);
     expect(await lire('placement')).toBe(placement);
-    await doigts.bouger(1, base.x + 56, base.y - 100);
+    // Parti loin sur le côté, le pouce a entraîné la base : elle est à droite de lui, puis à gauche.
+    await doigts.bouger(1, base.x + 170, base.y - 100);
     await expect.poll(() => lire('placement')).toBe(1);
     expect(await lire('gaz')).toBe(1);
 
@@ -176,3 +177,88 @@ test.describe('sortie de nuit : le manche garde le doigt', () => {
 });
 
 mkdirSync(dirname(resolve('captures', 'vague-r-course', 'x')), { recursive: true });
+
+// Les pertes du pouce en paysage (« parfois j'ai une perte de focus sur le joystick virtuel », 25 décembre 2026).
+test('en paysage : le pouce gauche garde la direction dans les cas où il la perdait', async ({ page }) => {
+  test.skip(...HORS_CI);
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('./#/sortie');
+  await commencerCourse(page);
+  await expect(page.locator('.drive-chargement')).toHaveCount(0, { timeout: DELAI_ROUTE });
+  const manche = page.locator('.drive-manche');
+  const direction = async () => Number(await manche.getAttribute('data-placement'));
+  const doigts = tactile(await page.context().newCDPSession(page));
+  const y = 250;
+
+  // Tout près du bord gauche, là où tombe le pouce : le manche répond, et va jusqu'à fond.
+  await doigts.poser({ id: 1, x: 22, y });
+  await expect(manche).toHaveAttribute('data-actif', 'true');
+  expect(await direction()).toBe(0);
+  await doigts.bouger(1, 2, y);
+  await expect.poll(direction).toBe(-1);
+  await doigts.lever(1);
+  await expect(manche).toHaveAttribute('data-actif', 'false');
+  await page.waitForTimeout(300);
+
+  // Il décolle un instant et se repose au même endroit : même direction, sans rebraquer.
+  await doigts.poser({ id: 1, x: 170, y });
+  await doigts.bouger(1, 114, y);
+  await expect.poll(direction).toBe(-1);
+  await doigts.lever(1);
+  await doigts.poser({ id: 1, x: 116, y });
+  await expect.poll(direction).toBeLessThan(-0.9);
+
+  // Parti très loin à gauche, il revient de 70 px : le manche est au centre, plus à fond à gauche.
+  await doigts.bouger(1, 30, y);
+  await expect.poll(direction).toBe(-1);
+  await doigts.bouger(1, 100, y);
+  await expect.poll(async () => Math.abs(await direction())).toBeLessThan(0.05);
+  await doigts.lever(1);
+  await page.waitForTimeout(300);
+
+  // Un doigt de la main droite tombe à côté des pédales : il ne prend pas le manche, le pouce gauche le trouve libre.
+  await doigts.poser({ id: 2, x: 520, y: 200 });
+  await expect(manche).toHaveAttribute('data-actif', 'false');
+  await doigts.poser({ id: 1, x: 170, y });
+  await doigts.bouger(1, 114, y);
+  await expect.poll(direction).toBe(-1);
+  await doigts.lever(1);
+  await doigts.lever(2);
+  await page.waitForTimeout(300);
+
+  // Le pouce droit glisse hors du pavé puis revient sur les gaz : ils reprennent sans qu'il se relève.
+  const gaz = await centre(page, '.drive-pave-gaz');
+  const etatGaz = page.locator('.drive-pave-gaz');
+  await doigts.poser({ id: 2, ...gaz });
+  await expect(etatGaz).toHaveAttribute('data-appui', 'true');
+  await doigts.bouger(2, 560, gaz.y);
+  await expect(etatGaz).toHaveAttribute('data-appui', 'false');
+  await doigts.bouger(2, gaz.x, gaz.y);
+  await expect(etatGaz).toHaveAttribute('data-appui', 'true');
+  await doigts.lever(2);
+  await expect(etatGaz).toHaveAttribute('data-appui', 'false');
+  await page.screenshot({ path: resolve('captures', 'vague-r-course', '07-manche-paysage.png') });
+});
+
+test('en paysage : un pouce posé pendant le chargement prend le manche dès qu’il bouge', async ({ page }) => {
+  test.skip(...HORS_CI);
+  test.setTimeout(300_000);
+  await page.goto('./');
+  await openEntry(page, 'Jouer');
+  await choisirCarte(page, 'La Grande Muraille');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator('footer.dock').getByRole('button', { name: /^Jouer/ }).last().tap();
+  await expect(page.locator('.drive-chargement:not([data-fini])')).toBeVisible();
+  const doigts = tactile(await page.context().newCDPSession(page));
+  await doigts.poser({ id: 1, x: 150, y: 250 });
+  await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
+  await expect(page.locator('.drive-chargement')).toHaveCount(0, { timeout: DELAI_ROUTE });
+  const manche = page.locator('.drive-manche');
+  await doigts.bouger(1, 148, 250);
+  await expect(manche).toHaveAttribute('data-actif', 'true');
+  await doigts.bouger(1, 92, 250);
+  await expect.poll(async () => Number(await manche.getAttribute('data-placement'))).toBe(-1);
+  await doigts.lever(1);
+  await expect(manche).toHaveAttribute('data-actif', 'false');
+});

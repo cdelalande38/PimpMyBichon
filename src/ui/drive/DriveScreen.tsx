@@ -73,7 +73,7 @@ import {
   type MancheTenu,
 } from './Manche.tsx';
 import { TOUCHES_PAUSE } from './clavier.ts';
-import { axeManche, directionSouris } from './manche.ts';
+import { axeManche, baseSuivie, directionSouris, ecartManche, MANCHE, REPOSE } from './manche.ts';
 import { entrerManette, quitterManette, useManette, useManetteBranchee } from './manette.ts';
 import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
@@ -284,6 +284,8 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const manche = !auto && !rodeo && (paysage || commande === 'manche');
   const mancheEl = useRef<HTMLDivElement>(null);
   const stick = useRef<MancheTenu | null>(null);
+  /** Le manche qu'on vient de lâcher, le temps de s'y reposer (`REPOSE`). */
+  const lache = useRef<(MancheTenu & { jusque: number }) | null>(null);
   const [tenu, setTenu] = useState(false);
   // Une manette branchée se lit aussi, à la main (gâchettes, manche gauche, NOS).
   useManettePhysique(!auto && !finished);
@@ -351,8 +353,10 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
         // Le doigt est déjà levé : on lâche.
       }
     }
+    const coupure = event.type === 'pointercancel';
+    lache.current = { ...stick.current, jusque: performance.now() + (coupure ? REPOSE.coupure : REPOSE.leve) };
     stick.current = null;
-    if (event.type === 'pointercancel') noter('coupures');
+    if (coupure) noter('coupures');
     leverManche(mancheEl.current);
     appliquerManuel();
     setTenu(false);
@@ -363,10 +367,47 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const suivreManche = (event: { pointerId: number; clientX: number; clientY: number }): boolean => {
     const held = stick.current;
     if (!held || held.id !== event.pointerId) return false;
+    held.px = event.clientX;
+    held.py = event.clientY;
+    let dx = event.clientX - held.x;
+    if (!held.souris) {
+      held.x = baseSuivie(held.x, event.clientX);
+      dx = event.clientX - held.x;
+      dx = ecartManche(dx, dx < 0 ? held.x - held.bords[0] : held.bords[1] - held.x);
+      if (mancheEl.current) mancheEl.current.style.left = `${held.x - held.bords[0]}px`;
+    }
     // En paysage, le second pouce contrôle les pédales.
-    bougerManche(mancheEl.current, event.clientX - held.x, paysage ? 0 : event.clientY - held.y, held.souris, driftAuPouce);
+    bougerManche(mancheEl.current, dx, paysage ? 0 : event.clientY - held.y, held.souris, driftAuPouce);
     appliquerManuel();
     return true;
+  };
+
+  /**
+   * Un doigt prend le manche : celui qui se pose, ou celui qui bouge dans la zone sans tenir rien d'autre (posé pendant le
+   * chargement, ou avant de reprendre le volant). Un seul pouce le tient ; un autre doigt ne le lui vole pas, sauf s'il a
+   * été perdu en route par le navigateur.
+   */
+  const prendre = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const el = zone.current;
+    if (!el || !manche) return;
+    const box = el.getBoundingClientRect();
+    const souris = event.pointerType === 'mouse';
+    // En paysage, la moitié droite est aux pédales : un doigt tombé à côté d'elles ne prend pas le manche au pouce gauche.
+    if (paysage && !souris && event.clientX - box.left > box.width / 2) return;
+    if (stick.current !== null) {
+      const seul = event.type === 'pointerdown' && event.isPrimary;
+      if (!seul && el.hasPointerCapture(stick.current.id)) return;
+      leverManche(mancheEl.current);
+    }
+    el.setPointerCapture(event.pointerId);
+    const { clientX: px, clientY: py } = event;
+    // Le pouce qui a décollé un instant et se repose au même endroit retrouve sa base, donc sa direction.
+    const avant = lache.current;
+    const repose = !souris && avant !== null && performance.now() < avant.jusque && Math.hypot(px - avant.px, py - avant.py) < MANCHE.rayon;
+    stick.current = { id: event.pointerId, souris, x: repose ? avant.x : px, y: repose ? avant.y : py, px, py, bords: [box.left, box.right] };
+    poserManche(mancheEl.current, stick.current.x - box.left, stick.current.y - box.top);
+    suivreManche(event);
+    setTenu(true);
   };
 
   // Filet : si le navigateur ne livre plus les événements du doigt à la zone (capture perdue, doigt passé
@@ -440,17 +481,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
         const drive = useDrive.getState();
         if (!drive.input.auto && rodeo) return;
         if (!drive.input.auto && manche) {
-          // Un seul pouce tient le manche ; un autre doigt dans la zone ne le lui vole pas. Un nouveau premier
-          // doigt (le navigateur n'en voit plus d'autre posé) prend la place d'un doigt perdu en route.
-          if (stick.current !== null) {
-            if (!event.isPrimary) return;
-            leverManche(mancheEl.current);
-          }
-          zone.current?.setPointerCapture?.(event.pointerId);
-          stick.current = { id: event.pointerId, souris: event.pointerType === 'mouse', x: event.clientX, y: event.clientY };
-          poserManche(mancheEl.current, event.clientX - box.left, event.clientY - box.top);
-          appliquerManuel();
-          setTenu(true);
+          prendre(event);
           return;
         }
         zone.current?.setPointerCapture?.(event.pointerId);
@@ -470,7 +501,10 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
       onPointerMove={(event) => {
         if (suivreManche(event)) return;
         const touch = touches.current.get(event.pointerId);
-        if (!touch) return;
+        if (!touch) {
+          if (event.pointerType === 'touch' && !(event.target as Element).closest('button, .drive-pave, .drive-nos-coin')) prendre(event);
+          return;
+        }
         const drive = useDrive.getState();
         if (!drive.input.auto) {
           // L'origine reste celle de l'appui. Revenir au point de départ

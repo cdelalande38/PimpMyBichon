@@ -243,6 +243,11 @@
     padding: calc(var(--p-top) + 2.25rem) calc(var(--p-menu) + var(--gutter)) 0.5rem var(--gutter);
   }
 
+  /* En sortie, pas de colonne de boutons à gauche : la zone du pouce va jusqu'au bord de l'écran. */
+  .app > .drive-mid {
+    left: 0;
+  }
+
   .app:has(> .dock[data-taille='ferme']) > .mid {
     padding-right: calc(var(--gutter) + var(--safe-r));
   }

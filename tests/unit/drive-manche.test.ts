@@ -1,6 +1,6 @@
 // Le manche virtuel de la sortie (src/ui/drive/manche.ts) : zone morte, progressif, signes, bornes.
 import { describe, expect, it } from 'vitest';
-import { axeManche, boutonManche, directionSouris, driftAuManche, lireManche, lireManettePhysique, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
+import { axeManche, baseSuivie, boutonManche, directionSouris, driftAuManche, ecartManche, lireManche, lireManettePhysique, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
 
 const R = MANCHE.rayon;
 
@@ -63,6 +63,22 @@ describe('manche virtuel', () => {
     expect(driftAuManche(-R * 1.4, true)).toBe(true);
     expect(driftAuManche(-R * 1.2, true)).toBe(false);
     expect(driftAuManche(R * 3, true)).toBe(false);
+  });
+
+  it('un pouce parti loin entraîne la base : revenir de l’autre côté répond tout de suite', () => {
+    expect(baseSuivie(150, 100)).toBe(150);
+    const base = baseSuivie(200, 40);
+    expect(base).toBeCloseTo(40 + R * 1.25, 6);
+    expect(lireManche(40 - base, 0).steer).toBe(-1);
+    // 70 px dans l'autre sens : le manche est revenu au centre (il restait à fond à gauche avant le 25 décembre 2026).
+    expect(lireManche(110 - base, 0).steer).toBe(0);
+  });
+
+  it('posé près du bord de l’écran : à fond au bord ; ailleurs, la course entière', () => {
+    expect(ecartManche(-R, 200)).toBe(-R);
+    expect(lireManche(ecartManche(-30, 38), 0).steer).toBeLessThan(-0.9);
+    expect(lireManche(ecartManche(-20, 22), 0).steer).toBe(-1);
+    expect(lireManche(ecartManche(-3, 22), 0).steer).toBe(0);
   });
 
   it('le bouton reste dans le rayon ; valeurs folles ramenées à zéro', () => {

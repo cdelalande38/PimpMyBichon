@@ -331,9 +331,14 @@ const POS: [number, number] = [0, 0];
 export interface MancheTenu {
   souris: boolean;
   id: number;
-  /** Base, dans la zone des gestes (px). */
+  /** Base (px, dans la page). */
   x: number;
   y: number;
+  /** Dernière place du pouce (px, dans la page). */
+  px: number;
+  py: number;
+  /** Bords gauche et droit de la zone des gestes (px, dans la page). */
+  bords: readonly [number, number];
 }
 
 /** Pose le dessin du manche à sa base (coordonnées dans la zone). */
@@ -442,7 +447,8 @@ export function useAppui(action: () => void) {
 type CommandePouce = 'gaz' | 'frein' | 'drift' | 'nos' | 'rapport';
 /** Celles qui partent à l'appui. */
 const IMPULSIONS: readonly (CommandePouce | undefined)[] = ['drift', 'nos', 'rapport'];
-type AppuiPouce = { zone: CommandePouce; gaz: boolean };
+/** Sans `zone` : le pouce est sorti du pavé, toujours posé. */
+type AppuiPouce = { zone?: CommandePouce; gaz: boolean };
 
 function commandeSousLePouce(cible: Element | null): CommandePouce | undefined {
   const zone = cible?.closest('button')?.dataset.pouce;
@@ -518,12 +524,16 @@ export function usePave(retenu = false) {
       // Sous capture, event.target reste le pavé. La cible réelle suit les contours CSS des boutons.
       const cible = document.elementFromPoint(event.clientX, event.clientY);
       if (!event.currentTarget.contains(cible)) {
-        if (!retenu) lever(event);
+        if (!retenu) {
+          touches.current.set(event.pointerId, { gaz: false });
+          appliquerPedales(touches.current);
+        }
         return;
       }
       const zone = commandeSousLePouce(cible);
-      // Conserver l'appui pendant la traversée de l'espace entre deux boutons.
-      if (zone) choisir(event.pointerId, zone);
+      // Conserver l'appui pendant la traversée de l'espace entre deux boutons. Revenu sur le pavé, le pouce reprend une
+      // pédale sans se relever ; jamais Drift ni NOS, qu'il ne ferait qu'effleurer.
+      if (zone && (touches.current.get(event.pointerId)?.zone || !IMPULSIONS.includes(zone))) choisir(event.pointerId, zone);
     },
     onPointerUp: lever,
     onPointerCancel: lever,

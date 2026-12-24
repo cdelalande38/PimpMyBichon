@@ -1197,6 +1197,8 @@ body:has(.drive-top) .tuto-aide {
   color: var(--chrome);
   opacity: 1;
   pointer-events: auto;
+  /* Un pouce posé d'avance tient encore quand la route paraît : le navigateur ne le prend pas pour un défilement. */
+  touch-action: none;
   transition: opacity 400ms ease-out;
 }
 
@@ -1853,8 +1855,8 @@ body:has(.drive-top) .tuto-aide {
      « déplacer le joystick de départ en bas à gauche, c'est plus naturel ») ; la mini-carte est en haut. */
   .drive-amorce {
     bottom: calc(0.75rem + var(--safe-b));
-    /* La zone des gestes commence déjà à l'écart du bord de l'écran : le rond se cale contre son bord. */
-    left: 0.25rem;
+    /* À l'écart du bord de l'écran, que le geste retour du téléphone surveille : le pouce garde sa place des deux côtés. */
+    left: calc(var(--p-rail) + 0.25rem);
     align-items: flex-start;
     transform: none;
     text-align: left;
