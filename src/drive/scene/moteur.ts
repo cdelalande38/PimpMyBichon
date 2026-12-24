@@ -42,7 +42,7 @@ import type { QualityLevel } from '../../render/quality.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useTutos } from '../../state/tutos.ts';
 import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.ts';
-import { cameraFeel, cameraShot, guardShot } from '../cameras.ts';
+import { cameraFeel, cameraShot, chase, guardShot } from '../cameras.ts';
 import { vitesseLue, type CameraId, type CameraShot, type Director, type DriveTelemetry, type Rail, type RailPose, type VehicleFrame } from '../contrat.ts';
 import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, distanceArrivee, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
 import { rendezVousParId } from '../../data/carriere.ts';
@@ -66,6 +66,7 @@ import type { Relief } from './relief.ts';
 import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, type NightUniforms } from './materiaux.ts';
 import { bordDur, Etincelles } from './etincelles.ts';
 import { Sillage } from './sillage.ts';
+import { Filets } from './filets.ts';
 import { Glisse } from './glisse.ts';
 import { MomentMelange } from './moment.ts';
 import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, type DriveProfile } from './profil.ts';
@@ -241,6 +242,7 @@ export class DriveEngine {
   private readonly rain;
   private readonly etincelles: Etincelles;
   private readonly sillage: Sillage | null;
+  private readonly filets: Filets | null;
   private readonly glisse: Glisse;
   private readonly probe: MovingProbe;
   private readonly reflection: PlanarReflection | null;
@@ -362,6 +364,7 @@ export class DriveEngine {
     this.etincelles = new Etincelles(level === 'eco' || this.reducedMotion);
     this.sillage = level === 'eco' ? null : new Sillage();
     if (this.sillage) this.rig.group.add(this.sillage.mesh);
+    this.filets = level === 'eco' || this.reducedMotion ? null : new Filets();
     this.hidden = [this.rig.group];
     this.frameOf = { kind: vehicle.kind, position: [0, 0, 0], heading: 0, pitch: 0, roll: 0, halfLength: vehicle.halfLengthHint, halfWidth: 0.9, height: 1.4 };
     this.rail = createRail(route);
@@ -424,6 +427,7 @@ export class DriveEngine {
     this.band.layers.set(PROBE_ONLY_LAYER);
     scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
     if (this.townGlow) scene.add(this.townGlow);
+    if (this.filets) scene.add(this.filets.mesh);
     this.fogBase = fogDensity(this.profile.fogFar);
     this.fog = new FogExp2(new Color(SKY.fog), this.fogBase);
     scene.fog = this.fog;
@@ -441,6 +445,7 @@ export class DriveEngine {
     if (!a) return;
     a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
     if (this.townGlow) a.scene.remove(this.townGlow);
+    if (this.filets) a.scene.remove(this.filets.mesh);
     a.scene.fog = a.fog;
     a.scene.environment = a.environment;
     this.attached = null;
@@ -748,7 +753,7 @@ export class DriveEngine {
     this.speedFactor = Math.min(1, lue / 36);
     this.defilement = cameraId === 'poursuite' && !this.reducedMotion && !this.degraded
       && !drive.paused && !drive.slow && !motion.reversing && !cut
-      ? intensiteDefilement(lue) : 0;
+      ? intensiteDefilement(lue, chase.manque) : 0;
     uniforms.pmbTime.value = elapsed;
     uniforms.pmbVent.value = this.reducedMotion || this.level === 'eco' ? 0 : this.time;
     uniforms.pmbWet.value = off?.mouille ? 0 : sky0.wet;
@@ -831,6 +836,7 @@ export class DriveEngine {
     glisse.suivre(dt, glisse.joueur, rig.group, motion, here);
     if (this.duel && this.duelRig) glisse.suivre(dt, glisse.rival, this.duelRig.group, this.duel.pilote.pilot.motion, here);
     this.sillage?.suivre(this.time, lue, pluiePneus, look.phares * (motion.braking ? 1 : 0.68), off?.glisse ? 0 : glisse.joueur.dose, motion.drift ?? 0);
+    this.filets?.suivre(this.rail, motion, dt, look.jour, cameraId === 'poursuite' && !this.degraded && !motion.reversing);
     this.rain.visible = (wet > 0.03 || dust > 0.02) && !off?.gouttes && this.density > 0.02;
     if (this.rain.visible) {
       const rain = this.rain.material.uniforms;
@@ -1168,6 +1174,7 @@ export class DriveEngine {
     this.sky.material.dispose();
     this.etincelles.dispose();
     this.sillage?.dispose();
+    this.filets?.dispose();
     this.glisse.dispose();
     this.rain.geometry.dispose();
     this.rain.material.dispose();

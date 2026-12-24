@@ -14,7 +14,7 @@ import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import * as cameras from '../../src/drive/cameras.ts';
 import { cameraFeel, cameraShot, chase, createShot, guardShot, type GroundSampler } from '../../src/drive/cameras.ts';
 import type { CameraId, DriveInput, Rail, RailPose, VehicleFrame, Weather } from '../../src/drive/contrat.ts';
-import { createPilot, performanceDe, sampleLine, volantPour, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { createPilot, performanceRoute, sampleLine, volantPour, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 import { addRoleMesh, createChunkRelief, Relief } from '../../src/drive/scene/relief.ts';
 import { stepOf } from '../../src/drive/scene/profil.ts';
@@ -120,8 +120,8 @@ export interface Scenario {
   seconds: number;
   warmup?: number;
   relief?: GroundSampler | null;
-  /** Tremblement voulu de la caméra à haute vitesse (CAMERA_FEEL) : coupé par défaut. */
-  shake?: boolean;
+  /** « Moins de mouvement » demandé par le téléphone : ni champ, ni rapprochement, ni tremblement voulu. */
+  reduit?: boolean;
   seed?: number;
   /** Coupures du manche imposées (s), au lieu du tirage de `coupures` (joueur « coupure »). */
   cuts?: Array<[number, number]>;
@@ -221,7 +221,7 @@ function jouer(joueur: Joueur, pilot: PilotWithProfile, pose: RailPose, input: D
  */
 export function rejouer(sc: Scenario): Trace {
   const kind = sc.vehicle.kind;
-  const pilot = createPilot(sc.rail, performanceDe(sc.vehicle, sc.build));
+  const pilot = createPilot(sc.rail, performanceRoute(sc.vehicle, sc.build));
   if (sc.meteo) pilot.setWeather(sc.meteo);
   const halfWidth = kind === 'bike' ? 0.45 : 0.95;
   const height = kind === 'bike' ? 1.2 : 1.4;
@@ -241,7 +241,7 @@ export function rejouer(sc: Scenario): Trace {
   const shot = createShot();
   const orbit = { yaw: 0.6, pitch: 0.28, distance: 7.5 };
   const reduced = cameraFeel.reducedMotion;
-  cameraFeel.reducedMotion = !sc.shake;
+  cameraFeel.reducedMotion = sc.reduit ?? false;
   chase.time = Number.NaN;
   // Mémoire de la garde (absente de l'ancien code).
   const memoire = (cameras as unknown as { guard?: { lastId: string } }).guard;

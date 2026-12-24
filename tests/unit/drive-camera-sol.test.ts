@@ -74,6 +74,21 @@ describe('grille de hauteurs', () => {
   });
 });
 
+describe('relief des tronçons', () => {
+  it('au bord d’un pont, la route du dessous reste plate : pas de rampe entre les deux niveaux', () => {
+    const relief = new Relief();
+    const troncon = createChunkRelief();
+    addRoleMesh(troncon, 'chaussee', [-40, 0, -40, 40, 0, -40, 40, 0, 40, -40, 0, 40], [0, 1, 2, 0, 2, 3], 0, 0, 0);
+    addRoleMesh(troncon, 'ouvrage', [0, 7, -40, 10, 7, -40, 10, 7, 40, 0, 7, 40], [0, 1, 2, 0, 2, 3], 0, 0, 0);
+    relief.set(0, troncon);
+    for (let x = -6; x <= 16; x += 0.25) expect(relief.ground(x, 3, 1.8), `x ${x}`).toBeCloseTo(0, 6);
+    // Dessus, on est bien sur le pont ; hors de tout tronçon, rien.
+    expect(relief.ground(5, 3, 8)).toBeCloseTo(7, 6);
+    expect(relief.ground(5, 3)).toBeCloseTo(7, 6);
+    expect(relief.ground(300, 300, 1.8)).toBeNaN();
+  });
+});
+
 /** Sonde d'essai : sol plat à 0, une butte de 5 m entre x = −12 et x = −7, un toit à 6 m au-delà de z = 20. */
 const TEST_GROUND: GroundSampler = {
   ground: (x) => (x > -12 && x < -7 ? 5 : 0),

@@ -236,17 +236,39 @@ export class Relief implements GroundSampler {
     return this.chunks.size;
   }
 
+  /**
+   * Interpolé entre quatre cases, chacune à SON niveau : mélanger d'abord les niveaux hauts dressait, au bord d'un pont,
+   * une rampe invisible en travers de la route du dessous (caméra relevée de 0,7 m en une image).
+   */
   ground(x: number, z: number, y = Infinity): number {
-    // Niveaux haut et bas de tous les tronçons qui couvrent le point (ils se chevauchent), puis le choix.
+    const fx = x / RELIEF_CELL - 0.5;
+    const fz = z / RELIEF_CELL - 0.5;
+    const ix = Math.floor(fx);
+    const iz = Math.floor(fz);
+    let sum = 0;
+    let best = Number.NaN;
+    for (let i = 0; i < 4; i += 1) {
+      const dx = i & 1;
+      const dz = i >> 1;
+      const h = this.caseAt(ix + dx, iz + dz, y);
+      sum += h * (dx ? fx - ix : 1 - fx + ix) * (dz ? fz - iz : 1 - fz + iz);
+      if (h === h && !(best >= h)) best = h;
+    }
+    // Une case inconnue : la plus haute des autres (prudent pour une caméra).
+    return sum === sum ? sum : best;
+  }
+
+  /** Le sol d'une case pour qui est à la hauteur `y`, tous tronçons confondus (ils se chevauchent) ; NaN si rien n'y est posé. */
+  private caseAt(ix: number, iz: number, y: number): number {
     let hi = Number.NaN;
     let lo = Number.NaN;
     for (const c of this.chunks.values()) {
-      const h = c.ground.level(x, z, false);
+      const h = c.ground.at(ix, iz);
       if (h === h && !(hi >= h)) hi = h;
     }
     if (!(y < hi - 0.3)) return hi;
     for (const c of this.chunks.values()) {
-      const l = c.ground.level(x, z, true);
+      const l = c.ground.at(ix, iz, true);
       if (l === l && !(lo <= l)) lo = l;
     }
     return pickLayer(hi, lo, y);

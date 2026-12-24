@@ -3,10 +3,10 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing';
 import { Uniform } from 'three';
 
-/** Ouverture progressive entre 65 et 200 km/h, saturée au-delà. */
-export function intensiteDefilement(speed: number): number {
+/** Ouverture progressive entre 65 et 200 km/h, saturée au-delà ; traînées allongées de la moitié de la part du cadran que la route ne montre pas (`chase.manque`). */
+export function intensiteDefilement(speed: number, manque = 0): number {
   const x = Math.max(0, Math.min(1, (speed - 18) / 38));
-  return x * x * (3 - 2 * x);
+  return x * x * (3 - 2 * x) * (1 + 0.5 * manque);
 }
 
 const shader = /* glsl */ `

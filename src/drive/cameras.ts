@@ -33,6 +33,9 @@
 // rapproche au freinage, d'après l'accélération lissée du pilote (`motion.pull`, sans les à-coups des
 // passages de rapport) ; un léger tremblement à haute vitesse, fonction du temps (déterministe), coupé
 // si le téléphone demande moins de mouvement.
+//
+// Allure réduite (24 décembre 2026 : « réduire la vitesse […] tout en gardant une impression de vitesse ») : la route
+// défile moins vite que ne le dit le cadran. La poursuite se rapproche d'autant (CAMERA_ALLURE, `chase.manque`).
 
 import { liveNos } from '../data/nos.ts';
 import { CAMERA_RODEO } from '../data/rodeo.ts';
@@ -75,6 +78,24 @@ export const CAMERA_FEEL = {
   shakeMax: 0.005,
 } as const;
 
+/**
+ * Poursuite quand le véhicule avance moins vite que ne le dit le cadran (`chase.manque`) ; nul quand les deux vitesses sont
+ * égales (Rodéo). Portrait, paysage : debout, l'image est étroite, la caisse y boucherait la route si l'on s'approchait autant.
+ */
+export const CAMERA_ALLURE = {
+  /** Part de vitesse manquante où l'effet est entier (≈ 200 km/h au cadran). */
+  plein: 0.45,
+  /** Rapprochement, en part de la distance au pare-chocs arrière. */
+  approche: [0.2, 0.5],
+  /** Abaissement (m) et champ ajouté (degrés). */
+  bas: [0.2, 0.2],
+  champ: [2, 4],
+  /** Virage devant (m) : entre ces deux rayons, la caméra reprend son recul entier, pour que la caisse ne cache pas la corde. */
+  virage: { devant: 56, pas: 8, large: 200, serre: 80 },
+  /** Temps du rapprochement et du recul (s). */
+  tau: 0.4,
+} as const;
+
 /** Retard des caméras sur le véhicule en courbe, et inclinaison de l'embarquée : réglages et bornes. */
 export const CHASE = {
   /** Retard sur le cap (s) et écart de cap le plus fort (rad, ≈ 15°). */
@@ -108,9 +129,29 @@ export const CHASE = {
 /**
  * Mémoire du retard (une seule scène à la fois) : cap et écart latéral de la caméra, temps et abscisse
  * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés ; `flanc` : 1 la rasante à gauche, −1 à droite ;
- * `serre` : dernier instant où la gauche manquait de place.
+ * `serre` : dernier instant où la gauche manquait de place ; `manque` : part du cadran que la route ne montre pas, lissée ;
+ * `proche` : rapprochement qui en découle (0 à 1), nul avant un virage serré.
  */
-export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0, flanc: 1, serre: Number.NaN };
+export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0, manque: 0, proche: 0, flanc: 1, serre: Number.NaN };
+
+/** Part de la vitesse du cadran que le véhicule ne fait pas vraiment (0 : les deux sont égales, ou moins de mouvement). */
+export const manqueAllure = (motion: DriveMotion): number => {
+  const lue = vitesseLue(motion);
+  return !cameraFeel.reducedMotion && lue > motion.speed ? 1 - motion.speed / lue : 0;
+};
+
+/** Rapprochement voulu (0 à 1) : la part manquante, effacée quand un virage serré arrive. Sans allocation. */
+function procheVoulu(rail: Rail, motion: DriveMotion): number {
+  const A = CAMERA_ALLURE;
+  const manque = Math.min(1, manqueAllure(motion) / A.plein);
+  if (manque === 0) return 0;
+  let courbure = 0;
+  for (let d = 0; d <= A.virage.devant; d += A.virage.pas) {
+    courbure = Math.max(courbure, Math.abs(rail.poseAt(motion.s + d, scratch).curvature));
+  }
+  const x = Math.min(1, Math.max(0, (courbure - 1 / A.virage.large) / (1 / A.virage.serre - 1 / A.virage.large)));
+  return manque * (1 - x * x * (3 - 2 * x));
+}
 
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -132,18 +173,27 @@ export function followChase(frame: VehicleFrame, motion: DriveMotion, rail: Rail
     chase.lag = 0;
     chase.slide = 0;
     chase.lastSpeed = chase.speed = vitesseLue(motion);
+    chase.manque = manqueAllure(motion);
+    chase.proche = procheVoulu(rail, motion);
     return Number.NaN;
   }
   if (dt === 0) {
     // Une pose d’essai peut changer la vitesse sans avancer l’horloge.
-    if (vitesseLue(motion) !== chase.lastSpeed) chase.lastSpeed = chase.speed = vitesseLue(motion);
+    if (vitesseLue(motion) !== chase.lastSpeed) {
+      chase.lastSpeed = chase.speed = vitesseLue(motion);
+      chase.manque = manqueAllure(motion);
+      chase.proche = procheVoulu(rail, motion);
+    }
     return 0;
   }
   chase.lastSpeed = vitesseLue(motion);
   chase.time = time;
   chase.s = motion.s;
   // La focale et la hauteur suivent la même vitesse filtrée, y compris au contact.
-  chase.speed += (chase.lastSpeed - chase.speed) * (1 - Math.exp(-dt / 0.22));
+  const part = 1 - Math.exp(-dt / 0.22);
+  chase.speed += (chase.lastSpeed - chase.speed) * part;
+  chase.manque += (manqueAllure(motion) - chase.manque) * part;
+  chase.proche += (procheVoulu(rail, motion) - chase.proche) * (1 - Math.exp(-dt / CAMERA_ALLURE.tau));
   chase.heading += wrap(heading - chase.heading) * (1 - Math.exp(-dt / C.tau));
   chase.lag = Math.max(-C.max, Math.min(C.max, wrap(chase.heading - heading)));
   chase.heading = heading + chase.lag;
@@ -422,20 +472,26 @@ export function cameraShot(
       // Recul à l'accélération, rapprochement au freinage ; plus bas avec la vitesse et la poussée.
       // Lisser la course de la caméra après limitation : un contact de roue
       // ou un changement de rapport ne doit pas faire pomper le cadrage.
-      const swing = Math.max(-F.pullFwdMax, Math.min(F.pullBackMax, pull * F.pullBack));
+      // L'élan se lit au cadran : vraie = cadran × (1 − manque), donc accélération vraie = celle du cadran × (1 − manque)².
+      // Par `proche` (le même manque, effacé en virage) : l'élan non plus n'y rapproche ni n'y abaisse davantage la caméra.
+      const swing = Math.max(-F.pullFwdMax, Math.min(F.pullBackMax, (pull / (1 - chase.proche * CAMERA_ALLURE.plein) ** 2) * F.pullBack));
       // En pause ou en seconde passe de rendu, conserver exactement le cadrage.
       const suivi = dt > 0 || (dt === 0 && pull === chase.pull);
       chase.pull = pull;
       chase.swing += (swing - chase.swing) * (suivi ? 1 - Math.exp(-dt / 0.26) : 1);
       const R = cameraFeel.rodeo ? CAMERA_RODEO[cockpit.aspect < 1 ? 'debout' : 'couche'] : null;
       const lance = Math.min(1, chase.speed / CAMERA_RODEO.vitesse);
-      const back = (R ? frame.halfLength + R.recul[0] + (R.recul[1] - R.recul[0]) * lance : frame.halfLength * 2 + 4) + chase.swing + liveNos.recul;
+      const A = CAMERA_ALLURE;
+      const manque = Math.min(1, chase.manque / A.plein);
+      const couche = landscapeShare(cockpit.aspect);
+      const approche = (frame.halfLength + 4) * (A.approche[0] + (A.approche[1] - A.approche[0]) * couche) * chase.proche;
+      const back = (R ? frame.halfLength + R.recul[0] + (R.recul[1] - R.recul[0]) * lance : frame.halfLength * 2 + 4) - approche + chase.swing + liveNos.recul;
       // Au recul, dégager la chaussée derrière le pare-chocs sans retourner la vue.
       const manoeuvre = motion.reversing ? Math.min(1, motion.speed / 2) : 0;
       const vitesse = chase.speed;
       // Un peu plus de chaussée visible à l'horizon, sans incliner la caisse.
       const elan = cameraFeel.reducedMotion || motion.reversing ? 0 : Math.min(1, Math.max(0, (vitesse - 12) / 38));
-      const lower = 0.16 * elan + F.speedLower * Math.min(1, vitesse / F.fovFull) + Math.min(F.lowerMax, Math.max(0, chase.swing / F.pullBack) * F.lower) - manoeuvre * 1.15;
+      const lower = 0.16 * elan + F.speedLower * Math.min(1, vitesse / F.fovFull) + Math.min(F.lowerMax, Math.max(0, chase.swing / F.pullBack) * F.lower) + (A.bas[0] + (A.bas[1] - A.bas[0]) * couche) * chase.proche - manoeuvre * 1.15;
       extendedPose(rail, motion.s - back, scratch);
       // En retard sur la place, puis sur le cap : le point tourne autour du véhicule de l'écart de cap.
       lateralPoint(scratch, motion.offset + chase.slide + (R?.cote ?? 0), frame.height + (R ? R.hauteur[0] + (R.hauteur[1] - R.hauteur[0]) * lance : 1.1 - lower) + shakeY, out.position);
@@ -459,7 +515,7 @@ export function cameraShot(
       const visée = frame.halfLength * (0.43 - 1.08 * manoeuvre);
       const aCote = R?.vise ?? 0;
       set(out.target, px + Math.cos(capMarche) * visée + lx * aCote, py + frame.height * (0.93 - 0.57 * manoeuvre) + 0.38 * elan, pz - Math.sin(capMarche) * visée + lz * aCote);
-      out.fov = 50 + speedFov(vitesse) + 3.2 * elan + nosFov + (R ? CAMERA_RODEO.champ[0] + (cameraFeel.reducedMotion ? 0 : (CAMERA_RODEO.champ[1] - CAMERA_RODEO.champ[0]) * lance) : 0);
+      out.fov = 50 + speedFov(vitesse) + 3.2 * elan + nosFov + (A.champ[0] + (A.champ[1] - A.champ[0]) * couche) * manque + (R ? CAMERA_RODEO.champ[0] + (cameraFeel.reducedMotion ? 0 : (CAMERA_RODEO.champ[1] - CAMERA_RODEO.champ[0]) * lance) : 0);
       return out;
     }
     case 'rasante': {

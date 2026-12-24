@@ -16,7 +16,7 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { VEHICLES, vehicleById } from '../../src/data/vehicles.ts';
-import { CAMERA_GUARD, cameraShot, createShot, guard, guardShot, type GroundSampler } from '../../src/drive/cameras.ts';
+import { CAMERA_GUARD, cameraShot, cockpit, createShot, guard, guardShot, type GroundSampler } from '../../src/drive/cameras.ts';
 import { CAMERA_IDS, type CameraId, type DriveMotion, type Rail, type VehicleFrame } from '../../src/drive/contrat.ts';
 import { createPilot, performanceDe, PILOT } from '../../src/drive/pilote.ts';
 import { createRail } from '../../src/drive/rail.ts';
@@ -103,7 +103,7 @@ describe('garde au sol : plus de saut de caméra d’une image à l’autre', ()
       const tr = rejouer({
         rail: createRail(route), relief: chargerRelief(id, route), vehicle: vehicleById('concept')!,
         camera: 'poursuite', cadence: 'irreguliere', joueur: 'auto', meteo: 'pluie',
-        from: 120, seconds: mode === 'libre' ? 20 : 160, shake: true,
+        from: 120, seconds: mode === 'libre' ? 20 : 220,
         commande(input, t) {
           input.auto = mode === 'auto';
           input.assist = mode !== 'libre';
@@ -137,6 +137,29 @@ describe('garde au sol : plus de saut de caméra d’une image à l’autre', ()
       const y = tremblement(tr, tr.screenY);
       expect(y.pic, cadence).toBeLessThan(25);
       expect(y.saut, cadence).toBeLessThan(4);
+    }
+  }, 60_000);
+
+  // La poursuite vise le véhicule : il reste en place à l'écran quand c'est le décor qui saute. On suit donc l'axe de la caméra.
+  it.skipIf(!carteFabriquee('monaco-ville'))('monaco-ville, s 330 à 380 : le décor ne saute pas non plus, sous le pont, debout et couché', () => {
+    const route = chargerRoute('monaco-ville');
+    const rail = createRail(route);
+    const relief = chargerRelief('monaco-ville', route);
+    const { aspect } = cockpit;
+    try {
+      for (const format of [390 / 844, 844 / 390]) {
+        cockpit.aspect = format;
+        for (const vehicle of [cox, sportive]) for (const joueur of ['auto', 'vite'] as Joueur[]) for (const cadence of ['irreguliere', '60'] as Cadence[]) {
+          const tr = rejouer({ rail, vehicle, camera: 'poursuite', cadence, joueur, from: 330, seconds: 5, warmup: 0.5, relief });
+          expect(tr.s[tr.count - 1]).toBeGreaterThan(370);
+          let saut = 0;
+          for (let i = 1; i < tr.count; i += 1) saut = Math.max(saut, Math.abs(tr.camPitch[i]! - tr.camPitch[i - 1]!));
+          // 0,01 rad : 3 px d'un écran couché de 390 px de haut. Avant : jusqu'à 0,1.
+          expect(saut, `${vehicle.id} ${joueur} ${cadence} ${format}`).toBeLessThan(0.01);
+        }
+      }
+    } finally {
+      cockpit.aspect = aspect;
     }
   }, 60_000);
 
