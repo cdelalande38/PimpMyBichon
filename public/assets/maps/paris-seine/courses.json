@@ -11,53 +11,53 @@
     "boucle": {
       "tour1": {
         "auto": 803.8,
-        "main": 291.4,
+        "main": 286.4,
         "vehicules": {
           "bobber": {
             "auto": 803.8,
-            "main": 291.4
+            "main": 286.4
           },
           "concept": {
             "auto": 803.7,
-            "main": 211.4
+            "main": 205.3
           },
           "cox": {
             "auto": 807.7,
-            "main": 364.3
+            "main": 356.8
           },
           "sportive": {
             "auto": 803.8,
-            "main": 205.8
+            "main": 200.1
           },
           "van": {
             "auto": 805.4,
-            "main": 335.4
+            "main": 323.8
           }
         }
       },
       "tours3": {
         "auto": 2407,
-        "main": 870.2,
+        "main": 855.9,
         "vehicules": {
           "bobber": {
             "auto": 2407,
-            "main": 870.2
+            "main": 855.9
           },
           "concept": {
             "auto": 2406.8,
-            "main": 629.7
+            "main": 611
           },
           "cox": {
             "auto": 2416.3,
-            "main": 1089.7
+            "main": 1068.5
           },
           "sportive": {
             "auto": 2407,
-            "main": 613
+            "main": 595.9
           },
           "van": {
             "auto": 2411,
-            "main": 998.7
+            "main": 965.1
           }
         }
       }
@@ -65,27 +65,27 @@
     "tour": {
       "tour1": {
         "auto": 308.2,
-        "main": 110.6,
+        "main": 107.7,
         "vehicules": {
           "bobber": {
             "auto": 308.2,
-            "main": 110.6
+            "main": 107.7
           },
           "concept": {
             "auto": 308.2,
-            "main": 82.4
+            "main": 79
           },
           "cox": {
             "auto": 309.5,
-            "main": 137.4
+            "main": 132.8
           },
           "sportive": {
             "auto": 308.2,
-            "main": 79.1
+            "main": 75.7
           },
           "van": {
             "auto": 308.7,
-            "main": 129.7
+            "main": 124.6
           }
         }
       }
@@ -93,27 +93,27 @@
     "notre-dame": {
       "tour1": {
         "auto": 299.9,
-        "main": 108.3,
+        "main": 107.8,
         "vehicules": {
           "bobber": {
             "auto": 299.9,
-            "main": 108.3
+            "main": 107.8
           },
           "concept": {
             "auto": 299.8,
-            "main": 73.2
+            "main": 72.6
           },
           "cox": {
             "auto": 302.1,
-            "main": 136.7
+            "main": 137
           },
           "sportive": {
             "auto": 299.8,
-            "main": 72.5
+            "main": 71.8
           },
           "van": {
             "auto": 300.8,
-            "main": 122.7
+            "main": 121.6
           }
         }
       }
@@ -121,27 +121,27 @@
     "concorde": {
       "tour1": {
         "auto": 171.7,
-        "main": 68.2,
+        "main": 66.9,
         "vehicules": {
           "bobber": {
             "auto": 171.7,
-            "main": 68.2
+            "main": 66.9
           },
           "concept": {
             "auto": 171.7,
-            "main": 52.2
+            "main": 50.8
           },
           "cox": {
             "auto": 174.1,
-            "main": 91.8
+            "main": 89
           },
           "sportive": {
             "auto": 171.7,
-            "main": 50.7
+            "main": 49.8
           },
           "van": {
             "auto": 172.6,
-            "main": 83.2
+            "main": 81.5
           }
         }
       }

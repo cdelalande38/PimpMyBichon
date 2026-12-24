@@ -41,7 +41,7 @@ describe('Tunnel sans une égratignure', () => {
         expect(pilote.contact).toBe(0);
       }
       expect(vitesseCorde).toBeGreaterThan(38);
-      expect(vitesseCorde).toBeLessThan(48);
+      expect(vitesseCorde).toBeLessThan(56); // sans dosage, il y passe à 74 km/h et touche
       expect(pilote.motion.speed * 3.6).toBeGreaterThan(75);
     }
     // Hors de l'épreuve, le même geste à fond touche encore réellement le bord.

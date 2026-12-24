@@ -23,10 +23,10 @@ export const SIMULATION = {
   dt: 0.1,
   /**
    * Conduite à la main : part visée en courbe de ce que tiennent les pneus, part du freinage le plus fort. 0,92 jusqu'au
-   * 24 décembre 2026 : les pneus du joueur tiennent plus depuis (`PILOT.free.tenue` de 1,4 à 2), les médailles et
-   * l'adversaire gardent leur allure.
+   * 24 décembre 2026. Depuis, les pneus tiennent plus (`PILOT.free.tenue` de 1,4 à 2) ; à 0,8, un joueur au pouce garde
+   * le même écart au temps d'or qu'avant (mesuré sur Miami et Monaco, cinq véhicules).
    */
-  marge: 0.644,
+  marge: 0.8,
   /** Sur la trajectoire arrondie, accepter un léger glissement. */
   audace: 1.2,
   frein: 0.8,
