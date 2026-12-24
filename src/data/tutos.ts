@@ -305,7 +305,7 @@ export const TUTOS: readonly Tuto[] = [
     etapes: [
       { texte: 'La fiche dit tout avant de partir : météo, moment, format, lieu et départ. C’est imposé : à toi de préparer le véhicule.', cible: '.carriere-fiche-conditions' },
       { texte: 'Remplis l’objectif pour passer au suivant : finir, ou décrocher la médaille demandée. La prime tombe une seule fois.', cible: '.carriere-fiche-enjeu' },
-      { texte: '« À préparer » te souffle quoi régler au garage. Une contrainte, comme « Sans NOS », se vérifie à l’arrivée.', cible: '.carriere-fiche-conseil' },
+      { texte: '« À préparer » te souffle quoi régler au garage. Une contrainte ratée, comme toucher le bord, s’affiche tout de suite.', cible: '.carriere-fiche-conseil' },
       { texte: 'Le gros bouton du bas t’envoie sur la grille. « Les saisons » : revois une épreuve et rejoue-la pour faire mieux.', cible: '.carriere-go, .carriere-saisons-bouton' },
     ],
   },

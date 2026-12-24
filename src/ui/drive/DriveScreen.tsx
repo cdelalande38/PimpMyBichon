@@ -253,7 +253,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const brake = useDrive((state) => state.input.brake);
   const placement = useDrive((state) => Math.sign(state.input.steer ?? 0));
   const commande = useDrive((state) => state.commande);
-  // Au format Drift, libre d'office (src/state/drive.ts, `directionDe`).
+  // Au format Drift, sa préférence à part (src/state/drive.ts, `directionDe`).
   const libre = useDrive((state) => directionDe(state) === 'libre');
   // En portrait, un seul pouce : le haut du manche tient DRIFT (au format Drift seulement, ailleurs rien ne change).
   const driftAuPouce = useDrive((state) => state.format === 'drift') && !paysage;
@@ -885,7 +885,8 @@ export function DriveScreen() {
   // Au clavier : Entrée, Espace ou la touche des gaz.
   useToucheLancement(auto && prete && !pause && !reglages.ouvert, reprendre);
   usePauseClavier(!apercu && prete && !reglages.ouvert && !quitter);
-  usePauseManette(!apercu && !auto && prete && !reglages.ouvert && !quitter);
+  // Sous pilote automatique, Start rend le volant ; il ne fait que refermer une pause déjà ouverte.
+  usePauseManette(!apercu && (!auto || pause) && prete && !reglages.ouvert && !quitter);
   // Une rotation relâche les contacts tactiles, pas les touches encore enfoncées.
   useClavier(!auto && prete);
   useSecousseTrottoir();
