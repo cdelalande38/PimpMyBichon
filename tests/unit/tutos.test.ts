@@ -31,6 +31,7 @@ const ECRANS_ATTENDUS: EcranKey[] = [
   'jouer:carriere',
   'jouer:duel',
   'jouer:drift',
+  'sortie:rodeo',
 ];
 
 describe('données des tutos', () => {
@@ -111,6 +112,7 @@ describe('écran courant', () => {
     ];
     for (const [route, ecran] of routes) expect(ecranCourant({ ...base, route, vue: 'interieur' }), route.name).toBe(ecran);
     expect(ecranCourant({ ...base, vue: 'interieur' })).toBe('vue:interieur');
+    expect(ecranCourant({ ...base, route: { name: 'sortie' }, rodeo: true })).toBe('sortie:rodeo');
     expect(ecranDuGarage('accueil')).toBe(true);
     expect(ecranDuGarage('entree:ambiance')).toBe(true);
     expect(ecranDuGarage('vue:interieur')).toBe(true);

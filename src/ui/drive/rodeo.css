@@ -1,0 +1,274 @@
+/* Le mode « Rodéo » (src/ui/drive/Rodeo.tsx) : le compte-tours au milieu en haut, dans les deux sens de l'écran ; la
+   place à sa gauche, la distance à sa droite, le verdict dessous ; GAZ en bas à gauche, RAPPORT et NOS en bas à droite. */
+
+.drive-top[data-rodeo] {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.drive-top[data-rodeo] .drive-dial {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: clamp(9rem, 44vw, 12rem);
+}
+
+.drive-top[data-rodeo] .drive-top-droite {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.drive-top[data-rodeo] .drive-feux-place {
+  position: relative;
+  top: auto;
+  left: auto;
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  width: auto;
+}
+
+.drive-top[data-rodeo] .drive-feux {
+  top: 0.375rem;
+}
+
+.rodeo-ecart,
+.rodeo-reste {
+  display: grid;
+  justify-items: center;
+  align-self: end;
+  margin: 0;
+  color: var(--chrome);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px 3px #000, 0 0 10px #000;
+}
+
+.rodeo-ecart {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+}
+
+.rodeo-reste {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.rodeo-ecart b,
+.rodeo-reste b {
+  font: 400 1.75rem var(--display);
+}
+
+/* Le verdict, sous les feux : en grand, une ligne ou deux, puis il s'efface. */
+.rodeo-annonce {
+  position: absolute;
+  top: calc(100% + 2.875rem);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter));
+  margin: 0;
+  padding: 0.25rem 0.875rem;
+  border-radius: 999px;
+  background: rgba(10, 9, 17, 0.82);
+  color: var(--chrome);
+  font: 400 1.25rem var(--display);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.rodeo-annonce:empty {
+  display: none;
+}
+
+.rodeo-annonce[data-note='parfait'] {
+  color: #7dffb4;
+}
+
+.rodeo-annonce[data-note='correct'] {
+  color: #ffcf6b;
+}
+
+.rodeo-annonce[data-note='rate'] {
+  color: #ff9a87;
+}
+
+.rodeo-annonce[data-note='conseil'] {
+  font-family: var(--body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* Zones du cadran : au feu, le régime de départ ; en course, le passage, et le NOS en bleu sur l'anneau du dedans. */
+.ct-main {
+  fill: none;
+  stroke-width: 6;
+  stroke: var(--ct-vert);
+}
+
+.ct-main[data-part='correct'] {
+  opacity: 0.35;
+}
+
+.ct-main[data-zone='nos'] {
+  stroke: #5b9dff;
+  stroke-width: 5;
+}
+
+.drive-dial[data-tenu='true'] .ct-main:not([data-zone='depart']),
+.drive-dial[data-tenu='false'] .ct-main[data-zone='depart'],
+.drive-dial[data-dernier='true'] .ct-main[data-zone='passage'],
+.drive-dial[data-bleu='false'] .ct-main[data-zone='nos'] {
+  display: none;
+}
+
+/* Les trois boutons. */
+.rodeo-pave {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 13rem;
+  pointer-events: none;
+}
+
+.rodeo-pave > button {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font: 400 1.125rem/1.1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.rodeo-pave svg {
+  width: 1.75rem;
+}
+
+.rodeo-pave .drive-pave-gaz {
+  bottom: calc(1rem + var(--safe-b));
+  left: calc(var(--gutter) + var(--safe-l));
+  width: 6.5rem;
+  height: 6.5rem;
+  background: radial-gradient(circle at 50% 20%, #165745e6, #0b141ce6 85%);
+  color: #94ffcb;
+}
+
+.rodeo-pave .drive-pave-gaz[data-appui='true'] {
+  background: #4aeda1;
+  color: #052318;
+}
+
+.rodeo-pave .rodeo-rapport {
+  right: calc(var(--gutter) + var(--safe-r));
+  bottom: calc(1rem + var(--safe-b));
+  width: 7rem;
+  height: 7rem;
+  background: radial-gradient(circle at 50% 20%, #5b3d10e6, #17120ae6 85%);
+  color: #ffd27a;
+}
+
+.rodeo-pave[data-passe='oui'] .rodeo-rapport,
+.rodeo-pave .rodeo-rapport:active {
+  background: #4aeda1;
+  color: #052318;
+  box-shadow: 0 0 22px #4aeda1aa;
+}
+
+.rodeo-pave .drive-nos {
+  right: calc(var(--gutter) + var(--safe-r) + 5rem);
+  bottom: calc(8.125rem + var(--safe-b));
+  width: 4.75rem;
+  height: 4.75rem;
+  border: none;
+}
+
+.rodeo-pave[data-envoi='oui'] .drive-nos {
+  background: radial-gradient(circle, #2f74ff 0 66%, transparent 67%), conic-gradient(#8fd8ff var(--reserve, 100%), rgba(233, 230, 242, 0.14) 0);
+  color: #fff;
+  box-shadow: 0 0 22px #5b9dffcc;
+}
+
+.rodeo-pave .drive-nos[data-nos='vide'] {
+  opacity: 0.45;
+}
+
+/* La touche ne se dit que là où il y a un clavier. */
+.rodeo-rapport small {
+  display: none;
+  font: 600 0.625rem var(--body);
+  text-transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rodeo-rapport small {
+    display: block;
+  }
+}
+
+.rodeo-detail b {
+  color: var(--chrome);
+}
+
+/* « Route glissante » au menu. */
+.drive-entry .rodeo-glisse {
+  margin: 0;
+  color: var(--ambre);
+  font-size: 0.8125rem;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .drive-top[data-rodeo] .drive-dial {
+    width: min(9.5rem, 38dvh);
+  }
+
+  .rodeo-ecart,
+  .rodeo-reste {
+    grid-row: 1;
+    align-self: start;
+    margin: 0.25rem 1rem 0;
+  }
+
+  /* Couché, texte très grand : la hauteur commande, sinon l'annonce passe sur les boutons. */
+  .rodeo-annonce {
+    top: calc(100% + 2.75rem);
+    padding-block: 0.125rem;
+    font-size: min(1.25rem, 5dvh);
+  }
+
+  .rodeo-annonce[data-note='conseil'] {
+    font-size: min(0.9375rem, 4dvh);
+  }
+
+  .rodeo-pave > button {
+    font-size: min(1.125rem, 4.7dvh);
+  }
+
+  .rodeo-pave .drive-pave-gaz {
+    width: min(6.5rem, 29dvh);
+    height: min(6.5rem, 29dvh);
+  }
+
+  .rodeo-pave .rodeo-rapport {
+    width: min(7rem, 31dvh);
+    height: min(7rem, 31dvh);
+  }
+
+  .rodeo-pave .drive-nos {
+    right: calc(var(--gutter) + var(--safe-r) + min(7.5rem, 33dvh));
+    bottom: calc(min(3.5rem, 14dvh) + var(--safe-b));
+    width: min(4.75rem, 21dvh);
+    height: min(4.75rem, 21dvh);
+  }
+}

@@ -5,7 +5,7 @@
 // fiche du prochain rendez-vous (ce que portait son bouton rond du garage : sa météo et son numéro).
 
 import { formatSpec } from '../../../data/courses.ts';
-import { mapById } from '../../../data/maps.ts';
+import { cartesDuFormat, mapById } from '../../../data/maps.ts';
 import { formatDuMode, MODES_JEU, modeDe, type ModeJeu } from '../../../data/modes.ts';
 import { ADVERSAIRES } from '../../../data/adversaires.ts';
 import { useDuel } from '../../../drive/adversaire/choix.ts';
@@ -38,7 +38,7 @@ export function EtapeMode() {
   const entamee = reussis > 0 || saisonNumero > 1;
   // La sortie libre à reprendre : le choix fait dans la séance, sinon la dernière sortie gardée.
   const memo = choix.map !== null ? choix : derniere;
-  const carteReprise = mapById(memo?.map);
+  const carteReprise = mapById(memo?.map, cartesDuFormat(format));
   const suite = reprise(entamee, aCarriere && courant !== null, derniere, carteReprise !== undefined);
   const dernierMode = modeDe(format, duelActif && ADVERSAIRES.length > 0);
   const rendezVous = courant ? `Rendez-vous ${numero} sur ${total}${saisonNumero > 1 ? ` (saison ${saisonNumero})` : ''} · ${courant.titre}` : null;
@@ -48,7 +48,6 @@ export function EtapeMode() {
       push(niveauCarriere());
       return;
     }
-    if (mode.id === 'rodeo') return;
     const drive = useDrive.getState();
     drive.setFormat(formatDuMode(mode.id, drive.format));
     useDuel.getState().setActif(mode.id === 'duel');
@@ -63,7 +62,7 @@ export function EtapeMode() {
     const drive = useDrive.getState();
     drive.chooseMap(carteReprise.id);
     drive.chooseStart(memo.start);
-    setLevels(pileReprise(carteReprise, MODES_JEU.find((mode) => mode.id === dernierMode)?.label ?? ''));
+    setLevels(pileReprise(carteReprise, MODES_JEU.find((mode) => mode.id === dernierMode)?.label ?? '', cartesDuFormat(format)));
   };
 
   return (
@@ -83,7 +82,7 @@ export function EtapeMode() {
           </span>
         </button>
       )}
-      {MODES_JEU.filter((mode) => mode.disponible && (mode.id !== 'carriere' || aCarriere) && (mode.id !== 'duel' || ADVERSAIRES.length > 0)).map((mode) => (
+      {MODES_JEU.filter((mode) => mode.disponible && (mode.id !== 'carriere' || aCarriere) && (mode.id !== 'duel' || ADVERSAIRES.length > 0) && (mode.id !== 'rodeo' || cartesDuFormat('rodeo').length > 0)).map((mode) => (
         <button key={mode.id} type="button" className="jouer-carte" data-mode={mode.id} onClick={() => choisir(mode)}>
           {mode.id === 'carriere' && <Apercu type="lieu" id={courant?.carte} />}
           <PictoMode id={mode.id} />

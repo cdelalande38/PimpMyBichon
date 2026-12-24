@@ -8,9 +8,12 @@
 // puis une conduite à la main appliquée (base de l'or et de l'argent), et les deux sous la pluie et sur la
 // neige (le plus grand écart est gardé : indulgence de la météo sur cette carte ; mesuré sur les départs qui
 // courent toute la route, pour qu'une course courte ajoutée ne bouge pas les médailles des autres).
+// Rodéo : sur chaque ligne droite de la carte (`droites` de map.json, `departsRodeo` de src/data/rodeo.ts), un départ
+// arrêté sans faute, boîte à la main, dans la voie du joueur, au centième, sous chaque météo.
 // Écrit public/assets/maps/<id>/courses.json (versionné). Rien n'est téléchargé.
 //
-// Options : --carte <id> (une seule carte), --verifier (n'écrit rien, dit si les fichiers sont à jour).
+// Options : --carte <id> (une seule carte), --verifier (n'écrit rien, dit si les fichiers sont à jour),
+// --rodeo (seulement les lignes droites : le reste du fichier est repris tel quel).
 // Les modules de l'app (TypeScript) sont chargés par Vite (aucune dépendance de plus).
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,6 +25,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 const seule = args.includes('--carte') ? args[args.indexOf('--carte') + 1] : null;
 const verifier = args.includes('--verifier');
+const rodeoSeul = args.includes('--rodeo');
 
 const arrondi = (/** @type {number} */ t) => Math.round(t * 10) / 10;
 /** @param {number[]} values */
@@ -47,6 +51,25 @@ try {
   const { VEHICLES } = await server.ssrLoadModule('/src/data/vehicles.ts');
   const { performanceDe } = await server.ssrLoadModule('/src/drive/pilote.ts');
   const { MAPS, validateRoute } = await server.ssrLoadModule('/src/data/maps.ts');
+  const { CONDUITE_PARFAITE, departsRodeo, VOIE_RODEO } = await server.ssrLoadModule('/src/data/rodeo.ts');
+  const { chronoDroite, createPiloteDroite } = await server.ssrLoadModule('/src/drive/adversaire/droite.ts');
+  const centieme = (/** @type {number} */ t) => Math.round(t * 100) / 100;
+  /** Temps sans faute de chaque ligne droite, par véhicule et par météo. @param {any} map @param {any} route */
+  const tempsRodeo = (map, route) =>
+    Object.fromEntries(
+      departsRodeo(map).map((/** @type {{ id: string, at: number, arrivee: number }} */ d) => [
+        d.id,
+        Object.fromEntries(
+          [...VEHICLES]
+            .sort((a, b) => a.id.localeCompare(b.id))
+            .map((vehicle) => {
+              const p = createPiloteDroite(sim.piloteDeSimulation(route, performanceDe(vehicle)), CONDUITE_PARFAITE);
+              const t = (/** @type {string} */ m) => centieme(chronoDroite(p, d.at, -VOIE_RODEO, d.arrivee - d.at, 0, m));
+              return [vehicle.id, { sec: t('sec'), pluie: t('pluie'), neige: t('neige') }];
+            }),
+        ),
+      ]),
+    );
 
   for (const map of MAPS) {
     if (seule && map.id !== seule) continue;
@@ -56,6 +79,28 @@ try {
       continue;
     }
     const route = validateRoute(JSON.parse(readFileSync(routeFile, 'utf8')), map);
+    const out = join(ROOT, 'public/assets/maps', map.id, 'courses.json');
+    const rodeo = tempsRodeo(map, route);
+    const avecRodeo = Object.keys(rodeo).length > 0 ? { rodeo } : {};
+    for (const [id, temps] of Object.entries(rodeo)) {
+      const sec = Object.values(temps).map((t) => t.sec);
+      console.log(`${map.id} rodéo ${id} : ${Math.min(...sec)} à ${Math.max(...sec)} s au sec`);
+    }
+    /** @param {unknown} fichier */
+    const rendre = (fichier) => {
+      const texte = `${JSON.stringify(fichier, null, 2)}\n`;
+      if (!verifier) {
+        writeFileSync(out, texte);
+        console.log(`  → public/assets/maps/${map.id}/courses.json`);
+      } else if (!existsSync(out) || readFileSync(out, 'utf8') !== texte) {
+        ecarts += 1;
+        console.log(`  → ${map.id}/courses.json n'est pas à jour`);
+      }
+    };
+    if (rodeoSeul) {
+      if (existsSync(out) && avecRodeo.rodeo) rendre({ ...JSON.parse(readFileSync(out, 'utf8')), ...avecRodeo });
+      continue;
+    }
     /** @type {(start: { arrivee?: number }) => Array<[string, number]>} */
     const formats = (start) => (route.loop && start.arrivee === undefined ? [['tour1', 1], ['tours3', 3]] : [['tour1', 1]]);
     /** @type {Record<string, Record<string, { auto: Record<string, number>, main: Record<string, number> }>>} */
@@ -107,21 +152,10 @@ try {
     // Le plus grand écart des deux conduites, arrondi au vingtième au-dessus.
     const ecart = (/** @type {number[]} */ r) => Math.ceil(Math.max(1, ...r.filter(Number.isFinite)) * 20) / 20;
     const ecartsMeteo = { pluie: ecart(meteo.pluie), neige: ecart(meteo.neige) };
-    const fichier = { format: 'pmb-courses', version: 1, meteo: 'sec', outil: 'npm run courses:temps', ecartsMeteo, departs };
-    const out = join(ROOT, 'public/assets/maps', map.id, 'courses.json');
-    const texte = `${JSON.stringify(fichier, null, 2)}\n`;
+    const fichier = { format: 'pmb-courses', version: 1, meteo: 'sec', outil: 'npm run courses:temps', ecartsMeteo, departs, ...avecRodeo };
     console.log(`${map.id} (${route.loop ? 'boucle' : 'route ouverte'}, ${(route.length / 1000).toFixed(1)} km, ${VEHICLES.length} véhicules, ${((Date.now() - debut) / 1000).toFixed(0)} s) ; météo : pluie ×${ecartsMeteo.pluie}, neige ×${ecartsMeteo.neige}`);
     for (const ligne of lignes) console.log(ligne);
-    if (verifier) {
-      const actuel = existsSync(out) ? readFileSync(out, 'utf8') : '';
-      if (actuel !== texte) {
-        ecarts += 1;
-        console.log(`  → ${map.id}/courses.json n'est pas à jour`);
-      }
-    } else {
-      writeFileSync(out, texte);
-      console.log(`  → public/assets/maps/${map.id}/courses.json`);
-    }
+    rendre(fichier);
   }
 } finally {
   await server.close();

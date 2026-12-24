@@ -423,7 +423,7 @@
 .parcours-liste:has(> :nth-child(5)) .picto-carte {
   position: absolute;
   top: 0.375rem;
-  left: 0.5rem;
+  right: 0.5rem;
   width: 2.25rem;
   height: 2.25rem;
 }
@@ -514,6 +514,17 @@
   }
   .parcours-carte[data-carte] {
     min-height: 6rem;
+  }
+  /* Trois rangées de lieux entières, dès 330 px de haut. */
+  .parcours-liste:has(> :nth-child(5)) > .parcours-carte {
+    min-height: 20dvh;
+  }
+  .parcours-liste:has(> :nth-child(5)) .picto-carte {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .parcours-liste:has(> :nth-child(5)) .parcours-texte b {
+    font-size: 0.875rem;
   }
   .parcours-carte[data-carte] .parcours-texte {
     max-width: 72%;

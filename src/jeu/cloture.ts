@@ -36,7 +36,8 @@ export function ajouterCourse(cumuls: Cumuls, resultat: ResultatCourse, dollars:
     argent: cumuls.argent + (resultat.medaille === 'argent' ? 1 : 0),
     or: cumuls.or + (resultat.medaille === 'or' ? 1 : 0),
     records: cumuls.records + (record ? 1 : 0),
-    sansChoc: cumuls.sansChoc + (stats.chocs === 0 ? 1 : 0),
+    // En rodéo, chacun sa voie : ne rien toucher n'y est pas un exploit.
+    sansChoc: cumuls.sansChoc + (stats.chocs === 0 && resultat.format !== 'rodeo' ? 1 : 0),
     pluie: cumuls.pluie + (resultat.meteo === 'pluie' ? 1 : 0),
     neige: cumuls.neige + (resultat.meteo === 'neige' ? 1 : 0),
     jour: cumuls.jour + (resultat.moment === 'jour' ? 1 : 0),

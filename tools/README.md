@@ -371,10 +371,16 @@ vue des captures). Aucun identifiant de carte dans le code.
 8. **Écrire le manifeste** `public/assets/maps/<id>/map.json` (`src/data/mapTypes.ts`, `MapManifest`) : nom,
    `kind`, `order`, `zone`, et `credits`, recopiés de `sources` dans `donnees.json`. C'est lui qui fait
    apparaître la carte dans l'app. Ajouter la source et sa licence à `CREDITS.md`.
+   Si la carte a une vraie ligne droite, la déclarer dans `droites` : `{ "id": "collins", "label": "Collins
+   Avenue", "at": 1310, "longueur": 1000 }` (`at` : abscisse du départ dans `route.json`, en mètres ; `longueur` :
+   mètres courables depuis là). C'est tout ce qu'il faut pour qu'elle apparaisse en Rodéo : le 400 m et le
+   1 000 m y sont proposés s'ils tiennent dans `longueur` (`src/data/rodeo.ts`). `maps:check` exige un rayon de
+   400 m au moins, 6,4 m de chaussée, et 100 m sans virage serré après l'arrivée (`tools/maps/droites.mjs`).
 9. **Contrôler** : `npm run maps:check -- <id>`, puis `npm run assets:check`.
 10. **Temps et scores** : `npm run courses:temps -- --carte <id>`, puis `npm run courses:drift -- --carte <id>`.
     Ils écrivent `courses.json` et `drift.json` à côté du manifeste : sans eux, pas de médailles. À refaire
-    chaque fois que le tracé, la largeur ou un départ change.
+    chaque fois que le tracé, la largeur ou un départ change. `courses:temps -- --rodeo` ne refait que les temps
+    des lignes droites (quelques secondes).
 11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>`. La
     vignette du menu en sort : `node tools/captures/catalogue.mjs` écrit `src/ui/catalogue/lieu-<id>.webp`.
 12. **Verser** : `carte.json`, `donnees.json`, `map.json`, `courses.json`, `drift.json`, les deux fonds et la vignette. `brut/`,
@@ -436,7 +442,7 @@ vue des captures). Aucun identifiant de carte dans le code.
   - `bati: "bois"` : maisons de planches ; `devantures` (`debut`, `fin`, `cote`) bâtit des rangées de façades à
     fronton le long de la rue, à la place des bâtiments de la donnée qu'elles recouvrent.
   - `enseignes` : `mots` (nature de commerce → mot de l'enseigne, pris dans `SIGN_ITEMS`,
-    `src/drive/scene/enseignes.ts`, mots génériques seulement) et `poses` (`s`, `cote`, `genre`).
+    `src/drive/scene/enseignes.ts`, mots génériques seulement ; les enseignes d’ambiance n’y sont plus que des formes) et `poses` (`s`, `cote`, `genre`).
 - **Ville à fleuve et à monuments** : tout ce qui suit est facultatif, placé en longitude et latitude,
   et part dans `permanent.glb` (le fleuve, les repères vus de 2,5 km ou plus : chargé au départ) et
   dans `permanent/` (un fichier par case de 400 m et par repère : chargé à l'approche, puis gardé).

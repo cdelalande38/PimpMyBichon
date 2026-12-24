@@ -7,6 +7,9 @@
   "zone": { "id": "plateau-matheysin", "label": "Plateau matheysin", "circuit": "Les lacs" },
   "route": "route.json",
   "fond": { "paysage": "fond-paysage-0cef0b4e.webp", "portrait": "fond-portrait-cf2d5627.webp" },
+  "droites": [
+    { "id": "la-mure", "label": "Plaine de La Mure", "at": 16500, "longueur": 800 }
+  ],
   "credits": [
     { "source": "IGN, BD TOPO (routes, bâtiments, plans d’eau, végétation)", "licence": "Licence Ouverte 2.0", "date": "2026-11" },
     { "source": "IGN, RGE ALTI (relief)", "licence": "Licence Ouverte 2.0", "date": "2026-11" },

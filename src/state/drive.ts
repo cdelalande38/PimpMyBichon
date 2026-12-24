@@ -33,14 +33,15 @@ import { CAMERA_IDS, type CameraId, type DriveInput, type DriveStore, type Drive
 import { clampOrbit, DEFAULT_ORBIT } from '../drive/cameras.ts';
 import { meteoFigee, type EtatDepart } from '../drive/depart.ts';
 import type { CourseFinie } from '../drive/course.ts';
-import { cleRecord, estFormat, FORMAT_PAR_DEFAUT, indulgence, medailleDe, seuilsMedailles, tempsReference } from '../data/courses.ts';
+import { cleRecord, estFormat, FORMAT_PAR_DEFAUT, medailleDe, seuilsDe } from '../data/courses.ts';
 import { cleScore, medailleDrift, scoreReference } from '../data/drift.ts';
 import type { Bilan, FormatCourse, ResultatCourse } from '../jeu/contrat.ts';
 import { cloturerCourse } from '../jeu/bilan.ts';
 import { conclureRendezVous } from '../jeu/carriereCloture.ts';
 import type { EchecEnCourse } from '../jeu/carriere.ts';
 import type { RendezVous } from '../data/carriere.ts';
-import { mapById, MAPS } from '../data/maps.ts';
+import { cartesDuFormat, mapById, MAPS } from '../data/maps.ts';
+import { VOIE_RODEO } from '../data/rodeo.ts';
 import { MOMENT_PAR_DEFAUT, momentCourse, momentOf, type Moment } from '../data/moments.ts';
 import type { MapId } from '../data/mapTypes.ts';
 import { idbStorage, shareAcrossTabs } from './persistence.ts';
@@ -87,9 +88,12 @@ export const DIRECTIONS: readonly { id: DriveDirection; label: string }[] = [
   { id: 'assistee', label: 'Oui' },
 ];
 
-/** Direction de la sortie : le format Drift a sa préférence à lui (libre d'origine), les autres partagent la leur. */
+/**
+ * Direction de la sortie : le format Drift a sa préférence à lui (libre d'origine), le rodéo est assisté d'office
+ * (chacun sa voie), les autres formats partagent la leur ; les préférences gardées ne changent pas.
+ */
 export function directionDe(state: { direction: DriveDirection; directionDrift: DriveDirection; format: FormatCourse }): DriveDirection {
-  return state.format === 'drift' ? state.directionDrift : state.direction;
+  return state.format === 'drift' ? state.directionDrift : state.format === 'rodeo' ? 'assistee' : state.direction;
 }
 
 /** Ce qui est sauvegardé : le moment (nuit, jour, aurore), la météo, la caméra, la commande, la direction et le format préférés. */
@@ -101,11 +105,13 @@ export interface DrivePrefs {
   direction: DriveDirection;
   directionDrift: DriveDirection;
   format: FormatCourse;
+  /** La météo de l'autre côté : celle du rodéo hors rodéo, celle des autres modes en rodéo (`setFormat` les échange). */
+  autreMeteo: Weather;
 }
 
 // Direction libre par défaut dans tous les formats (demande du 23 décembre 2026 : la direction automatique « enlève le
 // plaisir de conduire » ; elle remplace le choix du 19 novembre). L'assistée reste au choix dans les réglages.
-export const DEFAULT_DRIVE_PREFS: Readonly<DrivePrefs> = Object.freeze({ moment: MOMENT_PAR_DEFAUT, weather: 'pluie', camera: 'poursuite', commande: 'manche', direction: 'libre', directionDrift: 'libre', format: FORMAT_PAR_DEFAUT });
+export const DEFAULT_DRIVE_PREFS: Readonly<DrivePrefs> = Object.freeze({ moment: MOMENT_PAR_DEFAUT, weather: 'pluie', camera: 'poursuite', commande: 'manche', direction: 'libre', directionDrift: 'libre', format: FORMAT_PAR_DEFAUT, autreMeteo: 'sec' });
 
 /** Caméra mise en passant « À la main ». */
 export const CAMERA_A_LA_MAIN: CameraId = 'poursuite';
@@ -141,7 +147,7 @@ function appuisDe({ nos, rapport }: DriveInput): Partial<DriveInput> {
 
 /** L'entrée au repos quand on prend le volant. */
 function entreeMain(state: { format: FormatCourse; direction: DriveDirection; directionDrift: DriveDirection; input: DriveInput }): DriveInput {
-  return { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...appuisDe(state.input) };
+  return { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...(state.format === 'rodeo' ? { manuelle: true, voie: -VOIE_RODEO } : {}), ...appuisDe(state.input) };
 }
 
 /**
@@ -241,7 +247,8 @@ export function sanitizeDrivePrefs(raw: unknown): DrivePrefs {
   const direction = DIRECTIONS.some((item) => item.id === source.direction) ? (source.direction as DriveDirection) : DEFAULT_DRIVE_PREFS.direction;
   const format = estFormat(source.format) ? source.format : DEFAULT_DRIVE_PREFS.format;
   const directionDrift = DIRECTIONS.some((item) => item.id === source.directionDrift) ? (source.directionDrift as DriveDirection) : DEFAULT_DRIVE_PREFS.directionDrift;
-  return { moment: momentOf(source.moment), weather, camera, commande, direction, directionDrift, format };
+  const autreMeteo = WEATHERS.some((item) => item.id === source.autreMeteo) ? (source.autreMeteo as Weather) : DEFAULT_DRIVE_PREFS.autreMeteo;
+  return { moment: momentOf(source.moment), weather, camera, commande, direction, directionDrift, format, autreMeteo };
 }
 
 /** Hauteur du regard relue du stockage (vague U) : un cran inconnu retombe sur « normal ». */
@@ -270,8 +277,9 @@ export interface DriveState extends DriveStore {
   direction: DriveDirection;
   /** Celle du format Drift, à part (libre d'origine). */
   directionDrift: DriveDirection;
-  /** Format préféré (gardé) : balade, course en 1 tour, en 3 tours. */
+  /** Format préféré (gardé) : balade, course en 1 tour, en 3 tours, drift, rodéo. */
   format: FormatCourse;
+  autreMeteo: Weather;
   /** Hauteur du regard à la caméra embarquée (gardée, src/data/regard.ts). */
   regard: RegardId;
   setRegard: (regard: RegardId) => void;
@@ -407,10 +415,9 @@ export function resultatDe(course: CourseFinie, meilleurs: Readonly<Record<strin
       medaille: medailleDrift(course.drift?.score ?? 0, scoreReference(course.carte, course.depart, course.meteo, course.vehicule)),
     };
   }
-  const old = meilleurs[cleRecord(course.carte, course.depart, course.format)];
+  const old = meilleurs[cleRecord(course.carte, course.depart, course.format, course.vehicule)];
   const ancienRecord = typeof old === 'number' && old > 0 ? old / 1000 : null;
-  const reference = tempsReference(course.carte, course.depart, course.format, course.vehicule);
-  const medaille = reference === null ? null : medailleDe(course.temps, seuilsMedailles(reference, indulgence(course.carte, course.meteo)));
+  const medaille = medailleDe(course.temps, seuilsDe(course.carte, course.depart, course.format, course.vehicule, course.meteo));
   return { ...course, ancienRecord, medaille };
 }
 
@@ -461,7 +468,10 @@ export const useDrive = create<DriveState>()(
       chooseStart: (start) => set((state) => ({ choice: { ...state.choice, start } })),
       enter: (map, start) => {
         const state = get();
-        const target = mapById(map ?? state.choice.map) ?? MAPS[0];
+        const voulue = mapById(map ?? state.choice.map) ?? MAPS[0];
+        // Rodéo repris sur une carte sans ligne droite : la première qui en a une.
+        const cartes = cartesDuFormat(state.format);
+        const target = voulue && cartes.includes(voulue) ? voulue : cartes[0];
         if (!target) return;
         const wanted = map !== undefined && map !== null ? (start ?? null) : start !== undefined ? start : state.choice.start;
         if (state.map === target.id && state.start === wanted) return;
@@ -518,9 +528,12 @@ export const useDrive = create<DriveState>()(
         set((state) => {
           if (state.input.auto) return state;
           const t = unit(throttle);
-          const b = unit(brake);
-          const st = steer === undefined ? undefined : signed(steer);
           const input = state.input;
+          // En rodéo, la voie se tient toute seule : le gaz, et rien d'autre.
+          const tenue = input.voie !== undefined;
+          if (tenue) steer = reverse = drift = undefined;
+          const b = tenue ? 0 : unit(brake);
+          const st = steer === undefined ? undefined : signed(steer);
           if (input.throttle === t && input.brake === b && input.steer === st && input.reverse === reverse && input.drift === drift) return state;
           const next: DriveInput = { ...input, throttle: t, brake: b };
           if (reverse) next.reverse = true;
@@ -552,7 +565,12 @@ export const useDrive = create<DriveState>()(
           return { meilleurs: sanitizeMeilleurs(meilleurs), arrivee: { temps, meilleur, precedent } };
         }),
       effacerArrivee: () => set((state) => (state.arrivee === null ? state : { arrivee: null })),
-      setFormat: (format) => set((state) => (!estFormat(format) || state.format === format || state.rendezVous ? state : { format })),
+      setFormat: (format) =>
+        set((state) => {
+          if (!estFormat(format) || state.format === format || state.rendezVous) return state;
+          // Le rodéo garde sa météo à lui (sec d'origine) : la pluie choisie ailleurs n'y vient pas, et y revient après.
+          return (format === 'rodeo') === (state.format === 'rodeo') ? { format } : { format, weather: state.autreMeteo, autreMeteo: state.weather };
+        }),
       fin: null,
       terminerCourse: (course) => {
         // Une seule clôture par course finie (src/jeu/bilan.ts paie et enregistre) : hors de la mise à jour du store.
@@ -570,7 +588,7 @@ export const useDrive = create<DriveState>()(
         const drift = course.format === 'drift';
         const cles = drift
           ? [cleScore(course.carte, course.depart, course.meteo), cleScore(course.carte, course.depart, course.meteo, course.vehicule)]
-          : [cleRecord(course.carte, course.depart, course.format)];
+          : [cleRecord(course.carte, course.depart, course.format, course.vehicule)];
         const marque = drift ? (course.drift?.score ?? 0) : Math.round(course.temps * 1000);
         set((now) => {
           const meilleurs = { ...now.meilleurs };
@@ -607,7 +625,7 @@ export const useDrive = create<DriveState>()(
       // Les meilleurs temps et la dernière sortie ne sont écrits qu'une fois posés.
       partialize: (state) => {
         // Pendant un rendez-vous, ce sont les choix libres mis de côté qui se gardent, pas l'imposé.
-        const { moment, weather, camera, commande, direction, directionDrift, format, regard, meilleurs, derniere } = { ...state, ...state.rendezVous?.libre };
+        const { moment, weather, camera, commande, direction, directionDrift, format, autreMeteo, regard, meilleurs, derniere } = { ...state, ...state.rendezVous?.libre };
         return {
           moment,
           weather,
@@ -616,6 +634,7 @@ export const useDrive = create<DriveState>()(
           direction,
           directionDrift,
           format,
+          autreMeteo,
           regard,
           ...(Object.keys(meilleurs).length > 0 ? { meilleurs } : {}),
           ...(derniere ? { derniere } : {}),

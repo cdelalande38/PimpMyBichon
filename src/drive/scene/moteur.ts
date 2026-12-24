@@ -29,10 +29,11 @@ import {
 import { feuxSon } from '../../audio/sfx/feux.ts';
 import { intensiteDefilement } from './defilement.ts';
 import { meteoSon } from '../../audio/sfx/meteo.ts';
-import { resolveStart } from '../../data/maps.ts';
+import { mapById, resolveStart } from '../../data/maps.ts';
 import { CLIMATS } from '../../data/climats.ts';
+import { departsRodeo } from '../../data/rodeo.ts';
 import { momentCourse, MATIERES_DU_JOUR, type MatiereDuJour } from '../../data/moments.ts';
-import type { MapRoute } from '../../data/mapTypes.ts';
+import type { MapRoute, MapStart } from '../../data/mapTypes.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import type { SurfaceUniforms } from '../../render/floor.ts';
 import { ATMOSPHERE_LAYER, CAMERA_LAYERS, PROBE_ONLY_LAYER } from '../../render/layers.ts';
@@ -41,7 +42,7 @@ import type { QualityLevel } from '../../render/quality.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useTutos } from '../../state/tutos.ts';
 import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.ts';
-import { cameraShot, guardShot } from '../cameras.ts';
+import { cameraFeel, cameraShot, guardShot } from '../cameras.ts';
 import type { CameraId, CameraShot, Director, DriveTelemetry, Rail, RailPose, VehicleFrame } from '../contrat.ts';
 import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, distanceArrivee, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
 import { rendezVousParId } from '../../data/carriere.ts';
@@ -76,6 +77,7 @@ import { liveNos, suivreNos } from '../../data/nos.ts';
 import { createRig, rollWheels, TAIL_LIGHT, type DriveModel, type DriveRig } from './vehicule.tsx';
 import { devant } from '../adversaire/contact.ts';
 import { duelDeLaSortie, liveDuel, type DuelEnCourse } from '../adversaire/course.ts';
+import { mesureDuRodeo, rodeoDeLaSortie, type RodeoEnCourse } from '../adversaire/rodeo.ts';
 import { useDuel } from '../adversaire/choix.ts';
 import { conclureDuel } from '../adversaire/cloture.ts';
 import { poserAdversaire, poserModeleAdversaire, type ModeleAdversaire } from './adversaire.tsx';
@@ -335,6 +337,8 @@ export class DriveEngine {
   private onDegrade: (() => void) | null = null;
   /** Duel (src/drive/adversaire/) : l'adversaire et son véhicule ; `null` sans duel (rien de plus n'est calculé). */
   readonly duel: DuelEnCourse | null;
+  /** Le même, en rodéo. */
+  private readonly rodeo: RodeoEnCourse | null = null;
   readonly duelRig: DriveRig | null;
   private readonly duelPose: RailPose = { s: 0, position: [0, 0, 0], tangent: [1, 0, 0], heading: 0, pitch: 0, curvature: 0, ground: 'sol', urban: false, lanes: 2, width: 7 };
 
@@ -363,7 +367,11 @@ export class DriveEngine {
     this.rail = createRail(route);
     // Duel choisi au menu : l'adversaire (son pilote, sa course), caché de la sonde comme le joueur.
     const drive0 = useDrive.getState();
-    this.duel = duelDeLaSortie(useDuel.getState(), formatCouru(drive0.format, route.loop), drive0.rendezVous !== null, this.rail, vehicle.id);
+    if (drive0.format === 'rodeo' && !drive0.rendezVous) {
+      const mesure = mesureDuRodeo(vehicle, useBuilds.getState().builds[vehicle.id], route.id, this.departDe(drive0.start), drive0.weather);
+      this.rodeo = rodeoDeLaSortie(useDuel.getState(), this.rail, mesure.adversaire, Math.floor(Math.random() * 1e6));
+    }
+    this.duel = this.rodeo ?? duelDeLaSortie(useDuel.getState(), formatCouru(drive0.format, route.loop), drive0.rendezVous !== null, this.rail, vehicle.id);
     this.duelRig = this.duel ? createRig(this.rig.pluie, this.uniforms) : null;
     if (this.duelRig) {
       this.duelRig.group.name = 'sortie_adversaire';
@@ -438,9 +446,16 @@ export class DriveEngine {
     this.attached = null;
   }
 
+  /** Le départ de cet identifiant ; en rodéo, une ligne droite de la carte (src/data/rodeo.ts). */
+  private departDe(id: string | null): MapStart {
+    const droites = useDrive.getState().format === 'rodeo' ? departsRodeo(mapById(this.route.id)) : [];
+    return droites.find((d) => d.id === id) ?? droites[0] ?? resolveStart(this.route, id);
+  }
+
   /** Départ choisi (MapStart.id), sinon le premier : départ arrêté sur la ligne, feux dès que la route est prête. */
   start(id: string | null): void {
-    const start = resolveStart(this.route, id);
+    const start = this.departDe(id);
+    cameraFeel.rodeo = this.rodeo !== null;
     this.startId = start.id;
     this.etincelles.reset();
     this.glisse.reset();
@@ -574,7 +589,7 @@ export class DriveEngine {
     }
     // Départ arrêté : tenu sur la ligne tant que les feux ne sont pas au vert.
     const depart = this.depart;
-    this.pilot.setHold?.(tenuSurLaLigne(depart));
+    this.pilot.setHold?.(this.rodeo?.enPiste ? this.rodeo.tenir(depart, drive.input) : tenuSurLaLigne(depart));
     // Adhérence de la météo choisie (src/data/adherence.ts).
     this.pilot.setWeather?.(drive.weather);
     const motion = this.pilot.step(dt, drive.input, this.kind);
@@ -593,7 +608,7 @@ export class DriveEngine {
     if (!arrived && depart.phase === 'arrive' && drive.map && !depart.lance) {
       const format = formatCouru(drive.format, depart.boucle);
       const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, format, meteo: drive.weather, moment: momentCourse(drive.moment) }) : null;
-      if (finie) drive.terminerCourse(finie);
+      if (finie) drive.terminerCourse(this.rodeo ? { ...finie, rodeo: this.rodeo.bilanJoueur(motion.speed) } : finie);
       else {
         drive.noterArrivee(cleTemps(drive.map, this.startId, this.vehicleId), depart.arrivee);
         // Course rendue en balade, puis reprise à la main : à l'arrivée propre, le pilote automatique ralentit, comme après une course.
@@ -912,7 +927,7 @@ export class DriveEngine {
         s: motion.s,
         progress: progressionSortie(depart, this.rail),
         relance: this.pilot.relance,
-        cibleVirage: depart.phase === 'parti' && !drive.input.auto && drive.format !== 'drift'
+        cibleVirage: depart.phase === 'parti' && !drive.input.auto && drive.format !== 'drift' && drive.format !== 'rodeo'
           ? conseilFreinage(this.pilot, this.poseVirage, this.virage, drive.telemetry.cibleVirage ?? 0,
             depart.boucle && !depart.toursCourse ? Infinity : longueurSortie(depart, this.rail) - depart.parcouru)
           : 0,

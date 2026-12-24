@@ -62,6 +62,23 @@ export type MapManifest = {
    * l'écran garde son fond uni.
    */
   fond?: MapBackdrop;
+  /** Lignes droites du mode Rodéo (src/data/rodeo.ts) ; absent : la carte n'apparaît pas dans ce mode. */
+  droites?: MapDroite[];
+};
+
+/**
+ * Une ligne droite où deux véhicules courent côte à côte. Relevée à la main dans route.json et tenue par
+ * `npm run maps:check` (tools/maps/droites.mjs) : assez droite, assez large, et de quoi ralentir après l'arrivée.
+ */
+export type MapDroite = {
+  /** Identifiant dans la carte : « collins ». Les records en dépendent : ne plus le changer. */
+  id: string;
+  /** Nom affiché : « Collins Avenue ». */
+  label: string;
+  /** Abscisse du départ, en mètres. */
+  at: number;
+  /** Mètres courables depuis `at` : les distances du mode (`DISTANCES_RODEO`) qui y tiennent sont proposées. */
+  longueur: number;
 };
 
 /** Fond d'un écran de chargement, une image par orientation (WebP, 250 Kio au plus). */

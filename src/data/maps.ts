@@ -7,6 +7,8 @@
 // (`fetchRoute`), validée par `validateRoute`.
 
 import { CLIMATS } from './climats.ts';
+import type { FormatCourse } from '../jeu/contrat.ts';
+import { departsRodeo } from './rodeo.ts';
 import { MAP_RAIL_STRIDE, type MapId, type MapKind, type MapManifest, type MapRoute, type MapStart, type MapZone, type RailGround } from './mapTypes.ts';
 
 /** Dossier des cartes, sous le socle de l'app. */
@@ -63,6 +65,11 @@ export function validateMapManifest(raw: unknown, folder: string): MapManifest {
     const fond = raw.fond;
     const image = (value: unknown) => typeof value === 'string' && FILE.test(value) && IMAGE.test(value);
     if (!isObject(fond) || !image(fond.paysage) || !image(fond.portrait)) problems.push('fond doit être { paysage, portrait } : deux images (.webp ou .avif) du dossier de la carte');
+  }
+  if (raw.droites !== undefined) {
+    const vus = new Set<unknown>();
+    const droite = (d: unknown) => isObject(d) && typeof d.id === 'string' && ID.test(d.id) && !vus.has(d.id) && !!vus.add(d.id) && text(d.label) && finite(d.at) && d.at >= 0 && finite(d.longueur) && d.longueur > 0;
+    if (!Array.isArray(raw.droites) || raw.droites.length === 0 || !raw.droites.every(droite)) problems.push('droites : { id, label, at, longueur }, au moins une, sans doublon');
   }
   if (!Array.isArray(raw.credits) || raw.credits.length === 0) {
     problems.push('credits : au moins une source à créditer (obligation de licence)');
@@ -149,6 +156,11 @@ const MANIFESTS = import.meta.glob<unknown>('../../public/assets/maps/*/map.json
 
 /** Toutes les cartes du catalogue, triées par `order`. */
 export const MAPS: readonly MapManifest[] = buildMapCatalog(MANIFESTS);
+
+/** Les cartes d'un mode : en rodéo, celles qui ont une ligne droite ; toutes ailleurs. */
+export function cartesDuFormat(format: FormatCourse, catalog: readonly MapManifest[] = MAPS): readonly MapManifest[] {
+  return format === 'rodeo' ? catalog.filter((map) => departsRodeo(map).length > 0) : catalog;
+}
 
 export function mapById(id: MapId | null | undefined, catalog: readonly MapManifest[] = MAPS): MapManifest | undefined {
   return id ? catalog.find((map) => map.id === id) : undefined;

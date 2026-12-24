@@ -503,7 +503,7 @@ export async function etapePrecedente(page: Page): Promise<void> {
 }
 
 /** Les modes de l'écran « Jouer » (carte `data-mode`, src/data/modes.ts) que les parcours touchent. */
-export type ModeJeu = 'course' | 'duel' | 'drift' | 'balade';
+export type ModeJeu = 'course' | 'duel' | 'drift' | 'balade' | 'rodeo';
 
 /** Écran « Jouer » ouvert, à n'importe quelle étape : remonte aux modes et touche la carte du mode donné. */
 export async function choisirMode(page: Page, mode: ModeJeu): Promise<void> {

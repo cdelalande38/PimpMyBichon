@@ -157,7 +157,7 @@ describe('records et bilan à l’arrivée (src/state/drive.ts)', () => {
   });
 
   it('premier temps, record battu, record gardé ; le bilan vient de cloturerCourse ; le pilote reprend le volant', () => {
-    const cle = cleRecord('carte-essai', 'ligne', 'tour1');
+    const cle = cleRecord('carte-essai', 'ligne', 'tour1', 'v');
     useDrive.getState().terminerCourse(course(90));
     let fin = useDrive.getState().fin;
     expect(fin?.resultat.ancienRecord).toBeNull();

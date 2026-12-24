@@ -47,11 +47,20 @@ export const ECONOMIE: Readonly<Record<FormatPaye, BaremeFormat>> = {
     sansChoc: 20,
     meteo: { sec: 0, pluie: 10, neige: 20 },
   },
+  // Rodéo : un duel de 90 s ramené aux 15 à 35 s d'une ligne droite, feux et écran de fin compris. Rien pour
+  // l'absence de choc : il n'y en a jamais.
+  rodeo: {
+    base: 10,
+    medaille: { bronze: 5, argent: 10, or: 18 },
+    record: 6,
+    sansChoc: 0,
+    meteo: { sec: 0, pluie: 2, neige: 5 },
+  },
 };
 
 /** Motifs affichés à l'écran de fin, un par ligne de gain. */
 export const MOTIFS_GAIN = {
-  base: { tour1: 'Course d’un tour finie', tours3: 'Course de trois tours finie', drift: 'Parcours de drift fini' },
+  base: { tour1: 'Course d’un tour finie', tours3: 'Course de trois tours finie', drift: 'Parcours de drift fini', rodeo: 'Rodéo fini' },
   medaille: { or: 'Médaille d’or', argent: 'Médaille d’argent', bronze: 'Médaille de bronze' },
   record: 'Record battu',
   sansChoc: 'Aucun choc contre le bord de la route',
@@ -63,12 +72,24 @@ export const MOTIFS_GAIN = {
  * ci-dessus), et la victoire rapporte en plus, selon le niveau de l'adversaire ; battre un niveau pour la
  * première fois verse une prime, une seule fois (son haut fait, src/data/hautsFaits.ts, le retient).
  */
-export const ECONOMIE_DUEL: Readonly<{ victoire: Readonly<Record<Medaille, number>>; prime: Readonly<Record<Medaille, number>> }> = {
+export interface BaremeDuel {
+  victoire: Readonly<Record<Medaille, number>>;
+  prime: Readonly<Record<Medaille, number>>;
+}
+
+export const ECONOMIE_DUEL: Readonly<BaremeDuel> = {
   victoire: { bronze: 15, argent: 30, or: 50 },
   prime: { bronze: 40, argent: 80, or: 150 },
 };
 
+/** La victoire en rodéo, à la même échelle que ses lignes ci-dessus. */
+export const ECONOMIE_DUEL_RODEO: Readonly<BaremeDuel> = {
+  victoire: { bronze: 6, argent: 11, or: 18 },
+  prime: { bronze: 15, argent: 30, or: 50 },
+};
+
 export const MOTIFS_DUEL = {
   victoire: 'Duel gagné',
+  victoireRodeo: 'Rodéo gagné',
   prime: 'Première victoire à ce niveau',
 } as const;

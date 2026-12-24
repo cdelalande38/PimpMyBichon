@@ -11,6 +11,9 @@
   },
   "route": "route.json",
   "fond": { "paysage": "fond-paysage-daa597f6.webp", "portrait": "fond-portrait-b0cf6464.webp" },
+  "droites": [
+    { "id": "lac", "label": "La ligne du lac", "at": 0, "longueur": 1000 }
+  ],
   "credits": [
     {
       "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",

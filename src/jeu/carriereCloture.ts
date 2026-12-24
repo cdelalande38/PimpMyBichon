@@ -10,7 +10,7 @@
 // l'écran de fin (src/ui/carriere/ProchainRendezVous.tsx) : `verdictDe(bilan)`.
 
 import { placeDe, SAISONS, type ObjectifRendezVous, type RendezVous, type Saison } from '../data/carriere.ts';
-import { indulgence, seuilsMedailles, tempsReference } from '../data/courses.ts';
+import { seuilsDe } from '../data/courses.ts';
 import { HAUTS_FAITS } from '../data/hautsFaits.ts';
 import { vehicleById } from '../data/vehicles.ts';
 import { etatDe, useJeu } from '../state/jeu.ts';
@@ -55,8 +55,7 @@ export function verdictDe(bilan: Bilan | null | undefined): VerdictRendezVous | 
 /** Seuil (s) de la médaille visée par un objectif pour cette course, véhicule et météo compris ; `null` pour « finir » ou sans temps de référence. */
 export function seuilObjectif(objectif: ObjectifRendezVous, resultat: Pick<ResultatCourse, 'carte' | 'depart' | 'format' | 'vehicule' | 'meteo'>): number | null {
   if (objectif === 'finir') return null;
-  const reference = tempsReference(resultat.carte, resultat.depart, resultat.format, resultat.vehicule);
-  return reference === null ? null : seuilsMedailles(reference, indulgence(resultat.carte, resultat.meteo))[objectif];
+  return seuilsDe(resultat.carte, resultat.depart, resultat.format, resultat.vehicule, resultat.meteo)?.[objectif] ?? null;
 }
 
 /** Le motif de la ligne de prime, à l'écran de fin (la saison dite à partir de la deuxième). */

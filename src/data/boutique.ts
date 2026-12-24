@@ -65,6 +65,10 @@ export const TROPHEES: readonly ArticleBoutique[] = [
   { id: 'sticker-sponsor-turbo-mamie', famille: 'sticker', label: 'Turbo Mamie', prix: null, description: 'Gagné à ta première victoire en duel, en Facile.' },
   { id: 'sticker-damier-dissous', famille: 'sticker', label: 'Damier dissous', prix: null, description: 'Gagné à ta première victoire en duel, en Normal.' },
   { id: 'sticker-numero-bouclier-42', famille: 'sticker', label: 'Bouclier 42', prix: null, description: 'Gagné à ta première victoire en duel, en Difficile.' },
+  { id: 'sticker-piston-aile', famille: 'sticker', label: 'Piston ailé', prix: null, description: 'Gagné à ta première victoire en rodéo, en Facile.' },
+  { id: 'sticker-sponsor-patin-fumant', famille: 'sticker', label: 'Patin Fumant', prix: null, description: 'Gagné à ta première victoire en rodéo, en Normal.' },
+  { id: 'sticker-bande-diagonales', famille: 'sticker', label: 'Lames inclinées', prix: null, description: 'Gagné à ta première victoire en rodéo, en Difficile.' },
+  { id: 'sticker-eclair-zigzag-long', famille: 'sticker', label: 'Éclair zigzag', prix: null, description: 'Gagné en rodéo, départ et passages tous parfaits.' },
 ];
 
 /**

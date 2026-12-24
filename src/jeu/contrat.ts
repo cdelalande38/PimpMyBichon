@@ -6,8 +6,8 @@
 // (src/jeu/bilan.ts) rend le `Bilan` (gains, hauts faits, déblocages) et l'enregistre → l'écran de fin
 // l'affiche. Ce qui se possède s'interroge par `possede` (src/jeu/bilan.ts).
 
-/** Balade : la conduite libre d'aujourd'hui, sans gain. Course : un tour, ou trois sur une carte en boucle. Drift : un tour, au score. */
-export type FormatCourse = 'balade' | 'tour1' | 'tours3' | 'drift';
+/** Balade : la conduite libre d'aujourd'hui, sans gain. Course : un tour, ou trois sur une carte en boucle. Drift : un tour, au score. Rodéo : une ligne droite, côte à côte, boîte à la main. */
+export type FormatCourse = 'balade' | 'tour1' | 'tours3' | 'drift' | 'rodeo';
 
 export interface FormatSpec {
   id: FormatCourse;
@@ -57,6 +57,22 @@ export interface ResultatCourse {
   stats: StatsCourse;
   /** Format « Drift » : le score (la médaille se prend sur lui) ; absent dans les autres formats. */
   drift?: StatsDrift;
+  /** Format « Rodéo » : les passages et la vitesse à la ligne ; absent dans les autres formats. */
+  rodeo?: StatsRodeo;
+}
+
+/** Ce que le joueur a fait de sa boîte en ligne droite (src/drive/adversaire/rodeo.ts). */
+export interface StatsRodeo {
+  /** Vitesse au passage de la ligne d'arrivée, en km/h. */
+  vitesseLigne: number;
+  /** Passages de rapport, par note. */
+  parfaits: number;
+  corrects: number;
+  rates: number;
+  /** Note du départ au vert. */
+  auVert: 'parfait' | 'correct' | 'rate';
+  /** Parti avant le vert : retenu un instant (src/data/rodeo.ts, `FAUX_DEPART`). */
+  fauxDepart: boolean;
 }
 
 /** Ce que les drifts d'une course ont rapporté (src/jeu/drift.ts). */

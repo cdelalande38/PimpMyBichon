@@ -1,6 +1,11 @@
 // Ligne droite départ arrêté : tous les réglages de la boîte à la main (src/drive/boite.ts, src/drive/pilote.ts) et de
 // l'adversaire (src/drive/adversaire/droite.ts). Une boîte dit déjà où est le bon régime (`BoiteSpec.passagePleinGaz`) :
 // rien n'est écrit ici par véhicule. Mesures : tests/unit/rodeo.test.ts.
+//
+// Le mode « Rodéo » (tout en bas) : ses distances, ses voies, son faux départ, sa caméra, ses mots. Les lignes droites
+// sont dans les manifestes des cartes (`MapManifest.droites`), jamais ici.
+
+import type { MapManifest, MapStart } from './mapTypes.ts';
 
 export type NoteMain = 'parfait' | 'correct' | 'rate';
 
@@ -64,3 +69,82 @@ export const NIVEAUX_DROITE: Readonly<Record<string, ConduiteDroite>> = {
   normal: { auVert: { biais: 1.1, hasard: 1.2 }, passages: { biais: -1, hasard: 1.2 }, nos: { a: [0.15, 0.4], biais: -1, hasard: 1.2 } },
   difficile: { auVert: { biais: 0.6, hasard: 1 }, passages: { biais: -0.4, hasard: 1.1 }, nos: { a: [0.1, 0.3], biais: -0.6, hasard: 0.6 } },
 };
+
+/** Ce que l'écran dit de chaque niveau en ligne droite, où l'on ne freine pas. */
+export const PHRASES_DROITE: Readonly<Record<string, string>> = {
+  facile: 'Passe ses rapports trop tôt',
+  normal: 'Propre, quelques ratés',
+  difficile: 'Bon départ, NOS bien placé',
+};
+
+/** Distances courues, en mètres : une ligne droite offre celles qui y tiennent. */
+export const DISTANCES_RODEO = [400, 1000] as const;
+
+/** « 13,42 s » : en ligne droite, tout se joue au centième. */
+export function secondesRodeo(s: number): string {
+  return `${Math.max(0, s).toFixed(2).replace('.', ',')} s`;
+}
+
+/** Écart de chaque voie à l'axe de la chaussée, en mètres : le joueur à droite, l'adversaire à gauche. Deux caisses de 2 m s'y croisent à plus de 2 m. */
+export const VOIE_RODEO = 2.1;
+
+/** Départs du mode sur une carte : un par ligne droite et par distance ; aucun, la carte n'y est pas proposée. */
+export function departsRodeo(map: Pick<MapManifest, 'droites'> | undefined): MapStart[] {
+  return (map?.droites ?? []).flatMap((d) =>
+    DISTANCES_RODEO.filter((m) => m <= d.longueur).map((m) => ({ id: `${d.id}-${m}`, label: `${d.label} · ${m.toLocaleString('fr-FR')} m`, at: d.at, arrivee: d.at + m })),
+  );
+}
+
+/**
+ * Rapport demandé pendant les feux : l'embrayage est lâché, le véhicule reste retenu ce temps (s) après le vert. Assez
+ * pour que ça coûte (un départ raté en coûte autant), pas assez pour perdre d'avance ; et comme le chrono part au vert
+ * pour les deux, rien n'est ajouté au temps en douce. Les gaz tenus trop tôt, eux, sont déjà punis par la note du départ.
+ */
+export const FAUX_DEPART = 0.5;
+
+/** Médailles : le temps d'un départ arrêté sans faute, sous la météo courue (`npm run courses:temps`), fois ce coefficient :
+ * l'or, deux ou trois fautes légères ; l'argent, une course correcte ; le bronze, une première course avec un peu de NOS. */
+export const MEDAILLES_RODEO = { or: 1.03, argent: 1.08, bronze: 1.18 } as const;
+
+/**
+ * La caméra de poursuite en rodéo (src/drive/cameras.ts) : collée et basse à l'arrêt, elle recule et s'ouvre avec la
+ * vitesse. `cote` et `vise` : la caméra et ce qu'elle vise, décalés vers la voie d'à côté (m), pour que l'adversaire
+ * entre dans le cadre ; `recul` derrière le pare-chocs et `hauteur` au-dessus du toit (m), à l'arrêt puis à `vitesse`
+ * m/s. Debout, l'image est étroite : plus de recul pour tenir les deux véhicules.
+ */
+export const CAMERA_RODEO = {
+  couche: { cote: 0.9, vise: 0, recul: [2.6, 4.6], hauteur: [0.35, 0.75] },
+  debout: { cote: 1.7, vise: 0.7, recul: [8, 9], hauteur: [0.8, 1.2] },
+  vitesse: 50,
+  /** Champ ajouté à celui de la poursuite, de l'arrêt à `vitesse` (degrés). */
+  champ: [4, 12],
+} as const;
+
+/** Une annonce à l'écran reste ce temps (s de course). */
+export const ANNONCE_RODEO_S = 1.6;
+
+export type AnnonceRodeo = { note: NoteMain; texte: string };
+
+/** Ce que l'écran dit d'une manœuvre : `avant` le bon régime, `apres`, ou pile dedans. */
+export const ANNONCES_RODEO: Readonly<Record<'depart' | 'passage' | 'nos', Readonly<Record<NoteMain, readonly [avant: AnnonceRodeo, apres: AnnonceRodeo]>>>> = {
+  depart: {
+    parfait: [{ note: 'parfait', texte: 'Départ parfait' }, { note: 'parfait', texte: 'Départ parfait' }],
+    correct: [{ note: 'correct', texte: 'Bon départ, un peu mou' }, { note: 'correct', texte: 'Bon départ, un peu fort' }],
+    rate: [{ note: 'rate', texte: 'Moteur étouffé' }, { note: 'rate', texte: 'Ça patine' }],
+  },
+  passage: {
+    parfait: [{ note: 'parfait', texte: 'Parfait' }, { note: 'parfait', texte: 'Parfait' }],
+    correct: [{ note: 'correct', texte: 'Correct, un peu tôt' }, { note: 'correct', texte: 'Correct, un peu tard' }],
+    rate: [{ note: 'rate', texte: 'Raté, trop tôt' }, { note: 'rate', texte: 'Raté, trop tard' }],
+  },
+  nos: {
+    parfait: [{ note: 'parfait', texte: 'NOS parfait' }, { note: 'parfait', texte: 'NOS parfait' }],
+    correct: [{ note: 'correct', texte: 'NOS un peu tôt' }, { note: 'correct', texte: 'NOS un peu tard' }],
+    rate: [{ note: 'rate', texte: 'NOS gâché, trop tôt' }, { note: 'rate', texte: 'NOS gâché, trop tard' }],
+  },
+};
+
+/** Ce que la boîte fait sans toi, et le faux départ. */
+export const ANNONCE_SECOURS: AnnonceRodeo = { note: 'rate', texte: 'Trop tard, la boîte passe seule' };
+export const ANNONCE_REDESCEND: AnnonceRodeo = { note: 'rate', texte: 'Trop tôt, la boîte redescend' };
+export const ANNONCE_FAUX_DEPART: AnnonceRodeo = { note: 'rate', texte: 'Faux départ : retenu 0,5 s' };

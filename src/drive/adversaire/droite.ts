@@ -81,17 +81,21 @@ export function pasDroite(p: PiloteDroite, dt: number, tenu: boolean): DriveMoti
 
 /** Temps d'un départ arrêté sur `distance` m (1 000 au plus), au banc (s). */
 export function tempsDroite(vehicle: VehicleManifest, build: Partial<Build> | undefined, distance: number, conduite: ConduiteDroite = CONDUITE_PARFAITE, graine = 0, meteo: Weather = 'sec'): number {
-  const p = createPiloteDroite(createPilot(piste, performanceDe(vehicle, build)), conduite);
+  return chronoDroite(createPiloteDroite(createPilot(piste, performanceDe(vehicle, build)), conduite), 0, 0, distance, graine, meteo);
+}
+
+/** Pareil sur le rail de ce pilote, depuis `s0`, dans sa voie (`npm run courses:temps` sur les lignes droites des cartes). */
+export function chronoDroite(p: PiloteDroite, s0: number, voie: number, distance: number, graine: number, meteo: Weather): number {
   const { motion } = p.pilot;
   const pas = 1 / 60;
   p.pilot.setWeather(meteo);
-  remettreDroite(p, 0, 0, distance, graine);
+  remettreDroite(p, s0, voie, distance, graine);
   // Sur la ligne, le temps que le moteur se cale sur son régime.
   for (let i = 0; i < 300; i += 1) pasDroite(p, pas, true);
   for (let i = 1; i < 120 * 60; i += 1) {
     const avant = motion.s;
     pasDroite(p, pas, false);
-    if (motion.s >= distance) return (i - (motion.s - distance) / (motion.s - avant)) * pas;
+    if (motion.s >= s0 + distance) return (i - (motion.s - s0 - distance) / (motion.s - avant)) * pas;
   }
   return Infinity;
 }

@@ -1,6 +1,6 @@
 // Le duel d'une sortie (§ 5.5, jeu) : l'adversaire, son pilote, la course et le contact, tenus ensemble pour
 // la scène (src/drive/scene/moteur.ts), sans three.js. Ce que la suite réutilisera (la carrière et ses
-// épreuves « battre l'adversaire », le rodéo côte à côte) :
+// épreuves « battre l'adversaire ») ; le rodéo côte à côte en hérite (./rodeo.ts) :
 // - créer un adversaire depuis une entrée de données : `new DuelEnCourse(adversaire, vehicule, rail, niveau)` ;
 // - le poser sur la grille à côté du joueur : `depart(...)` ;
 // - l'avancer avec le joueur à chaque image : `pas(...)` ;
@@ -154,7 +154,7 @@ export class DuelEnCourse {
   readonly duel: EtatDuel;
   readonly contact = createContact();
   private readonly reglage: ReglageContact;
-  private readonly rail: Rail;
+  protected readonly rail: Rail;
   private readonly limites: [number, number] = [0, 0];
   private readonly limitesJ: [number, number] = [0, 0];
   private readonly corpsJ: CorpsRoute = { s: 0, offset: 0, demiLargeur: 0.95, demiLongueur: 2.2 };
@@ -172,14 +172,14 @@ export class DuelEnCourse {
   readonly grille: Grille = { mode: 'cote', sJoueur: 0, offsetJoueur: 0, sAdversaire: 0, offsetAdversaire: 0 };
   /** Le joueur et ses mesures au dernier départ : la grille est refaite quand un modèle arrive avant les feux. */
   private joueur: Pilot | null = null;
-  private readonly corpsGJ: CorpsGrille = { demiLargeur: 0.95, demiLongueur: 2.2, kind: 'car' };
-  private readonly corpsGA: CorpsGrille = { demiLargeur: 0.95, demiLongueur: 2.2, kind: 'car' };
+  protected readonly corpsGJ: CorpsGrille = { demiLargeur: 0.95, demiLongueur: 2.2, kind: 'car' };
+  protected readonly corpsGA: CorpsGrille = { demiLargeur: 0.95, demiLongueur: 2.2, kind: 'car' };
   /** Appelé après chaque grille posée (la scène y avance la ligne de départ si l'adversaire part devant). */
   surGrille: (() => void) | null = null;
   private sLigne = 0;
   private offsetLigne = 0;
   private tours = 1;
-  private aCourir = 0;
+  protected aCourir = 0;
 
   constructor(adversaire: Adversaire, vehicule: VehicleManifest, rail: Rail, niveau: NiveauDuel, pilotage: ReglagePilotage = PILOTAGE_ADVERSAIRE, contact: ReglageContact = CONTACT_ADVERSAIRE) {
     this.adversaire = adversaire;
@@ -241,6 +241,17 @@ export class DuelEnCourse {
     this.corpsGA.demiLargeur = this.corpsA.demiLargeur;
     this.corpsGA.demiLongueur = this.corpsA.demiLongueur;
     this.corpsGA.kind = this.vehicule.kind;
+    this.ranger(sJoueur, offsetJoueur);
+    const rail = this.rail;
+    if (enPiste) joueur.motion.offset = this.grille.offsetJoueur;
+    this.offset = this.pilote.pilot.motion.offset;
+    armerDuel(this.duel, this.pilote.pilot.motion.s, rail.loop, rail.loop ? tours : 1, devant(sJoueur, this.pilote.pilot.motion.s, rail.length, rail.loop), aCourir);
+    this.retenue = null;
+    this.surGrille?.();
+  }
+
+  /** Pose la grille du départ et l'adversaire à sa place dessus. */
+  protected ranger(sJoueur: number, offsetJoueur: number): void {
     remettreContact(this.contact);
     const rail = this.rail;
     const g = grilleDepart(rail, sJoueur, offsetJoueur, this.corpsGJ, this.corpsGA, this.reglage.garde, this.grille);
@@ -255,15 +266,9 @@ export class DuelEnCourse {
       const droite = Math.max(this.limites[0], sampleLine(line.right, line, g.sAdversaire));
       g.offsetAdversaire = Math.min(g.offsetAdversaire, droite + PILOT.lane.request);
     }
-    if (enPiste) joueur.motion.offset = g.offsetJoueur;
     remettreAdversaire(this.pilote, g.sAdversaire, g.offsetAdversaire);
     this.contact.cote = g.offsetAdversaire >= g.offsetJoueur ? 1 : -1;
     this.pilote.lane = laneDuCote(this.contact.cote);
-
-    this.offset = this.pilote.pilot.motion.offset;
-    armerDuel(this.duel, this.pilote.pilot.motion.s, rail.loop, rail.loop ? tours : 1, devant(sJoueur, this.pilote.pilot.motion.s, rail.length, rail.loop), aCourir);
-    this.retenue = null;
-    this.surGrille?.();
   }
 
   /** De combien (m) l'avant de l'adversaire dépasse celui du joueur sur la grille (0 : aligné ou derrière, ou hors course). */
@@ -349,8 +354,8 @@ export class DuelEnCourse {
 }
 
 /** Le choix du menu (src/drive/adversaire/choix.ts) résolu : l'adversaire (choisi, sinon à la mesure du joueur) et le niveau. */
-export function duelChoisi(choix: { adversaire: string | null; niveau: string | null }, vehiculeJoueur: string): { adversaire: Adversaire; niveau: NiveauDuel } | null {
-  const adversaire = adversaireParId(choix.adversaire) ?? adversaireAMesure(vehiculeJoueur);
+export function duelChoisi(choix: { adversaire: string | null; niveau: string | null }, aMesure: Adversaire | undefined): { adversaire: Adversaire; niveau: NiveauDuel } | null {
+  const adversaire = adversaireParId(choix.adversaire) ?? aMesure;
   const niveau = niveauDuel(choix.niveau);
   return adversaire && niveau ? { adversaire, niveau } : null;
 }
@@ -360,8 +365,8 @@ export function duelChoisi(choix: { adversaire: string | null; niveau: string | 
  * carrière, ou si l'adversaire ou son véhicule manquent au catalogue.
  */
 export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, carriere: boolean, rail: Rail, vehiculeJoueur: string): DuelEnCourse | null {
-  if (!choix.actif || carriere || format === 'balade') return null;
-  const c = duelChoisi(choix, vehiculeJoueur);
+  if (!choix.actif || carriere || format === 'balade' || format === 'rodeo') return null;
+  const c = duelChoisi(choix, adversaireAMesure(vehiculeJoueur));
   const vehicule = c ? vehicleById(c.adversaire.vehicule) : undefined;
   if (!c || !vehicule) return null;
   return new DuelEnCourse(c.adversaire, vehicule, rail, c.niveau);

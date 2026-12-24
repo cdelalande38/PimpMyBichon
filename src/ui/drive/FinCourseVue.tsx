@@ -23,8 +23,9 @@ import { useMemo } from 'react';
 import { formatChrono } from '../../drive/depart.ts';
 import type { SonInterface } from '../../data/bruitages.ts';
 import { METEO_LABEL, type RendezVous } from '../../data/carriere.ts';
-import { formatSpec, indulgence, seuilsMedailles, tempsReference } from '../../data/courses.ts';
+import { formatSpec, seuilsDe } from '../../data/courses.ts';
 import { paliersDrift, scoreReference } from '../../data/drift.ts';
+import { secondesRodeo } from '../../data/rodeo.ts';
 import { verdictDe, type VerdictRendezVous } from '../../jeu/carriereCloture.ts';
 import type { Bilan, Medaille, MeteoCourse } from '../../jeu/contrat.ts';
 import { AnnonceVocale, ListeNotifications, useDefilement } from '../jeu/NotificationsGain.tsx';
@@ -33,6 +34,7 @@ import { DriveIcon, type DriveIconName } from './icones.tsx';
 import { resumeRendezVous } from '../carriere/FicheRendezVous.tsx';
 import { ProchainRendezVous } from '../carriere/ProchainRendezVous.tsx';
 import { boutonsDuel, VerdictDuelFin } from './Duel.tsx';
+import { DetailRodeo } from './Rodeo.tsx';
 
 const MEDAILLE_LABEL: Readonly<Record<Medaille, string>> = { or: 'Médaille d’or', argent: 'Médaille d’argent', bronze: 'Médaille de bronze' };
 
@@ -47,11 +49,13 @@ export function formatEcart(secondes: number): string {
 }
 
 /** La ligne du record : premier temps, record battu (ancien et écart), ou record gardé (écart). */
-export function ligneRecord(temps: number, ancien: number | null): { texte: string; record: boolean } {
-  if (ancien === null) return { texte: 'Premier temps posé ici dans ce format : c’est ton record.', record: true };
-  if (temps < ancien) return { texte: `Nouveau record, ${formatEcart(ancien - temps)} de mieux ! L’ancien : ${formatChrono(ancien * 1000)}.`, record: true };
-  if (temps === ancien) return { texte: `Pile ton record : ${formatChrono(ancien * 1000)}.`, record: false };
-  return { texte: `Ton record : ${formatChrono(ancien * 1000)}, ${formatEcart(temps - ancien)} plus vite.`, record: false };
+export function ligneRecord(temps: number, ancien: number | null, rodeo = false): { texte: string; record: boolean } {
+  // En rodéo, un record par véhicule, au centième.
+  const [duree, ecart] = rodeo ? [secondesRodeo, secondesRodeo] : [(s: number) => formatChrono(s * 1000), formatEcart];
+  if (ancien === null) return { texte: rodeo ? 'Premier temps avec ce véhicule : ton record.' : 'Premier temps posé ici dans ce format : c’est ton record.', record: true };
+  if (temps < ancien) return { texte: `Nouveau record, ${ecart(ancien - temps)} de mieux ! L’ancien : ${duree(ancien)}.`, record: true };
+  if (temps === ancien) return { texte: `Pile ton record : ${duree(ancien)}.`, record: false };
+  return { texte: `Ton record : ${duree(ancien)}, ${ecart(temps - ancien)} plus vite.`, record: false };
 }
 
 /** « 12 450 points ». */
@@ -81,11 +85,9 @@ export function prochaineMedaille(bilan: Bilan): string | null {
     const ref = scoreReference(r.carte, r.depart, r.meteo, r.vehicule);
     return ref === null || !visee ? null : `${POUR[visee]} : ${formatPoints(paliersDrift(ref)[visee])}.`;
   }
-  const reference = tempsReference(r.carte, r.depart, r.format, r.vehicule);
-  if (reference === null) return null;
-  const seuils = seuilsMedailles(reference, indulgence(r.carte, r.meteo));
-  if (!visee) return null;
-  return `${POUR[visee]} : sous ${formatChrono(seuils[visee] * 1000)}.`;
+  const seuils = seuilsDe(r.carte, r.depart, r.format, r.vehicule, r.meteo);
+  if (!seuils || !visee) return null;
+  return `${POUR[visee]} : sous ${r.format === 'rodeo' ? secondesRodeo(seuils[visee]) : formatChrono(seuils[visee] * 1000)}.`;
 }
 
 const POUR: Readonly<Record<Medaille, string>> = { or: 'Pour l’or', argent: 'Pour l’argent', bronze: 'Pour le bronze' };
@@ -153,7 +155,8 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
           : 'Pour drifter, braque au-dessus de 25 km/h et tiens DRIFT.'].filter(Boolean).join(' · '),
         record: !!marque?.record,
       }
-    : ligneRecord(r.temps, r.ancienRecord);
+    : ligneRecord(r.temps, r.ancienRecord, r.format === 'rodeo');
+  const temps = r.format === 'rodeo' ? secondesRodeo(r.temps) : formatChrono(r.temps * 1000);
   const meilleurTour = r.tours.length > 1 ? Math.min(...r.tours) : -1;
   const prochaine = prochaineMedaille(bilan);
   const stats = r.stats;
@@ -182,8 +185,8 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
             <i aria-hidden="true" />
             {r.medaille ? `${MEDAILLE_LABEL[r.medaille]} ${METEO_LABEL[r.meteo].toLowerCase()}` : 'Pas de médaille cette fois'}
           </p>
-          <p className="fin-course-temps" role="status" aria-label={drift ? `Score ${formatPoints(drift.score)}` : `Temps total ${formatChrono(r.temps * 1000)}`} data-score={drift?.score}>
-            {drift ? formatPoints(drift.score) : formatChrono(r.temps * 1000)}
+          <p className="fin-course-temps" role="status" aria-label={drift ? `Score ${formatPoints(drift.score)}` : `Temps total ${temps}`} data-score={drift?.score}>
+            {drift ? formatPoints(drift.score) : temps}
           </p>
           {prochaine && <p className="fin-course-note">{prochaine}</p>}
           <p className="fin-course-record" data-record={record.record || undefined}>
@@ -200,10 +203,10 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
                 ))}
               </ol>
             )}
-            <p className="fin-course-stats">
+            {r.rodeo ? <DetailRodeo stats={r.rodeo} nos={stats.nos} /> : <p className="fin-course-stats">
               {drift && `${formatChrono(r.temps * 1000)} · `}
               {(stats.distance / 1000).toFixed(1).replace('.', ',')} km · {Math.round(stats.vitesseMax)} km/h au plus · {stats.chocs} choc{stats.chocs > 1 ? 's' : ''} · {Math.round(stats.glisse)} m de glisse · NOS ×{stats.nos}
-            </p>
+            </p>}
           </div>
         </div>
 

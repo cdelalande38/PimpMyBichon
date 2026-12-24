@@ -9,11 +9,14 @@
 import { cleScore, driftPropose } from '../../../data/drift.ts';
 import { useState } from 'react';
 import { openSheet } from '../../../app/useRoute.ts';
-import { AIDES_FORMAT, FORMATS, formatCouru, formatPossible, formatSpec } from '../../../data/courses.ts';
+import { AIDES_FORMAT, cleRecord, FORMATS, formatCouru, formatPossible, formatSpec } from '../../../data/courses.ts';
 import type { MapStart } from '../../../data/mapTypes.ts';
 import { creditLine, mapById } from '../../../data/maps.ts';
+import { departsRodeo, secondesRodeo } from '../../../data/rodeo.ts';
 import { MODES_JEU, modeDe } from '../../../data/modes.ts';
 import { MOMENTS } from '../../../data/moments.ts';
+import { resolveVehicle } from '../../../data/vehicles.ts';
+import { useBuilds } from '../../../state/builds.ts';
 import { useDock } from '../../../state/dock.ts';
 import { useDrive, WEATHERS } from '../../../state/drive.ts';
 import { distanceArrivee } from '../../../drive/depart.ts';
@@ -24,7 +27,7 @@ import { LIBELLE_DEBUT, niveauLieu, rappel } from './etapes.ts';
 import { PlanDepart } from './PlanDepart.tsx';
 import { useDeparts } from './useDeparts.ts';
 import { useDuel } from '../../../drive/adversaire/choix.ts';
-import { ChoixAdversaire, reditDuel, useDuelChoisi } from '../Duel.tsx';
+import { ChoixAdversaire, reditDuel, reditRodeo, useDuelChoisi } from '../Duel.tsx';
 
 /** Phrase de la case « 3 tours » grisée : la raison est sur la case, pas en petit plus bas. */
 const RAISON_SANS_BOUCLE = 'Sur un circuit fermé seulement';
@@ -43,8 +46,12 @@ export function EtapeReglages() {
   const setFormat = useDrive((state) => state.setFormat);
   const moment = useDrive((state) => state.moment);
   const setMoment = useDrive((state) => state.setMoment);
+  const vehicule = useBuilds((state) => resolveVehicle(state.current).id);
   const setLevels = useDock((state) => state.setLevels);
-  const starts = useDeparts(map);
+  // En rodéo, les départs sont les lignes droites de la carte (`MapManifest.droites`), pas ceux de la route.
+  const lus = useDeparts(map);
+  const rodeo = format === 'rodeo';
+  const starts = lus && rodeo ? { ...lus, list: departsRodeo(map) } : lus;
   const propose = (item: MapStart) => format !== 'drift' || !map || driftPropose(map.id, item.id);
   // En drift : les départs que la carte réserve à la glisse d'abord (route.json), le premier conseillé.
   const glisse = format === 'drift' ? (starts?.list.filter((item) => (item.drift ?? item.id === 'drift') && propose(item)) ?? []) : [];
@@ -72,7 +79,7 @@ export function EtapeReglages() {
   };
   // « Jouer » redit le mode et ce qu'il rapporte : « Course 1 tour : chrono, dollars et hauts faits ».
   const aide = AIDES_FORMAT[couru];
-  const redit = (duel ? reditDuel() : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
+  const redit = (rodeo && start ? reditRodeo(map.id, start, weather) : duel ? reditDuel() : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
   const departs = starts?.status === 'pret' && starts.list.length > 1 ? starts.list : [];
   const choix = [...glisse, ...departs.filter((d) => !glisse.includes(d))];
   const meteo = WEATHERS.find((item) => item.id === weather)?.label ?? '';
@@ -92,7 +99,7 @@ export function EtapeReglages() {
         {starts?.route && start && <PlanDepart route={starts.route} start={start} format={couru} meteo={weather} duel={duel} />}
         {mode === 'course' && (
           <div ref={formatRow} className="chips drive-formats" role="group" aria-label="Format" data-boucle={boucle ? 'oui' : 'non'}>
-            {FORMATS.filter((item) => item.tours !== null && item.id !== 'drift').map((item) => {
+            {FORMATS.filter((item) => item.tours !== null && item.id !== 'drift' && item.id !== 'rodeo').map((item) => {
               const possible = formatPossible(item.id, boucle);
               return (
                 <button key={item.id} type="button" className="chip" data-format={item.id} aria-pressed={item.id === couru} disabled={!possible} onClick={() => setFormat(item.id)}>
@@ -103,7 +110,7 @@ export function EtapeReglages() {
             })}
           </div>
         )}
-        <ChoixAdversaire />
+        <ChoixAdversaire droite={rodeo && start ? { carte: map.id, depart: start } : undefined} />
         {departs.length > 0 && (
           <div ref={departRow} className="entree-departs" role="group" aria-label="Départ">
             {choix.map((item) => {
@@ -111,7 +118,8 @@ export function EtapeReglages() {
               const possible = propose(item);
               const propre = starts && couru !== 'balade' ? distanceArrivee(starts, item) : 0;
               const longueur = starts?.loop && !propre ? `${kilometres(starts.length)} le tour` : kilometres(propre || (starts?.length ?? 0) - item.at);
-              const conseilDrift = item === conseil ? 'Conseillé en drift' : longueur;
+              const recordRodeo = rodeo && meilleurs[cleRecord(map.id, item.id, 'rodeo', vehicule)];
+              const conseilDrift = recordRodeo ? `Record · ${secondesRodeo(recordRodeo / 1000)}` : rodeo ? 'Départ arrêté' : item === conseil ? 'Conseillé en drift' : longueur;
               return (
                 <button key={item.id} type="button" className="chip" data-depart={item.id} aria-pressed={item.id === start?.id} disabled={!possible} onClick={() => chooseStart(item.id)}>
                   <b>{item.label}</b>
@@ -129,6 +137,7 @@ export function EtapeReglages() {
             </b>
             <span aria-hidden="true">{cielOuvert ? '−' : '+'}</span>
           </button>
+          {rodeo && weather !== 'sec' && <p className="rodeo-glisse">Route glissante : attends que ça accroche avant de passer et d’envoyer le NOS.</p>}
           <div id="entree-ciel" className="entree-ciel" hidden={!cielOuvert}>
             <div className="drive-weather" role="group" aria-label="Moment">
               {MOMENTS.map((item) => (

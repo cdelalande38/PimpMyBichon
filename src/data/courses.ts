@@ -11,6 +11,8 @@
 // - La course en 3 tours : sur une boucle seulement (`MapRoute.loop`) ; ailleurs, grisée, avec une phrase.
 // - Le drift (vague V, 18 novembre 2026) : un tour comme la course d'un tour, mais le but est le score des
 //   drifts, pas le temps (règles et paliers des médailles : src/data/drift.ts).
+// - Le rodéo : une ligne droite de la carte (`MapManifest.droites`, src/data/rodeo.ts), contre un adversaire. Ses
+//   temps de référence sont à part dans courses.json (`rodeo`) : un départ arrêté sans faute, sous chaque météo.
 //
 // Temps de référence : simulés par `npm run courses:temps` (tools/courses/temps-reference.mjs,
 // src/drive/simulationCourse.ts), au sec, depuis l'arrêt sur la ligne, sur chaque départ de chaque carte,
@@ -35,12 +37,14 @@
 // des deux conduites), sinon de `INDULGENCE_METEO`.
 
 import type { FormatCourse, FormatSpec, Medaille, MeteoCourse } from '../jeu/contrat.ts';
+import { MEDAILLES_RODEO } from './rodeo.ts';
 
 export const FORMATS: readonly FormatSpec[] = [
   { id: 'balade', label: 'Balade', tours: null, boucleSeulement: false },
   { id: 'tour1', label: 'Course 1 tour', tours: 1, boucleSeulement: false },
   { id: 'tours3', label: 'Course 3 tours', tours: 3, boucleSeulement: true },
   { id: 'drift', label: 'Drift', tours: 1, boucleSeulement: false },
+  { id: 'rodeo', label: 'Rodéo', tours: 1, boucleSeulement: false },
 ];
 
 /**
@@ -53,6 +57,7 @@ export const AIDES_FORMAT: Readonly<Record<FormatCourse, string>> = {
   tour1: 'Chrono, dollars et hauts faits',
   tours3: 'Chrono, plus de dollars, hauts faits',
   drift: 'Des points à chaque glisse dans les virages',
+  rodeo: 'Passe tes rapports au bon moment, dollars à la clé',
 };
 
 /** Phrase du format grisé sur une route ouverte. */
@@ -129,7 +134,11 @@ export interface FichierCourses {
   departs: Readonly<Record<string, Partial<Record<Exclude<FormatCourse, 'balade'>, TempsReference>>>>;
   /** Écart mesuré selon la météo (le plus grand des deux conduites, temps ÷ temps au sec). */
   ecartsMeteo?: Partial<Record<MeteoCourse, number>>;
+  /** Rodéo : par départ (`departsRodeo`), puis par véhicule, le temps sans faute sous chaque météo (s). */
+  rodeo?: Readonly<Record<string, Readonly<Record<string, TempsRodeo>>>>;
 }
+
+export type TempsRodeo = Readonly<Record<MeteoCourse, number>>;
 
 const positif = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
@@ -171,7 +180,22 @@ export function lireFichierCourses(raw: unknown): FichierCourses | null {
       if ((meteo === 'pluie' || meteo === 'neige') && positif(value) && value >= 1 && value < 4) ecarts[meteo] = value;
     }
   }
-  return { format: 'pmb-courses', version: 1, meteo: 'sec', departs, ...(Object.keys(ecarts).length > 0 ? { ecartsMeteo: ecarts } : {}) };
+  const rodeo: Record<string, Record<string, TempsRodeo>> = {};
+  const objet = (value: unknown) => (typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {});
+  for (const [depart, parVehicule] of Object.entries(objet(source.rodeo))) {
+    for (const [vehicule, value] of Object.entries(objet(parVehicule))) {
+      const { sec, pluie, neige } = objet(value);
+      if (positif(sec) && positif(pluie) && positif(neige)) (rodeo[depart] ??= {})[vehicule] = { sec, pluie, neige };
+    }
+  }
+  return {
+    format: 'pmb-courses',
+    version: 1,
+    meteo: 'sec',
+    departs,
+    ...(Object.keys(ecarts).length > 0 ? { ecartsMeteo: ecarts } : {}),
+    ...(Object.keys(rodeo).length > 0 ? { rodeo } : {}),
+  };
 }
 
 const FICHIERS = import.meta.glob<unknown>('../../public/assets/maps/*/courses.json', { eager: true, import: 'default' });
@@ -216,6 +240,21 @@ export function seuilsMedailles(reference: Temps, allongement = 1): SeuilsMedail
   return out;
 }
 
+/** Temps sans faute d'une ligne droite, sous la météo courue ; `null` sans référence. */
+export function tempsRodeo(carte: string, depart: string, vehicule: string, meteo: MeteoCourse, references: Readonly<Record<string, FichierCourses>> = REFERENCES): number | null {
+  return references[carte]?.rodeo?.[depart]?.[vehicule]?.[meteo] ?? null;
+}
+
+/** Seuils des médailles au temps d'une course ; `null` sans référence, en balade et en drift (au score). */
+export function seuilsDe(carte: string, depart: string, format: FormatCourse, vehicule: string, meteo: MeteoCourse): SeuilsMedailles | null {
+  if (format === 'rodeo') {
+    const t = tempsRodeo(carte, depart, vehicule, meteo);
+    return t === null ? null : { or: t * MEDAILLES_RODEO.or, argent: t * MEDAILLES_RODEO.argent, bronze: t * MEDAILLES_RODEO.bronze };
+  }
+  const reference = format === 'drift' ? null : tempsReference(carte, depart, format, vehicule);
+  return reference && seuilsMedailles(reference, indulgence(carte, meteo));
+}
+
 /** Médaille d'un temps (s) ; `null` au-delà du bronze ou sans seuils. */
 export function medailleDe(temps: number, seuils: SeuilsMedailles | null): Medaille | null {
   if (!seuils || !(Number.isFinite(temps) && temps > 0)) return null;
@@ -223,7 +262,7 @@ export function medailleDe(temps: number, seuils: SeuilsMedailles | null): Medai
   return null;
 }
 
-/** Clé d'un record : carte, départ et format (tous véhicules confondus, comme le dit le contrat du jeu). */
-export function cleRecord(carte: string, depart: string, format: FormatCourse): string {
-  return `course|${carte}|${depart}|${format}`;
+/** Clé d'un record : carte, départ et format, tous véhicules confondus ; en rodéo, par véhicule. */
+export function cleRecord(carte: string, depart: string, format: FormatCourse, vehicule: string): string {
+  return `course|${carte}|${depart}|${format}${format === 'rodeo' ? `|${vehicule}` : ''}`;
 }

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { indulgence, seuilsMedailles, tempsReference, toursDuFormat } from '../../../data/courses.ts';
+import { cleRecord, seuilsDe, toursDuFormat } from '../../../data/courses.ts';
 import { METEO_LABEL } from '../../../data/carriere.ts';
 import { ancienRecordDrift, cleScore, paliersDrift, scoreReference } from '../../../data/drift.ts';
+import { secondesRodeo } from '../../../data/rodeo.ts';
 import type { MapRoute, MapStart } from '../../../data/mapTypes.ts';
 import { resolveVehicle } from '../../../data/vehicles.ts';
 import { distanceArrivee, formatChrono } from '../../../drive/depart.ts';
@@ -23,13 +24,13 @@ const points = (n: number) => n.toLocaleString('fr-FR');
 
 // Reprendre les seuils du bilan de course, y compris les corrections de météo.
 function objectifOr({ route, start, format, meteo, duel }: Props, vehicule: string) {
-  if (duel || format === 'balade') return null;
+  if (duel) return null;
   if (format === 'drift') {
     const score = scoreReference(route.id, start.id, meteo, vehicule);
     return score === null ? null : points(paliersDrift(score).or);
   }
-  const ref = tempsReference(route.id, start.id, format, vehicule);
-  return ref && formatChrono(seuilsMedailles(ref, indulgence(route.id, meteo)).or * 1000);
+  const seuils = seuilsDe(route.id, start.id, format, vehicule, meteo);
+  return seuils && (format === 'rodeo' ? secondesRodeo(seuils.or) : formatChrono(seuils.or * 1000));
 }
 
 export function PlanDepart(props: Props) {
@@ -37,10 +38,11 @@ export function PlanDepart(props: Props) {
   const { id: vehicule, name } = useBuilds((state) => resolveVehicle(state.current));
   const record = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, meteo)] : undefined));
   const recordVehicule = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, meteo, vehicule)] : undefined));
+  const recordRodeo = useDrive((state) => (format === 'rodeo' ? state.meilleurs[cleRecord(route.id, start.id, format, vehicule)] : undefined));
   const ancien = useDrive((state) => (format === 'drift' && !record ? ancienRecordDrift(state.meilleurs, route.id, start.id) : undefined));
   // Une balade ignore l'arrivée d'une course : elle va au bout de la route, ou tourne sans fin.
   const arrivee = format === 'balade' ? undefined : start.arrivee;
-  const plan = useMemo(() => traceDepart(route, start.at, arrivee), [route, start.at, arrivee]);
+  const plan = useMemo(() => traceDepart(format === 'rodeo' ? { ...route, starts: [] } : route, start.at, arrivee), [route, start.at, arrivee, format]);
   const tours = toursDuFormat(format);
   const propre = distanceArrivee(route, { at: start.at, arrivee });
   const longueur = propre || (route.loop ? Math.max(1, tours) * route.length : route.length - start.at);
@@ -71,6 +73,12 @@ export function PlanDepart(props: Props) {
         <span className="plan-record">
           Record {METEO_LABEL[meteo].toLowerCase()}<b>{points(record)}</b>
           <small>{recordVehicule === record ? `avec ${name}` : recordVehicule ? `${name} : ${points(recordVehicule)}` : `${name} : à poser`}</small>
+        </span>
+      )}
+      {recordRodeo && (
+        <span className="plan-record">
+          Ton record<b>{secondesRodeo(recordRodeo / 1000)}</b>
+          <small>avec {name}</small>
         </span>
       )}
       {ancien && (

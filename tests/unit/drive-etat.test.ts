@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('préférences', () => {
   it('lecture tolérante : une valeur inconnue retombe sur l’origine', () => {
-    expect(sanitizeDrivePrefs({ weather: 'sec', camera: 'orbite' })).toEqual({ moment: 'nuit', weather: 'sec', camera: 'orbite', commande: 'manche', direction: 'libre', directionDrift: 'libre', format: 'tour1' });
+    expect(sanitizeDrivePrefs({ weather: 'sec', camera: 'orbite' })).toEqual({ moment: 'nuit', weather: 'sec', camera: 'orbite', commande: 'manche', direction: 'libre', directionDrift: 'libre', format: 'tour1', autreMeteo: 'sec' });
     expect(sanitizeDrivePrefs({ moment: 'jour', weather: 'neige', camera: 'orbite', commande: 'pedales', direction: 'assistee', format: 'tours3' })).toEqual({
       moment: 'jour',
       weather: 'neige',
@@ -36,6 +36,7 @@ describe('préférences', () => {
       direction: 'assistee',
       directionDrift: 'libre',
       format: 'tours3',
+      autreMeteo: 'sec',
     });
     for (const raw of [
       null,
@@ -74,7 +75,7 @@ describe('préférences', () => {
     drive.getState().setSlow(true);
     await vi.waitFor(async () => {
       const raw = await get<string>(DRIVE_KEY, db());
-      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ moment: 'jour', weather: 'sec', camera: 'avant', commande: 'pedales', direction: 'assistee', directionDrift: 'libre', format: 'tour1', regard: 'haut', derniere: { map: first.id, start: null } });
+      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ moment: 'jour', weather: 'sec', camera: 'avant', commande: 'pedales', direction: 'assistee', directionDrift: 'libre', format: 'tour1', autreMeteo: 'sec', regard: 'haut', derniere: { map: first.id, start: null } });
     });
     const again = await launch();
     const state = again.getState();
@@ -94,8 +95,8 @@ describe('préférences', () => {
   it('une sauvegarde trafiquée ne bloque pas l’ouverture', async () => {
     await set(DRIVE_KEY, JSON.stringify({ state: { moment: ['jour'], weather: '<script>', camera: 12, commande: { a: 1 }, direction: 7, format: 'tours9' }, version: 1 }), db());
     const drive = await launch();
-    const { moment, weather, camera, commande, direction, directionDrift, format } = drive.getState();
-    expect({ moment, weather, camera, commande, direction, directionDrift, format }).toEqual(DEFAULT_DRIVE_PREFS);
+    const { moment, weather, camera, commande, direction, directionDrift, format, autreMeteo } = drive.getState();
+    expect({ moment, weather, camera, commande, direction, directionDrift, format, autreMeteo }).toEqual(DEFAULT_DRIVE_PREFS);
   });
 });
 

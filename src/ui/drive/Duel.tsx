@@ -12,8 +12,12 @@ import { resolveVehicle, vehicleById } from '../../data/vehicles.ts';
 import { useDuel } from '../../drive/adversaire/choix.ts';
 import { verdictDuelDe } from '../../drive/adversaire/cloture.ts';
 import { adversaireAMesure, duelChoisi, liveDuel, trempe } from '../../drive/adversaire/course.ts';
+import { mesureDuRodeo } from '../../drive/adversaire/rodeo.ts';
+import { tempsRodeo } from '../../data/courses.ts';
+import type { MapStart } from '../../data/mapTypes.ts';
+import { PHRASES_DROITE, secondesRodeo } from '../../data/rodeo.ts';
 import { enCourse } from '../../drive/depart.ts';
-import type { Bilan } from '../../jeu/contrat.ts';
+import type { Bilan, MeteoCourse } from '../../jeu/contrat.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { liveDepart, useDrive } from '../../state/drive.ts';
 import { useBoucleImage } from './CompteTours.tsx';
@@ -24,7 +28,7 @@ import './duel.css';
 export const AIDE_DUEL = 'Un tour contre un adversaire, dollars en plus';
 
 /** « 1,2 s » au dixième. */
-function ecartTexte(s: number): string {
+function ecartDixieme(s: number): string {
   return `${Math.max(0, s).toFixed(1).replace('.', ',')} s`;
 }
 
@@ -61,24 +65,28 @@ export function PuceDuel() {
 const MEME_TREMPE = 0.03;
 
 /** Ce que le menu dit d'un adversaire face au véhicule du joueur. */
-function repere(vehiculeAdv: string, vehiculeJoueur: string, aMesure: boolean): string {
+function repere(ta: number | null, tj: number | null, aMesure: boolean): string {
   if (aMesure) return 'à ta mesure';
-  const ta = trempe(vehiculeAdv);
-  const tj = trempe(vehiculeJoueur);
   if (ta === null || tj === null || Math.abs(ta - tj) <= MEME_TREMPE * tj) return 'aussi vif';
   return ta < tj ? 'plus vif' : 'moins vif';
 }
 
-/** Une fois « Duel » choisi : deux rangées, l'adversaire (son nom, son véhicule, face au tien) puis la difficulté. */
-export function ChoixAdversaire() {
-  const choisi = useDuelChoisi();
+/** Une fois « Duel » choisi : deux rangées, l'adversaire (son nom, son véhicule, face au tien) puis la difficulté. `droite` : en rodéo, celle qu'on court. */
+export function ChoixAdversaire({ droite }: { droite?: { carte: string; depart: MapStart } | undefined }) {
+  const duel = useDuelChoisi();
+  const choisi = duel || droite !== undefined;
   const adversaire = useDuel((state) => state.adversaire);
   const niveau = useDuel((state) => state.niveau);
   const choisir = useDuel((state) => state.choisir);
   const choisirNiveau = useDuel((state) => state.choisirNiveau);
-  const vehicule = resolveVehicle(useBuilds((state) => state.current)).id;
+  const vehicle = resolveVehicle(useBuilds((state) => state.current));
+  const build = useBuilds((state) => state.builds[vehicle.id]);
+  const meteo = useDrive((state) => state.weather);
   if (!choisi) return null;
-  const mesure = adversaireAMesure(vehicule);
+  const surDroite = droite && mesureDuRodeo(vehicle, build, droite.carte, droite.depart, meteo);
+  const mesure = surDroite ? surDroite.adversaire : adversaireAMesure(vehicle.id);
+  const tj = surDroite ? surDroite.temps : trempe(vehicle.id);
+  const tempsDe = (id: string) => (droite ? tempsRodeo(droite.carte, droite.depart.id, id, meteo) : trempe(id));
   const actuel = adversaireParId(adversaire) ?? mesure;
   const n = niveauDuel(niveau);
   return (
@@ -91,7 +99,7 @@ export function ChoixAdversaire() {
               {a.nom}
             </b>
             <small>
-              {vehicleById(a.vehicule)?.name ?? a.vehicule} · {repere(a.vehicule, vehicule, a.id === mesure?.id)}
+              {vehicleById(a.vehicule)?.name ?? a.vehicule} · {repere(tempsDe(a.vehicule), tj, a.id === mesure?.id)}
             </small>
           </button>
         ))}
@@ -100,7 +108,7 @@ export function ChoixAdversaire() {
         {NIVEAUX_DUEL.map((x) => (
           <button key={x.id} type="button" className="chip duel-niveau" data-niveau={x.id} aria-pressed={x.id === n?.id} onClick={() => choisirNiveau(x.id)}>
             <b>{x.label}</b>
-            <small>{x.phrase}</small>
+            <small>{(droite && PHRASES_DROITE[x.id]) ?? x.phrase}</small>
           </button>
         ))}
       </div>
@@ -111,8 +119,16 @@ export function ChoixAdversaire() {
 /** Ce que « Jouer » redit en duel : l'adversaire et le niveau. */
 export function reditDuel(): string | null {
   const choix = useDuel.getState();
-  const c = duelChoisi(choix, resolveVehicle(useBuilds.getState().current).id);
+  const c = duelChoisi(choix, adversaireAMesure(resolveVehicle(useBuilds.getState().current).id));
   return choix.actif && c ? `Duel contre ${c.adversaire.nom}, ${c.niveau.label.toLowerCase()} : un tour, dollars en plus` : null;
+}
+
+/** Pareil en rodéo, sur cette ligne droite. */
+export function reditRodeo(carte: string, depart: MapStart, meteo: MeteoCourse): string | null {
+  const { current, builds } = useBuilds.getState();
+  const vehicle = resolveVehicle(current);
+  const c = duelChoisi(useDuel.getState(), mesureDuRodeo(vehicle, builds[vehicle.id], carte, depart, meteo).adversaire);
+  return c && `Rodéo contre ${c.adversaire.nom}, ${c.niveau.label.toLowerCase()} : ${((depart.arrivee ?? depart.at) - depart.at).toLocaleString('fr-FR')} m, boîte à la main`;
 }
 
 /** En course : la position et l'écart, sous le chrono. */
@@ -139,7 +155,7 @@ export function PositionDuel() {
       place.current.textContent = d.position === 1 ? '1er' : '2e';
       el.dataset.position = String(d.position);
     }
-    const texte = `${ecartTexte(d.ecart)} ${d.position === 1 ? 'd’avance' : 'de retard'}`;
+    const texte = `${ecartDixieme(d.ecart)} ${d.position === 1 ? 'd’avance' : 'de retard'}`;
     if (texte !== vu.current.ecart && ecart.current) {
       vu.current.ecart = texte;
       ecart.current.textContent = texte;
@@ -166,10 +182,13 @@ export function PositionDuel() {
 export function VerdictDuelFin({ bilan }: { bilan: Bilan }) {
   const v = verdictDuelDe(bilan);
   if (!v) return null;
+  // Au centième en rodéo : ça se joue souvent à moins d'un dixième.
+  const rodeo = bilan.resultat.format === 'rodeo';
+  const ecartTexte = rodeo ? secondesRodeo : ecartDixieme;
   const texte = v.gagne ? `Tu bats ${v.adversaire.nom} de ${ecartTexte(v.ecart)}.` : `${v.adversaire.nom} passe la ligne ${ecartTexte(v.ecart)} avant toi.`;
   return (
     <p className="duel-verdict" data-duel={v.gagne ? 'gagne' : 'perdu'} role="status">
-      <b>{v.gagne ? 'Duel gagné' : 'Duel perdu'}</b>
+      <b>{`${rodeo ? 'Rodéo' : 'Duel'} ${v.gagne ? 'gagné' : 'perdu'}`}</b>
       <span>{texte}</span>
     </p>
   );

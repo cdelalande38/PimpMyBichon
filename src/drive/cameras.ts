@@ -35,6 +35,7 @@
 // si le téléphone demande moins de mouvement.
 
 import { liveNos } from '../data/nos.ts';
+import { CAMERA_RODEO } from '../data/rodeo.ts';
 import type { DriveEyeSpec } from '../data/vehicleTypes.ts';
 import type { CameraId, CameraShot, DriveMotion, OrbitView, Rail, RailPose, Vec3, VehicleFrame } from './contrat.ts';
 import { createPose, lateralPoint } from './rail.ts';
@@ -177,6 +178,8 @@ function turnAround(p: Vec3, cx: number, cz: number, angle: number): void {
 
 /** Mouvement réduit demandé par le téléphone : pas de tremblement. Réglable par les tests. */
 export const cameraFeel = {
+  /** Mode Rodéo (src/data/rodeo.ts, `CAMERA_RODEO`) : la poursuite se colle au véhicule ; posé par la scène au départ. */
+  rodeo: false,
   reducedMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 
@@ -424,7 +427,9 @@ export function cameraShot(
       const suivi = dt > 0 || (dt === 0 && pull === chase.pull);
       chase.pull = pull;
       chase.swing += (swing - chase.swing) * (suivi ? 1 - Math.exp(-dt / 0.26) : 1);
-      const back = frame.halfLength * 2 + 4 + chase.swing + liveNos.recul;
+      const R = cameraFeel.rodeo ? CAMERA_RODEO[cockpit.aspect < 1 ? 'debout' : 'couche'] : null;
+      const lance = Math.min(1, chase.speed / CAMERA_RODEO.vitesse);
+      const back = (R ? frame.halfLength + R.recul[0] + (R.recul[1] - R.recul[0]) * lance : frame.halfLength * 2 + 4) + chase.swing + liveNos.recul;
       // Au recul, dégager la chaussée derrière le pare-chocs sans retourner la vue.
       const manoeuvre = motion.reversing ? Math.min(1, motion.speed / 2) : 0;
       const vitesse = chase.speed;
@@ -433,7 +438,7 @@ export function cameraShot(
       const lower = 0.16 * elan + F.speedLower * Math.min(1, vitesse / F.fovFull) + Math.min(F.lowerMax, Math.max(0, chase.swing / F.pullBack) * F.lower) - manoeuvre * 1.15;
       extendedPose(rail, motion.s - back, scratch);
       // En retard sur la place, puis sur le cap : le point tourne autour du véhicule de l'écart de cap.
-      lateralPoint(scratch, motion.offset + chase.slide, frame.height + 1.1 - lower + shakeY, out.position);
+      lateralPoint(scratch, motion.offset + chase.slide + (R?.cote ?? 0), frame.height + (R ? R.hauteur[0] + (R.hauteur[1] - R.hauteur[0]) * lance : 1.1 - lower) + shakeY, out.position);
       // Derrière la marche, pas derrière la caisse : en survirage, on voit la caisse se mettre en travers.
       turnAround(out.position, px, pz, marche + chase.lag);
       // Le bras de poursuite peut balayer une façade bien avant que le
@@ -452,8 +457,9 @@ export function cameraShot(
       out.position[0] += lx * shakeX;
       out.position[2] += lz * shakeX;
       const visée = frame.halfLength * (0.43 - 1.08 * manoeuvre);
-      set(out.target, px + Math.cos(capMarche) * visée, py + frame.height * (0.93 - 0.57 * manoeuvre) + 0.38 * elan, pz - Math.sin(capMarche) * visée);
-      out.fov = 50 + speedFov(vitesse) + 3.2 * elan + nosFov;
+      const aCote = R?.vise ?? 0;
+      set(out.target, px + Math.cos(capMarche) * visée + lx * aCote, py + frame.height * (0.93 - 0.57 * manoeuvre) + 0.38 * elan, pz - Math.sin(capMarche) * visée + lz * aCote);
+      out.fov = 50 + speedFov(vitesse) + 3.2 * elan + nosFov + (R ? CAMERA_RODEO.champ[0] + (cameraFeel.reducedMotion ? 0 : (CAMERA_RODEO.champ[1] - CAMERA_RODEO.champ[0]) * lance) : 0);
       return out;
     }
     case 'rasante': {

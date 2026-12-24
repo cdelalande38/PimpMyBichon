@@ -79,6 +79,7 @@ import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
 import { brancherPauseCachee, garderEcranAllume } from './veille.ts';
 import { PositionDuel } from './Duel.tsx';
+import { PaveRodeo, TableauRodeo } from './Rodeo.tsx';
 import { OffreMiseAJour } from './QuitterSortie.tsx';
 
 /** Écran plus large que haut, à hauteur de téléphone couché : la disposition manette (drive.css). */
@@ -166,6 +167,23 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
   const progress = Math.round(Math.min(1, Math.max(0, progressValue)) * 100);
   const pause = useAppui(() => setPaused(!useDrive.getState().paused));
   const ouvrir = useAppui(ouvrirReglages);
+  const rodeo = useDrive((state) => state.format === 'rodeo') && !apercu;
+  const boutonPause = (
+    <button type="button" className="drive-round drive-pause" aria-label={paused ? 'Reprendre' : 'Pause'} aria-pressed={paused} {...pause}>
+      <DriveIcon name={paused ? 'lecture' : 'pause'} />
+    </button>
+  );
+  // Rodéo : le compte-tours, l'écart, la distance, le verdict, et la pause (elle mène aux réglages). Rien d'autre.
+  if (rodeo) {
+    return (
+      <header className="drive-top" data-rodeo="">
+        <CompteTours main />
+        <FeuxDepart />
+        <TableauRodeo />
+        <div className="drive-top-droite">{boutonPause}</div>
+      </header>
+    );
+  }
 
   return (
     <header className="drive-top" data-apercu={apercu || undefined}>
@@ -192,11 +210,7 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
           <DriveIcon name="reglages" />
         </button>
         <RadioButton enSortie />
-        {!apercu && (
-          <button type="button" className="drive-round drive-pause" aria-label={paused ? 'Reprendre' : 'Pause'} aria-pressed={paused} {...pause}>
-            <DriveIcon name={paused ? 'lecture' : 'pause'} />
-          </button>
-        )}
+        {!apercu && boutonPause}
       </div>
       {/* Place de la mini-carte (130 px), en course seulement : la monter ici, dans ce carré. */}
       {!apercu && (
@@ -257,6 +271,8 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const libre = useDrive((state) => directionDe(state) === 'libre');
   // En portrait, un seul pouce : le haut du manche tient DRIFT (au format Drift seulement, ailleurs rien ne change).
   const driftAuPouce = useDrive((state) => state.format === 'drift') && !paysage;
+  // En rodéo, la voie se tient toute seule : ni manche ni pédales, trois boutons.
+  const rodeo = useDrive((state) => state.format === 'rodeo');
   const slow = useDrive((state) => state.slow);
   const finished = useDrive((state) => state.telemetry.finished);
   const zone = useRef<HTMLDivElement>(null);
@@ -265,7 +281,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
   const slowByPress = useRef(false);
   const faded = usePedalsFaded(auto);
   // Le manche : en portrait s'il est choisi (par défaut), toujours en paysage (manette).
-  const manche = !auto && (paysage || commande === 'manche');
+  const manche = !auto && !rodeo && (paysage || commande === 'manche');
   const mancheEl = useRef<HTMLDivElement>(null);
   const stick = useRef<MancheTenu | null>(null);
   const [tenu, setTenu] = useState(false);
@@ -417,11 +433,12 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
       ref={zone}
       className="mid drive-mid"
       data-conduite={auto ? 'auto' : 'main'}
-      data-commande={auto ? undefined : manche ? 'manche' : 'pedales'}
+      data-commande={auto ? undefined : rodeo ? 'rodeo' : manche ? 'manche' : 'pedales'}
       onPointerDown={(event) => {
         const box = zone.current?.getBoundingClientRect();
         if (!box) return;
         const drive = useDrive.getState();
+        if (!drive.input.auto && rodeo) return;
         if (!drive.input.auto && manche) {
           // Un seul pouce tient le manche ; un autre doigt dans la zone ne le lui vole pas. Un nouveau premier
           // doigt (le navigateur n'en voit plus d'autre posé) prend la place d'un doigt perdu en route.
@@ -492,7 +509,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
       )}
       {manche && !finished && !tenu && !faded && <Amorce libre={libre} paysage={paysage} sansNos={sansNos} drift={driftAuPouce} />}
       {manche && !finished && <MancheDessin el={mancheEl} drift={driftAuPouce} />}
-      {!auto && !manche && !finished && (
+      {!auto && !manche && !rodeo && !finished && (
         <div className="drive-pedals" aria-hidden="true" data-estompe={faded}>
           <span className="drive-pedal" data-pedale="frein" data-appui={brake > 0}>
             <i className="drive-pedal-plaque" />
@@ -507,7 +524,13 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           </span>
         </div>
       )}
-      {!auto && !finished && (
+      {!auto && !finished && rodeo && (
+        <PaveRodeo>
+          <Pedale gaz appui={throttle > 0} />
+          <NosButton />
+        </PaveRodeo>
+      )}
+      {!auto && !finished && !rodeo && (
         <PaveManette paysage={paysage} sansNos={sansNos} gaz={throttle > 0} frein={brake > 0} />
       )}
     </div>
@@ -664,6 +687,7 @@ function DriveBas({ apercu, paysage }: { apercu: boolean; paysage: boolean }) {
   const phase = useDrive((state) => state.telemetry.depart);
   const paused = useDrive((state) => state.paused);
   const padBranche = useManetteBranchee();
+  const rodeo = useDrive((state) => state.format === 'rodeo');
   // Fin de course : l'écran de fin prend tout le bas (src/ui/drive/FinCourse.tsx).
   const fin = useDrive((state) => state.fin !== null);
   if (!ready || failed || fin) return null;
@@ -681,7 +705,7 @@ function DriveBas({ apercu, paysage }: { apercu: boolean; paysage: boolean }) {
   }
   // Proposée à tout téléphone en portrait : là où le navigateur ne sait pas tourner l'écran, l'appui
   // dit de le coucher (la manette suit l'orientation).
-  const offreManette = !apercu && !auto && !paysage && (phase === 'attente' || phase === 'feux');
+  const offreManette = !apercu && !auto && !paysage && !rodeo && (phase === 'attente' || phase === 'feux');
   return (
     <div className="drive-bas">
       {offreManette && <OffreManette />}

@@ -42,6 +42,10 @@ function lireCourse(champ: Champ, r: ResultatCourse, record: boolean): number | 
       return r.medaille ? RANG_MEDAILLE[r.medaille] : 0;
     case 'course.record':
       return record ? 1 : 0;
+    case 'course.sansFaute': {
+      const d = r.rodeo;
+      return d && d.auVert === 'parfait' && !d.fauxDepart && d.parfaits > 0 && d.corrects + d.rates === 0 ? 1 : 0;
+    }
     default:
       return undefined;
   }

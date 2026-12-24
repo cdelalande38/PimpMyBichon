@@ -126,10 +126,9 @@ describe('étapes de l’écran Jouer', () => {
 });
 
 describe('modes de l’écran Jouer', () => {
-  it('une carte par mode livré, la place du rodéo sans carte, chaque mode dit ce qu’on y gagne', () => {
+  it('une carte par mode livré, chaque mode dit ce qu’on y gagne', () => {
     const livres = MODES_JEU.filter((mode) => mode.disponible).map((mode) => mode.id);
-    expect(livres).toEqual(['carriere', 'course', 'duel', 'drift', 'balade']);
-    expect(MODES_JEU.find((mode) => mode.id === 'rodeo')?.disponible).toBe(false);
+    expect(livres).toEqual(['carriere', 'course', 'duel', 'drift', 'rodeo', 'balade']);
     for (const mode of MODES_JEU) expect(mode.aide.trim().length, mode.id).toBeGreaterThan(0);
   });
 

@@ -174,5 +174,61 @@
         }
       }
     }
+  },
+  "rodeo": {
+    "orsay-400": {
+      "bobber": {
+        "sec": 12.82,
+        "pluie": 13.14,
+        "neige": 18
+      },
+      "concept": {
+        "sec": 10.43,
+        "pluie": 11.58,
+        "neige": 18.29
+      },
+      "cox": {
+        "sec": 17.96,
+        "pluie": 17.99,
+        "neige": 17.91
+      },
+      "sportive": {
+        "sec": 10.31,
+        "pluie": 11.77,
+        "neige": 18.72
+      },
+      "van": {
+        "sec": 15.96,
+        "pluie": 16.11,
+        "neige": 18.55
+      }
+    },
+    "orsay-1000": {
+      "bobber": {
+        "sec": 26.55,
+        "pluie": 26.87,
+        "neige": 31.82
+      },
+      "concept": {
+        "sec": 18.65,
+        "pluie": 19.78,
+        "neige": 29.13
+      },
+      "cox": {
+        "sec": 33.83,
+        "pluie": 33.86,
+        "neige": 34.55
+      },
+      "sportive": {
+        "sec": 18.09,
+        "pluie": 20.02,
+        "neige": 31.84
+      },
+      "van": {
+        "sec": 30.98,
+        "pluie": 31.13,
+        "neige": 33.75
+      }
+    }
   }
 }

@@ -3,7 +3,7 @@
 // (src/ui/drive/entree/etapes.ts). En tête de chaque étape, une ligne relit ce qui est déjà choisi et dit ce
 // qu’on attend. Les lieux et leurs tracés restent visibles ensemble.
 
-import { circuitLabel, mapById, zoneById, zoneOf, zonesOf } from '../../../data/maps.ts';
+import { cartesDuFormat, circuitLabel, mapById, zoneById, zoneOf, zonesOf } from '../../../data/maps.ts';
 import { useDock } from '../../../state/dock.ts';
 import { useDrive } from '../../../state/drive.ts';
 import { PictoCarte } from '../../pictos/Pictos.tsx';
@@ -25,7 +25,7 @@ function Rappel({ choisi, consigne }: { choisi?: string; consigne: string }) {
 export function EtapeLieu() {
   // Le nom du mode choisi : le libellé du premier niveau de la pile.
   const mode = useDock((state) => (state.levels[0]?.kind === 'sortie' ? state.levels[0].libelle : undefined));
-  const zones = zonesOf();
+  const zones = zonesOf(cartesDuFormat(useDrive((state) => state.format)));
   const chosen = useDrive((state) => state.choice.map);
   const chooseMap = useDrive((state) => state.chooseMap);
   const push = useDock((state) => state.push);
@@ -66,7 +66,7 @@ export function EtapeLieu() {
 
 /** Les circuits du lieu choisi, et seulement eux, avec leur miniature. */
 export function EtapeCircuit({ lieu }: { lieu: string }) {
-  const zone = zoneById(lieu);
+  const zone = zoneById(lieu, cartesDuFormat(useDrive((state) => state.format)));
   const chosen = useDrive((state) => state.choice.map);
   const chooseMap = useDrive((state) => state.chooseMap);
   const push = useDock((state) => state.push);

@@ -16,15 +16,17 @@ export interface EcranFaits {
   sortiAccueil: boolean;
   /** Étape de « Jouer » qui a son tutoriel à elle (la carrière, les réglages d'un duel ou d'un drift). */
   jouer?: 'carriere' | 'duel' | 'drift';
+  /** La sortie se court en rodéo : ses commandes ont leur tutoriel. */
+  rodeo?: boolean;
 }
 
 /** Écran courant ; `null` : un écran sans tutoriel prévu (lien de build reçu, carnet de commandes…). */
-export function ecranCourant({ route, vue, dock, sortiAccueil, jouer }: EcranFaits): EcranKey | null {
+export function ecranCourant({ route, vue, dock, sortiAccueil, jouer, rodeo }: EcranFaits): EcranKey | null {
   switch (route.name) {
     case 'photo':
       return 'photo';
     case 'sortie':
-      return 'sortie';
+      return rodeo ? 'sortie:rodeo' : 'sortie';
     case 'radio':
     case 'reglages':
     case 'capot':

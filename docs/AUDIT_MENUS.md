@@ -247,7 +247,7 @@ Ouvert par le bouton « Jouer » ou par la porte. En tête, la reprise (ce qu'on
 | Duel | « Contre un pilote du jeu » | grille des cartes, puis adversaire |
 | Drift | « Des points à chaque glisse » | grille des cartes |
 | Balade | « Rouler pour le plaisir, sans chrono » | grille des cartes |
-| (plus tard) Rodéo | « Accélération en ligne droite » | — |
+| Rodéo (livré le 24 décembre) | « Tout droit, au bon rapport » | — |
 
 Le rodéo, prévu au suivi, s'y ajoute comme une carte de plus sans toucher au reste.
 

@@ -215,6 +215,8 @@ export interface TrainMain {
   numero: number;
   quoi: 'depart' | 'passage' | 'nos';
   note: NoteMain;
+  /** La boîte a passé toute seule, restée trop longtemps au rupteur. */
+  seul: boolean;
   /** Écart au bon régime, en tr/min : négatif trop tôt (ou moteur trop bas au vert), positif trop tard. */
   ecart: number;
 }

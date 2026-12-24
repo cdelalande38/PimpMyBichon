@@ -107,6 +107,19 @@ async function setTextSize(page: Page, size: 'Normal' | 'Grand' | 'Très grand')
   await expect(dialog).toBeHidden();
 }
 
+/** Tous les lieux entiers sans défiler, et aucun tracé posé sur le nom de son lieu. */
+async function lieuxEntiers(page: Page, quoi: string): Promise<void> {
+  const boutons = dock(page).getByRole('group', { name: 'Lieu' }).getByRole('button');
+  await expect(boutons.last(), quoi).toBeInViewport({ ratio: 0.99 });
+  const couverts = await boutons.evaluateAll((all) => all.filter((bouton) => {
+    const trace = bouton.querySelector('.picto-carte')?.getBoundingClientRect();
+    const nom = document.createRange();
+    nom.selectNodeContents(bouton.querySelector('.parcours-texte b')!);
+    return trace && [...nom.getClientRects()].some((r) => r.left < trace.right && r.right > trace.left && r.top < trace.bottom && r.bottom > trace.top);
+  }).map((bouton) => bouton.textContent));
+  expect(couverts, `${quoi} : tracé sur le nom`).toEqual([]);
+}
+
 const mode = (page: Page, id: string) => dock(page).getByRole('group', { name: 'Mode' }).locator(`[data-mode="${id}"]`);
 
 test.describe('écran Jouer', () => {
@@ -120,12 +133,11 @@ test.describe('écran Jouer', () => {
     await openEntry(page, ENTREE_SORTIE);
     const entree = entreeSortie(page);
 
-    // 1. Les modes, seuls : une carte chacun, le rodéo sans carte, pas de « Continuer » sur une sauvegarde neuve.
+    // 1. Les modes, seuls : une carte chacun, pas de « Continuer » sur une sauvegarde neuve.
     await expect(entree).toHaveAttribute('data-etape', 'mode');
     await expect(ici(page)).toHaveText('Jouer');
-    await expect(dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode]')).toHaveCount(5);
-    for (const id of ['carriere', 'course', 'duel', 'drift', 'balade']) await expect(mode(page, id)).toBeVisible();
-    await expect(mode(page, 'rodeo')).toHaveCount(0);
+    await expect(dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode]')).toHaveCount(6);
+    for (const id of ['carriere', 'course', 'duel', 'drift', 'rodeo', 'balade']) await expect(mode(page, id)).toBeVisible();
     await expect(mode(page, 'continuer')).toHaveCount(0);
     await expect(dock(page).getByRole('group', { name: 'Lieu' })).toHaveCount(0);
     await expect(sortir(page)).toHaveCount(0);
@@ -149,7 +161,7 @@ test.describe('écran Jouer', () => {
     const lieuxDuMenu = dock(page).getByRole('group', { name: 'Lieu' });
     await expect(lieuxDuMenu.getByRole('button')).toHaveCount(new Set(cartesDuMenu().map((carte) => carte.zone)).size);
     await expect(entree.locator('.entree-rappel')).toContainText('Course');
-    await expect(lieuxDuMenu.getByRole('button').last()).toBeInViewport({ ratio: 0.99 });
+    await lieuxEntiers(page, 'portrait');
     await expect.poll(() => page.locator('.stage').evaluate((el) => Number(el.getAttribute('data-decalage')))).toBeGreaterThan(0);
     await commandesA48(page, 'lieu');
     await shot(page, 'portrait-2-lieu');
@@ -437,6 +449,7 @@ test.describe('écran Jouer', () => {
         await mode(page, 'course').tap();
         await expect(entree).toHaveAttribute('data-etape', 'zone');
         await commandesA48(page, `${nom} lieu`);
+        await lieuxEntiers(page, nom);
         if (vue.width === 844) await shot(page, `${nom}-2-lieu`);
         await dock(page).getByRole('group', { name: 'Lieu' }).locator(`[data-zone="${multi.zone}"]`).tap();
         await expect(entree).toHaveAttribute('data-etape', 'circuit');

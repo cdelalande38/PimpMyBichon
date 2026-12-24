@@ -1008,7 +1008,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   const sample: [number, number] = [0, 0];
   const gearOut: SortieBoite = { rapport: 1, regime: box.ralenti, passage: 0, charge: 0 };
   const gearIn = { vitesseKmh: 0, charge: 0, frein: false, manuelle: false };
-  const main: TrainMain = { passage: fenetrePassage(box), depart: fenetreDepart(box), nos: fenetreNos(box), numero: 0, quoi: 'depart', note: 'correct', ecart: 0 };
+  const main: TrainMain = { passage: fenetrePassage(box), depart: fenetreDepart(box), nos: fenetreNos(box), numero: 0, quoi: 'depart', note: 'correct', seul: false, ecart: 0 };
   const train = {
     rpm: box.ralenti,
     gear: 1,
@@ -1193,6 +1193,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     main.numero += 1;
     main.quoi = quoi;
     main.note = note;
+    main.seul = false;
     main.ecart = Math.round(ecart);
   }
 
@@ -1222,6 +1223,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       const note = monterALaMain(gearState, box, main.passage, speed * 3.6);
       if (note) {
         noter('passage', note, regime - main.passage.cible);
+        main.seul = !appuye;
         train.shifting = true;
         rouge = 0;
       }
@@ -1393,7 +1395,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
    */
   function coteDrift(speed: number, input: DriveInput): number {
     const F = DRIFT.freinMain;
-    if (held || input.auto || motion.finished || motion.reversing || speed < F.vitesse || input.brake || chocTenu > 0) return 0;
+    if (held || input.auto || input.voie !== undefined || motion.finished || motion.reversing || speed < F.vitesse || input.brake || chocTenu > 0) return 0;
     if (kind0 === 'car' && Math.abs(drift) > DRIFT.lache) return 0;
     const manche = Number.isFinite(input.steer) ? (input.steer as number) : 0;
     // En conduite assistée on peut déjà être en courbe, manche au neutre.

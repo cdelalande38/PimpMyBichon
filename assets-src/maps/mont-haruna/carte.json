@@ -27,6 +27,7 @@
   "climat": "brumeux",
   "modeles": { "arbre": "cedre", "glissiere": "blanche" },
   "aires": [{ "debut": 1842, "fin": 1925, "largeur": 17 }],
+  "enseignes": { "mots": { "hotel": "MOTEL", "resto": "CAFÉ", "boutique": "★" } },
   "semis": [{ "espece": "arbre", "parHectare": 230, "de": 3.2, "a": 30, "taille": [0.8, 1.35] }],
   "mobilier": {
     "miroirs": true,

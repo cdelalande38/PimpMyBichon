@@ -119,6 +119,7 @@ export function ArriveePanneau() {
   // « Repartir » : de nouveau sur la ligne, les feux, à la main.
   const commencer = useDrive((state) => state.commencer);
   const fin = useDrive((state) => state.fin !== null);
+  const rodeo = useDrive((state) => state.format === 'rodeo');
   if (phase !== 'arrive' || !arrivee || fin) return null;
   // Le bout d'une balade (ou d'une course que le pilote automatique a rendue balade) : ni gain ni haut fait.
   // « Course d'un tour ici » relance la même route en course (le format choisi devient « 1 tour »).
@@ -144,12 +145,12 @@ export function ArriveePanneau() {
             type="button"
             className="btn cta"
             onClick={() => {
-              useDrive.getState().setFormat('tour1');
+              if (!rodeo) useDrive.getState().setFormat('tour1');
               commencer();
             }}
           >
             <DriveIcon name="repartir" />
-            Course d’un tour ici
+            {rodeo ? 'Courir ce rodéo' : 'Course d’un tour ici'}
           </button>
           <button type="button" className="btn" onClick={commencer}>
             Repartir

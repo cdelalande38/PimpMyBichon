@@ -11,6 +11,9 @@
   },
   "route": "route.json",
   "fond": { "paysage": "fond-paysage-9723d76b.webp", "portrait": "fond-portrait-d8ca6c18.webp" },
+  "droites": [
+    { "id": "orsay", "label": "Quai d’Orsay", "at": 1890, "longueur": 1000 }
+  ],
   "credits": [
     {
       "source": "IGN, BD TOPO (routes, bâtiments, cours d’eau, végétation)",

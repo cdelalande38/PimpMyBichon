@@ -8,9 +8,9 @@
 // boucle requestAnimationFrame, arrêtée en pause et page cachée (`useBoucleImage`).
 
 import { useEffect, useRef, useState } from 'react';
-import type { DriveTrain, Pilot } from '../../drive/contrat.ts';
+import type { DriveTrain, Pilot, TrainMain } from '../../drive/contrat.ts';
 import { zoneDe } from '../../drive/boite.ts';
-import { livePilot, useDrive } from '../../state/drive.ts';
+import { liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 
 /**
  * Appelle `tick` à chaque image tant que la sortie roule (ni en pause, ni page cachée) ; le reste du
@@ -76,15 +76,21 @@ type Zones = DriveTrain['zones'];
 /** Zones d'un cadran sans pilote (avant que la scène soit prête). */
 const ATTENTE: Zones = { vert: 1500, orange: 4500, rouge: 5500, max: 7000 };
 
-function Cadran({ zones }: { zones: Zones }) {
+function Cadran({ zones, main }: { zones: Zones; main: TrainMain | null }) {
   const step = zones.max > 10000 ? 2000 : 1000;
   const ticks: number[] = [];
   for (let rpm = 0; rpm <= zones.max + 1; rpm += step) ticks.push(rpm);
   return (
     <>
       <path className="ct-fond" d={arc(0, zones.max, zones.max, C.r)} />
-      <path className="ct-zone" data-zone="vert" d={arc(zones.vert, zones.orange, zones.max, C.r)} />
-      <path className="ct-zone" data-zone="orange" d={arc(zones.orange, zones.rouge, zones.max, C.r)} />
+      {!main && <path className="ct-zone" data-zone="vert" d={arc(zones.vert, zones.orange, zones.max, C.r)} />}
+      {!main && <path className="ct-zone" data-zone="orange" d={arc(zones.orange, zones.rouge, zones.max, C.r)} />}
+      {main &&
+        (['depart', 'passage', 'nos'] as const).flatMap((zone) =>
+          (['correct', 'parfait'] as const).map((part) => (
+            <path key={zone + part} className="ct-main" data-zone={zone} data-part={part} d={arc(main[zone][part][0], main[zone][part][1], zones.max, zone === 'nos' ? C.r - 7 : C.r)} />
+          )),
+        )}
       <path className="ct-zone" data-zone="rouge" d={arc(zones.rouge, zones.max, zones.max, C.r)} />
       {ticks.map((rpm) => {
         const a = angleOf(rpm, zones.max);
@@ -107,14 +113,16 @@ function Cadran({ zones }: { zones: Zones }) {
 /**
  * Le cadran. Pour les parcours : data-regime (tr/min, au cent), data-rapport, data-zone (bas, vert,
  * orange, rouge), data-passage (passage de rapport en cours), data-temoin (témoin de passage),
- * data-nos ; la vitesse dans `.drive-speed b` (data-vitesse-affichee).
+ * data-nos ; à la main (`main`, le rodéo), ses zones à elle (départ, passage, NOS) avec data-tenu (sur la ligne),
+ * data-dernier (dernier rapport) et data-bleu (NOS possible) ; la vitesse dans `.drive-speed b` (data-vitesse-affichee).
  */
-export function CompteTours() {
+export function CompteTours({ main = false }: { main?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const needle = useRef<SVGGElement>(null);
   const gear = useRef<SVGTextElement>(null);
   const speed = useRef<HTMLElement>(null);
   const [zones, setZones] = useState<Zones>(ATTENTE);
+  const [fenetres, setFenetres] = useState<TrainMain | null>(null);
   const shown = useRef({ zones: ATTENTE as Zones, rpm: -1, gear: -2, kmh: -1, zone: '', shift: false, light: false, nos: false });
 
   useBoucleImage((pilot) => {
@@ -124,6 +132,7 @@ export function CompteTours() {
     if (train && train.zones !== memo.zones) {
       memo.zones = train.zones;
       setZones(train.zones);
+      if (main) setFenetres(train.main ?? null);
     }
     const z = train?.zones ?? memo.zones;
     const rpm = train ? train.rpm : 0;
@@ -146,12 +155,21 @@ export function CompteTours() {
     const zone = train ? zoneDe(rpm, z) : 'bas';
     const shift = train?.shifting ?? false;
     // Témoin : il est temps de passer (orange sur un rapport qui n'est pas le dernier), ou zone rouge.
-    const light = train ? (zone === 'orange' && train.gear < train.gears) || zone === 'rouge' : false;
+    const light = !train ? false : train.main && main ? train.gear < train.gears && rpm >= train.main.passage.parfait[0] : (zone === 'orange' && train.gear < train.gears) || zone === 'rouge';
     const nos = train?.nos ?? false;
     if (zone !== memo.zone) el.dataset.zone = memo.zone = zone;
     if (shift !== memo.shift) el.dataset.passage = String((memo.shift = shift));
     if (light !== memo.light) el.dataset.temoin = String((memo.light = light));
     if (nos !== memo.nos) el.dataset.nos = String((memo.nos = nos));
+    if (main && train) {
+      const phase = liveDepart.current?.phase;
+      const tenu = String(phase === 'attente' || phase === 'feux');
+      const dernier = String(train.gear >= train.gears);
+      const bleu = String(train.gear > 1 && train.nosReserve >= 0.12);
+      if (el.dataset.tenu !== tenu) el.dataset.tenu = tenu;
+      if (el.dataset.dernier !== dernier) el.dataset.dernier = dernier;
+      if (el.dataset.bleu !== bleu) el.dataset.bleu = bleu;
+    }
     const r = String(Math.round(rpm / 100) * 100);
     if (el.dataset.regime !== r) el.dataset.regime = r;
     if (el.dataset.rapport !== String(g)) el.dataset.rapport = String(g);
@@ -161,7 +179,7 @@ export function CompteTours() {
   return (
     <div ref={root} className="drive-dial" role="img" aria-label="Compte-tours" data-zone="bas" data-passage="false" data-temoin="false" data-nos="false">
       <svg viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-        <Cadran zones={zones} />
+        <Cadran zones={zones} main={fenetres} />
         <circle className="ct-temoin" cx={C.x} cy={14} r={3.4} />
         <text ref={gear} className="ct-rapport" x={C.x} y={C.y + 8} textAnchor="middle">
           N

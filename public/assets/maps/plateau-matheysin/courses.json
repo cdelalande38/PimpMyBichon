@@ -232,5 +232,34 @@
         }
       }
     }
+  },
+  "rodeo": {
+    "la-mure-400": {
+      "bobber": {
+        "sec": 12.82,
+        "pluie": 13.14,
+        "neige": 18
+      },
+      "concept": {
+        "sec": 10.43,
+        "pluie": 11.59,
+        "neige": 18.29
+      },
+      "cox": {
+        "sec": 17.96,
+        "pluie": 17.99,
+        "neige": 17.93
+      },
+      "sportive": {
+        "sec": 10.32,
+        "pluie": 11.77,
+        "neige": 18.72
+      },
+      "van": {
+        "sec": 15.96,
+        "pluie": 16.11,
+        "neige": 18.55
+      }
+    }
   }
 }

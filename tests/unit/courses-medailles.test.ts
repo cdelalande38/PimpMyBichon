@@ -13,8 +13,8 @@ import { performanceDe } from '../../src/drive/pilote.ts';
 import { piloteDeSimulation, simulerCourse } from '../../src/drive/simulationCourse.ts';
 
 describe('formats', () => {
-  it('balade, 1 tour, 3 tours, drift ; 3 tours sur une boucle seulement, 1 tour à la place ailleurs', () => {
-    expect(FORMATS.map((f) => f.id)).toEqual(['balade', 'tour1', 'tours3', 'drift']);
+  it('balade, 1 tour, 3 tours, drift, rodéo ; 3 tours sur une boucle seulement, 1 tour à la place ailleurs', () => {
+    expect(FORMATS.map((f) => f.id)).toEqual(['balade', 'tour1', 'tours3', 'drift', 'rodeo']);
     expect(formatCouru('drift', false)).toBe('drift');
     expect(toursDuFormat('drift')).toBe(1);
     expect(formatPossible('tours3', false)).toBe(false);

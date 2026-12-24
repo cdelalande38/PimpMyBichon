@@ -173,6 +173,7 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
   const direction = useDrive((state) => directionDe(state));
   const drift = useDrive((state) => state.format === 'drift');
   const manetteBranchee = useManetteBranchee();
+  const rodeo = useDrive((state) => state.format === 'rodeo');
   // Rendez-vous de carrière : le moment et la météo sont imposés (src/ui/carriere/EnSortie.tsx).
   const impose = useDrive((state) => state.rendezVous !== null);
   const regard = useDrive((state) => state.regard);
@@ -238,8 +239,9 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
           </Rubrique>
           <Rubrique titre="Conduite">
             {/* En paysage, toujours la manette : le choix du manche ou des pédales vaut en portrait. */}
-            {!paysage && <Choix nom="Commande" options={COMMANDES} valeur={commande} onChoix={(id) => drive().setCommande(id)} />}
-            <Choix nom="Conduite assistée" options={DIRECTIONS} valeur={direction} onChoix={(id) => drive().setDirection(id)} />
+            {!paysage && !rodeo && <Choix nom="Commande" options={COMMANDES} valeur={commande} onChoix={(id) => drive().setCommande(id)} />}
+            <Choix nom="Conduite assistée" options={DIRECTIONS} valeur={direction} onChoix={(id) => drive().setDirection(id)} impose={rodeo} />
+            {rodeo && <p className="drive-impose">En rodéo, chacun tient sa voie tout seul. Ton réglage revient après.</p>}
             {drift && <p className="drive-impose">Au drift, ce réglage est à part, coupé d’origine. Avec l’aide, la voiture suit la route toute seule et glisse moins en travers.</p>}
             {manetteBranchee && <p className="drive-impose">Manette : manche gauche pour tourner, gâchettes pour le gaz et le frein. Bouton du bas : NOS. Bouton de droite : Drift. Tranche droite : rapport. Start : pause.</p>}
             <ManetteBascule />

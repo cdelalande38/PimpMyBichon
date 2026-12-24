@@ -439,12 +439,14 @@ export function useAppui(action: () => void) {
   };
 }
 
-type CommandePouce = 'gaz' | 'frein' | 'drift' | 'nos';
+type CommandePouce = 'gaz' | 'frein' | 'drift' | 'nos' | 'rapport';
+/** Celles qui partent à l'appui. */
+const IMPULSIONS: readonly (CommandePouce | undefined)[] = ['drift', 'nos', 'rapport'];
 type AppuiPouce = { zone: CommandePouce; gaz: boolean };
 
 function commandeSousLePouce(cible: Element | null): CommandePouce | undefined {
   const zone = cible?.closest('button')?.dataset.pouce;
-  if (zone === 'gaz' || zone === 'frein' || zone === 'drift' || zone === 'nos') return zone;
+  if (zone === 'gaz' || zone === 'frein' || zone === 'drift' || zone === 'nos' || zone === 'rapport') return zone;
 }
 
 function appliquerPedales(doigts: Map<number, AppuiPouce>) {
@@ -490,12 +492,13 @@ export function usePave() {
     if (avant?.zone === zone) return;
     // Pour basculer du Drift au NOS (ou l'inverse), repasser par une pédale.
     // Effleurer le bouton voisin en retirant le pouce ne doit pas consommer la réserve.
-    if ((avant?.zone === 'drift' || avant?.zone === 'nos') && (zone === 'drift' || zone === 'nos')) return;
+    if (IMPULSIONS.includes(avant?.zone) && IMPULSIONS.includes(zone)) return;
     const gaz = zone === 'gaz' || (zone !== 'frein' && !!avant?.gaz);
     touches.current.set(id, { zone, gaz });
     appliquerPedales(touches.current);
     if (zone === 'drift') livePilot.current?.demanderDrift?.();
     if (zone === 'nos') useDrive.getState().fireNos();
+    if (zone === 'rapport') useDrive.getState().fireRapport();
   };
   const lever = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (touches.current.delete(event.pointerId)) appliquerPedales(touches.current);

@@ -55,7 +55,7 @@ import { promenade } from './littoral.ts';
 import { lumiereMarquises } from './oceanDrive.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
-import { DECOR_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
+import { DECOR_SIGN_CELLS, FORM_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
 import { createLandmarkMaterial, BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { etalGeometry, LANTERNE, lanterneGeometry, plataneGeometry } from './quais.ts';
@@ -1407,6 +1407,7 @@ export class Decor {
       spots.push({ s, point: new Vector3(...pose.position), tangent, width: pose.width, cell: shopSignCell(kind, this.route.enseignes), side, always: true });
     }
     const every = known ? 36 : 18;
+    const ambiance = this.route.enseignes ? FORM_SIGN_CELLS : DECOR_SIGN_CELLS;
     for (const section of this.route.sections) {
       if (!section.urban || section.ground !== 'sol') continue;
       const from = Math.max(section.from, chunk.from) + 8;
@@ -1414,7 +1415,7 @@ export class Decor {
       for (let s = Math.ceil(from / every) * every; s <= to; s += every) {
         const pose = signs.rail.poseAt(s, createPose());
         const tangent = new Vector3(pose.tangent[0], 0, pose.tangent[2]).normalize();
-        const cell = known ? DECOR_SIGN_CELLS[Math.floor(Math.abs(Math.sin(s * 12.9898) * 43758.5453)) % DECOR_SIGN_CELLS.length] : undefined;
+        const cell = known ? ambiance[Math.floor(Math.abs(Math.sin(s * 12.9898) * 43758.5453)) % ambiance.length] : undefined;
         spots.push({ s, point: new Vector3(...pose.position), tangent, width: section.width, ...(cell === undefined ? {} : { cell }) });
       }
     }

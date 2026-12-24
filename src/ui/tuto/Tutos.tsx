@@ -32,6 +32,7 @@ useDock.subscribe((state) => {
 function useEcran(): EcranKey | null {
   const route = useRoute();
   const vue = useView((state) => state.mode);
+  const rodeo = useDrive((state) => state.format === 'rodeo');
   const closed = useDock((state) => state.closed);
   const menu = useDock((state) => state.menu);
   const chosen = useDock((state) => state.section);
@@ -48,7 +49,7 @@ function useEcran(): EcranKey | null {
   const entry = section ? activeEntry(section, remembered[section.id]) : undefined;
 
   if (!section || !entry) return null;
-  return ecranCourant({ route, vue, dock: { closed, section: section.id, entry: entry.id, menu }, sortiAccueil, jouer });
+  return ecranCourant({ route, vue, dock: { closed, section: section.id, entry: entry.id, menu }, sortiAccueil, jouer, rodeo });
 }
 
 /** Rectangle qui englobe les éléments visés (visibles) ; `null` s'il n'y en a aucun à l'écran. */
@@ -322,7 +323,7 @@ export function Tutos() {
   const garagePret = useTutos((state) => state.pret);
   // L’affiche de sortie a son propre chargement, même si le garage est déjà prêt.
   const routePrete = useDrive((state) => state.telemetry.ready && !state.telemetry.failed);
-  const pret = garagePret && (ecran !== 'sortie' || routePrete);
+  const pret = garagePret && (!ecran?.startsWith('sortie') || routePrete);
   const ouvert = useTutos((state) => state.ouvert);
   const liste = useTutos((state) => state.liste);
   const vus = useTutos((state) => state.vus);

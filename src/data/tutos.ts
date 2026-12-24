@@ -13,7 +13,7 @@ import type { EntryId } from './dockMenu.ts';
  * - `entree:<id>` : une entrée du dock (src/data/dockMenu.ts) ;
  * - `panneau:<nom>` : un panneau bas ouvert par l'adresse (src/app/router.ts) ;
  * - `photo` : le mode photo ; `vue:interieur` : la vue intérieure (src/state/view.ts) ;
- * - `sortie` : l'écran de la sortie de nuit, sur la route (§ 5.5) ;
+ * - `sortie` : l'écran de la sortie de nuit, sur la route (§ 5.5) ; `sortie:rodeo` : le même en mode Rodéo ;
  * - `jouer:<étape>` : dans « Jouer », la carrière (fiche du rendez-vous), les réglages d'un duel ou d'un drift.
  */
 export type EcranKey =
@@ -21,6 +21,7 @@ export type EcranKey =
   | 'photo'
   | 'sortie'
   | `jouer:${'carriere' | 'duel' | 'drift'}`
+  | 'sortie:rodeo'
   | 'vue:interieur'
   | `entree:${EntryId}`
   | 'panneau:radio'
@@ -288,7 +289,7 @@ export const TUTOS: readonly Tuto[] = [
     id: 'sortie-menu',
     ecrans: ['entree:sortie'],
     titre: 'Jouer',
-    but: 'Ici, tu choisis comment rouler : une course, un duel, du drift, une balade, ou ta carrière, sur une vraie route.',
+    but: 'Ici, tu choisis comment rouler : une course, un duel, un rodéo, du drift, une balade, la carrière, sur une vraie route.',
     etapes: [
       { texte: 'Une carte par mode. « Carrière » : des épreuves par saisons, avec des primes. « Continuer » reprend là où tu t’es arrêté.', cible: 'footer.dock [aria-label="Mode"][role="group"]' },
       { texte: 'Les autres modes : le lieu, puis le circuit. « Retour » ou Échap remonte d’une étape.', cible: 'footer.dock .dock-back' },
@@ -344,6 +345,19 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Au vert, chrono ! Cadran orange : passe la vitesse. « NOS » pousse. En drift, braque à l’entrée du virage et tiens DRIFT jusqu’à la sortie.' },
       { texte: 'C’est toi qui tournes le volant. Trop dur ? La petite icône du coin range « Conduite assistée », la météo, le son et « Rentrer au garage ».', cible: '.drive-reglages-btn' },
       { texte: 'À l’arrivée, tes gains tombent un à un. « Rejouer » repart aux feux ; en carrière, « Course suivante » file à l’épreuve d’après.' },
+    ],
+  },
+  {
+    id: 'rodeo',
+    ecrans: ['sortie:rodeo'],
+    titre: 'Rodéo',
+    but: 'Chacun sa voie, tenue toute seule : toi, tu gères le gaz et la boîte.',
+    etapes: [
+      { texte: 'Aux feux, appuie sur « Gaz » par petits coups pour garder l’aiguille dans le vert. Au feu vert, tiens-le à fond.', cible: '.drive-pave-gaz' },
+      { texte: 'Garde « Gaz », et touche « Rapport » quand l’aiguille entre dans le vert. Trop tôt ou trop tard, tu perds du temps.', cible: '.rodeo-rapport' },
+      { texte: 'Tu as deux NOS. En deuxième, laisse remonter l’aiguille dans le bleu, puis envoie. En première, il est gâché.', cible: '.rodeo-pave .drive-nos' },
+      { texte: 'Pas touche à « Rapport » avant le vert : c’est un faux départ, et tu restes sur place une demi-seconde.' },
+      { texte: 'Au clavier : flèche du haut pour le gaz, E pour le rapport, Espace pour le NOS. À la manette : tranche droite pour le rapport.' },
     ],
   },
 ];

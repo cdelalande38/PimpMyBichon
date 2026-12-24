@@ -24,6 +24,8 @@ export const CHAMPS = [
   'course.rangMedaille',
   /** 1 si un record personnel vient d'être battu, sinon 0. */
   'course.record',
+  /** Rodéo : 1 si le départ et tous les passages étaient parfaits, sans faux départ ; 0 sinon. */
+  'course.sansFaute',
   // Les cumuls.
   'cumul.courses',
   'cumul.coursesTrois',
@@ -48,6 +50,8 @@ export const CHAMPS = [
   'carriere.bouclee',
   /** Le duel (src/drive/adversaire/) : rang du palier de gains du niveau battu (1 bronze : Facile, 2 argent : Normal, 3 or : Difficile). Lu et accordé par le duel (src/drive/adversaire/cloture.ts), jamais par le lecteur des courses. */
   'duel.niveau',
+  /** Pareil, en rodéo. */
+  'rodeo.niveau',
 ] as const;
 export type Champ = (typeof CHAMPS)[number];
 
@@ -110,6 +114,11 @@ export const HAUTS_FAITS: readonly HautFaitDef[] = [
   { id: 'duel-bronze', label: 'Premier duel gagné', description: 'Gagne un duel en Facile.', recompense: { articles: ['sticker-sponsor-turbo-mamie'] }, quand: [egal('duel.niveau', 1)] },
   { id: 'duel-argent', label: 'Rival d’argent', description: 'Gagne un duel en Normal.', recompense: { articles: ['sticker-damier-dissous'] }, quand: [egal('duel.niveau', 2)] },
   { id: 'duel-or', label: 'Rival redoutable', description: 'Gagne un duel en Difficile.', recompense: { articles: ['sticker-numero-bouclier-42'] }, quand: [egal('duel.niveau', 3)] },
+  // Le rodéo : pareil, et un de plus pour la boîte bien passée.
+  { id: 'rodeo-bronze', label: 'Premier rodéo gagné', description: 'Gagne un rodéo en Facile.', recompense: { articles: ['sticker-piston-aile'] }, quand: [egal('rodeo.niveau', 1)] },
+  { id: 'rodeo-argent', label: 'Ça part fort', description: 'Gagne un rodéo en Normal.', recompense: { articles: ['sticker-sponsor-patin-fumant'] }, quand: [egal('rodeo.niveau', 2)] },
+  { id: 'rodeo-or', label: 'Personne devant', description: 'Gagne un rodéo en Difficile.', recompense: { articles: ['sticker-bande-diagonales'] }, quand: [egal('rodeo.niveau', 3)] },
+  { id: 'rodeo-parfait', label: 'Tout dans le vert', description: 'Finis un rodéo avec un départ et des passages tous parfaits.', recompense: { articles: ['sticker-eclair-zigzag-long'] }, quand: [egal('course.sansFaute', 1)] },
   { id: 'carriere-bouclee', label: 'L’échauffement terminé', description: 'Réussis tous les rendez-vous de la première saison.', recompense: { dollars: 100, articles: ['sticker-drapeaux-croises'] }, quand: [egal('carriere.bouclee', 1)] },
   // Les saisons (vague V) : accordés par la carrière, d'après la saison qui les déclare (public/assets/carriere/carriere.json,
   // `hautFait`, `hautFaitOr`). Des stickers plutôt que des dollars (le total des dollars des hauts faits est plafonné).

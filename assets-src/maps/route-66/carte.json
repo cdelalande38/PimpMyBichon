@@ -31,7 +31,7 @@
   "bati": "bois",
   "devantures": [{ "debut": 14, "fin": 168 }],
   "enseignes": {
-    "mots": { "hotel": "MOTEL", "resto": "DINER", "station": "ESSENCE", "bar": "SALOON" },
+    "mots": { "hotel": "MOTEL", "resto": "DINER", "station": "ESSENCE", "bar": "SALOON", "glaces": "CAFÉ", "boutique": "★" },
     "poses": [
       { "s": 26, "cote": "droite", "genre": "bar" },
       { "s": 44, "cote": "gauche", "genre": "cafe" },

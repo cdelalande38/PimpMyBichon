@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { countGeometry, imageSize, parseGlb } from '../lib/glb.mjs';
 import { verifierBords } from './bords.mjs';
+import { verifierDroites } from './droites.mjs';
 import { DOSSIER_MATIERES, MATIERES } from './matieres.mjs';
 import { continuiteChaussee, erreursContinuite, resumerContinuite } from './continuite.mjs';
 import { chausseeCouverte, resumerCouverture, resumerSolSurChaussee, solSurChaussee } from './couverture.mjs';
@@ -62,6 +63,9 @@ export function validerManifeste(m, id) {
       if (z.circuit !== undefined && (typeof z.circuit !== 'string' || !z.circuit.trim())) e.push('map.json : zone.circuit doit être un texte');
     }
   }
+  // Lignes droites du mode Rodéo : facultatives (tools/maps/droites.mjs les relit sur la route).
+  if (m.droites !== undefined && (!Array.isArray(m.droites) || m.droites.length === 0 || !m.droites.every((/** @type {any} */ d) => /^[a-z0-9][a-z0-9_-]{0,63}$/.test(d?.id) && typeof d.label === 'string' && d.label.trim() && nombre(d.at) && d.at >= 0 && nombre(d.longueur) && d.longueur > 0)))
+    e.push('map.json : droites, liste de { id, label, at, longueur }');
   if (typeof m.route !== 'string' || !m.route) e.push('map.json : route manquant');
   if (!Array.isArray(m.credits) || m.credits.length === 0) e.push('map.json : credits vide (source et licence des données obligatoires)');
   else
@@ -317,7 +321,7 @@ export function verifierCarte(id, o = {}) {
     return { erreurs, notes };
   }
   const r = JSON.parse(readFileSync(routeFile, 'utf8'));
-  erreurs.push(...validerRoute(r, id));
+  erreurs.push(...validerRoute(r, id), ...verifierDroites(manifeste, r));
   const tri = [];
   /** @type {ReturnType<typeof maillagesTroncon>} */
   const maillages = [];

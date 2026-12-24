@@ -397,31 +397,28 @@ describe('lacets : la route n’est jamais sous le terrain', () => {
 });
 
 const reelle = join(process.cwd(), 'assets-src', 'maps');
-describe.skipIf(listeCartes(reelle).every((id) => !existsSync(join(reelle, id, 'donnees.json'))))('cartes du dépôt', () => {
-  it(
-    'tiennent le contrat et les budgets du § 8',
-    () => {
-      for (const id of listeCartes(reelle)) {
-        if (!existsSync(join(reelle, id, 'donnees.json'))) continue;
-        const { route: r, fichiers, mesures } = buildMap(id);
-        expect(validerRoute(r, id)).toEqual([]);
-        let poids = JSON.stringify(r).length;
-        for (const b of fichiers.values()) poids += b.byteLength;
-        expect(poids).toBeLessThanOrEqual(BUDGETS.octetsCarte);
-        const tri = r.chunks.map((c) => c.triangles);
-        for (let i = 0; i < tri.length; i += 1) expect(tri.slice(i, i + 5).reduce((s, v) => s + v, 0)).toBeLessThanOrEqual(BUDGETS.trianglesVisibles);
-        // Toutes les cartes, ville et circuit compris (rues parallèles, lacets, carrefours) : raccord
-        // exact du terrain au bord du trottoir, et rien au-dessus de la chaussée hors tunnel déclaré
-        // (terrain, bâtiment, ouvrage, autre portion du parcours, relief lointain).
-        expect(mesures.ecartBord, id).toBeLessThan(0.01);
-        expect(mesures.terrainSurRoute, id).toBe(0);
-        expect(mesures.couverts.slice(0, 5), id).toEqual([]);
-        // Herbe sur la route (vu sur le circuit de Monaco le 18 novembre 2026) : aucun point de la
-        // chaussée ni des bas-côtés sous le terrain, tunnels et ponts compris.
-        expect(mesures.solSurRoute.fautes, id).toBe(0);
-        expect(mesures.batimentsEcartes / mesures.batiments, id).toBeLessThan(0.01);
-      }
+describe('cartes du dépôt', () => {
+  it.each(listeCartes(reelle).filter((id) => existsSync(join(reelle, id, 'donnees.json'))))(
+    '%s tient le contrat et les budgets du § 8',
+    (id) => {
+      const { route: r, fichiers, mesures } = buildMap(id);
+      expect(validerRoute(r, id)).toEqual([]);
+      let poids = JSON.stringify(r).length;
+      for (const b of fichiers.values()) poids += b.byteLength;
+      expect(poids).toBeLessThanOrEqual(BUDGETS.octetsCarte);
+      const tri = r.chunks.map((c) => c.triangles);
+      for (let i = 0; i < tri.length; i += 1) expect(tri.slice(i, i + 5).reduce((s, v) => s + v, 0)).toBeLessThanOrEqual(BUDGETS.trianglesVisibles);
+      // Toutes les cartes, ville et circuit compris (rues parallèles, lacets, carrefours) : raccord
+      // exact du terrain au bord du trottoir, et rien au-dessus de la chaussée hors tunnel déclaré
+      // (terrain, bâtiment, ouvrage, autre portion du parcours, relief lointain).
+      expect(mesures.ecartBord, id).toBeLessThan(0.01);
+      expect(mesures.terrainSurRoute, id).toBe(0);
+      expect(mesures.couverts.slice(0, 5), id).toEqual([]);
+      // Herbe sur la route (vu sur le circuit de Monaco le 18 novembre 2026) : aucun point de la
+      // chaussée ni des bas-côtés sous le terrain, tunnels et ponts compris.
+      expect(mesures.solSurRoute.fautes, id).toBe(0);
+      expect(mesures.batimentsEcartes / mesures.batiments, id).toBeLessThan(0.01);
     },
-    300_000,
+    120_000,
   );
 });
