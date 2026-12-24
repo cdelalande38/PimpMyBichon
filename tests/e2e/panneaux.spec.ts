@@ -134,6 +134,7 @@ test.describe('panneaux', () => {
     await expect(page.getByRole('dialog', { name: 'Lien illisible' })).toBeVisible();
     await capture(page, '08-lien-illisible');
     expect(await page.evaluate(() => '__pwned' in window)).toBe(false);
-    expect(await page.locator('img').count()).toBe(0);
+    // Celle du code, nulle part dans la page : l'écran de chargement a la sienne.
+    expect(await page.locator('img[src="x"]').count()).toBe(0);
   });
 });

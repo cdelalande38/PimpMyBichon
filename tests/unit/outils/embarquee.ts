@@ -32,9 +32,12 @@ export interface Habitacle {
   pavillon(x: number, z: number, de: number): number | null;
 }
 
-/** Charge l'habitacle d'un véhicule à place de conducteur, comme la sortie le pose. */
-export function chargerHabitacle(manifeste: VehicleManifest): Habitacle {
-  const v = charger(manifeste);
+/** Charge l'habitacle d'un véhicule à place de conducteur, comme la sortie le pose ; `volantId` : volant du catalogue. */
+export function chargerHabitacle(manifeste: VehicleManifest, volantId?: string): Habitacle {
+  const v = charger(manifeste, volantId);
+  // Vrai modèle qui reçoit un volant du catalogue sur l'ancre de son manifeste (repère du véhicule) : le sien est caché.
+  const pose = volantId !== undefined && manifeste.interior?.anchors?.volant !== undefined;
+  const sien = manifeste.interior?.steeringNode ?? '';
   const glb = lireGlb(new URL(`vehicles/${manifeste.id}/body.glb`, ASSETS));
   const nodes = glb.json.nodes;
   // Longueur sur X, comme l'app (src/scene/vehicle/VehicleModel.tsx, prepare : un quart de tour si le
@@ -79,7 +82,7 @@ export function chargerHabitacle(manifeste: VehicleManifest): Habitacle {
   const poser = new Matrix4().makeTranslation(-(min[0] + max[0]) / 2, -min[1], -(min[2] + max[2]) / 2).multiply(tourne);
   // Balais d'essuie-glace : deux barres fines devant la route, qu'on voit au travers (ils ne comptent pas
   // comme le haut de la planche).
-  const corps = triangles(glb, poser, (nom, _chemin, materiau) => (/glass/i.test(materiau) || /Wipers/.test(nom) || nom === 'volant' || nom === 'pommeau' || nom.startsWith('siege_') || /^InteriorSeats/.test(nom) ? null : nom || 'caisse'));
+  const corps = triangles(glb, poser, (nom, chemin, materiau) => (/glass/i.test(materiau) || (pose && (nom === sien || chemin.includes(sien))) || /Wipers/.test(nom) || nom === 'volant' || nom === 'pommeau' || nom.startsWith('siege_') || /^InteriorSeats/.test(nom) ? null : nom || 'caisse'));
   // Les vitres arrêtent le rayon du pavillon (l'app le lance sur toute la caisse, vitres comprises).
   const vitres = triangles(glb, poser, (nom, _chemin, materiau) => (/glass/i.test(materiau) ? nom || 'vitre' : null));
   // Vrai modèle : son volant est déjà dans `corps` ; modèle de l'atelier : la pièce du catalogue.
@@ -105,7 +108,7 @@ export function chargerHabitacle(manifeste: VehicleManifest): Habitacle {
   const recale = (p: V3): V3 => [p[0] + ecart[0], p[1] + ecart[1], p[2] + ecart[2]];
   const surSiege = placeOf(manifeste, 'conducteur')?.view.seat !== undefined;
   const oeil = surSiege ? recale(v.oeil) : v.oeil;
-  const volant = manifeste.interior?.steeringNode !== undefined ? [] : v.volant.map((t) => ({ a: recale(t.a), b: recale(t.b), c: recale(t.c), tag: 'volant' }));
+  const volant = pose ? v.volant.map((t) => ({ ...t, tag: 'volant' })) : manifeste.interior?.steeringNode !== undefined ? [] : v.volant.map((t) => ({ a: recale(t.a), b: recale(t.b), c: recale(t.c), tag: 'volant' }));
   const tris = [...corps, ...volant];
   const pavillon = (x: number, z: number, de: number): number | null => {
     let best: number | null = null;

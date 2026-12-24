@@ -94,8 +94,7 @@ describe('préparation : ce que la route en lit', () => {
   });
 
   it('un véhicule qui garde ses roues ne règle que son assiette', () => {
-    const concept = vehicule('concept');
-    expect(concept.wheels?.fit).toBeUndefined();
+    const concept = { ...vehicule('concept'), wheels: { ...vehicule('concept').wheels!, fit: undefined } };
     expect(preparationDe(concept, buildDe({ pneu: 'piste' }))).toEqual(PREPARATION_ORIGINE);
     expect(preparationDe(concept, buildDe({ assiette: 1 })).tenue.sec).toBeGreaterThan(1);
   });

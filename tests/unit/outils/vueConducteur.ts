@@ -219,7 +219,9 @@ export function charger(manifeste: VehicleManifest, volantId?: string): Vehicule
   const nodes = glb.json.nodes;
   const volantNode = nodes.findIndex((n) => n.name === 'volant');
   const steeringNode = manifeste.interior?.steeringNode;
-  const sources = steeringNode !== undefined || volantNode < 0 ? 'modele' : 'pieces';
+  // Vrai modèle à ancres déclarées (manifeste, `interior.anchors.volant`) : un volant du catalogue s'y pose.
+  const declaree = volantId === undefined ? undefined : manifeste.interior?.anchors?.volant;
+  const sources = !declaree && (steeringNode !== undefined || volantNode < 0) ? 'modele' : 'pieces';
   const racine = new Matrix4();
   const b = boiteGlb(glb, racine);
   // Roues sans maillage (ancres du modèle de l'atelier) : cube de leur rayon, comme VehicleModel.tsx.
@@ -289,8 +291,9 @@ export function charger(manifeste: VehicleManifest, volantId?: string): Vehicule
   } else {
     // Modèle de l'atelier : la pièce du catalogue posée sur l'ancre « volant », tournée autour de son axe local Z.
     const piece = lireGlb(pieceUrl(`volant_${volantId ?? ID_VOLANT(manifeste)}.glb`));
-    const ancre = mondeNoeud('volant')!;
-    const mAncre = new Matrix4().multiplyMatrices(poser, ancre.m);
+    const mAncre = declaree
+      ? new Matrix4().compose(new Vector3(...declaree.position), new Quaternion(...(declaree.rotation ?? [0, 0, 0, 1])), new Vector3().setScalar(declaree.scale ?? 1))
+      : new Matrix4().multiplyMatrices(poser, mondeNoeud('volant')!.m);
     volant = triangles(piece, mAncre, (_n, _c, materiau) => (materiau === 'paint_volant' ? 'jante' : materiau === 'alu' || materiau === 'black' ? 'branches' : 'branches'));
     tournantes = volant;
     const o = new Vector3().setFromMatrixPosition(mAncre);

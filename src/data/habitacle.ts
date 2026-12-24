@@ -13,6 +13,7 @@
 
 import { etatNeon, neonSlot, neonZonesOf } from './neons.ts';
 import type { Build, CabinLighting, Hex, StarrySky, VehicleManifest } from './vehicleTypes.ts';
+import { ORIGINE } from './wheels.ts';
 
 export interface InteriorPiece {
   id: string;
@@ -134,6 +135,19 @@ export interface ResolvedInterior {
   seatScale: number;
 }
 
+/** Pièces du modèle lui-même, en tête des choix quand le manifeste en fait l'origine (`default: "origine"`). */
+const OWN: Readonly<Record<'steering' | 'knob' | 'seats', InteriorPiece>> = {
+  steering: { id: ORIGINE, style: ORIGINE, label: 'D’origine', hint: 'Le volant du modèle' },
+  knob: { id: ORIGINE, style: ORIGINE, label: 'D’origine', hint: 'Pas de levier : tout est au volant' },
+  seats: { id: ORIGINE, style: ORIGINE, label: 'D’origine', hint: 'Les sièges du modèle' },
+};
+
+/** Pièces proposées pour un poste de l'habitacle de ce véhicule. */
+export function piecesFor(vehicle: Pick<VehicleManifest, 'interior'>, slot: 'steering' | 'knob' | 'seats', catalogue: InteriorCatalogue = INTERIOR_CATALOGUE): readonly InteriorPiece[] {
+  const list = slot === 'steering' ? catalogue.steering : slot === 'knob' ? catalogue.knobs : catalogue.seats;
+  return vehicle.interior?.[slot]?.default === ORIGINE ? [OWN[slot], ...list] : list;
+}
+
 function pick(list: readonly InteriorPiece[], chosen: string | undefined, origin: string | undefined): InteriorPiece | null {
   return list.find((item) => item.id === chosen) ?? list.find((item) => item.id === origin) ?? list[0] ?? null;
 }
@@ -151,9 +165,9 @@ export function resolveInterior(vehicle: Pick<VehicleManifest, 'interior' | 'zon
   const interior = vehicle.interior;
   if (!interior || interior.fixed) return null;
   const zone = (id: string | undefined) => (id && vehicle.zones.some((item) => item.id === id) ? id : null);
-  const steering = interior.steering ? pick(catalogue.steering, build?.parts?.[INTERIOR_SLOTS.steering], interior.steering.default) : null;
-  const knob = interior.knob ? pick(catalogue.knobs, build?.parts?.[INTERIOR_SLOTS.knob], interior.knob.default) : null;
-  const seats = interior.seats ? pick(catalogue.seats, build?.parts?.[INTERIOR_SLOTS.seats], interior.seats.default) : null;
+  const steering = interior.steering ? pick(piecesFor(vehicle, 'steering', catalogue), build?.parts?.[INTERIOR_SLOTS.steering], interior.steering.default) : null;
+  const knob = interior.knob ? pick(piecesFor(vehicle, 'knob', catalogue), build?.parts?.[INTERIOR_SLOTS.knob], interior.knob.default) : null;
+  const seats = interior.seats ? pick(piecesFor(vehicle, 'seats', catalogue), build?.parts?.[INTERIOR_SLOTS.seats], interior.seats.default) : null;
   const scale = interior.seats?.scale;
   return {
     steering,
@@ -167,13 +181,13 @@ export function resolveInterior(vehicle: Pick<VehicleManifest, 'interior' | 'zon
   };
 }
 
-/** Fichiers à charger pour cet habitacle, sous le dossier des pièces partagées. */
+/** Fichiers à charger pour cet habitacle (`null` : rien à poser, ou la pièce du modèle), sous le dossier des pièces partagées. */
 export function interiorFiles(resolved: ResolvedInterior | null): { steering: string | null; knob: string | null; seat: string | null } | null {
   if (!resolved) return null;
   return {
-    steering: resolved.steering ? steeringFile(resolved.steering.id) : null,
-    knob: resolved.knob ? knobFile(resolved.knob.id) : null,
-    seat: resolved.seats ? seatFile(resolved.seats.id) : null,
+    steering: resolved.steering && resolved.steering.id !== ORIGINE ? steeringFile(resolved.steering.id) : null,
+    knob: resolved.knob && resolved.knob.id !== ORIGINE ? knobFile(resolved.knob.id) : null,
+    seat: resolved.seats && resolved.seats.id !== ORIGINE ? seatFile(resolved.seats.id) : null,
   };
 }
 

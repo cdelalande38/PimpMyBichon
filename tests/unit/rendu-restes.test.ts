@@ -50,7 +50,9 @@ type PrecompileSeen = (gl: WebGLRenderer, root: Object3D, scene: Scene, camera: 
 type AfterPriming = (programs: readonly CutDitherProgram[], done: () => void) => () => void;
 const BENCH_CAR = '../../src/scene/vehicle/VehicleModel.tsx';
 /** Le modèle de banc d'essai, devenu « Le concept » du catalogue (vague 0). */
-const BENCH_MODEL = VEHICLES.find((vehicle) => vehicle.wave === 0) as VehicleManifest;
+const CONCEPT = VEHICLES.find((vehicle) => vehicle.wave === 0) as VehicleManifest;
+/** Sans pièces à poser : les zones des roues et des sièges du catalogue (absentes du modèle factice) ajouteraient leurs peintures. */
+const BENCH_MODEL: VehicleManifest = { ...CONCEPT, wheels: { ...CONCEPT.wheels!, fit: undefined }, interior: undefined };
 const POST_CHAIN = '../../src/render/PostChain.tsx';
 const PROBE = '../../src/render/ReflectionProbe.tsx';
 const { prepare, disposePrepared } = (await import(/* @vite-ignore */ BENCH_CAR)) as BenchCarModule;

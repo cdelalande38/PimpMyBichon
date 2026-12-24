@@ -103,16 +103,22 @@ function nuts(n, rr, z, len = 0.016, phase = 0) {
 }
 
 /**
+ * Pièces du frein : écrites dans un nœud à part (`frein`, tools/vehicles/build.mjs), que l'app ôte sur un
+ * modèle qui a ses disques et ses étriers. @param {Parts} parts
+ */
+const frein = (parts) => parts.map((p) => ({ ...p, frein: true }));
+
+/**
  * Disque de frein ventilé (alu) et fond sombre derrière la jante : entre les branches, on voit un
  * frein, pas le décor.
  * @param {number} r @param {number} z plan du disque
  */
 function brake(r, z) {
-  return [
+  return frein([
     ...k.lathe([[r * 0.42, z - 0.012], [r * 0.8, z - 0.012], [r * 0.8, z + 0.012], [r * 0.42, z + 0.012]], { material: 'alu', segments: 56, crease: 50 }),
     ...k.lathe([[r * 0.25, z - 0.006], [r * 0.42, z - 0.006], [r * 0.42, z + 0.016], [r * 0.25, z + 0.016]], { material: 'black', segments: 40, crease: 50 }),
     ...both(k.lathe([[r - 0.016, z - 0.03], [r * 0.3, z - 0.03]], { material: 'black', segments: 56 })),
-  ];
+  ]);
 }
 
 /**
@@ -278,7 +284,7 @@ const RIM_STYLES = {
       parts.push(...k.lathe([[hubR, w * 0.6], [hubR, w * 0.78], [hubR * 0.6, w * 0.84], [0, w * 0.85]], { material: 'chrome', segments: 40, crease: 50 }));
       parts.push(...k.rod([0, 0, w * 0.82], [0, 0, w * 0.82 + 0.03], r * 0.13, { material: 'chrome', radial: 6 }));
       parts.push(...k.lathe([[r * 0.06, w * 0.82 + 0.03], [r * 0.03, w * 0.82 + 0.034], [0, w * 0.82 + 0.035]], { material: 'black', segments: 12 }));
-      parts.push(...both(k.lathe([[r - 0.016, -w * 0.4], [r * 0.3, -w * 0.4]], { material: 'black', segments: 56 })));
+      parts.push(...frein(both(k.lathe([[r - 0.016, -w * 0.4], [r * 0.3, -w * 0.4]], { material: 'black', segments: 56 }))));
     }
     parts.push(...valve(r, moto ? w * 0.3 : w - 0.03, 7 * DEG));
     return parts;

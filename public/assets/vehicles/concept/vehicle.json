@@ -87,7 +87,22 @@
   "performance": { "mass": 1250, "topKmh": 300, "grip": 9.5, "gearbox": "sequentielle-course", "transmission": "propulsion" },
   "interiorView": { "place": "conducteur", "label": "Conducteur", "eye": [0.12, 0.93, 0], "look": { "yaw": 0, "pitch": -10 }, "conduite": { "lift": 0.06, "ahead": 0.1, "regard": [0.03, 0.05], "horizon": [0.48, 0.44] } },
   "interiorViews": [{ "place": "passager", "label": "Passager", "eye": [-0.54, 0.99, 0.5], "look": { "yaw": -12, "pitch": -8 } }],
-  "interior": {"fixed": true, "steeringNode": "InteriorSteeringCylinder", "tints": ["sellerie", "planche", "sieges_ton", "tapis"]},
+  "interior": {
+    "steeringNode": "InteriorSteeringCylinder",
+    "seatNodes": ["InteriorSeatsColor1", "InteriorSeatsColor2", "InteriorSeatsFrame1", "InteriorSeatsFrame2"],
+    "tints": ["sellerie", "planche", "sieges_ton", "tapis"],
+    "steering": {"default": "origine"},
+    "knob": {"default": "origine"},
+    "seats": {"default": "origine", "zone": "sellerie", "scale": 0.9},
+    "anchors": {
+      "volant": {"position": [0.7503, 0.6477, 0.0035], "rotation": [-0.11748, -0.70071, -0.11868, 0.69362], "scale": 0.66},
+      "pommeau": {"position": [0.56, 0.45, 0.33], "rotation": [0, 0, 0.1045, 0.9945], "stem": 0.36},
+      "siege_conducteur": {"position": [0.42, -0.158, 0], "floor": 0.09},
+      "siege_cote_gauche": {"position": [-0.25, -0.04, -0.51], "floor": 0.12},
+      "siege_cote_droit": {"position": [-0.25, -0.04, 0.51], "floor": 0.12},
+      "siege_arriere": {"position": [-1.02, -0.07, 0], "floor": 0.13}
+    }
+  },
   "cabin": {
     "sky": {"center": [-0.38, 1.128, 0], "size": [0.42, 0.95], "count": 90, "color": "#e8f0ff", "seed": 5, "on": false},
     "panels": [
@@ -105,6 +120,16 @@
   },
   "wheels": {
     "nodes": ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"],
+    "fit": {
+      "zone": "jantes",
+      "own": {"rim": ["Rim1", "Rim2"], "tire": ["Tireside", "Tiretread"]},
+      "rim": "cinq_batons",
+      "tire": "route",
+      "front": {"diameter": 22, "width": 255, "aspect": 41},
+      "diameter": [20, 24],
+      "width": [235, 265],
+      "aspect": [35, 50]
+    },
     "gap": [0.032, 0.028],
     "floor": 0.089
   },

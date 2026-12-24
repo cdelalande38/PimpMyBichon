@@ -29,6 +29,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BASIS_TRANSCODER_DIR } from '../../data/bench.ts';
 import { finish as findFinish } from '../../data/finishes.ts';
+import { INTERIOR_CATALOGUE } from '../../data/habitacle.ts';
 import { glassLook, materialRole, paintZoneOf, type GlassLook } from '../../data/materialRoles.ts';
 import { modelUrl } from '../../data/vehicles.ts';
 import type { Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
@@ -53,7 +54,7 @@ import { useGabarit } from './gabarit.ts';
 import { applyLivery, createLiveryRig, disposeLivery, type LiveryRig } from './livree.ts';
 import { useNeons } from './neons.ts';
 import { separerVoyants, useVehicleLights } from './phares.ts';
-import { createMarkMaterial, mergeGround, mountWheels, preloadWheels, useBodyPose, useWheelMounts, useWheelSources, type WheelAnchor, type WheelMount, type WheelRig } from './wheels.ts';
+import { createMarkMaterial, mergeGround, mountWheels, useBodyPose, useWheelMounts, useWheelSources, type WheelAnchor, type WheelMount, type WheelRig } from './wheels.ts';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -102,6 +103,8 @@ export interface Prepared extends VehicleMeasure {
   livery?: LiveryRig | null;
   /** Capot moteur qui s'ouvre, vitré, déposé (./capot.ts) ; `null` : le manifeste n'en déclare pas. */
   capot?: CapotRig | null;
+  /** Volant et sièges du modèle lui-même : cachés quand l'atelier pose les siens (./habitacle.ts). */
+  interiorOwn?: { steering: Object3D[]; seat: Object3D[] };
 }
 
 type Adapt = NonNullable<VehicleManifest['adapt']>;
@@ -257,6 +260,27 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
   const loose = looseNodes(scene, vehicle);
   const apart = new Set<Mesh>();
   const steeringNode = vehicle.interior?.steeringNode ? scene.getObjectByName(vehicle.interior.steeringNode) : undefined;
+  const wheelMaterials = vehicle.wheels?.fit?.own;
+  const modelWheels = new Map<Object3D, { rim: Mesh[]; tire: Mesh[] }>();
+  if (wheelMaterials) {
+    for (const node of loose.wheels) {
+      const found = { rim: [] as Mesh[], tire: [] as Mesh[] };
+      node.traverse((object) => {
+        if (!(object instanceof Mesh)) return;
+        const { name } = object.material as Material;
+        if (wheelMaterials.rim.includes(name)) found.rim.push(object);
+        else if (wheelMaterials.tire.includes(name)) found.tire.push(object);
+      });
+      modelWheels.set(node, found);
+    }
+  }
+  // Sièges d'origine d'un vrai modèle : fusionnés entre eux seulement, pour laisser la place à d'autres.
+  const seatMeshes = new Set<Mesh>();
+  for (const name of vehicle.interior?.seatNodes ?? []) {
+    scene.getObjectByName(name)?.traverse((object) => {
+      if (object instanceof Mesh) seatMeshes.add(object);
+    });
+  }
   for (const node of [...loose.wheels, ...loose.grounded, ...(steeringNode ? [steeringNode] : [])]) {
     node.traverse((object) => {
       if (object instanceof Mesh) apart.add(object);
@@ -375,13 +399,16 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
       geometry.index ? 'indexé' : 'libre',
       Object.keys(geometry.attributes).sort().join(','),
       Object.keys(geometry.morphAttributes).length,
+      seatMeshes.has(mesh) ? 'sieges' : '',
     ].join('|');
     groups.set(signature, [...(groups.get(signature) ?? []), mesh]);
   }
+  const seat: Object3D[] = [];
   const merged = new Group();
   const mergedGeometries: BufferGeometry[] = [];
   for (const parts of groups.values()) {
     const first = parts[0];
+    if (first && parts.length < 2 && seatMeshes.has(first)) seat.push(first);
     if (!first || parts.length < 2) continue;
     const geometries = parts.map((part) => part.geometry.clone().applyMatrix4(part.matrixWorld));
     const counts = geometries.map((item) => item.index?.count ?? item.getAttribute('position').count);
@@ -392,6 +419,7 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
     const mesh = new Mesh(geometry, first.material);
     mesh.name = `fusion_${(first.material as Material).name}`;
     merged.add(mesh);
+    if (seatMeshes.has(first)) seat.push(mesh);
     noterFusion(capot, mesh, parts, counts);
     for (const part of parts) removeMerged(part);
   }
@@ -452,9 +480,22 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
     const solid = new Box3().setFromObject(node, true);
     const middle = solid.isEmpty() ? node.getWorldPosition(new Vector3()) : solid.getCenter(new Vector3());
     ground.attach(node);
-    anchors.push({ node, base: { x: node.position.x, y: node.position.y, z: node.position.z }, front: middle.x > 0, own });
+    anchors.push({ node, base: { x: node.position.x, y: node.position.y, z: node.position.z }, front: middle.x > 0, own, model: modelWheels.get(node) });
   }
   for (const node of loose.grounded) ground.attach(node);
+  // Ancres d'habitacle d'un modèle qui n'en a pas (manifeste, `interior.anchors`), sur la caisse ; son
+  // volant pend à l'ancre `volant`, qui tourne en roulant quel que soit le volant posé.
+  for (const [name, { position, rotation, scale }] of Object.entries(vehicle.interior?.anchors ?? {})) {
+    const anchor = new Object3D();
+    anchor.name = name;
+    anchor.position.fromArray(position);
+    // Normalisé : le manifeste arrondit, et le volant du modèle hérite de cette pose.
+    if (rotation) anchor.quaternion.fromArray(rotation).normalize();
+    anchor.scale.setScalar(scale ?? 1);
+    body.add(anchor);
+    anchor.updateMatrixWorld(true);
+    if (steeringNode && name === INTERIOR_CATALOGUE.anchors.steering) anchor.attach(steeringNode);
+  }
   // Stickers du build, posés dès la préparation (garage, sortie) ; le garage les suit ensuite (useLivery).
   const livery = createLiveryRig(vehicle, body, zones);
   if (livery) applyLivery(livery, useBuilds.getState().builds[vehicle.id]?.stickers);
@@ -469,6 +510,7 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
     halfWidth: size.z / 2,
     height: size.y,
     wheels: { body, ground, anchors },
+    interiorOwn: { steering: steeringNode ? [steeringNode] : [], seat },
     glass,
     owned: { geometries: mergedGeometries, materials: owned },
   };
@@ -499,15 +541,12 @@ export function useVehicleWheels(prepared: Prepared, vehicle: VehicleManifest, i
   const sources = useWheelSources(wheelFiles(vehicle, resolved));
   const mark = useMemo(() => createMarkMaterial(), []);
   useEffect(() => () => mark.dispose(), [mark]);
-  useEffect(() => {
-    if (vehicle.wheels?.fit) preloadWheels(vehicle);
-  }, [vehicle]);
   const key = prepared.root.uuid;
   const mount = useWheelMounts((state) => state.mounts[key]) ?? NO_MOUNT;
   useLayoutEffect(() => {
     if (!resolved) return undefined;
     const rimPaint = vehicle.wheels?.fit ? prepared.zones.get(vehicle.wheels.fit.zone) : undefined;
-    const mounted = mountWheels(prepared.wheels, vehicle, resolved, sources ? { rim: sources.rim, tire: sources.tire, rimPaint, mark } : null);
+    const mounted = mountWheels(prepared.wheels, vehicle, resolved, sources ? { ...sources, rimPaint, mark } : null);
     // Au garage, rien ne tourne : roues et pièces au sol fusionnées par matériau.
     const unmerge = merge ? mergeGround(prepared.wheels) : null;
     useBodyPose.getState().setPose(vehicle.id, mounted.pose);
@@ -656,7 +695,7 @@ export function VehicleModel({ vehicle, onMeasured, bodyEnv }: VehicleModelProps
   // Roues et assiette : posées avant la première image et avant la compilation d'avance, reposées à chaque choix.
   const { stamp } = useVehicleWheels(prepared, vehicle, invalidate, { merge: true });
   // Habitacle : volant, pommeau et sièges du build sur les ancres (src/scene/vehicle/habitacle.ts).
-  useHabitacle(prepared, vehicle, invalidate, { preload: true });
+  useHabitacle(prepared, vehicle, invalidate);
   // Phares du build : lueur et glace des optiques, feux arrière (src/scene/vehicle/phares.ts).
   useVehicleLights(prepared.root, vehicle, { cloneRear: true, stageClass: 'stage', invalidate });
   // Pièces montées (aileron…) du build, sur la caisse (src/scene/vehicle/pieces.ts).

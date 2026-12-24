@@ -133,10 +133,14 @@ export function buildWheels() {
   /** @param {string} file @param {string} node @param {import('./kit.mjs').Parts} parts */
   const write = (file, node, parts) => {
     const m = new kit.Model(file.replace(/\.glb$/, ''));
-    m.add(node, parts);
+    m.add(node, parts.filter((p) => !p.frein));
+    const freins = parts.filter((p) => p.frein);
+    if (freins.length > 0) m.add('frein', freins);
     const { bytes } = m.toGlb();
     writeFileSync(join(WHEELS_OUT, file), bytes);
-    out.set(file, summarize(bytes));
+    // Un appel de dessin par matériau : l'app fusionne la jante et son frein (src/scene/vehicle/wheels.ts).
+    const summary = summarize(bytes);
+    out.set(file, { ...summary, primitives: summary.materials.length });
   };
   for (const rim of catalogue.rims) write(rimFile(rim.id), 'jante', buildRim(rim, catalogue));
   for (const tire of catalogue.tires) for (const kind of /** @type {const} */ (['car', 'bike'])) write(tireFile(tire.id, kind), 'pneu', buildTire(tire, kind, catalogue));

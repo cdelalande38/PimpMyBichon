@@ -33,11 +33,13 @@ import {
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRIVER_CATALOGUE, DRIVER_DIR, DRIVER_POSE, driverFile, driverSpecOf, outfitFor, type DriverCatalogue, type Vec3 } from '../../data/conducteur.ts';
 import { detailsPilote } from '../../render/pilote.ts';
-import { INTERIOR_CATALOGUE } from '../../data/habitacle.ts';
+import { INTERIOR_CATALOGUE, resolveInterior } from '../../data/habitacle.ts';
 import { placeOf } from '../../data/vehicles.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
+import { ORIGINE } from '../../data/wheels.ts';
+import { useBuilds } from '../../state/builds.ts';
 import { DEFAULT_SEAT, seatMetrics } from '../fit.ts';
-import { localRotations, skeletonOf, solvePose, STILL_MOTION, type DriverMotion, type DriverPose, type DriverSkeleton, type Seating } from './conducteur-pose.ts';
+import { localRotations, skeletonOf, solvePose, STILL_MOTION, type DriverMotion, type DriverPose, type CarSeating, type DriverSkeleton, type Seating } from './conducteur-pose.ts';
 
 const loader = new GLTFLoader();
 const sources = new Map<string, Promise<GLTF>>();
@@ -435,6 +437,15 @@ export function measureSeating(model: Object3D, frame: Object3D, vehicle: Vehicl
   // Jante face au conducteur (+Z local vers l'arrière du véhicule), inclinée de `tilt`, midi en haut.
   const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2).premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -W.wheel.tilt));
   const seat = add(W.seat);
+  // Volant du catalogue posé sur l'ancre déclarée par le manifeste : les mains suivent sa jante.
+  const posedWheel = steeringAnchor?.children.find((child) => child.name === POSED);
+  const chosen = resolveInterior(vehicle, useBuilds.getState().builds[vehicle.id])?.steering?.id ?? ORIGINE;
+  if (steeringAnchor && !posedWheel && chosen !== ORIGINE && !sansHabitacle) return { seating: null, pending: true };
+  let wheel: CarSeating['wheel'] = { center: add(W.wheel.center), quaternion: [q.x, q.y, q.z, q.w], radius: W.wheel.radius };
+  if (steeringAnchor && posedWheel) {
+    const { at, quaternion } = inFrame(steeringAnchor, frame);
+    wheel = { center: [at.x, at.y, at.z], quaternion: [quaternion.x, quaternion.y, quaternion.z, quaternion.w], radius: rimRadius(posedWheel, steeringAnchor) * steeringAnchor.scale.x };
+  }
   const up = cast(new Vector3(seat[0] - 0.12, seat[1] + 0.45, seat[2]), new Vector3(0, 1, 0));
   return {
     pending: false,
@@ -442,7 +453,7 @@ export function measureSeating(model: Object3D, frame: Object3D, vehicle: Vehicl
       kind: 'car',
       seat,
       recline: W.recline,
-      wheel: { center: add(W.wheel.center), quaternion: [q.x, q.y, q.z, q.w], radius: W.wheel.radius },
+      wheel,
       hands: (78 * Math.PI) / 180,
       floor: e[1] + W.floor,
       ...room(cast, seat, e[1] + W.floor),

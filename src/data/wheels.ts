@@ -63,6 +63,11 @@ export const WHEEL_TUNE = Object.freeze({
   aspect: 'pneu_hauteur',
   ride: 'assiette',
 });
+/**
+ * Pièce du modèle lui-même (roues de `wheels.fit.own`, volant et sièges de `interior`), proposée en
+ * tête des choix ; comme toute origine, elle ne s'écrit jamais dans la sauvegarde.
+ */
+export const ORIGINE = 'origine';
 /** Pièce peinte du pneu (partPaints) : la couleur du liseré, du flanc ou des lettres. */
 export const TIRE_PAINT = 'pneus';
 
@@ -165,17 +170,28 @@ export function wheelKind(vehicle: Pick<VehicleManifest, 'kind'>): WheelKind {
   return vehicle.kind === 'bike' ? 'bike' : 'car';
 }
 
-/** Jantes qu'un véhicule accepte : celles de son genre, ou la liste de son manifeste. */
+/** Jante et pneu d'origine d'un véhicule : ceux du modèle s'il a les siens, sinon ceux du catalogue. */
+export function wheelOrigin(vehicle: Pick<VehicleManifest, 'wheels'>): { rim: string; tire: string } | null {
+  const fit = vehicle.wheels?.fit;
+  return fit ? (fit.own ? { rim: ORIGINE, tire: ORIGINE } : { rim: fit.rim, tire: fit.tire }) : null;
+}
+
+/** Jantes qu'un véhicule accepte : celle du modèle s'il en a une, puis celles de son genre, ou la liste de son manifeste. */
 export function rimsFor(vehicle: Pick<VehicleManifest, 'kind' | 'wheels'>, catalogue: WheelCatalogue = WHEEL_CATALOGUE): RimDesign[] {
   const fit = vehicle.wheels?.fit;
   if (!fit) return [];
   const kind = wheelKind(vehicle);
-  return catalogue.rims.filter((rim) => rim.kind === kind && (!fit.rims || fit.rims.includes(rim.id)));
+  const rims = catalogue.rims.filter((rim) => rim.kind === kind && (!fit.rims || fit.rims.includes(rim.id)));
+  const like = fit.own && catalogue.rims.find((rim) => rim.id === fit.rim);
+  return like ? [{ ...like, id: ORIGINE, label: 'D’origine', hint: 'Les jantes du modèle, étriers en vue' }, ...rims] : rims;
 }
 
-/** Pneus qu'un véhicule accepte (tous ont une version auto et une version moto). */
+/** Pneus qu'un véhicule accepte : celui du modèle s'il en a un, puis tous (chacun a une version auto et une version moto). */
 export function tiresFor(vehicle: Pick<VehicleManifest, 'wheels'>, catalogue: WheelCatalogue = WHEEL_CATALOGUE): TireType[] {
-  return vehicle.wheels?.fit ? [...catalogue.tires] : [];
+  const fit = vehicle.wheels?.fit;
+  if (!fit) return [];
+  const like = fit.own && catalogue.tires.find((tire) => tire.id === fit.tire);
+  return like ? [{ ...like, id: ORIGINE, label: 'D’origine', nom: 'pneus d’origine', hint: 'Les pneus du modèle, flancs noirs' }, ...catalogue.tires] : [...catalogue.tires];
 }
 
 /** Rayon de jante, en mètres, d'un diamètre en pouces. */
@@ -275,11 +291,13 @@ export function resolveWheels(
       lift: { front: -drop, rear: -drop },
     };
   }
+  const origin = wheelOrigin(vehicle);
   const rims = rimsFor(vehicle, catalogue);
   const rimId = build?.parts?.[WHEEL_SLOTS.rim];
-  const rim = rims.find((item) => item.id === rimId) ?? rims.find((item) => item.id === fit.rim) ?? rims[0] ?? null;
+  const rim = rims.find((item) => item.id === rimId) ?? rims.find((item) => item.id === origin?.rim) ?? rims[0] ?? null;
+  const tires = tiresFor(vehicle, catalogue);
   const tireId = build?.parts?.[WHEEL_SLOTS.tire];
-  const tire = catalogue.tires.find((item) => item.id === tireId) ?? catalogue.tires.find((item) => item.id === fit.tire) ?? catalogue.tires[0] ?? null;
+  const tire = tires.find((item) => item.id === tireId) ?? tires.find((item) => item.id === origin?.tire) ?? tires[0] ?? null;
   const color = build?.partPaints?.[TIRE_PAINT]?.color;
   const tireColor = typeof color === 'string' && HEX.test(color) ? color : (tire?.color ?? '#efece2');
 
@@ -327,10 +345,13 @@ export function resolveWheels(
   };
 }
 
-/** Fichiers à charger pour poser ces roues (jante, pneu), sous le dossier des roues. */
-export function wheelFiles(vehicle: Pick<VehicleManifest, 'kind'>, resolved: ResolvedWheels | null): { rim: string; tire: string } | null {
+/** Fichiers à charger pour poser ces roues (jante, pneu ; `null` : celle ou celui du modèle), sous le dossier des roues. */
+export function wheelFiles(vehicle: Pick<VehicleManifest, 'kind'>, resolved: ResolvedWheels | null): { rim: string | null; tire: string | null } | null {
   if (!resolved?.swap || !resolved.rim || !resolved.tire) return null;
-  return { rim: rimFile(resolved.rim.id), tire: tireFile(resolved.tire.id, wheelKind(vehicle)) };
+  return {
+    rim: resolved.rim.id === ORIGINE ? null : rimFile(resolved.rim.id),
+    tire: resolved.tire.id === ORIGINE ? null : tireFile(resolved.tire.id, wheelKind(vehicle)),
+  };
 }
 
 /** Vrai si le build a touché aux roues ou à l'assiette (bouton « D'origine »). */

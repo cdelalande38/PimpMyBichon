@@ -128,9 +128,10 @@ describe('ce que l’atelier pose', () => {
     expect(interiorTouched({ paints: { pommeau: { color: '#ffffff' } } }, 'pommeau')).toBe(true);
   });
 
-  it('le concept garde son intérieur ; une moto n’a pas d’habitacle', () => {
-    expect(interiorMode(concept)).toBe('fixe');
-    expect(resolveInterior(concept, undefined)).toBeNull();
+  it('le concept part de son intérieur et peut en changer ; une moto n’a pas d’habitacle', () => {
+    expect(interiorMode(concept)).toBe('choix');
+    expect(resolveInterior(concept, undefined)?.seats?.id).toBe('origine');
+    expect(interiorMode({ ...concept, interior: { fixed: true } })).toBe('fixe');
     expect(interiorMode(bobber)).toBe('aucun');
     expect(interiorMode(cox)).toBe('choix');
     expect(interiorMode(van)).toBe('choix');

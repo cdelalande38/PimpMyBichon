@@ -59,8 +59,7 @@ describe('la vitesse se lit derrière le volant', () => {
         for (const { nom, camera } of vues(v)) {
           const m = meilleur(mesurer(v, camera, 0).instruments);
           lignes[`${volant ?? 'origine'} · ${nom}`] = Math.round(m.perdue * 100);
-          // Un modèle de l'atelier garde son volant d'origine (le catalogue y est sans effet) : on ne juge que ce qu'il montre.
-          if (volant === undefined || v.manifeste.interior?.steeringNode === undefined) expect(m.perdue, `${id} ${volant ?? 'origine'} ${nom}`).toBeLessThanOrEqual(CIBLE);
+          expect(m.perdue, `${id} ${volant ?? 'origine'} ${nom}`).toBeLessThanOrEqual(CIBLE);
         }
       }
       rapport[id] = lignes;

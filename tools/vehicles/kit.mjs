@@ -31,7 +31,7 @@ import { writeGlb } from './glb-writer.mjs';
 
 /** @typedef {[number, number]} P2 */
 /** @typedef {[number, number, number]} P3 */
-/** @typedef {{ material: string, geometry: BufferGeometry }} Part */
+/** @typedef {{ material: string, geometry: BufferGeometry, frein?: boolean }} Part */
 /** @typedef {Part[]} Parts */
 
 /** Noms de matériaux admis (§ 8) : paint_<zone> ou un rôle. */

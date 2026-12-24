@@ -110,6 +110,11 @@ describe('cadrage selon le format', () => {
 describe('la route se voit depuis la place du conducteur', () => {
   const rapport: Record<string, unknown> = {};
 
+  it('concept : un volant du catalogue laisse lire la vitesse sur la route', { timeout: 120_000 }, () => {
+    const h = chargerHabitacle(manifesteDe('concept'), 'moyeu_large');
+    for (const [w, hh] of [PORTRAIT, PORTRAIT.toReversed() as [number, number]]) expect(vitessePerdue(h, vueConduite(h, w, hh))).toBeLessThanOrEqual(0.15);
+  });
+
   for (const id of VOITURES) {
     it(`${id} : horizon vers 40 à 46 % en paysage, habitacle borné, route visible`, { timeout: 300_000 }, () => {
       const h = habitacle(id);

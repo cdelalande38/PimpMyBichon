@@ -133,7 +133,7 @@ test.describe('roues et assiette', () => {
     await expect(dock(page)).toContainText('Jantes');
   });
 
-  test('une jante ou un pneu inconnus retombent sur l’origine ; le concept garde ses roues et règle son assiette', async ({ page }) => {
+  test('une jante ou un pneu inconnus retombent sur l’origine ; le concept part de ses roues, en change et règle son assiette', async ({ page }) => {
     test.setTimeout(150_000);
     await openApp(page);
     await writeBuilds(page, {
@@ -158,7 +158,16 @@ test.describe('roues et assiette', () => {
     await reloadSaved(page);
     await waitForBench(page);
     await openEntry(page, 'Roues');
-    await expect(dock(page).locator('.dock-tab[data-onglet="roues"]')).toContainText('garde ses roues');
+    await expect(body.locator('[data-jante="origine"]')).toHaveAttribute('aria-pressed', 'true');
+    await body.locator('[data-jante="cinq_batons"]').tap();
+    await expect(body.locator('[data-jante="cinq_batons"]')).toHaveAttribute('aria-pressed', 'true');
+    await body.getByRole('button', { name: 'Pneus', exact: true }).tap();
+    await expect(body.locator('[data-pneu="origine"]')).toHaveAttribute('aria-pressed', 'true');
+    await body.locator('[data-pneu="route"]').tap();
+    await expect.poll(async () => (await readBuilds(page))?.builds?.concept?.parts).toEqual({ jantes: 'cinq_batons', pneus: 'route' });
+    // Revenir à l'origine n'écrit rien : la sauvegarde redevient celle d'avant.
+    await body.locator('[data-pneu="origine"]').tap();
+    await expect.poll(async () => (await readBuilds(page))?.builds?.concept?.parts).toEqual({ jantes: 'cinq_batons' });
     await openEntry(page, 'Suspension');
     await expect(dock(page).locator('[data-assiette="au_sol"]')).toHaveAttribute('aria-pressed', 'true');
     await capture(page, 'roues-concept-au-sol');

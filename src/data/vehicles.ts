@@ -12,7 +12,7 @@ import { checkEngineModel, checkEnginePose } from './moteurs.ts';
 import { checkNeons } from './neons.ts';
 import { checkLights } from './phares.ts';
 import { checkPieces } from './pieces.ts';
-import { WHEEL_CATALOGUE } from './wheels.ts';
+import { ORIGINE, WHEEL_CATALOGUE } from './wheels.ts';
 import type { EngineSpec, InteriorView, Paint, PlaceId, SkyMotif, VehicleId, VehicleManifest, Zone, ZoneGroup } from './vehicleTypes.ts';
 
 /** Dossier des véhicules, sous le socle de l'app. */
@@ -149,6 +149,9 @@ function checkWheels(raw: Raw, problems: string[]): void {
   if (!rims.some((rim) => rim.id === fit.rim)) problems.push(`wheels.fit.rim « ${String(fit.rim)} » : jante inconnue pour ce genre de véhicule`);
   if (fit.rims !== undefined && (!strings(fit.rims) || !fit.rims.every((id) => rims.some((rim) => rim.id === id)))) problems.push('wheels.fit.rims : une jante inconnue pour ce genre de véhicule');
   if (!WHEEL_CATALOGUE.tires.some((tire) => tire.id === fit.tire)) problems.push(`wheels.fit.tire « ${String(fit.tire)} » : pneu inconnu`);
+  if (fit.own !== undefined && !(isObject(fit.own) && [fit.own.rim, fit.own.tire].every((list) => strings(list) && list.length > 0) && strings(wheels.nodes))) {
+    problems.push('wheels.fit.own doit porter rim et tire (matériaux de la jante et du pneu du modèle), avec wheels.nodes');
+  }
   if (!range(fit.diameter, 10, 24)) problems.push('wheels.fit.diameter doit porter deux diamètres de jante, de 10 à 24 pouces');
   if (!range(fit.aspect, 20, 100)) problems.push('wheels.fit.aspect doit porter deux séries, de 20 à 100 %');
   if (fit.width !== undefined && !range(fit.width, 80, 400)) problems.push('wheels.fit.width doit porter deux largeurs, de 80 à 400 mm');
@@ -353,11 +356,24 @@ function checkInteriorParts(raw: Raw, problems: string[]): void {
   if (interior.tints !== undefined && !(Array.isArray(interior.tints) && interior.tints.length > 0 && interior.tints.every((zone) => typeof zone === 'string' && zones.includes(zone)))) {
     problems.push('interior.tints doit être une liste de zones du manifeste (teintes de l’habitacle)');
   }
+  if (interior.seatNodes !== undefined && !(strings(interior.seatNodes) && interior.seatNodes.length > 0)) problems.push('interior.seatNodes doit être une liste de noms de nœuds');
+  const anchors = interior.anchors;
+  if (anchors !== undefined) {
+    const ok = (a: unknown) =>
+      isObject(a) &&
+      point(a.position) &&
+      (a.rotation === undefined || (Array.isArray(a.rotation) && a.rotation.length === 4 && a.rotation.every((n) => typeof n === 'number' && Number.isFinite(n)))) &&
+      (a.scale === undefined || (positive(a.scale) && (a.scale as number) < 2)) &&
+      [a.stem, a.floor].every((n) => n === undefined || (positive(n) && (n as number) < 1));
+    if (!isObject(anchors) || !Object.values(anchors).every(ok)) problems.push('interior.anchors : chaque ancre porte position (trois nombres), et au besoin rotation (quaternion), scale, stem et floor');
+  }
+  // Les pièces du modèle : son volant, ses sièges ; un pommeau « origine » veut dire pas de levier.
+  const own = { steering: interior.steeringNode !== undefined, knob: true, seats: interior.seatNodes !== undefined } as const;
   const lists = { steering: INTERIOR_CATALOGUE.steering, knob: INTERIOR_CATALOGUE.knobs, seats: INTERIOR_CATALOGUE.seats } as const;
   for (const key of ['steering', 'knob', 'seats'] as const) {
     const slot = interior[key];
     if (slot === undefined) continue;
-    if (!isObject(slot) || typeof slot.default !== 'string' || !lists[key].some((item) => item.id === slot.default)) {
+    if (!isObject(slot) || typeof slot.default !== 'string' || !(slot.default === ORIGINE ? own[key] : lists[key].some((item) => item.id === slot.default))) {
       problems.push(`interior.${key}.default doit être une pièce du catalogue de l'habitacle`);
       continue;
     }

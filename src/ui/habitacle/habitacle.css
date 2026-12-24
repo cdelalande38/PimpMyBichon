@@ -183,8 +183,14 @@ footer.dock[data-taille='compact'] .habitacle .chip small {
 /* Quatre volets et « D'origine » sur une ligne, jusqu'au texte « très grand » sur 360 px : chaque volet
    prend la largeur de son mot (« Pommeau » plus que « Ciel »), jamais sous 48 px, et se partage le
    reste ; « D'origine » se range comme eux, son icône au-dessus du mot. */
+/* Six volets (un modèle à pièces et à teintes) : la rangée défile au doigt au lieu de passer sous « D'origine ». */
+.habitacle-volets {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 .habitacle-volets > .habitacle-volet {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   min-width: 48px;
   letter-spacing: 0;
 }

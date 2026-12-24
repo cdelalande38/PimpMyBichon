@@ -6,6 +6,7 @@ import { VEHICLES } from '../../src/data/vehicles.ts';
 import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import {
   maxDropFor,
+  ORIGINE,
   outerRadius,
   resolveWheels,
   rimFile,
@@ -50,7 +51,7 @@ describe('catalogue des roues partagées', () => {
 });
 
 describe('roues des manifestes', () => {
-  it('les quatre substituts posent leurs roues, le concept garde les siennes et règle son assiette', () => {
+  it('les quatre substituts posent leurs roues ; le concept a les siennes et peut en changer', () => {
     for (const id of substitutes) {
       const vehicle = byId(id);
       expect(vehicle.wheels?.fit, id).toBeDefined();
@@ -58,9 +59,9 @@ describe('roues des manifestes', () => {
       expect(rimsFor(vehicle).length).toBeGreaterThanOrEqual(vehicle.kind === 'car' ? 6 : 3);
     }
     const concept = byId('concept');
-    expect(concept.wheels?.fit).toBeUndefined();
+    expect(concept.wheels?.fit?.own).toBeDefined();
     expect(concept.wheels?.nodes).toHaveLength(4);
-    expect(resolveWheels(concept, undefined)?.swap).toBe(false);
+    expect(resolveWheels(concept, undefined)?.rim?.id).toBe(ORIGINE);
   });
 
   it('voitures : jante de 15 à 20 pouces au plus ; motos : largeur du pneu arrière', () => {
@@ -138,7 +139,7 @@ describe('résolution des roues d’un build', () => {
     const big = resolveWheels(cox, { paints: {}, tune: { [WHEEL_TUNE.ride]: 1, [WHEEL_TUNE.diameter]: 20, [WHEEL_TUNE.aspect]: 80 } })!;
     expect(big.maxDrop).toBeLessThan(low.maxDrop);
     expect(maxDropFor({ gap: [0.02, 0.02], floor: 0.5 }, { front: 0.05, rear: 0 })).toBe(0);
-    // Concept : ses roues restent, la caisse descend.
+    // Concept, ses roues d'origine : la caisse descend.
     const concept = resolveWheels(byId('concept'), { paints: {}, tune: { [WHEEL_TUNE.ride]: 1 } })!;
     expect(concept.drop).toBeGreaterThan(0);
     expect(concept.lift.rear).toBeCloseTo(-concept.drop, 6);

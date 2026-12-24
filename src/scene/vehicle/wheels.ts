@@ -8,13 +8,13 @@
 // l'ancienne reste montée jusqu'à l'arrivée de la nouvelle, le véhicule ne disparaît jamais.
 
 import { useEffect, useState } from 'react';
-import { BufferGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, type Material, type MeshPhysicalMaterial, type Object3D } from 'three';
+import { BufferGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Material, type MeshPhysicalMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { create } from 'zustand';
 import { MATERIAL_ROLES } from '../../data/materialRoles.ts';
 import type { VehicleManifest, VehiclePoint } from '../../data/vehicleTypes.ts';
-import { rimFile, tireFile, WHEEL_CATALOGUE, WHEELS_DIR, wheelKind, type AxleWheel, type ResolvedWheels, type WheelReference } from '../../data/wheels.ts';
+import { ORIGINE, outerRadius, rimFile, rimRadius, tireFile, WHEEL_CATALOGUE, WHEELS_DIR, wheelKind, type AxleWheel, type ResolvedWheels, type WheelReference } from '../../data/wheels.ts';
 
 /** Ancre d'une roue dans le repère du véhicule posé (nœud roue_* du modèle, rangé à part de la caisse). */
 export interface WheelAnchor {
@@ -24,6 +24,8 @@ export interface WheelAnchor {
   front: boolean;
   /** Vrai : le nœud porte déjà sa roue (modèle adapté) ; l'atelier n'y pose rien. */
   own: boolean;
+  /** Jante et pneu du modèle (manifeste, `wheels.fit.own`) : ôtés quand l'atelier pose les siens. */
+  model?: { rim: Mesh[]; tire: Mesh[] };
 }
 
 /** Ce que `prepare` sépare de la caisse pour les roues et l'assiette. */
@@ -106,6 +108,43 @@ function meshesOf(gltf: GLTF): Mesh[] {
   return found;
 }
 
+/** Nœud des jantes partagées qui porte leur disque de frein et son fond noir (tools/vehicles/roues.mjs). */
+const BRAKE_NODE = 'frein';
+const rimCache = new WeakMap<GLTF, Record<'nue' | 'complete', Array<[BufferGeometry, string]> | undefined>>();
+
+/**
+ * Pièces d'une jante partagée, une par matériau : avec son frein, ou nue sur un modèle qui a les siens
+ * (on voit alors ses étriers entre les branches). Gardées pour la séance, comme les fichiers.
+ */
+function rimParts(gltf: GLTF, brakes: boolean): Array<[BufferGeometry, string]> {
+  const cached = rimCache.get(gltf) ?? { nue: undefined, complete: undefined };
+  rimCache.set(gltf, cached);
+  return (cached[brakes ? 'complete' : 'nue'] ??= (() => {
+    const byName = new Map<string, BufferGeometry[]>();
+    for (const mesh of meshesOf(gltf)) {
+      if (!brakes && (mesh.name === BRAKE_NODE || mesh.parent?.name === BRAKE_NODE)) continue;
+      const { name } = mesh.material as Material;
+      byName.set(name, [...(byName.get(name) ?? []), mesh.geometry as BufferGeometry]);
+    }
+    return [...byName].flatMap(([name, list]): Array<[BufferGeometry, string]> => {
+      const merged = list.length > 1 ? mergeGeometries(list, false) : null;
+      return merged ? [[merged, name]] : list.map((geometry) => [geometry, name]);
+    });
+  })());
+}
+
+const OUTWARD = new Vector3(0, 0, 1);
+
+/** Repère de roue (axe +Z vers l'extérieur) dans celui du nœud d'un modèle : l'axe du nœud le plus proche du côté. */
+function wheelFrame(anchor: WheelAnchor): Quaternion {
+  const side = new Vector3(0, 0, anchor.base.z < 0 ? -1 : 1).applyQuaternion(anchor.node.quaternion.clone().invert());
+  const [x, y, z] = [Math.abs(side.x), Math.abs(side.y), Math.abs(side.z)];
+  if (x >= y && x >= z) side.set(Math.sign(side.x), 0, 0);
+  else if (y >= z) side.set(0, Math.sign(side.y), 0);
+  else side.set(0, 0, Math.sign(side.z));
+  return new Quaternion().setFromUnitVectors(OUTWARD, side);
+}
+
 /** Roues posées sur un véhicule : à retirer (et libérer) au prochain changement. */
 export interface MountedWheels {
   /** Pose de la caisse qui en résulte. */
@@ -116,8 +155,9 @@ export interface MountedWheels {
 }
 
 interface MountOptions {
-  rim: GLTF;
-  tire: GLTF;
+  /** Jante et pneu partagés ; `null` : celle ou celui du modèle (ou pas encore chargé). */
+  rim: GLTF | null;
+  tire: GLTF | null;
   /** Matériau de la zone de peinture des jantes. */
   rimPaint: MeshPhysicalMaterial | undefined;
   /** Matériau de la marque du pneu (liseré, flanc blanc, lettres), à la couleur du build. */
@@ -134,12 +174,19 @@ export function createMarkMaterial(): MeshStandardMaterial {
 
 /**
  * Pose la jante et le pneu sur chaque ancre, à la cote de son essieu, et règle l'assiette (caisse et
- * hauteur des roues). Sans `parts` (modèle qui garde ses roues), règle l'assiette seule.
+ * hauteur des roues). Sans `parts` (modèle qui garde ses roues), règle l'assiette seule. Un modèle qui
+ * a ses roues (`wheels.fit.own`) les garde telles quelles à l'origine ; sinon sa jante et son pneu sont
+ * mis à la cote ou remplacés, chacun de son côté, et son frein reste.
  */
-export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind'>, resolved: ResolvedWheels, parts: MountOptions | null): MountedWheels {
+export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind' | 'wheels'>, resolved: ResolvedWheels, parts: MountOptions | null): MountedWheels {
   const added: Object3D[] = [];
   const owned: BufferGeometry[] = [];
   const spins: MountedWheels['spins'] = [];
+  const removed: Array<[Mesh, Object3D]> = [];
+  const fit = vehicle.wheels?.fit;
+  const ownRim = resolved.rim?.id === ORIGINE;
+  const ownTire = resolved.tire?.id === ORIGINE;
+  const ready = parts !== null && (ownRim || parts.rim !== null) && (ownTire || parts.tire !== null);
   const ref = WHEEL_CATALOGUE.reference[wheelKind(vehicle)];
   const tireGeometry = new Map<'front' | 'rear', Array<[BufferGeometry, Material]>>();
   const material = (name: string): Material => {
@@ -149,7 +196,10 @@ export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind'
   };
   for (const anchor of rig.anchors) {
     const axle = anchor.front ? resolved.front : resolved.rear;
-    if (anchor.own || !resolved.swap || !axle || !parts) {
+    const size = anchor.front ? fit?.front : (fit?.rear ?? fit?.front);
+    const sameRim = axle?.diameter === size?.diameter && axle?.width === size?.width;
+    const sameTire = sameRim && axle?.aspect === size?.aspect;
+    if (anchor.own || !resolved.swap || !axle || !size || !ready || (ownRim && ownTire && sameTire)) {
       anchor.node.position.set(anchor.base.x, anchor.base.y, anchor.base.z);
       spins.push({ node: anchor.node, radius: Math.max(0.1, anchor.base.y) });
       continue;
@@ -159,23 +209,64 @@ export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind'
     const wheel = new Group();
     wheel.name = 'roue_posee';
     const rim = new Group();
-    rim.scale.set(axle.rim / ref.rim, axle.rim / ref.rim, axle.width / 1000 / ref.width);
-    for (const mesh of meshesOf(parts.rim)) {
-      const copy = new Mesh(mesh.geometry, material((mesh.material as Material).name));
-      copy.renderOrder = VEHICLE_RENDER_ORDER;
-      rim.add(copy);
+    const own = anchor.model;
+    const toWheel = new Matrix4();
+    if (own) {
+      wheel.quaternion.copy(wheelFrame(anchor));
+      anchor.node.updateMatrixWorld(true);
+      toWheel.makeRotationFromQuaternion(wheel.quaternion.clone().invert()).multiply(new Matrix4().copy(anchor.node.matrixWorld).invert());
+    }
+    const nominal: WheelReference = { rim: rimRadius(size.diameter), outer: outerRadius(size), width: size.width / 1000 };
+    const takeOff = (mesh: Mesh) => {
+      if (!mesh.parent) return;
+      removed.push([mesh, mesh.parent]);
+      mesh.removeFromParent();
+    };
+    if (own && ownRim) {
+      if (!sameRim) {
+        rim.scale.set(axle.rim / nominal.rim, axle.rim / nominal.rim, axle.width / size.width);
+        for (const mesh of own.rim) {
+          const copy = new Mesh(mesh.geometry, mesh.material);
+          copy.applyMatrix4(new Matrix4().multiplyMatrices(toWheel, mesh.matrixWorld));
+          copy.renderOrder = VEHICLE_RENDER_ORDER;
+          rim.add(copy);
+          takeOff(mesh);
+        }
+      }
+    } else if (parts?.rim) {
+      rim.scale.set(axle.rim / ref.rim, axle.rim / ref.rim, axle.width / 1000 / ref.width);
+      for (const [geometry, name] of rimParts(parts.rim, !own)) {
+        const copy = new Mesh(geometry, material(name));
+        copy.renderOrder = VEHICLE_RENDER_ORDER;
+        rim.add(copy);
+      }
+      own?.rim.forEach(takeOff);
     }
     const key = anchor.front ? 'front' : 'rear';
     let tires = tireGeometry.get(key);
-    if (!tires) {
-      tires = meshesOf(parts.tire).map((mesh) => {
-        const geometry = remapTire(mesh.geometry, ref, axle);
-        owned.push(geometry);
-        return [geometry, material((mesh.material as Material).name)] as [BufferGeometry, Material];
-      });
-      tireGeometry.set(key, tires);
+    if (own && ownTire) {
+      tires = sameTire
+        ? []
+        : own.tire.map((mesh) => {
+            const flat = mesh.geometry.clone().applyMatrix4(new Matrix4().multiplyMatrices(toWheel, mesh.matrixWorld));
+            const geometry = remapTire(flat, nominal, axle);
+            flat.dispose();
+            owned.push(geometry);
+            return [geometry, mesh.material as Material];
+          });
+      if (!sameTire) own.tire.forEach(takeOff);
+    } else {
+      if (!tires && parts?.tire) {
+        tires = meshesOf(parts.tire).map((mesh) => {
+          const geometry = remapTire(mesh.geometry, ref, axle);
+          owned.push(geometry);
+          return [geometry, material((mesh.material as Material).name)] as [BufferGeometry, Material];
+        });
+        tireGeometry.set(key, tires);
+      }
+      own?.tire.forEach(takeOff);
     }
-    for (const [geometry, mat] of tires) {
+    for (const [geometry, mat] of tires ?? []) {
       const copy = new Mesh(geometry, mat);
       copy.renderOrder = VEHICLE_RENDER_ORDER;
       wheel.add(copy);
@@ -192,6 +283,7 @@ export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind'
     dispose: () => {
       for (const object of added) object.removeFromParent();
       for (const geometry of owned) geometry.dispose();
+      for (const [mesh, parent] of removed) parent.add(mesh);
     },
   };
 }
@@ -308,7 +400,7 @@ export function mergeGround(rig: WheelRig): () => void {
   };
 }
 
-/** Toutes les roues d'un genre, chargées en tâche de fond : changer de jante ne fait plus attendre. */
+/** Toutes les roues d'un genre, chargées en tâche de fond à l'ouverture de Roues : changer de jante ne fait plus attendre. */
 export function preloadWheels(vehicle: Pick<VehicleManifest, 'kind'>): void {
   const kind = wheelKind(vehicle);
   for (const rim of WHEEL_CATALOGUE.rims) if (rim.kind === kind) void loadWheelSource(rimFile(rim.id)).catch(() => undefined);
@@ -316,8 +408,8 @@ export function preloadWheels(vehicle: Pick<VehicleManifest, 'kind'>): void {
 }
 
 export interface WheelSources {
-  rim: GLTF;
-  tire: GLTF;
+  rim: GLTF | null;
+  tire: GLTF | null;
 }
 
 /**
@@ -325,14 +417,13 @@ export interface WheelSources {
  * reste rendu ; `null` avant le premier chargement, ou si les fichiers manquent (roues absentes,
  * caisse seule : rien ne casse).
  */
-export function useWheelSources(files: { rim: string; tire: string } | null): WheelSources | null {
+export function useWheelSources(files: { rim: string | null; tire: string | null } | null): WheelSources | null {
   const [loaded, setLoaded] = useState<WheelSources | null>(null);
   const rimName = files?.rim ?? null;
   const tireName = files?.tire ?? null;
   useEffect(() => {
-    if (rimName === null || tireName === null) return;
     let live = true;
-    Promise.all([loadWheelSource(rimName), loadWheelSource(tireName)]).then(
+    Promise.all([rimName === null ? null : loadWheelSource(rimName), tireName === null ? null : loadWheelSource(tireName)]).then(
       ([rim, tire]) => {
         if (live) setLoaded({ rim, tire });
       },

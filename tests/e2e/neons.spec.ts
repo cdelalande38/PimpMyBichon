@@ -195,8 +195,9 @@ test.describe('néons', () => {
     await openEntry(page, 'Intérieur');
     const panneau = dock(page).getByTestId('habitacle');
     const volets = panneau.getByRole('group', { name: 'Volets de l’intérieur' });
-    await expect(volets.getByRole('button')).toHaveText([/Teintes/, /Ciel/, /LED/]);
+    await expect(volets.getByRole('button')).toHaveText([/Volant/, /Pommeau/, /Sièges/, /Teintes/, /Ciel/, /LED/]);
     await expect(page.locator('.stage')).toHaveAttribute('data-vue', 'interieur', { timeout: 30_000 });
+    await volets.getByRole('button', { name: /Teintes/ }).tap();
     // Teintes : chaque zone de l'habitacle mène à Peinture.
     const teintes = panneau.getByRole('group', { name: 'Teintes de l’habitacle' });
     await expect(teintes.getByRole('button')).toHaveText([/Sellerie/, /Planche et contre-portes/, /Sièges, second ton/, /Tapis/]);

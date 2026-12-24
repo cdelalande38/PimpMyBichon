@@ -336,17 +336,25 @@ export interface VehicleInterior {
   /** Vrai : un vrai modèle qui garde son intérieur ; l'atelier le dit au lieu de proposer des choix. */
   fixed?: boolean;
   /**
-   * Volant d'origine d'un vrai modèle (habitacle fixe) : nom de son nœud. Gardé hors de la fusion des
-   * pièces (`prepare`), il tourne en sortie de nuit autour de sa colonne (src/drive/scene/roues.ts,
-   * `steeringWheelPart`), les mains du conducteur avec lui. Un substitut a, lui, l'ancre `volant`.
+   * Volant d'origine d'un vrai modèle : nom de son nœud. Gardé hors de la fusion des pièces
+   * (`prepare`), il tourne en sortie de nuit, les mains du conducteur avec lui : autour de l'ancre
+   * `volant` si `anchors` en déclare une, sinon autour de sa colonne mesurée (src/drive/scene/roues.ts,
+   * `steeringWheelPart`).
    */
   steeringNode?: string;
+  /** Sièges d'origine d'un vrai modèle : leurs nœuds, cachés quand l'atelier pose les siens. */
+  seatNodes?: readonly string[];
+  /**
+   * Ancres d'un modèle qui n'en a pas (`volant`, `pommeau`, `siege_*`), créées par `prepare` dans le
+   * repère du véhicule : `volant` a son axe +Z vers le conducteur.
+   */
+  anchors?: Readonly<Record<string, InteriorAnchor>>;
   /**
    * Habitacle d'un vrai modèle (fixe) : ses zones de peinture (sellerie, planche, tapis…), que l'entrée
    * Intérieur relie à Peinture. Elles doivent exister dans `zones`.
    */
   tints?: readonly string[];
-  /** Volant d'origine (identifiant du catalogue). */
+  /** Volant d'origine : identifiant du catalogue, ou `origine` (celui du modèle) ; de même pour la suite. */
   steering?: { default: string };
   /** Pommeau d'origine ; `zone` : zone de peinture qui le colore (sinon sa couleur propre). */
   knob?: { default: string; zone?: string };
@@ -357,6 +365,17 @@ export interface VehicleInterior {
    * traverse (contrôlé par npm run vehicles:build et les tests).
    */
   clearance?: { floor: number; dash: readonly [number, number] };
+}
+
+/** Ancre d'habitacle déclarée par le manifeste : position (m), quaternion, échelle, comme un nœud glTF. */
+export interface InteriorAnchor {
+  position: VehiclePoint;
+  rotation?: readonly [number, number, number, number];
+  scale?: number;
+  /** Pommeau d'un modèle sans levier : longueur du levier posé dessous, le long de −Y (m). */
+  stem?: number;
+  /** Siège encastré : hauteur du plancher sous lui (m), où son piètement est coupé. */
+  floor?: number;
 }
 
 /** Cote d'une roue : diamètre de jante (pouces), largeur du pneu (mm), série (hauteur du flanc, % de la largeur). */
@@ -374,9 +393,15 @@ export interface WheelSize {
 export interface WheelFit {
   /** Zone de peinture des jantes (couleur et finition restent dans Peinture). */
   zone: string;
-  /** Dessin et pneu d'origine (identifiants du catalogue). */
+  /** Dessin et pneu d'origine (identifiants du catalogue) ; avec `own`, ceux qui leur ressemblent. */
   rim: string;
   tire: string;
+  /**
+   * Modèle qui porte déjà ses roues (nœuds `wheels.nodes`) : matériaux de sa jante et de son pneu. Ils
+   * restent le choix d'origine ; l'atelier les ôte quand il pose les siens et garde le reste du nœud
+   * (disque, étrier). Le pneu du modèle tient la route comme `tire`.
+   */
+  own?: { rim: readonly string[]; tire: readonly string[] };
   /** Cotes d'origine, avant ; arrière si elles diffèrent (le décalage est gardé quand on change). */
   front: WheelSize;
   rear?: WheelSize;

@@ -8,8 +8,9 @@
 // l'ancienne reste posée jusqu'à l'arrivée de la nouvelle.
 
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { Group, Mesh, MeshStandardMaterial, type Material, type Object3D } from 'three';
+import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MATERIAL_ROLES } from '../../data/materialRoles.ts';
 import {
   INTERIOR_CATALOGUE,
@@ -22,6 +23,7 @@ import {
   steeringFile,
 } from '../../data/habitacle.ts';
 import type { Build, VehicleManifest } from '../../data/vehicleTypes.ts';
+import { ORIGINE } from '../../data/wheels.ts';
 import { useBuilds } from '../../state/builds.ts';
 import type { Prepared } from './VehicleModel.tsx';
 
@@ -44,7 +46,7 @@ export function loadInteriorSource(file: string): Promise<GLTF> {
   return promise;
 }
 
-/** Toutes les pièces du catalogue, chargées en tâche de fond : changer de volant ne fait plus attendre. */
+/** Toutes les pièces du catalogue, chargées en tâche de fond à l'ouverture d'Intérieur : changer de volant ne fait plus attendre. */
 export function preloadInterior(): void {
   const files = [
     ...INTERIOR_CATALOGUE.steering.map((item) => steeringFile(item.id)),
@@ -119,6 +121,20 @@ function pieceSignature(build: Build | undefined): string {
   return JSON.stringify({ parts: { [steering]: build?.parts?.[steering], [knob]: build?.parts?.[knob], [seats]: build?.parts?.[seats] } });
 }
 
+/** Levier posé sous le pommeau d'un modèle qui n'en a pas (`interior.anchors.pommeau.stem`) : tige et soufflet, hauts de 1. */
+const STEM = new CylinderGeometry(0.0065, 0.0085, 1, 12).translate(0, -0.5, 0);
+const BOOT = new CylinderGeometry(0.014, 0.05, 0.3, 24).translate(0, -0.85, 0);
+
+/** Siège encastré : ce qui passerait sous le plancher est aplati à sa hauteur `y` (repère du siège). */
+function cutBelow(source: BufferGeometry, y: number): BufferGeometry {
+  const geometry = source.clone();
+  const position = geometry.getAttribute('position');
+  for (let i = 0; i < position.count; i += 1) if (position.getY(i) < y) position.setY(i, y);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 /** Ancre d'habitacle du modèle préparé (nœud nommé, sous la caisse). */
 function anchorOf(prepared: Prepared, name: string): Object3D | undefined {
   return prepared.root.getObjectByName(name);
@@ -128,7 +144,7 @@ function anchorOf(prepared: Prepared, name: string): Object3D | undefined {
  * Pose dans l'habitacle du véhicule préparé le volant, le pommeau et les sièges du build, et tient
  * leurs couleurs à jour.
  */
-export function useHabitacle(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void, options: { preload: boolean } = { preload: false }): void {
+export function useHabitacle(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void): void {
   const signature = useBuilds((state) => pieceSignature(state.builds[vehicle.id]));
   const steeringColor = useBuilds((state) => state.builds[vehicle.id]?.partPaints?.[INTERIOR_SLOTS.steering]?.color);
   const knobColor = useBuilds((state) => state.builds[vehicle.id]?.partPaints?.[INTERIOR_SLOTS.knob]?.color);
@@ -156,9 +172,6 @@ export function useHabitacle(prepared: Prepared, vehicle: VehicleManifest, inval
     },
     [own],
   );
-  useEffect(() => {
-    if (options.preload && resolved) preloadInterior();
-  }, [options.preload, resolved]);
 
   const steeringId = resolved?.steering?.id;
   const knobId = resolved?.knob?.id;
@@ -168,6 +181,8 @@ export function useHabitacle(prepared: Prepared, vehicle: VehicleManifest, inval
   const seatScale = resolved?.seatScale ?? 1;
   useLayoutEffect(() => {
     const added: Object3D[] = [];
+    const cut: BufferGeometry[] = [];
+    const hidden: Object3D[] = [];
     const material = (name: string): Material => {
       const base = name.split('.')[0] ?? name;
       if (base === 'paint_volant') return own.rim;
@@ -177,34 +192,83 @@ export function useHabitacle(prepared: Prepared, vehicle: VehicleManifest, inval
     };
     // Pendant le chargement d'un nouveau choix, la pièce précédente reste posée.
     const pose = (gltf: GLTF | undefined, id: string | undefined, anchors: readonly string[], scale = 1) => {
-      if (!gltf || !id) return;
+      if (!gltf || !id || id === ORIGINE) return;
       for (const name of anchors) {
         const anchor = anchorOf(prepared, name);
         if (!anchor) continue;
+        const spec = vehicle.interior?.anchors?.[name];
+        const under = spec?.floor === undefined ? 0 : (spec.floor - spec.position[1]) / scale;
         const group = new Group();
         group.name = 'habitacle_pose';
         group.scale.setScalar(scale);
         for (const mesh of meshesOf(gltf)) {
-          const copy = new Mesh(mesh.geometry, material((mesh.material as Material).name));
+          const geometry = under > 0 ? cutBelow(mesh.geometry as BufferGeometry, under) : (mesh.geometry as BufferGeometry);
+          if (geometry !== mesh.geometry) cut.push(geometry);
+          const copy = new Mesh(geometry, material((mesh.material as Material).name));
           copy.renderOrder = VEHICLE_RENDER_ORDER;
           copy.position.copy(mesh.position);
           copy.quaternion.copy(mesh.quaternion);
           group.add(copy);
+        }
+        if (spec?.stem) {
+          for (const [geometry, role] of [[STEM, 'chrome'], [BOOT, 'black']] as const) {
+            const part = new Mesh(geometry, roleMaterial(role));
+            part.scale.y = spec.stem;
+            part.renderOrder = VEHICLE_RENDER_ORDER;
+            group.add(part);
+          }
         }
         anchor.add(group);
         added.push(group);
       }
     };
     const { anchors } = INTERIOR_CATALOGUE;
+    const declared = Object.keys(vehicle.interior?.anchors ?? {}).filter((name) => name.startsWith('siege_'));
+    const seatAnchors = declared.length > 0 ? declared : anchors.seats;
     pose(loaded.steering, steeringId, [anchors.steering]);
     pose(loaded.knob, knobId, [anchors.knob]);
-    pose(loaded.seat, seatId, anchors.seats, seatScale);
+    const first = added.length;
+    pose(loaded.seat, seatId, seatAnchors, seatScale);
+    if (declared.length > 0) {
+      // Places déclarées par le manifeste (fixes sur la caisse) : fusionnées, quatre sièges ne coûtent pas plus d'appels de dessin qu'un.
+      const { body } = prepared.wheels;
+      body.updateWorldMatrix(true, true);
+      const toBody = body.matrixWorld.clone().invert();
+      const byMaterial = new Map<Material, BufferGeometry[]>();
+      for (const seat of added.splice(first)) {
+        for (const child of seat.children) {
+          const { geometry, material: mat, matrixWorld } = child as Mesh<BufferGeometry, Material>;
+          byMaterial.set(mat, [...(byMaterial.get(mat) ?? []), geometry.clone().applyMatrix4(matrixWorld).applyMatrix4(toBody)]);
+        }
+        seat.removeFromParent();
+      }
+      const group = new Group();
+      group.name = 'habitacle_pose';
+      for (const [mat, list] of byMaterial) {
+        const merged = mergeGeometries(list, false);
+        for (const geometry of merged ? [merged] : list) {
+          const mesh = new Mesh(geometry, mat);
+          mesh.renderOrder = VEHICLE_RENDER_ORDER;
+          group.add(mesh);
+          cut.push(geometry);
+        }
+        if (merged) for (const geometry of list) geometry.dispose();
+      }
+      body.add(group);
+      added.push(group);
+    }
+    // Le volant et les sièges du modèle s'effacent dès que les pièces choisies sont là.
+    if (loaded.steering && steeringId !== ORIGINE) hidden.push(...(prepared.interiorOwn?.steering ?? []));
+    if (loaded.seat && seatId !== ORIGINE) hidden.push(...(prepared.interiorOwn?.seat ?? []));
+    for (const object of hidden) object.visible = false;
     prepared.root.updateMatrixWorld(true);
     invalidate();
     return () => {
       for (const object of added) object.removeFromParent();
+      for (const geometry of cut) geometry.dispose();
+      for (const object of hidden) object.visible = true;
     };
-  }, [prepared, loaded, steeringId, knobId, seatId, knobZone, seatZone, seatScale, own, invalidate]);
+  }, [prepared, vehicle, loaded, steeringId, knobId, seatId, knobZone, seatZone, seatScale, own, invalidate]);
 
   // Couleurs libres : repeintes sans reposer les pièces.
   const rimColor = resolved?.steeringColor;

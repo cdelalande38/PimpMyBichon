@@ -7,7 +7,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { afterAll, describe, expect, it } from 'vitest';
-import { Quaternion, Raycaster, Vector3, type Group, type Object3D } from 'three';
+import { Object3D, Quaternion, Raycaster, Vector3, type Group } from 'three';
 import { DRIVER_CATALOGUE, DRIVER_POSE, outfitFor } from '../../src/data/conducteur.ts';
 import { INTERIOR_CATALOGUE, resolveInterior } from '../../src/data/habitacle.ts';
 import type { VehicleManifest } from '../../src/data/vehicleTypes.ts';
@@ -97,6 +97,39 @@ describe('le conducteur en voiture', () => {
         }
       }, 60_000);
     }
+  }
+
+  for (const [seat, steering] of [...SEATS.map((id) => [id, 'sport'] as const), ['bas', 'moyeu_large'], ['bas', 'deux_branches']] as const) {
+    it(`concept, siège ${seat} et volant ${steering} du catalogue sur ses ancres : assis, mains sur la jante, rien ne traverse`, async () => {
+      const vehicle = manifest('concept');
+      const model = await storedModel('concept');
+      const { anchors = {}, seatNodes = [], steeringNode = '' } = vehicle.interior!;
+      for (const name of [...seatNodes, steeringNode]) model.getObjectByName(name)!.removeFromParent();
+      for (const [name, spec] of Object.entries(anchors)) {
+        const anchor = new Object3D();
+        anchor.name = name;
+        anchor.position.fromArray(spec.position);
+        if (spec.rotation) anchor.quaternion.fromArray(spec.rotation);
+        anchor.scale.setScalar(spec.scale ?? 1);
+        model.add(anchor);
+      }
+      const places = Object.keys(anchors).filter((name) => name.startsWith('siege_'));
+      poseSeats(model, places, seat, vehicle.interior!.seats!.scale);
+      poseSteering(model, steering);
+      const posedSeat = (object: Object3D) => {
+        for (let node: Object3D | null = object; node; node = node.parent) if (places.includes(node.name)) return true;
+        return false;
+      };
+      const handle = await seated(model, vehicle);
+      const contact = seatContact(handle);
+      const cushion = surfaceBelow(model, contact, posedSeat);
+      expect(cushion).not.toBeNull();
+      expect(Math.abs(contact.y - cushion!)).toBeLessThan(0.03);
+      const wheel = model.getObjectByName('volant')!;
+      for (const g of handle.pose.grips) expect(clearance(wheel, [g.x, g.y, g.z]).distance).toBeLessThan(0.03);
+      const cross = crossings(posedDriver(handle.rig), model, posedSeat, (_p, b) => HANDS.has(b));
+      expect(cross.hits.map((h) => `${h.part} (${DRIVER_CATALOGUE.bones[h.bone]?.id})`)).toEqual([]);
+    }, 60_000);
   }
 
   it('concept (vrai modèle sans ancres) : assis sur sa place, mains sur son volant, rien ne traverse', async () => {

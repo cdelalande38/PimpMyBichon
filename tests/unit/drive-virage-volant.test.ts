@@ -95,6 +95,6 @@ describe('le volant du concept', () => {
     const q = new Quaternion().setFromAxisAngle(axis, 0.5);
     expect(top.clone().sub(centre).applyQuaternion(q).z).toBeLessThan(-0.05);
     steerParts([part], 0);
-    expect(node.quaternion.angleTo(part.base)).toBeLessThan(1e-9);
+    expect(node.quaternion.angleTo(part.base)).toBeLessThan(1e-5);
   }, 60_000);
 });

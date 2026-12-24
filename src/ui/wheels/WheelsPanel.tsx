@@ -8,12 +8,13 @@
 // nouveau se débloque avec des dollars, sur place : cadenas et prix, puis le bloc d'achat partagé ;
 // posé sans être acquis, il reste en place et le panneau le dit (src/ui/nonAcquis.tsx).
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { articleParId, type ArticleBoutique } from '../../data/boutique.ts';
 import { articlePneu, lignePneu } from '../../data/preparation.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import {
+  ORIGINE,
   resolveWheels,
   rimsFor,
   sizeLabel,
@@ -22,9 +23,11 @@ import {
   WHEEL_SLOTS,
   WHEEL_TUNE,
   wheelKind,
+  wheelOrigin,
   wheelsTouched,
   type ResolvedWheels,
 } from '../../data/wheels.ts';
+import { preloadWheels } from '../../scene/vehicle/wheels.ts';
 import { possedeDans } from '../../jeu/achats.ts';
 import { normalizeHex, useBuilds } from '../../state/builds.ts';
 import { useDock } from '../../state/dock.ts';
@@ -78,7 +81,7 @@ function RimChoices({ vehicle, wheels }: { vehicle: VehicleManifest; wheels: Res
             className="chip chip-picto"
             aria-pressed={current === rim.id}
             data-jante={rim.id}
-            onClick={() => setPart(vehicle.id, WHEEL_SLOTS.rim, rim.id === vehicle.wheels?.fit?.rim ? null : rim.id)}
+            onClick={() => setPart(vehicle.id, WHEEL_SLOTS.rim, rim.id === wheelOrigin(vehicle)?.rim ? null : rim.id)}
           >
             <PictoJante rim={rim} />
             <span className="chip-text">
@@ -112,10 +115,11 @@ function TireChoices({ vehicle, wheels }: { vehicle: VehicleManifest; wheels: Re
   const current = wheels.tire?.id;
   const row = useRevealPressed<HTMLDivElement>(current ?? '');
   const color = wheels.tireColor;
+  const origin = wheelOrigin(vehicle)?.tire;
   // Posé sans être acquis (la règle commune) : il reste en place, le panneau le dit.
-  const articlePose = wheels.tire && wheels.tire.id !== vehicle.wheels?.fit?.tire ? articleParId(articlePneu(wheels.tire.id)) : undefined;
+  const articlePose = wheels.tire && wheels.tire.id !== origin ? articleParId(articlePneu(wheels.tire.id)) : undefined;
   const sansAchat = articlePose && !possedeDans({ articles: acquis }, articlePose.id) ? articlePose : undefined;
-  const poser = (id: string) => setPart(vehicle.id, WHEEL_SLOTS.tire, id === vehicle.wheels?.fit?.tire ? null : id);
+  const poser = (id: string) => setPart(vehicle.id, WHEEL_SLOTS.tire, id === origin ? null : id);
   const pick = (hex: string) => {
     const value = normalizeHex(hex);
     if (!value) return;
@@ -127,9 +131,9 @@ function TireChoices({ vehicle, wheels }: { vehicle: VehicleManifest; wheels: Re
       <div ref={row} className="chips" role="group" aria-label="Type de pneu">
         {tires.map((tire) => {
           // Le pneu d'origine n'est jamais une marchandise ; les autres, s'ils ont un article.
-          const article = tire.id === vehicle.wheels?.fit?.tire ? undefined : articleParId(articlePneu(tire.id));
+          const article = tire.id === origin ? undefined : articleParId(articlePneu(tire.id));
           const locked = article !== undefined && !possedeDans({ articles: acquis }, article.id);
-          const terrain = lignePneu(tire.id);
+          const terrain = lignePneu(tire.id === ORIGINE ? (vehicle.wheels?.fit?.tire ?? '') : tire.id);
           return (
             <button
               key={tire.id}
@@ -188,6 +192,11 @@ function TireChoices({ vehicle, wheels }: { vehicle: VehicleManifest; wheels: Re
           {message}
         </p>
       )}
+      {current === ORIGINE ? (
+        <p className="wheels-note">
+          <span>Flancs noirs d’origine. Un autre pneu a sa couleur au choix.</span>
+        </p>
+      ) : (
       <div className="wheels-swatches" role="group" aria-label={wheels.tire?.colorLabel ?? 'Couleur du pneu'}>
         <span className="wheels-swatch-label">{wheels.tire?.colorLabel ?? 'Couleur'}</span>
         {MARK_SWATCHES.map((swatch) => (
@@ -206,6 +215,7 @@ function TireChoices({ vehicle, wheels }: { vehicle: VehicleManifest; wheels: Re
           <input type="color" aria-label="Autre couleur" value={color} onChange={(event) => pick(event.target.value)} />
         </label>
       </div>
+      )}
     </>
   );
 }
@@ -288,6 +298,9 @@ export function WheelsPanel() {
   const vehicle = resolveVehicle(current);
   const build = builds[vehicle.id];
   const wheels = resolveWheels(vehicle, build);
+  useEffect(() => {
+    if (vehicle.wheels?.fit) preloadWheels(vehicle);
+  }, [vehicle]);
 
   if (!wheels?.swap) {
     return (

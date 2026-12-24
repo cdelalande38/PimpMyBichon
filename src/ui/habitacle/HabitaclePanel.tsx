@@ -1,7 +1,7 @@
 // Entrée « Intérieur » du dock (Custom) : le volant, le pommeau, les sièges avant, le ciel étoilé et les
 // LED d'ambiance (zone « habitacle » des néons, mêmes réglages que dans Néons) du véhicule à l'écran. Un vrai
-// modèle à l'habitacle d'une pièce (le concept) garde son volant et ses sièges, mais ses teintes (sellerie,
-// planche, tapis : zones de peinture du manifeste, `interior.tints`), son ciel et ses LED se règlent ici. Ouvrir l'entrée fait entrer dans la vue intérieure, assis à la place d'où l'on
+// modèle (le concept) propose d'abord les siens, « D'origine », puis ceux du catalogue ; ses teintes (sellerie,
+// planche, tapis : zones de peinture du manifeste, `interior.tints`) ont leur volet. Ouvrir l'entrée fait entrer dans la vue intérieure, assis à la place d'où l'on
 // voit le mieux le volet ouvert (manifeste, volets : volant et pommeau du conducteur, le regard sur le
 // pommeau ; sièges et ciel de l'arrière) ; on change de place à la main au-dessus du dock (PlacePicker). La quitter ramène à
 // l'atelier. Quatre volets dans le même cadre, un seul à la fois : le menu garde sa hauteur, chaque
@@ -21,6 +21,7 @@ import {
   interiorTouched,
   ledHabitacle,
   ledSlot,
+  piecesFor,
   resolveInterior,
   resolveSky,
   SKY_OFF,
@@ -31,10 +32,12 @@ import {
 import { neonZonesOf } from '../../data/neons.ts';
 import { placeForVolet, placesOf, resolveVehicle } from '../../data/vehicles.ts';
 import type { Hex, PlaceId } from '../../data/vehicleTypes.ts';
+import { ORIGINE } from '../../data/wheels.ts';
 import { normalizeHex, resolvePaint, useBuilds } from '../../state/builds.ts';
 import { useDock } from '../../state/dock.ts';
 import { useView } from '../../state/view.ts';
 import { Icon, type IconName } from '../icons.tsx';
+import { preloadInterior } from '../../scene/vehicle/habitacle.ts';
 import { NEON_REGARD } from '../../scene/vehicle/neons.ts';
 import { NeonZoneReglages } from '../neons/NeonsPanel.tsx';
 import { PictoEtoiles, PictoPommeau, PictoSiege, PictoVolant } from '../pictos/Pictos.tsx';
@@ -158,6 +161,10 @@ export function HabitaclePanel() {
   const places = placesOf(vehicle);
   // Le pommeau, bas sur la console, sort du champ étroit d'un écran en hauteur : le regard le vise.
   // Les LED : le regard descend sur le pied de la planche, là où leur lueur se pose (NEON_REGARD).
+  const garni = interior !== null;
+  useEffect(() => {
+    if (garni) preloadInterior();
+  }, [garni]);
   useInsideWhileOpen(mode !== 'aucun' && places.length > 0, vehicle.id, placeForVolet(places, volet), volet === 'pommeau' ? INTERIOR_CATALOGUE.anchors.knob : volet === 'led' ? NEON_REGARD : null);
 
   if (mode === 'aucun' || !volet) {
@@ -223,33 +230,45 @@ export function HabitaclePanel() {
         <>
           <Pieces
             label="Dessin du volant"
-            pieces={INTERIOR_CATALOGUE.steering}
+            pieces={piecesFor(vehicle, 'steering')}
             current={interior.steering.id}
             attribute="volant"
             picto={PictoVolant}
             onPick={(id) => setPart(vehicle.id, INTERIOR_SLOTS.steering, id === origin?.steering?.default ? null : id)}
           />
+          {interior.steering.id === ORIGINE ? (
+            <p className="habitacle-note">
+              <span>Ses couleurs suivent la sellerie et la planche : volet Teintes.</span>
+            </p>
+          ) : (
           <Swatches label="Couleur de la jante" swatches={INTERIOR_SWATCHES.volant} color={interior.steeringColor} onPick={(hex) => paint(INTERIOR_SLOTS.steering, hex)} />
+          )}
         </>
       )}
       {volet === 'pommeau' && interior?.knob && (
         <>
           <Pieces
             label="Pommeau de levier"
-            pieces={INTERIOR_CATALOGUE.knobs}
+            pieces={piecesFor(vehicle, 'knob')}
             current={interior.knob.id}
             attribute="pommeau"
             picto={PictoPommeau}
             onPick={(id) => setPart(vehicle.id, INTERIOR_SLOTS.knob, id === origin?.knob?.default ? null : id)}
           />
+          {interior.knob.id === ORIGINE ? (
+            <p className="habitacle-note">
+              <span>Choisis un pommeau : son levier se monte à droite du siège.</span>
+            </p>
+          ) : (
           <Swatches label="Couleur du pommeau" swatches={INTERIOR_SWATCHES.pommeau} color={knobColor} onPick={pickKnobColor} />
+          )}
         </>
       )}
       {volet === 'sieges' && interior?.seats && (
         <>
           <Pieces
             label="Sièges avant"
-            pieces={INTERIOR_CATALOGUE.seats}
+            pieces={piecesFor(vehicle, 'seats')}
             current={interior.seats.id}
             attribute="siege"
             picto={PictoSiege}
@@ -268,7 +287,7 @@ export function HabitaclePanel() {
       {volet === 'teintes' && tints.length > 0 && (
         <>
           <p className="habitacle-note">
-            <span>{`${vehicle.name} garde son volant et ses sièges d’origine (un vrai modèle, d’une pièce) ; leurs teintes, elles, se changent dans Peinture.`}</span>
+            <span>Chaque matière de l’habitacle se peint à part, dans Peinture.</span>
           </p>
           <div className="chips habitacle-teintes" role="group" aria-label="Teintes de l’habitacle">
             {tints.map((zone) => (
