@@ -5,6 +5,7 @@
 // (src/drive/scene/pierre.ts), la géométrie ne garde que ce qui se lit en silhouette.
 
 import { ShapeUtils, Vector2 } from 'three';
+import { bulbe } from './coupoles.mjs';
 import { aire, dansPolygone, simplifier } from './geom2d.mjs';
 import { Assembleur } from './maillage.mjs';
 
@@ -28,13 +29,21 @@ export const STYLES = /** @type {const} */ ({
   comble: 15,
   treillis: 16,
   dentelle: 17,
+  rempart: 18,
+  guet: 19,
+  tuile: 20,
+  arche: 21,
+  brique: 22,
+  bulbe: 23,
+  tuiles: 24,
+  galerie: 25,
 });
 /** @typedef {keyof typeof STYLES} Style */
 /** @typedef {[number, number, number]} Rvb */
 /** @typedef {{ style?: Style, teinte?: string | Rvb, travee?: number, etage?: number }} Face */
 
 /** Styles dont u compte des travées et v des étages ; les autres sont en mètres. */
-const PAR_TRAVEES = new Set(['fenetres', 'arcades', 'colonnade', 'lancettes', 'verriere', 'immeuble', 'comble']);
+const PAR_TRAVEES = new Set(['fenetres', 'arcades', 'arche', 'colonnade', 'lancettes', 'verriere', 'immeuble', 'comble', 'guet', 'galerie']);
 
 /** @param {string | Rvb} c '#rrggbb' ou octets @returns {Rvb} */
 export function rvb(c) {
@@ -386,7 +395,7 @@ export const TOITS_OSM = {
 /**
  * Volume complet : murs de y0 à l'égout, puis toit de hauteur ht.
  * @param {Volumes} m
- * @param {{ an: number[][], y0: number, y1: number, toit?: string, ht?: number, travers?: boolean, direction?: number, mur?: Face, couvert?: Face }} v
+ * @param {{ an: number[][], y0: number, y1: number, bulbe?: import('./coupoles.mjs').Habit, toit?: string, ht?: number, travers?: boolean, direction?: number, mur?: Face, couvert?: Face }} v
  *   y1 : sommet, toit compris ; direction : sens de la pente d'un appentis, en degrés depuis le nord
  */
 export function volume(m, v) {
@@ -402,6 +411,12 @@ export function volume(m, v) {
   } else if (toit === 'pyramide' || toit === 'dome') {
     extruder(m, an, v.y0, y, murs);
     calotte(m, an, y, ht, couvert, toit === 'dome' ? COUPOLE : [[1, 0], [0, 1]]);
+  } else if (toit === 'bulbe') {
+    // Bulbe un peu plus large que son tambour, posé dessus.
+    extruder(m, an, v.y0, y + 0.1, murs);
+    dalle(m, an, y, couvert);
+    const [x = 0, z = 0] = centre(an);
+    bulbe(m, x, z, y, Math.max(...an.map((p) => Math.hypot((p[0] ?? 0) - x, (p[1] ?? 0) - z))) * (v.bulbe?.ampleur ?? 1.3), ht, v.bulbe);
   } else if (toit === 'mansarde') {
     extruder(m, an, v.y0, y, murs);
     mansarde(m, an, y, ht, { brisis: { style: 'comble', ...couvert }, dessus: { ...couvert, style: 'zinc' } });

@@ -1,0 +1,40 @@
+{
+  "id": "tokyo-neons",
+  "name": "Tokyo, les néons",
+  "hint": "La nuit sous les enseignes : le grand carrefour, les tours et le parc",
+  "kind": "route",
+  "order": 80,
+  "zone": {
+    "id": "japon",
+    "label": "Japon",
+    "circuit": "Tokyo"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-19d5c19b.webp", "portrait": "fond-portrait-c9dc48f9.webp" },
+  "droites": [
+    {
+      "id": "rocade",
+      "label": "La ligne de la rocade",
+      "at": 4850,
+      "longueur": 400
+    },
+    {
+      "id": "avenue",
+      "label": "La ligne de l’avenue",
+      "at": 8560,
+      "longueur": 400
+    }
+  ],
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "国土地理院 (GSI), tuiles d’altitude, données traitées (maps.gsi.go.jp/development/ichiran.html)",
+      "licence": "Libre avec mention de la source",
+      "date": "2026-12"
+    }
+  ]
+}

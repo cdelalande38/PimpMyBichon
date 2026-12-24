@@ -147,14 +147,16 @@ export type MapMaterialRole =
   | 'voie'
   /** Bâti de pierre et fer à claire-voie du décor permanent (`MapRoute.permanent`). */
   | 'pierre'
-  | 'treillis';
+  | 'treillis'
+  /** Enseignes, écrans, fils et viaducs d'une ville de néons (`MapRoute.neons`). */
+  | 'neon';
 
 /**
  * Objets répétés, posés par l'app à partir d'une seule géométrie par nature. Feux tricolores et
  * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui) ; cactus, roches, miroirs,
  * distributeurs et lanternes, des choix de carte.json (« semis », « mobilier »).
  */
-export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne';
+export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne' | 'lampion' | 'poteau' | 'foule' | 'hetre' | 'pin' | 'cypres' | 'terrasse' | 'fontaine';
 
 /** Nombres par instance dans `MapChunk.instances` : x, y, z, échelle, cap (radians autour de Y). */
 export const MAP_INSTANCE_STRIDE = 5;
@@ -189,6 +191,8 @@ export type MapChunk = {
    * Absent : la sortie pose ses enseignes au jugé.
    */
   shops?: number[];
+  /** Lumières colorées des enseignes bâties avec la ville : x, y, z (relatifs à `origin`) et teinte linéaire, six nombres chacune. */
+  lueurs?: number[];
 };
 
 /** Un fichier du décor permanent. */
@@ -244,6 +248,8 @@ export type MapRoute = {
    * (m), un peu plus que celle de la section dans les virages et aux changements de largeur : là où est la bordure.
    */
   bords?: { pas: number; gauche: number[]; droite: number[]; bordure: number[]; rive?: number[] };
+  /** Piste fermée (tools/maps/vibreurs.mjs) : place dessinée entre la chaussée et la glissière ou le mur de pneus, à gauche puis à droite (m), une valeur par station. */
+  piste?: { place: number[][] };
   /** Tronçons de décor, dans l'ordre du parcours. */
   chunks: MapChunk[];
   starts: MapStart[];
@@ -258,15 +264,20 @@ export type MapRoute = {
   permanent?: PermanentFile & { parts?: Array<PermanentFile & { boite: [number, number, number, number] }> };
   /** Le terrain porte sa part de pavé (tools/maps/pave.mjs). */
   pave?: boolean;
+  /** Chaussée pavée : abscisses de début et de fin, en mètres. Petits pavés en diagonale, ou en rangs (`modeles.chaussee: 'rangs'`). Ailleurs, de l'enrobé. */
+  paves?: Array<[number, number]>;
   /** Lumières au bord du fleuve dont la nuit étire le reflet, `MAP_REFLET_STRIDE` nombres chacune : x, z, hauteur sur l'eau, teinte (0xrrggbb). */
   reflets?: number[];
   /** Niveau du fleuve (m, repère de la carte) : son eau prend le miroir planaire. */
   fleuve?: number;
   /**
    * Modèle d'un objet répété, quand le lieu n'a pas celui de tous les jours. `axe` : ligne centrale jaune ;
-   * `virage: 'panneaux'` : chevrons sans glissière ajoutée ; `bati: 'bois'` : devantures de planches.
+   * `lampadaire: 'papier'` : lanterne de papier au bout d'une perche courte (`'globes'` : trois globes laiteux) ; `chaussee: 'dalles'` : dallage de pierre ;
+   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`).
    */
-  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca'; lampadaire?: 'lanterne'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux'; bati?: 'bois' };
+  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux'; bati?: 'bois' | 'neon'; bord?: 'piste' };
+  /** Ville de néons (tools/maps/neons.mjs) : atlas des mots d'enseigne, relatif au dossier de la carte. */
+  neons?: { atlas: string };
   /** Climat du lieu (src/data/climats.ts) : sol, ciel et brume. Absent : celui de tous les jours. */
   climat?: ClimatId;
   /** Mot de l'enseigne d'un commerce, par nature, quand le pays n'a pas celui de tous les jours. */

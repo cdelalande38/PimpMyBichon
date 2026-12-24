@@ -577,7 +577,8 @@ export async function fetchMap(id) {
     axe: {
       points: axe.flatMap((p) => [arr(p[0], 2), arr(p[1], 2), arr(p[2], 2)]),
       rang: ch.rang,
-      troncons: ch.troncons.map((t) => ({ largeur: t.largeur, voies: t.voies, sol: t.sol, urbain: t.urbain, nature: t.nature, importance: t.importance, nom: t.nom || undefined, vitesse: /** @type {any} */ (t).vitesse ?? undefined })),
+      // Piste fermée : ses virages portent des noms de course, parfois celui d'une personne ; la fabrication s'en passe.
+      troncons: ch.troncons.map((t) => ({ largeur: t.largeur, voies: t.voies, sol: t.sol, urbain: t.urbain, nature: t.nature, importance: t.importance, nom: (t.nature !== 'raceway' && t.nom) || undefined, vitesse: /** @type {any} */ (t).vitesse ?? undefined })),
       etapes: etapes.map((e) => {
         const c = rep.versCarte(e.p[0] ?? 0, e.p[1] ?? 0, 0);
         return [arr(c[0], 1), arr(c[2], 1)];

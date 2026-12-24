@@ -1,0 +1,5134 @@
+{
+  "id": "moscou-kremlin",
+  "nom": "Moscou, le tour du Kremlin",
+  "fournisseur": "osm",
+  "relief": "monde",
+  "pays": "russie",
+  "note": "Boucle autour du Kremlin : la place Rouge au pied des murs, le passage du musée, le jardin sous les remparts, le grand pont de pierre, le quai d'en face avec le Kremlin dans l'eau, le grand pont et la montée vers la cathédrale aux bulbes.",
+  "emprise": {
+    "lonMin": 37.6,
+    "latMin": 55.74,
+    "lonMax": 37.636,
+    "latMax": 55.762
+  },
+  "itineraire": {
+    "boucle": true,
+    "sensIgnore": true,
+    "penalite": 6,
+    "aussi": ["Кремлёвский проезд", "Красная площадь", "площадь Васильевский Спуск", "Манежная улица"],
+    "liaisons": [
+      {
+        "nom": "Красная площадь",
+        "points": [
+          [37.6225219, 55.7535184],
+          [37.6218, 55.75378],
+          [37.6206, 55.75425],
+          [37.6192, 55.7548],
+          [37.6180563, 55.7547005]
+        ]
+      },
+      {
+        "nom": "Манежная площадь",
+        "points": [
+          [37.6167837, 55.7554136],
+          [37.6158, 55.75525],
+          [37.6146, 55.75478],
+          [37.6133211, 55.7541291]
+        ]
+      },
+      {
+        "nom": "La descente vers le pont",
+        "points": [
+          [37.6122883, 55.7521631],
+          [37.6122592, 55.7521041],
+          [37.6122202, 55.7520202],
+          [37.6117398, 55.7510113],
+          [37.6117134, 55.7509569],
+          [37.6115298, 55.7505783],
+          [37.6113286, 55.7501633],
+          [37.611067, 55.7495827],
+          [37.6110369, 55.7495173],
+          [37.6109829, 55.7493252],
+          [37.6110488, 55.749274],
+          [37.6109816, 55.7485376]
+        ]
+      },
+      {
+        "nom": "L'épingle du pont",
+        "points": [
+          [37.6141588, 55.7446725],
+          [37.614318800306904, 55.74447785559721],
+          [37.61434694093987, 55.74442712232825],
+          [37.614350835018705, 55.744374011054745],
+          [37.61433021716839, 55.74432214122224],
+          [37.61428649246133, 55.74427504767409],
+          [37.614222640664075, 55.74423593975777],
+          [37.61414301317107, 55.74420748261316],
+          [37.61405303646439, 55.744191615547635],
+          [37.61395884230788, 55.74418941987548],
+          [37.61386684987766, 55.74420104522814],
+          [37.61378332830582, 55.744225699357024],
+          [37.613713969449456, 55.744261702124],
+          [37.6136635, 55.7443066]
+        ]
+      }
+    ],
+    "etapes": [
+      {
+        "nom": "La place, devant la cathédrale",
+        "lon": 37.6225219,
+        "lat": 55.7535184,
+        "par": ["Красная площадь"]
+      },
+      {
+        "nom": "Le passage du musée",
+        "lon": 37.6180563,
+        "lat": 55.7547005,
+        "par": ["Красная площадь"]
+      },
+      {
+        "nom": "Le jardin, sous les murs",
+        "lon": 37.6133211,
+        "lat": 55.7541291,
+        "par": ["Кремлёвский проезд", "Манежная площадь"]
+      },
+      {
+        "nom": "Le jardin, vers le pont",
+        "lon": 37.6122883,
+        "lat": 55.7521631,
+        "par": ["Манежная улица"]
+      },
+      {
+        "nom": "Le grand pont de pierre",
+        "lon": 37.6109816,
+        "lat": 55.7485376,
+        "par": ["La descente vers le pont"]
+      },
+      {
+        "nom": "Le bout du pont",
+        "lon": 37.6141588,
+        "lat": 55.7446725
+      },
+      {
+        "nom": "L'épingle, sortie",
+        "lon": 37.6136635,
+        "lat": 55.7443066,
+        "par": ["L'épingle du pont"]
+      },
+      {
+        "nom": "Le quai, côté ouest",
+        "lon": 37.6119852,
+        "lat": 55.7456623,
+        "par": ["улица Серафимовича"]
+      },
+      {
+        "nom": "Le quai, face au Kremlin",
+        "lon": 37.6206071,
+        "lat": 55.7482658,
+        "par": ["Софийская набережная"]
+      },
+      {
+        "nom": "Le bout du quai",
+        "lon": 37.6252262,
+        "lat": 55.7484974,
+        "par": ["Софийская набережная"]
+      },
+      {
+        "nom": "La rue derrière le quai",
+        "lon": 37.6256449,
+        "lat": 55.747853,
+        "par": ["улица Балчуг"]
+      },
+      {
+        "nom": "Le grand pont, rive sud",
+        "lon": 37.62466,
+        "lat": 55.74637,
+        "par": ["улица Балчуг", "Лубочный переулок", "Болотная улица"]
+      },
+      {
+        "nom": "Le grand pont",
+        "lon": 37.62448,
+        "lat": 55.7482
+      },
+      {
+        "nom": "Le grand pont, rive nord",
+        "lon": 37.62431,
+        "lat": 55.74995
+      },
+      {
+        "nom": "La montée",
+        "lon": 37.6241552,
+        "lat": 55.7520534,
+        "par": ["площадь Васильевский Спуск"]
+      }
+    ]
+  },
+  "couloir": {
+    "demiLargeur": 110,
+    "pasRelief": 10
+  },
+  "lointain": {
+    "proche": {
+      "pas": 100,
+      "marge": 2500
+    },
+    "loin": {
+      "pas": 400,
+      "marge": 4500
+    }
+  },
+  "massifs": false,
+  "fabrication": {
+    "vitesseMin": 50,
+    "rayonMin": 18,
+    "largeurMin": {
+      "uneVoie": 10,
+      "plusieursVoies": 12,
+      "virage": 13
+    },
+    "pasRail": 2,
+    "pasProfil": 2,
+    "lissagePlan": 6,
+    "lissageAltitude": 18,
+    "longueurTroncon": 250,
+    "hauteurMax": 240,
+    "etagesDefaut": [
+      {
+        "surface": 45,
+        "de": 2,
+        "a": 4
+      },
+      {
+        "surface": 120,
+        "de": 3,
+        "a": 8
+      },
+      {
+        "surface": 300,
+        "de": 5,
+        "a": 10
+      },
+      {
+        "surface": 1000000,
+        "de": 7,
+        "a": 13
+      }
+    ],
+    "viaducs": [
+      [1390, 1810],
+      [3345, 3790]
+    ],
+    "porteeEau": 1200,
+    "pasLampadaires": 12,
+    "urbain": "partout",
+    "combler": true
+  },
+  "departs": [
+    {
+      "id": "boucle",
+      "label": "Le tour complet",
+      "debut": true
+    },
+    {
+      "id": "place",
+      "label": "La grande place",
+      "debut": true,
+      "decalage": 3480,
+      "arrivee": 1300
+    },
+    {
+      "id": "quai",
+      "label": "Le quai d’en face",
+      "debut": true,
+      "decalage": 1950,
+      "arrivee": 1800
+    },
+    {
+      "id": "jardin",
+      "label": "Le jardin sous les remparts",
+      "debut": true,
+      "decalage": 100,
+      "arrivee": 1500
+    },
+    {
+      "id": "drift",
+      "label": "Drift au bord de la rivière",
+      "debut": true,
+      "decalage": 1690,
+      "arrivee": 1700,
+      "drift": true
+    }
+  ],
+  "nivellement": {
+    "profil": [
+      [0, 0],
+      [200, 0.8],
+      [330, 0.4],
+      [440, -1.8],
+      [580, -6.6],
+      [700, -8.2],
+      [900, -10.6],
+      [1200, -12.6],
+      [1390, -13.4],
+      [1500, -12],
+      [1580, -11.7],
+      [1660, -12.4],
+      [1740, -14.6],
+      [1850, -18.2],
+      [1930, -18.8],
+      [2140, -19.8],
+      [2950, -19.8],
+      [3060, -19.2],
+      [3300, -18.8],
+      [3360, -17.6],
+      [3500, -13],
+      [3600, -12],
+      [3680, -12.2],
+      [3760, -11],
+      [3870, -6.8],
+      [3960, -3.2],
+      [4040, -1.2]
+    ],
+    "sol": [
+      [37.617266, 55.750555, -1],
+      [37.6187, 55.75298, 0],
+      [37.615833, 55.753518, -1.5],
+      [37.615355, 55.751273, -2],
+      [37.620133, 55.752441, 0],
+      [37.617744, 55.752171, 0],
+      [37.614559, 55.749926, -3],
+      [37.614241, 55.750554, -3],
+      [37.616151, 55.754057, -5.5],
+      [37.615037, 55.75298, -6.5],
+      [37.6144, 55.751722, -7.5],
+      [37.613604, 55.750644, -9],
+      [37.612648, 55.749477, -11.5],
+      [37.614877, 55.754417, -8.5],
+      [37.613603, 55.752979, -9.5],
+      [37.612966, 55.751273, -11],
+      [37.612011, 55.749656, -13],
+      [37.613604, 55.748219, -17.5],
+      [37.615355, 55.748713, -17],
+      [37.617744, 55.749342, -16.5],
+      [37.619655, 55.749593, -16.5],
+      [37.621725, 55.749728, -16.5],
+      [37.623159, 55.749746, -17],
+      [37.617744, 55.749656, -13],
+      [37.620133, 55.749926, -12],
+      [37.616152, 55.749297, -12],
+      [37.622203, 55.750105, -12],
+      [37.612967, 55.74777, -20],
+      [37.615355, 55.748264, -20],
+      [37.61854, 55.748848, -20],
+      [37.621725, 55.749297, -20],
+      [37.625706, 55.749701, -20],
+      [37.628891, 55.749746, -20],
+      [37.621964, 55.751812, -4],
+      [37.622362, 55.751093, -8.5],
+      [37.62292, 55.750195, -14.5],
+      [37.625707, 55.751722, -9],
+      [37.626503, 55.750375, -17],
+      [37.628892, 55.751722, -8],
+      [37.628892, 55.750374, -17],
+      [37.625707, 55.752979, -2],
+      [37.6273, 55.754416, -2],
+      [37.624115, 55.754866, -1],
+      [37.62093, 55.755764, -1],
+      [37.617744, 55.756662, -3],
+      [37.612966, 55.756213, -7],
+      [37.610577, 55.754416, -8],
+      [37.609781, 55.751722, -9],
+      [37.609782, 55.749476, -13],
+      [37.608986, 55.74768, -17],
+      [37.615356, 55.745884, -19],
+      [37.619336, 55.746782, -19],
+      [37.623317, 55.747231, -19],
+      [37.612967, 55.744088, -19],
+      [37.620929, 55.744986, -19.5],
+      [37.626502, 55.74768, -19],
+      [37.628094, 55.746512, -19],
+      [37.624909, 55.745435, -20.5],
+      [37.624113, 55.744537, -19],
+      [37.617744, 55.74274, -19],
+      [37.627298, 55.744985, -19],
+      [37.624273, 55.749207, -20],
+      [37.624433, 55.749836, -19.5],
+      [37.611534, 55.74786, -20],
+      [37.624512, 55.748489, -20],
+      [37.623159, 55.752485, -1.5],
+      [37.621407, 55.75253, 0]
+    ]
+  },
+  "quais": {
+    "berge": 3.4, "parapet": 0.55,
+    "surface": 100000
+  },
+  "sol": "pave",
+  "bati": "pierre",
+  "facades": "enduits",
+  "modeles": {
+    "arbre": "platane",
+    "lampadaire": "globes",
+    "chaussee": "rangs"
+  },
+  "ponts": [
+    {
+      "id": "pierre",
+      "a": [37.61182, 55.747519],
+      "b": [37.612999, 55.746064],
+      "largeur": 17,
+      "genre": "fer",
+      "travees": [1, 2.6, 1],
+      "teinte": "#8d877c",
+      "neon": "#ffb347",
+      "bombe": 0
+    },
+    {
+      "id": "grand",
+      "a": [37.624321, 55.749701],
+      "b": [37.6244, 55.748489],
+      "largeur": 17,
+      "genre": "pierre",
+      "travees": [1, 2.2, 1],
+      "teinte": "#b98f7a",
+      "neon": "#ffb347",
+      "bombe": 0
+    }
+  ],
+  "reperes": [
+    {
+      "id": "rempart",
+      "lon": 37.61854,
+      "lat": 55.752171,
+      "osm": false,
+      "portee": 3200,
+      "lumiere": 4,
+      "remparts": {
+        "contour": [-125, -335, -45, -262, 65, -148, 180, -40, 208, 40, 238, 112, 293, 272, 218, 275, 112, 285, 25, 297, -43, 316, -210, 388, -310, 455, -380, 365, -367, 310, -313, 175, -252, -15, -187, -175],
+        "h": [12, 12, 12, 12, 11, 11, 9, 9, 9, 9, 9, 10, 11, 13, 14, 14, 14, 13]
+      },
+      "volumes": [
+        {
+          "tour": {
+            "u": -125,
+            "v": -335,
+            "cap": 0,
+            "cote": 16.5,
+            "corps": 24.6,
+            "etages": [7.8],
+            "tente": 14.6,
+            "lanterne": 2.8,
+            "fleche": 5.2,
+            "ronde": true
+          }
+        },
+        {
+          "tour": {
+            "u": -45,
+            "v": -262,
+            "cap": 45,
+            "cote": 15.5,
+            "corps": 25.2,
+            "etages": [10.1, 6.7],
+            "tente": 16.8,
+            "lanterne": 2.8,
+            "fleche": 7.4,
+            "blanc": 2
+          }
+        },
+        {
+          "tour": {
+            "u": 65,
+            "v": -148,
+            "cap": 45,
+            "cote": 12,
+            "corps": 18.7,
+            "etages": [4.4],
+            "tente": 6.8,
+            "fleche": 3.1
+          }
+        },
+        {
+          "tour": {
+            "u": 180,
+            "v": -40,
+            "cap": 45,
+            "cote": 17,
+            "corps": 28.4,
+            "etages": [10.2, 6.8],
+            "tente": 13.5,
+            "lanterne": 4.3,
+            "fleche": 6.8,
+            "blanc": 2,
+            "horloge": true
+          }
+        },
+        {
+          "tour": {
+            "u": 193,
+            "v": -2,
+            "cap": 70,
+            "cote": 5,
+            "corps": 8.4,
+            "etages": [],
+            "tente": 5.3,
+            "fleche": 2,
+            "blanc": 1
+          }
+        },
+        {
+          "tour": {
+            "u": 208,
+            "v": 40,
+            "cap": 70,
+            "cote": 12.5,
+            "corps": 20.9,
+            "etages": [4.9],
+            "tente": 7.6,
+            "fleche": 3.6
+          }
+        },
+        {
+          "tour": {
+            "u": 238,
+            "v": 112,
+            "cap": 70,
+            "cote": 13,
+            "corps": 20.2,
+            "etages": [4.8],
+            "tente": 7.4,
+            "fleche": 3.4
+          }
+        },
+        {
+          "tour": {
+            "u": 293,
+            "v": 272,
+            "cap": 0,
+            "cote": 14.5,
+            "corps": 19.3,
+            "etages": [5.5, 3.7],
+            "tente": 11,
+            "lanterne": 2.3,
+            "fleche": 3.2,
+            "ronde": true
+          }
+        },
+        {
+          "tour": {
+            "u": 218,
+            "v": 275,
+            "cap": -3,
+            "cote": 11,
+            "corps": 14.9,
+            "etages": [3.5],
+            "tente": 5.4,
+            "fleche": 2.2
+          }
+        },
+        {
+          "tour": {
+            "u": 112,
+            "v": 285,
+            "cap": -5,
+            "cote": 11,
+            "corps": 16.6,
+            "etages": [3.9],
+            "tente": 6,
+            "fleche": 2.7
+          }
+        },
+        {
+          "tour": {
+            "u": 69,
+            "v": 291,
+            "cap": -7,
+            "cote": 11,
+            "corps": 16.6,
+            "etages": [3.9],
+            "tente": 6,
+            "fleche": 2.7
+          }
+        },
+        {
+          "tour": {
+            "u": 25,
+            "v": 297,
+            "cap": -8,
+            "cote": 12,
+            "corps": 15.3,
+            "etages": [3.7, 2.4],
+            "tente": 7.5,
+            "fleche": 4.1
+          }
+        },
+        {
+          "tour": {
+            "u": -43,
+            "v": 316,
+            "cap": -15,
+            "cote": 13,
+            "corps": 17.3,
+            "etages": [4.1, 2.8],
+            "tente": 8.4,
+            "fleche": 4.8
+          }
+        },
+        {
+          "tour": {
+            "u": -125,
+            "v": 351,
+            "cap": -23,
+            "cote": 11.5,
+            "corps": 17.1,
+            "etages": [4],
+            "tente": 6.2,
+            "fleche": 2.7
+          }
+        },
+        {
+          "tour": {
+            "u": -210,
+            "v": 388,
+            "cap": -28,
+            "cote": 11.5,
+            "corps": 16.9,
+            "etages": [4],
+            "tente": 6.1,
+            "fleche": 2.7
+          }
+        },
+        {
+          "tour": {
+            "u": -310,
+            "v": 455,
+            "cap": 0,
+            "cote": 16.5,
+            "corps": 23.2,
+            "etages": [7.3, 4.9],
+            "tente": 15.9,
+            "lanterne": 3.7,
+            "fleche": 5,
+            "ronde": true,
+            "blanc": 1
+          }
+        },
+        {
+          "tour": {
+            "u": -380,
+            "v": 365,
+            "cap": 59,
+            "cote": 17,
+            "corps": 16.2,
+            "etages": [7, 5.5, 4],
+            "tente": 10.8,
+            "lanterne": 2.7,
+            "fleche": 7.1,
+            "blanc": 1
+          }
+        },
+        {
+          "tour": {
+            "u": -367,
+            "v": 310,
+            "cap": 68,
+            "cote": 12,
+            "corps": 18,
+            "etages": [4.3],
+            "tente": 6.5,
+            "fleche": 2.9
+          }
+        },
+        {
+          "tour": {
+            "u": -313,
+            "v": 175,
+            "cap": 69,
+            "cote": 13,
+            "corps": 22.6,
+            "etages": [5.3],
+            "tente": 8.2,
+            "fleche": 3.9
+          }
+        },
+        {
+          "tour": {
+            "u": -252,
+            "v": -15,
+            "cap": 72,
+            "cote": 18.5,
+            "corps": 31.6,
+            "etages": [11.4, 7.6],
+            "tente": 15.8,
+            "lanterne": 4,
+            "fleche": 7.6,
+            "blanc": 2
+          }
+        },
+        {
+          "tour": {
+            "u": -187,
+            "v": -175,
+            "cap": 68,
+            "cote": 13,
+            "corps": 21.4,
+            "etages": [5.1],
+            "tente": 7.8,
+            "fleche": 3.6
+          }
+        },
+        {
+          "tour": {
+            "u": -362,
+            "v": -40,
+            "cap": 15,
+            "cote": 15,
+            "ronde": true,
+            "corps": 13,
+            "etages": [],
+            "tente": 0.6,
+            "fleche": 0.6,
+            "blanc": 0
+          }
+        },
+        {
+          "contour": [-354, -44, -262, -19, -265, -9, -357, -34],
+          "de": 0,
+          "a": 8.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 9
+          },
+          "couvert": {
+            "style": "pave",
+            "teinte": "#6d6660"
+          }
+        }
+      ]
+    },
+    {
+      "id": "coupoles",
+      "lon": 37.623063,
+      "lat": 55.752485,
+      "osm": false,
+      "axe": 18,
+      "portee": 3000,
+      "lumiere": 4,
+      "releve": 0.2,
+      "volumes": [
+        {
+          "rond": [0, 0, 23.5],
+          "cotes": 8,
+          "de": 0,
+          "a": 3.2,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#e6dcc8",
+            "travee": 4.4
+          },
+          "couvert": {
+            "style": "pave",
+            "teinte": "#8a7a6c"
+          }
+        },
+        {
+          "rond": [0, 0, 22],
+          "cotes": 8,
+          "de": 3.2,
+          "a": 8,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3.6
+          },
+          "couvert": {
+            "style": "tuiles",
+            "teinte": "#54796a"
+          }
+        },
+        {
+          "rond": [0, 0, 22.6],
+          "cotes": 8,
+          "de": 7.7,
+          "a": 8.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [15.2, 0, 5],
+          "cotes": 8,
+          "de": 6,
+          "a": 18.4,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 12.4
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [15.2, 0, 5.4],
+          "cotes": 8,
+          "de": 17.9,
+          "a": 18.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [15.2, 0, 4.3],
+          "cotes": 8,
+          "de": 18.4,
+          "a": 21.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [15.2, 0, 4.6],
+          "cotes": 8,
+          "de": 21.1,
+          "a": 21.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [15.2, 0, 3.5],
+          "cotes": 8,
+          "de": 21.6,
+          "a": 23.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [15.2, 0, 3.9],
+          "cotes": 8,
+          "de": 23.1,
+          "a": 23.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [15.2, 0, 2.8],
+          "cotes": 12,
+          "de": 23.6,
+          "a": 37,
+          "toit": "bulbe",
+          "ht": 11,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.64,
+            "motif": "facettes",
+            "a": "#2f8f4e",
+            "b": "#f2c230",
+            "cotes": 10,
+            "relief": 0.07
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [0, 15.2, 5],
+          "cotes": 8,
+          "de": 6,
+          "a": 18.4,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 12.4
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, 15.2, 5.4],
+          "cotes": 8,
+          "de": 17.9,
+          "a": 18.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, 15.2, 4.3],
+          "cotes": 8,
+          "de": 18.4,
+          "a": 21.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, 15.2, 4.6],
+          "cotes": 8,
+          "de": 21.1,
+          "a": 21.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, 15.2, 3.5],
+          "cotes": 8,
+          "de": 21.6,
+          "a": 23.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, 15.2, 3.9],
+          "cotes": 8,
+          "de": 23.1,
+          "a": 23.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, 15.2, 2.8],
+          "cotes": 12,
+          "de": 23.6,
+          "a": 37,
+          "toit": "bulbe",
+          "ht": 11,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.64,
+            "motif": "torsade",
+            "a": "#c8372d",
+            "b": "#f3ead8",
+            "cotes": 8,
+            "torsion": 0.35
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-15.2, 0, 5],
+          "cotes": 8,
+          "de": 6,
+          "a": 19,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 13.02
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-15.2, 0, 5.4],
+          "cotes": 8,
+          "de": 18.5,
+          "a": 19.1,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-15.2, 0, 4.3],
+          "cotes": 8,
+          "de": 19,
+          "a": 22.4,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-15.2, 0, 4.6],
+          "cotes": 8,
+          "de": 21.9,
+          "a": 22.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-15.2, 0, 3.5],
+          "cotes": 8,
+          "de": 22.4,
+          "a": 24.5,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-15.2, 0, 3.9],
+          "cotes": 8,
+          "de": 24,
+          "a": 24.6,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-15.2, 0, 2.8],
+          "cotes": 12,
+          "de": 24.5,
+          "a": 38.5,
+          "toit": "bulbe",
+          "ht": 11.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.7100000000000002,
+            "motif": "torsade",
+            "a": "#2465b8",
+            "b": "#f4f1e8",
+            "cotes": 10,
+            "torsion": 0.42
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [0, -15.2, 5],
+          "cotes": 8,
+          "de": 6,
+          "a": 18.4,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 12.4
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, -15.2, 5.4],
+          "cotes": 8,
+          "de": 17.9,
+          "a": 18.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, -15.2, 4.3],
+          "cotes": 8,
+          "de": 18.4,
+          "a": 21.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, -15.2, 4.6],
+          "cotes": 8,
+          "de": 21.1,
+          "a": 21.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, -15.2, 3.5],
+          "cotes": 8,
+          "de": 21.6,
+          "a": 23.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, -15.2, 3.9],
+          "cotes": 8,
+          "de": 23.1,
+          "a": 23.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, -15.2, 2.8],
+          "cotes": 12,
+          "de": 23.6,
+          "a": 37,
+          "toit": "bulbe",
+          "ht": 11,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.64,
+            "motif": "facettes",
+            "a": "#c43a2f",
+            "b": "#2f7f4d",
+            "cotes": 9,
+            "relief": 0.08
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [11.2, 11.2, 3.8],
+          "cotes": 8,
+          "de": 6,
+          "a": 14.1,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 8.06
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [11.2, 11.2, 4.1],
+          "cotes": 8,
+          "de": 13.6,
+          "a": 14.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [11.2, 11.2, 3.3],
+          "cotes": 8,
+          "de": 14.1,
+          "a": 16.1,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [11.2, 11.2, 3.6],
+          "cotes": 8,
+          "de": 15.6,
+          "a": 16.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [11.2, 11.2, 2.7],
+          "cotes": 8,
+          "de": 16.1,
+          "a": 17.4,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [11.2, 11.2, 3],
+          "cotes": 8,
+          "de": 16.9,
+          "a": 17.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [11.2, 11.2, 2.1],
+          "cotes": 12,
+          "de": 17.4,
+          "a": 27.5,
+          "toit": "bulbe",
+          "ht": 8.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.69,
+            "motif": "cotes",
+            "a": "#2c71bd",
+            "b": "#ffffff",
+            "cotes": 12
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-11.2, 11.2, 3.8],
+          "cotes": 8,
+          "de": 6,
+          "a": 13.8,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 7.75
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-11.2, 11.2, 4.1],
+          "cotes": 8,
+          "de": 13.3,
+          "a": 13.9,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-11.2, 11.2, 3.3],
+          "cotes": 8,
+          "de": 13.8,
+          "a": 15.8,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-11.2, 11.2, 3.6],
+          "cotes": 8,
+          "de": 15.3,
+          "a": 15.9,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-11.2, 11.2, 2.7],
+          "cotes": 8,
+          "de": 15.8,
+          "a": 17,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-11.2, 11.2, 3],
+          "cotes": 8,
+          "de": 16.5,
+          "a": 17.1,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-11.2, 11.2, 2.1],
+          "cotes": 12,
+          "de": 17,
+          "a": 27,
+          "toit": "bulbe",
+          "ht": 8.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.69,
+            "motif": "chevrons",
+            "a": "#2b8a52",
+            "b": "#f4efdf",
+            "cotes": 8
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-11.2, -11.2, 3.8],
+          "cotes": 8,
+          "de": 6,
+          "a": 14.1,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 8.06
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-11.2, -11.2, 4.1],
+          "cotes": 8,
+          "de": 13.6,
+          "a": 14.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-11.2, -11.2, 3.3],
+          "cotes": 8,
+          "de": 14.1,
+          "a": 16.1,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-11.2, -11.2, 3.6],
+          "cotes": 8,
+          "de": 15.6,
+          "a": 16.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-11.2, -11.2, 2.7],
+          "cotes": 8,
+          "de": 16.1,
+          "a": 17.4,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [-11.2, -11.2, 3],
+          "cotes": 8,
+          "de": 16.9,
+          "a": 17.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-11.2, -11.2, 2.1],
+          "cotes": 12,
+          "de": 17.4,
+          "a": 27.5,
+          "toit": "bulbe",
+          "ht": 8.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.69,
+            "motif": "torsade",
+            "a": "#e3a32c",
+            "b": "#256b45",
+            "cotes": 8,
+            "torsion": -0.4
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [11.2, -11.2, 3.8],
+          "cotes": 8,
+          "de": 6,
+          "a": 13.8,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 7.75
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [11.2, -11.2, 4.1],
+          "cotes": 8,
+          "de": 13.3,
+          "a": 13.9,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [11.2, -11.2, 3.3],
+          "cotes": 8,
+          "de": 13.8,
+          "a": 15.8,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [11.2, -11.2, 3.6],
+          "cotes": 8,
+          "de": 15.3,
+          "a": 15.9,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [11.2, -11.2, 2.7],
+          "cotes": 8,
+          "de": 15.8,
+          "a": 17,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [11.2, -11.2, 3],
+          "cotes": 8,
+          "de": 16.5,
+          "a": 17.1,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [11.2, -11.2, 2.1],
+          "cotes": 12,
+          "de": 17,
+          "a": 27,
+          "toit": "bulbe",
+          "ht": 8.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.69,
+            "motif": "cotes",
+            "a": "#c8372d",
+            "b": "#e8b93a",
+            "cotes": 10
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [21, -13, 2.9],
+          "cotes": 8,
+          "de": 6,
+          "a": 11,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 3.2,
+            "etage": 4.96
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [21, -13, 3.3],
+          "cotes": 8,
+          "de": 10.5,
+          "a": 11.1,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [21, -13, 2.5],
+          "cotes": 8,
+          "de": 11,
+          "a": 12.2,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [21, -13, 2.8],
+          "cotes": 8,
+          "de": 11.7,
+          "a": 12.3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [21, -13, 2],
+          "cotes": 8,
+          "de": 12.2,
+          "a": 13,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [21, -13, 2.4],
+          "cotes": 8,
+          "de": 12.5,
+          "a": 13.1,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [21, -13, 1.6],
+          "cotes": 12,
+          "de": 13,
+          "a": 20.8,
+          "toit": "bulbe",
+          "ht": 6.8,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#d8cdb8",
+            "travee": 1.6
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "ampleur": 1.7899999999999998,
+            "motif": "ecailles",
+            "a": "#2f8f5a",
+            "b": "#174f33",
+            "cotes": 8
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [26.6, -5.5, 3.8],
+          "cotes": 8,
+          "de": 0,
+          "a": 10,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 2.9
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [26.6, -5.5, 3.8],
+          "cotes": 8,
+          "de": 10,
+          "a": 17,
+          "toit": "pyramide",
+          "ht": 6.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "tuiles",
+            "teinte": "#3f8268"
+          },
+          "boule": 0.4
+        },
+        {
+          "rond": [0, 0, 7.4],
+          "cotes": 8,
+          "de": 8,
+          "a": 27,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#8e4838",
+            "travee": 4,
+            "etage": 9.5
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, 0, 7.8],
+          "cotes": 8,
+          "de": 26.5,
+          "a": 27.3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, 0, 6.3],
+          "cotes": 8,
+          "de": 27.3,
+          "a": 31.5,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 2.4
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, 0, 6.8],
+          "cotes": 8,
+          "de": 31.2,
+          "a": 31.9,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, 0, 5.6],
+          "cotes": 8,
+          "de": 31.9,
+          "a": 35,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [0, 0, 6.1],
+          "cotes": 8,
+          "de": 34.7,
+          "a": 35.3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [0, 0, 5.4],
+          "cotes": 8,
+          "de": 35.3,
+          "a": 54,
+          "toit": "pyramide",
+          "ht": 18.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "tuiles",
+            "teinte": "#b7553c"
+          }
+        },
+        {
+          "rond": [5.5, 2.2, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [2.3, 5.4, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [-2.2, 5.5, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [-5.4, 2.3, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [-5.5, -2.2, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [-2.3, -5.4, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [2.2, -5.5, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [5.4, -2.3, 0.7],
+          "cotes": 4,
+          "de": 35,
+          "a": 39.5,
+          "toit": "pyramide",
+          "ht": 3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e0a83a"
+          }
+        },
+        {
+          "rond": [0, 0, 1.7],
+          "cotes": 8,
+          "de": 48,
+          "a": 58.8,
+          "toit": "bulbe",
+          "ht": 5.4,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#ece4d3",
+            "travee": 1.4
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e6ad36",
+            "ampleur": 1.4,
+            "cotes": 8
+          },
+          "boule": 0.6
+        },
+        {
+          "boite": [14.5, 14.5, 22.5, 22.5],
+          "de": 0,
+          "a": 15,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 4,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [18.5, 18.5, 3.9],
+          "cotes": 8,
+          "de": 15,
+          "a": 22,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f7d6d"
+          }
+        },
+        {
+          "rond": [18.5, 18.5, 4.3],
+          "cotes": 8,
+          "de": 21.7,
+          "a": 22.3,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [18.5, 18.5, 3.9],
+          "cotes": 8,
+          "de": 22.3,
+          "a": 32,
+          "toit": "pyramide",
+          "ht": 9.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "tuiles",
+            "teinte": "#3f8268"
+          }
+        },
+        {
+          "rond": [18.5, 18.5, 0.9],
+          "cotes": 8,
+          "de": 29,
+          "a": 36.5,
+          "toit": "bulbe",
+          "ht": 3.6,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "motif": "cotes",
+            "a": "#2465b8",
+            "b": "#f0c44a",
+            "cotes": 8,
+            "ampleur": 1.9
+          },
+          "boule": 0.4
+        }
+      ]
+    },
+    {
+      "id": "musee",
+      "lon": 37.617733,
+      "lat": 55.755326,
+      "osm": false,
+      "axe": 45,
+      "portee": 1500,
+      "lumiere": 4,
+      "volumes": [
+        {
+          "bati": [37.617744, 55.755324],
+          "de": 0,
+          "a": 23,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#8e4838",
+            "travee": 4.2,
+            "etage": 7.6
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#c3ccd2"
+          },
+          "tolerance": 0.8
+        },
+        {
+          "rond": [-52, -10, 5],
+          "cotes": 4,
+          "de": 0,
+          "a": 31,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-52, -10, 5.4],
+          "cotes": 4,
+          "de": 30.2,
+          "a": 31,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-52, -10, 4.75],
+          "cotes": 4,
+          "de": 31,
+          "a": 48,
+          "toit": "pyramide",
+          "ht": 16.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-52, 10, 5],
+          "cotes": 4,
+          "de": 0,
+          "a": 31,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-52, 10, 5.4],
+          "cotes": 4,
+          "de": 30.2,
+          "a": 31,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-52, 10, 4.75],
+          "cotes": 4,
+          "de": 31,
+          "a": 48,
+          "toit": "pyramide",
+          "ht": 16.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-49, -21.5, 4],
+          "cotes": 4,
+          "de": 0,
+          "a": 25,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-49, -21.5, 4.4],
+          "cotes": 4,
+          "de": 24.2,
+          "a": 25,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-49, -21.5, 3.8],
+          "cotes": 4,
+          "de": 25,
+          "a": 37,
+          "toit": "pyramide",
+          "ht": 11.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-49, 21.5, 4],
+          "cotes": 4,
+          "de": 0,
+          "a": 25,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-49, 21.5, 4.4],
+          "cotes": 4,
+          "de": 24.2,
+          "a": 25,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-49, 21.5, 3.8],
+          "cotes": 4,
+          "de": 25,
+          "a": 37,
+          "toit": "pyramide",
+          "ht": 11.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-16, -24, 3.6],
+          "cotes": 4,
+          "de": 0,
+          "a": 23,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-16, -24, 4],
+          "cotes": 4,
+          "de": 22.2,
+          "a": 23,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-16, -24, 3.42],
+          "cotes": 4,
+          "de": 23,
+          "a": 32,
+          "toit": "pyramide",
+          "ht": 8.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [-16, 24, 3.6],
+          "cotes": 4,
+          "de": 0,
+          "a": 23,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-16, 24, 4],
+          "cotes": 4,
+          "de": 22.2,
+          "a": 23,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [-16, 24, 3.42],
+          "cotes": 4,
+          "de": 23,
+          "a": 32,
+          "toit": "pyramide",
+          "ht": 8.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [52, -10, 5],
+          "cotes": 4,
+          "de": 0,
+          "a": 31,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [52, -10, 5.4],
+          "cotes": 4,
+          "de": 30.2,
+          "a": 31,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [52, -10, 4.75],
+          "cotes": 4,
+          "de": 31,
+          "a": 48,
+          "toit": "pyramide",
+          "ht": 16.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [52, 10, 5],
+          "cotes": 4,
+          "de": 0,
+          "a": 31,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [52, 10, 5.4],
+          "cotes": 4,
+          "de": 30.2,
+          "a": 31,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [52, 10, 4.75],
+          "cotes": 4,
+          "de": 31,
+          "a": 48,
+          "toit": "pyramide",
+          "ht": 16.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [49, -21.5, 4],
+          "cotes": 4,
+          "de": 0,
+          "a": 25,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [49, -21.5, 4.4],
+          "cotes": 4,
+          "de": 24.2,
+          "a": 25,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [49, -21.5, 3.8],
+          "cotes": 4,
+          "de": 25,
+          "a": 37,
+          "toit": "pyramide",
+          "ht": 11.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [49, 21.5, 4],
+          "cotes": 4,
+          "de": 0,
+          "a": 25,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [49, 21.5, 4.4],
+          "cotes": 4,
+          "de": 24.2,
+          "a": 25,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [49, 21.5, 3.8],
+          "cotes": 4,
+          "de": 25,
+          "a": 37,
+          "toit": "pyramide",
+          "ht": 11.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [16, -24, 3.6],
+          "cotes": 4,
+          "de": 0,
+          "a": 23,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [16, -24, 4],
+          "cotes": 4,
+          "de": 22.2,
+          "a": 23,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [16, -24, 3.42],
+          "cotes": 4,
+          "de": 23,
+          "a": 32,
+          "toit": "pyramide",
+          "ht": 8.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "rond": [16, 24, 3.6],
+          "cotes": 4,
+          "de": 0,
+          "a": 23,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#8e4838",
+            "travee": 3,
+            "etage": 7
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [16, 24, 4],
+          "cotes": 4,
+          "de": 22.2,
+          "a": 23,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [16, 24, 3.42],
+          "cotes": 4,
+          "de": 23,
+          "a": 32,
+          "toit": "pyramide",
+          "ht": 8.6,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#d4dadd"
+          },
+          "boule": 0.55
+        },
+        {
+          "boite": [-44, -15, 44, 15],
+          "de": 22,
+          "a": 31,
+          "toit": "croupe",
+          "ht": 8,
+          "mur": {
+            "style": "brique",
+            "teinte": "#8e4838"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#ccd4d8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "magasin",
+      "lon": 37.621433,
+      "lat": 55.754672,
+      "osm": false,
+      "axe": 41.5,
+      "portee": 1500,
+      "lumiere": 4,
+      "volumes": [
+        {
+          "contour": [133.5, -48.7, 117.7, 44.6, 93, 48.3, 77.3, 47.8, 54.3, 49.4, 53.4, 42.8, 15.8, 42.8, 8.4, 44.9, -59.6, 42.8, -60.7, 49.1, -83, 47.3, -123.3, 48.8, -123.3, 42, -129.5, 42.4, -133.9, 36.6, -128.2, -48.6],
+          "de": 0,
+          "a": 22.2,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6.4,
+            "etage": 7.4
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [-118, -36.5, 118, -23.5],
+          "de": 22,
+          "a": 28,
+          "toit": "berceau",
+          "ht": 5.4,
+          "mur": {
+            "style": "uni",
+            "teinte": "#b39d7c"
+          },
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#93a3a4"
+          }
+        },
+        {
+          "boite": [-118, -6.5, 118, 6.5],
+          "de": 22,
+          "a": 28,
+          "toit": "berceau",
+          "ht": 5.4,
+          "mur": {
+            "style": "uni",
+            "teinte": "#b39d7c"
+          },
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#93a3a4"
+          }
+        },
+        {
+          "boite": [-118, 23.5, 118, 36.5],
+          "de": 22,
+          "a": 28,
+          "toit": "berceau",
+          "ht": 5.4,
+          "mur": {
+            "style": "uni",
+            "teinte": "#b39d7c"
+          },
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#93a3a4"
+          }
+        },
+        {
+          "boite": [-15, 32.3, -3, 44.3],
+          "de": 21.5,
+          "a": 29.6,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [-14.4, 32.9, -3.6, 43.7],
+          "de": 29.6,
+          "a": 42,
+          "toit": "pyramide",
+          "ht": 12,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5d7a70"
+          },
+          "boule": 0.5
+        },
+        {
+          "boite": [3, 32.3, 15, 44.3],
+          "de": 21.5,
+          "a": 29.6,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [3.6, 32.9, 14.4, 43.7],
+          "de": 29.6,
+          "a": 42,
+          "toit": "pyramide",
+          "ht": 12,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5d7a70"
+          },
+          "boule": 0.5
+        },
+        {
+          "boite": [-127.4, 29.8, -115.4, 41.8],
+          "de": 21.5,
+          "a": 27,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6,
+            "etage": 5.5
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [-126.8, 30.4, -116, 41.2],
+          "de": 27,
+          "a": 34,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5d7a70"
+          },
+          "boule": 0.5
+        },
+        {
+          "boite": [104, 32.5, 116, 44.5],
+          "de": 21.5,
+          "a": 27,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6,
+            "etage": 5.5
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [104.6, 33.1, 115.4, 43.9],
+          "de": 27,
+          "a": 34,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5d7a70"
+          },
+          "boule": 0.5
+        },
+        {
+          "boite": [-127.8, -48.4, -115.8, -36.4],
+          "de": 21.5,
+          "a": 27,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6,
+            "etage": 5.5
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [-127.2, -47.8, -116.4, -37],
+          "de": 27,
+          "a": 34,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5d7a70"
+          },
+          "boule": 0.5
+        },
+        {
+          "boite": [119, -48.4, 131, -36.4],
+          "de": 21.5,
+          "a": 27,
+          "mur": {
+            "style": "galerie",
+            "teinte": "#cdb48e",
+            "travee": 6,
+            "etage": 5.5
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7f8c90"
+          }
+        },
+        {
+          "boite": [119.6, -47.8, 130.4, -37],
+          "de": 27,
+          "a": 34,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5d7a70"
+          },
+          "boule": 0.5
+        }
+      ]
+    },
+    {
+      "id": "palais",
+      "lon": 37.617266,
+      "lat": 55.750465,
+      "osm": false,
+      "portee": 3000,
+      "lumiere": 4,
+      "volumes": [
+        {
+          "contour": [-156, 74, -149, 106, -59, 84, -30, 77, -38, 50],
+          "de": 0,
+          "a": 33,
+          "toit": "croupe",
+          "ht": 6,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.4,
+            "etage": 9,
+            "teinte": "#dfbf78"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f8070"
+          }
+        },
+        {
+          "contour": [-108, 66, -102, 95, -80, 90, -87, 61],
+          "de": 26,
+          "a": 44,
+          "toit": "mansarde",
+          "ht": 9,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.4,
+            "etage": 9,
+            "teinte": "#ece3cd"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f8070"
+          },
+          "boule": 0.8
+        },
+        {
+          "contour": [-169, -10, -150, 100, -136, 96, -148, -14],
+          "de": 0,
+          "a": 24,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.4,
+            "etage": 9,
+            "teinte": "#dfbf78"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7a8d86"
+          }
+        },
+        {
+          "contour": [-147, -15, -50, -19, -47, 18, -40, 50, -136, 72],
+          "de": 0,
+          "a": 19,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.4,
+            "etage": 9,
+            "teinte": "#ece3cd"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#7a8d86"
+          }
+        },
+        {
+          "contour": [-104, -168, -82, -171, -62, -158, -88, -40, -159, -53, -133, -172],
+          "de": 0,
+          "a": 27,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#e4ddcd",
+            "travee": 3.4,
+            "etage": 6.5
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#8a9599"
+          }
+        },
+        {
+          "contour": [-35.7, -57.5, 2.8, -68.5, 9.7, -44.5, -28.8, -33.5],
+          "de": 0,
+          "a": 24,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 6,
+            "etage": 24
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#c9cfcf"
+          }
+        },
+        {
+          "rond": [-13, -51, 3.9],
+          "cotes": 12,
+          "de": 23,
+          "a": 42.1,
+          "toit": "bulbe",
+          "ht": 10.3,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-23.7, -55.7, 2.9],
+          "cotes": 12,
+          "de": 23,
+          "a": 37.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-6.4, -60.7, 2.9],
+          "cotes": 12,
+          "de": 23,
+          "a": 37.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-2.3, -46.3, 2.9],
+          "cotes": 12,
+          "de": 23,
+          "a": 37.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-19.6, -41.3, 2.9],
+          "cotes": 12,
+          "de": 23,
+          "a": 37.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "contour": [16.8, 24, 48.5, 20.1, 51.2, 42, 19.5, 45.9],
+          "de": 0,
+          "a": 20,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 6,
+            "etage": 20
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#c9cfcf"
+          }
+        },
+        {
+          "rond": [34, 33, 3.5],
+          "cotes": 12,
+          "de": 19,
+          "a": 38.1,
+          "toit": "bulbe",
+          "ht": 10.3,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [25.8, 28, 2.6],
+          "cotes": 12,
+          "de": 19,
+          "a": 33.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [40.7, 26.1, 2.6],
+          "cotes": 12,
+          "de": 19,
+          "a": 33.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [42.2, 38, 2.6],
+          "cotes": 12,
+          "de": 19,
+          "a": 33.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [27.3, 39.9, 2.6],
+          "cotes": 12,
+          "de": 19,
+          "a": 33.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "contour": [-37.3, 42.2, -14, 36.4, -8.7, 57.8, -32, 63.6],
+          "de": 0,
+          "a": 20,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 6,
+            "etage": 20
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#c9cfcf"
+          }
+        },
+        {
+          "rond": [-23, 50, 3],
+          "cotes": 12,
+          "de": 19,
+          "a": 37.4,
+          "toit": "bulbe",
+          "ht": 9.9,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-30.3, 45.6, 2.1],
+          "cotes": 12,
+          "de": 19,
+          "a": 32.1,
+          "toit": "bulbe",
+          "ht": 6.8,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-18.6, 42.7, 2.1],
+          "cotes": 12,
+          "de": 19,
+          "a": 32.1,
+          "toit": "bulbe",
+          "ht": 6.8,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-15.7, 54.4, 2.1],
+          "cotes": 12,
+          "de": 19,
+          "a": 32.1,
+          "toit": "bulbe",
+          "ht": 6.8,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-27.4, 57.3, 2.1],
+          "cotes": 12,
+          "de": 19,
+          "a": 32.1,
+          "toit": "bulbe",
+          "ht": 6.8,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-15.5, 38.8, 1.5],
+          "cotes": 12,
+          "de": 19,
+          "a": 28.7,
+          "toit": "bulbe",
+          "ht": 4.9,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-11.1, 56.3, 1.5],
+          "cotes": 12,
+          "de": 19,
+          "a": 28.7,
+          "toit": "bulbe",
+          "ht": 4.9,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-34.9, 43.7, 1.5],
+          "cotes": 12,
+          "de": 19,
+          "a": 28.7,
+          "toit": "bulbe",
+          "ht": 4.9,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [-30.5, 61.2, 1.5],
+          "cotes": 12,
+          "de": 19,
+          "a": 28.7,
+          "toit": "bulbe",
+          "ht": 4.9,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "contour": [-2.6, -105, 17.6, -113.6, 24.6, -97, 4.4, -88.4],
+          "de": 0,
+          "a": 18,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 6,
+            "etage": 18
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#c9cfcf"
+          }
+        },
+        {
+          "rond": [11, -101, 2.9],
+          "cotes": 12,
+          "de": 17,
+          "a": 35.4,
+          "toit": "bulbe",
+          "ht": 9.9,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [4.4, -103.6, 2.2],
+          "cotes": 12,
+          "de": 17,
+          "a": 31.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [13.6, -107.6, 2.2],
+          "cotes": 12,
+          "de": 17,
+          "a": 31.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [17.6, -98.4, 2.2],
+          "cotes": 12,
+          "de": 17,
+          "a": 31.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [8.4, -94.4, 2.2],
+          "cotes": 12,
+          "de": 17,
+          "a": 31.4,
+          "toit": "bulbe",
+          "ht": 7.6,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f3efe4",
+            "travee": 1.8
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e3a934",
+            "cotes": 9,
+            "ampleur": 1.42
+          },
+          "boule": 0.6
+        },
+        {
+          "rond": [59, -28, 8.4],
+          "cotes": 8,
+          "de": 0,
+          "a": 28,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#f6f2e8",
+            "travee": 6.384,
+            "etage": 28
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [59, -28, 9],
+          "cotes": 8,
+          "de": 27,
+          "a": 28.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [59, -28, 7],
+          "cotes": 8,
+          "de": 28,
+          "a": 47,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#f6f2e8",
+            "travee": 5.32,
+            "etage": 19
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [59, -28, 7.6],
+          "cotes": 8,
+          "de": 46,
+          "a": 47.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [59, -28, 5.6],
+          "cotes": 8,
+          "de": 47,
+          "a": 58,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#f6f2e8",
+            "travee": 4.255999999999999,
+            "etage": 11
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [59, -28, 6.199999999999999],
+          "cotes": 8,
+          "de": 57,
+          "a": 58.2,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [59, -28, 4.6],
+          "cotes": 12,
+          "de": 58,
+          "a": 77,
+          "toit": "bulbe",
+          "ht": 12,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f6f2e8",
+            "travee": 2.2
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e9ae35",
+            "cotes": 9,
+            "ampleur": 1.28
+          },
+          "boule": 1
+        },
+        {
+          "contour": [38, -62, 53, -57, 45, -31, 31, -36],
+          "de": 0,
+          "a": 27,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#f6f2e8",
+            "travee": 5,
+            "etage": 13
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [42, -46, 4.4],
+          "cotes": 12,
+          "de": 27,
+          "a": 42,
+          "toit": "bulbe",
+          "ht": 9.5,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f6f2e8",
+            "travee": 2
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e9ae35",
+            "cotes": 9,
+            "ampleur": 1.25
+          },
+          "boule": 0.7
+        },
+        {
+          "contour": [-200, -83, -171, -68, -179, -31, -188, -7, -225, -20, -208, -62],
+          "de": 0,
+          "a": 21,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.4,
+            "etage": 9,
+            "teinte": "#ece3cd"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f8070"
+          }
+        },
+        {
+          "contour": [-226, -18, -200, -8, -235, 80, -262, 68],
+          "de": 0,
+          "a": 22,
+          "toit": "croupe",
+          "ht": 6,
+          "mur": {
+            "style": "fenetres",
+            "travee": 4.4,
+            "etage": 9,
+            "teinte": "#dfbf78"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#5f8070"
+          }
+        }
+      ]
+    },
+    {
+      "id": "batiments-jaunes",
+      "lon": 37.617744,
+      "lat": 55.753249,
+      "osm": false,
+      "portee": 2600,
+      "lumiere": 3,
+      "volumes": [
+        {
+          "bati": [37.616263, 55.753635],
+          "de": 0,
+          "a": 21,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#e2bf74",
+            "travee": 4.6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#6b8a7b"
+          },
+          "tolerance": 1
+        },
+        {
+          "bati": [37.618556, 55.753231],
+          "de": 0,
+          "a": 22,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#e2bf74",
+            "travee": 4.6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#6b8a7b"
+          },
+          "tolerance": 1.2
+        },
+        {
+          "rond": [92, -16, 13],
+          "cotes": 20,
+          "de": 0,
+          "a": 29,
+          "mur": {
+            "style": "colonnade",
+            "teinte": "#efe4c8",
+            "travee": 4,
+            "etage": 29
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          }
+        },
+        {
+          "rond": [92, -16, 12.4],
+          "cotes": 20,
+          "de": 29,
+          "a": 41,
+          "toit": "dome",
+          "ht": 9.5,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#3f7a5f"
+          },
+          "boule": 0.9
+        },
+        {
+          "bati": [37.613429, 55.749584],
+          "de": 0,
+          "a": 22,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#e2bf74",
+            "travee": 4.6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#6b8a7b"
+          }
+        },
+        {
+          "bati": [37.616677, 55.754219],
+          "de": 0,
+          "a": 13,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#e2bf74",
+            "travee": 4.6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#6b8a7b"
+          }
+        },
+        {
+          "bati": [37.614591, 55.75253],
+          "de": 0,
+          "a": 16,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#e2bf74",
+            "travee": 4.6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#6b8a7b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "terrasse",
+      "lon": 37.619905,
+      "lat": 55.753731,
+      "osm": false,
+      "axe": 42,
+      "portee": 700,
+      "lumiere": 2,
+      "volumes": [
+        {
+          "boite": [-14, -10, 14, 10],
+          "de": 0,
+          "a": 3.4,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#6b3a36"
+          },
+          "couvert": {
+            "style": "pierre",
+            "teinte": "#54302f"
+          }
+        },
+        {
+          "boite": [-11.479999999999999, -8.2, 11.479999999999999, 8.2],
+          "de": 3.4,
+          "a": 5.4,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#6b3a36"
+          },
+          "couvert": {
+            "style": "pierre",
+            "teinte": "#54302f"
+          }
+        },
+        {
+          "boite": [-9.24, -6.6000000000000005, 9.24, 6.6000000000000005],
+          "de": 5.4,
+          "a": 7.2,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#6b3a36"
+          },
+          "couvert": {
+            "style": "pierre",
+            "teinte": "#54302f"
+          }
+        },
+        {
+          "boite": [-7, -5, 7, 5],
+          "de": 7.2,
+          "a": 9,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#6b3a36"
+          },
+          "couvert": {
+            "style": "pierre",
+            "teinte": "#54302f"
+          }
+        },
+        {
+          "bati": [37.62069, 55.753303],
+          "de": 0,
+          "a": 3.6,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#a59d92"
+          },
+          "couvert": {
+            "style": "pierre",
+            "teinte": "#a59d92"
+          }
+        },
+        {
+          "bati": [37.619034, 55.754102],
+          "de": 0,
+          "a": 3.6,
+          "mur": {
+            "style": "pierre",
+            "teinte": "#a59d92"
+          },
+          "couvert": {
+            "style": "pierre",
+            "teinte": "#a59d92"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cathedrale-blanche",
+      "lon": 37.605516,
+      "lat": 55.744536,
+      "osm": false,
+      "axe": 50,
+      "portee": 3200,
+      "lumiere": 5,
+      "volumes": [
+        {
+          "boite": [-52, -52, 52, 52],
+          "de": 0,
+          "a": 8,
+          "mur": {
+            "style": "arcades",
+            "teinte": "#cfc6b8",
+            "travee": 6,
+            "etage": 8
+          },
+          "couvert": {
+            "style": "pave",
+            "teinte": "#9a948b"
+          }
+        },
+        {
+          "boite": [-39, -22, 39, 22],
+          "de": 8,
+          "a": 44,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 7,
+            "etage": 36
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#cfd5d6"
+          }
+        },
+        {
+          "boite": [-22, -39, 22, 39],
+          "de": 8,
+          "a": 44,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 7,
+            "etage": 36
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#cfd5d6"
+          }
+        },
+        {
+          "boite": [-31, -31, 31, 31],
+          "de": 8,
+          "a": 36,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 7,
+            "etage": 28
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#cfd5d6"
+          }
+        },
+        {
+          "rond": [0, 0, 15.5],
+          "cotes": 24,
+          "de": 44,
+          "a": 91,
+          "toit": "bulbe",
+          "ht": 28,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 4.2
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e7ab33",
+            "cotes": 14,
+            "forme": "casque",
+            "ampleur": 1.06
+          },
+          "boule": 1.6
+        },
+        {
+          "rond": [0, 0, 1.6],
+          "cotes": 8,
+          "de": 90,
+          "a": 98,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#e7ab33"
+          },
+          "boule": 1.2
+        },
+        {
+          "rond": [-25, -25, 5.8],
+          "cotes": 12,
+          "de": 36,
+          "a": 62,
+          "toit": "bulbe",
+          "ht": 13,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 3
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e7ab33",
+            "cotes": 9,
+            "ampleur": 1.2
+          },
+          "boule": 1
+        },
+        {
+          "rond": [25, -25, 5.8],
+          "cotes": 12,
+          "de": 36,
+          "a": 62,
+          "toit": "bulbe",
+          "ht": 13,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 3
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e7ab33",
+            "cotes": 9,
+            "ampleur": 1.2
+          },
+          "boule": 1
+        },
+        {
+          "rond": [25, 25, 5.8],
+          "cotes": 12,
+          "de": 36,
+          "a": 62,
+          "toit": "bulbe",
+          "ht": 13,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 3
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e7ab33",
+            "cotes": 9,
+            "ampleur": 1.2
+          },
+          "boule": 1
+        },
+        {
+          "rond": [-25, 25, 5.8],
+          "cotes": 12,
+          "de": 36,
+          "a": 62,
+          "toit": "bulbe",
+          "ht": 13,
+          "mur": {
+            "style": "lancettes",
+            "teinte": "#f4f1e9",
+            "travee": 3
+          },
+          "couvert": {
+            "style": "uni",
+            "teinte": "#ece4d3"
+          },
+          "bulbe": {
+            "or": true,
+            "a": "#e7ab33",
+            "cotes": 9,
+            "ampleur": 1.2
+          },
+          "boule": 1
+        }
+      ]
+    },
+    {
+      "id": "tour-est",
+      "lon": 37.642681,
+      "lat": 55.747319,
+      "osm": false,
+      "axe": 20,
+      "portee": 6000,
+      "lumiere": 5,
+      "volumes": [
+        {
+          "boite": [-46, -14, 46, 14],
+          "de": 0,
+          "a": 34,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-14, -46, 14, 46],
+          "de": 0,
+          "a": 34,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-30, -12, 30, 12],
+          "de": 0,
+          "a": 61.2,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-12, -30, 12, 30],
+          "de": 0,
+          "a": 61.2,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-15, -15, 15, 15],
+          "de": 0,
+          "a": 102,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-11.5, -11.5, 11.5, 11.5],
+          "de": 102,
+          "a": 119,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-8, -8, 8, 8],
+          "de": 119,
+          "a": 129.2,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-13.4, -13.4, 1.6],
+          "cotes": 4,
+          "de": 101,
+          "a": 111,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-10, -10, 1.6],
+          "cotes": 4,
+          "de": 118,
+          "a": 128,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [13.4, -13.4, 1.6],
+          "cotes": 4,
+          "de": 101,
+          "a": 111,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [10, -10, 1.6],
+          "cotes": 4,
+          "de": 118,
+          "a": 128,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [13.4, 13.4, 1.6],
+          "cotes": 4,
+          "de": 101,
+          "a": 111,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [10, 10, 1.6],
+          "cotes": 4,
+          "de": 118,
+          "a": 128,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-13.4, 13.4, 1.6],
+          "cotes": 4,
+          "de": 101,
+          "a": 111,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-10, 10, 1.6],
+          "cotes": 4,
+          "de": 118,
+          "a": 128,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [0, 0, 6.6],
+          "cotes": 8,
+          "de": 129.2,
+          "a": 170,
+          "toit": "pyramide",
+          "ht": 35.7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#c9a75a"
+          },
+          "boule": 1.8
+        }
+      ]
+    },
+    {
+      "id": "tour-ouest",
+      "lon": 37.58421,
+      "lat": 55.746122,
+      "osm": false,
+      "axe": -15,
+      "portee": 6000,
+      "lumiere": 5,
+      "volumes": [
+        {
+          "boite": [-52.9, -16.1, 52.9, 16.1],
+          "de": 0,
+          "a": 34.4,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-16.1, -52.9, 16.1, 52.9],
+          "de": 0,
+          "a": 34.4,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-34.5, -13.8, 34.5, 13.8],
+          "de": 0,
+          "a": 61.9,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-13.8, -34.5, 13.8, 34.5],
+          "de": 0,
+          "a": 61.9,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-17.2, -17.2, 17.3, 17.3],
+          "de": 0,
+          "a": 103.2,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-13.2, -13.2, 13.2, 13.2],
+          "de": 103.2,
+          "a": 120.4,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-9.2, -9.2, 9.2, 9.2],
+          "de": 120.4,
+          "a": 130.7,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-15.4, -15.4, 1.6],
+          "cotes": 4,
+          "de": 102.2,
+          "a": 112.2,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-11.5, -11.5, 1.6],
+          "cotes": 4,
+          "de": 119.4,
+          "a": 129.4,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [15.4, -15.4, 1.6],
+          "cotes": 4,
+          "de": 102.2,
+          "a": 112.2,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [11.5, -11.5, 1.6],
+          "cotes": 4,
+          "de": 119.4,
+          "a": 129.4,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [15.4, 15.4, 1.6],
+          "cotes": 4,
+          "de": 102.2,
+          "a": 112.2,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [11.5, 11.5, 1.6],
+          "cotes": 4,
+          "de": 119.4,
+          "a": 129.4,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-15.4, 15.4, 1.6],
+          "cotes": 4,
+          "de": 102.2,
+          "a": 112.2,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-11.5, 11.5, 1.6],
+          "cotes": 4,
+          "de": 119.4,
+          "a": 129.4,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [0, 0, 7.6],
+          "cotes": 8,
+          "de": 130.7,
+          "a": 172,
+          "toit": "pyramide",
+          "ht": 36.1,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#c9a75a"
+          },
+          "boule": 1.8
+        }
+      ]
+    },
+    {
+      "id": "tour-nord",
+      "lon": 37.59146,
+      "lat": 55.761599,
+      "osm": false,
+      "axe": 30,
+      "portee": 6000,
+      "lumiere": 5,
+      "volumes": [
+        {
+          "boite": [-48.3, -14.7, 48.3, 14.7],
+          "de": 0,
+          "a": 32,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-14.7, -48.3, 14.7, 48.3],
+          "de": 0,
+          "a": 32,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-31.5, -12.6, 31.5, 12.6],
+          "de": 0,
+          "a": 57.6,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-12.6, -31.5, 12.6, 31.5],
+          "de": 0,
+          "a": 57.6,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-15.7, -15.7, 15.8, 15.8],
+          "de": 0,
+          "a": 96,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-12.1, -12.1, 12.1, 12.1],
+          "de": 96,
+          "a": 112,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "boite": [-8.4, -8.4, 8.4, 8.4],
+          "de": 112,
+          "a": 121.6,
+          "mur": {
+            "style": "fenetres",
+            "teinte": "#d8c8a8",
+            "travee": 4.6,
+            "etage": 3.8
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-14.1, -14.1, 1.6],
+          "cotes": 4,
+          "de": 95,
+          "a": 105,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-10.5, -10.5, 1.6],
+          "cotes": 4,
+          "de": 111,
+          "a": 121,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [14.1, -14.1, 1.6],
+          "cotes": 4,
+          "de": 95,
+          "a": 105,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [10.5, -10.5, 1.6],
+          "cotes": 4,
+          "de": 111,
+          "a": 121,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [14.1, 14.1, 1.6],
+          "cotes": 4,
+          "de": 95,
+          "a": 105,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [10.5, 10.5, 1.6],
+          "cotes": 4,
+          "de": 111,
+          "a": 121,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-14.1, 14.1, 1.6],
+          "cotes": 4,
+          "de": 95,
+          "a": 105,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [-10.5, 10.5, 1.6],
+          "cotes": 4,
+          "de": 111,
+          "a": 121,
+          "toit": "pyramide",
+          "ht": 7,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "zinc",
+            "teinte": "#a59b8a"
+          }
+        },
+        {
+          "rond": [0, 0, 6.9],
+          "cotes": 8,
+          "de": 121.6,
+          "a": 160,
+          "toit": "pyramide",
+          "ht": 33.6,
+          "mur": {
+            "style": "uni",
+            "teinte": "#d8c8a8"
+          },
+          "couvert": {
+            "style": "or",
+            "teinte": "#c9a75a"
+          },
+          "boule": 1.8
+        }
+      ]
+    }
+  ],
+  "climat": "hivernal",
+  "paves": [
+    [0, 440],
+    [3880, 4123]
+  ],
+  "enseignes": {
+    "mots": {
+      "hotel": "MOTEL",
+      "resto": "CAFÉ",
+      "cafe": "CAFÉ",
+      "pain": "CAFÉ",
+      "bar": "BAR",
+      "boutique": ">>>",
+      "pharmacie": ">>>",
+      "cinema": "CLUB"
+    }
+  }
+}

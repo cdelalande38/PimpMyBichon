@@ -1,0 +1,503 @@
+{
+  "id": "spa-ardennes",
+  "nom": "Spa, le circuit des Ardennes",
+  "fournisseur": "osm",
+  "relief": "monde",
+  "pays": "belgique",
+  "note": "La grande piste dans la forêt : l'épingle, la compression et la montée aveugle, la longue ligne droite, la descente par les épingles, les courbes rapides du fond de vallée et la chicane.",
+  "emprise": {
+    "lonMin": 5.945,
+    "latMin": 50.4225,
+    "lonMax": 5.99,
+    "latMax": 50.45
+  },
+  "itineraire": {
+    "boucle": true,
+    "sensIgnore": false,
+    "etapes": [
+      {
+        "nom": "La sortie de la chicane",
+        "lon": 5.96679,
+        "lat": 50.44155
+      },
+      {
+        "nom": "L'approche de l'épingle",
+        "lon": 5.96381,
+        "lat": 50.44558
+      },
+      {
+        "nom": "La sortie de l'épingle",
+        "lon": 5.96376,
+        "lat": 50.4462
+      },
+      {
+        "nom": "La compression",
+        "lon": 5.97002,
+        "lat": 50.44283
+      },
+      {
+        "nom": "La montée aveugle",
+        "lon": 5.97101,
+        "lat": 50.44229
+      },
+      {
+        "nom": "La longue ligne droite",
+        "lon": 5.97234,
+        "lat": 50.44056
+      },
+      {
+        "nom": "Le haut du circuit",
+        "lon": 5.97747,
+        "lat": 50.43176
+      },
+      {
+        "nom": "La chicane du haut",
+        "lon": 5.97673,
+        "lat": 50.4305
+      },
+      {
+        "nom": "Le bout du plateau",
+        "lon": 5.97659,
+        "lat": 50.42921
+      },
+      {
+        "nom": "La grande épingle",
+        "lon": 5.97339,
+        "lat": 50.42779
+      },
+      {
+        "nom": "La descente",
+        "lon": 5.97355,
+        "lat": 50.43109
+      },
+      {
+        "nom": "Le double gauche",
+        "lon": 5.9729,
+        "lat": 50.43337
+      },
+      {
+        "nom": "Sortie du double gauche",
+        "lon": 5.96884,
+        "lat": 50.43341
+      },
+      {
+        "nom": "Le droite-gauche de la forêt",
+        "lon": 5.9673,
+        "lat": 50.43099
+      },
+      {
+        "nom": "Sortie du droite-gauche",
+        "lon": 5.9639,
+        "lat": 50.43041
+      },
+      {
+        "nom": "Le droite du bas de la descente",
+        "lon": 5.96254,
+        "lat": 50.42905
+      },
+      {
+        "nom": "La grande courbe",
+        "lon": 5.96019,
+        "lat": 50.42943
+      },
+      {
+        "nom": "Le fond de vallée",
+        "lon": 5.9604,
+        "lat": 50.43151
+      },
+      {
+        "nom": "La courbe rapide",
+        "lon": 5.96396,
+        "lat": 50.43342
+      },
+      {
+        "nom": "Sortie de la courbe rapide",
+        "lon": 5.96792,
+        "lat": 50.43725
+      },
+      {
+        "nom": "Le retour",
+        "lon": 5.96655,
+        "lat": 50.44029
+      },
+      {
+        "nom": "La chicane",
+        "lon": 5.96641,
+        "lat": 50.4414
+      }
+    ]
+  },
+  "couloir": {
+    "demiLargeur": 130,
+    "pasRelief": 10
+  },
+  "lointain": {
+    "proche": {
+      "pas": 150,
+      "marge": 3000
+    },
+    "loin": {
+      "pas": 600,
+      "marge": 8900
+    }
+  },
+  "massifs": true,
+  "fabrication": {
+    "vitesseMin": 110,
+    "rayonMin": 16,
+    "virages": "nets",
+    "epingles": [
+      [
+        625,
+        18
+      ]
+    ],
+    "largeurMin": {
+      "uneVoie": 12,
+      "plusieursVoies": 12,
+      "virage": 13
+    },
+    "pasRail": 2,
+    "pasProfil": 2,
+    "lissagePlan": 6,
+    "lissageAltitude": 20,
+    "longueurTroncon": 250,
+    "hauteurMax": 8,
+    "etagesDefaut": [
+      {
+        "surface": 120,
+        "de": 1,
+        "a": 2
+      },
+      {
+        "surface": 1000000,
+        "de": 1,
+        "a": 3
+      }
+    ],
+    "glissieres": "partout",
+    "foret": {
+      "pMin": 0.55,
+      "pMax": 1
+    },
+    "hetres": 0.36
+  },
+  "departs": [
+    {
+      "id": "tour",
+      "label": "Le tour complet",
+      "debut": true,
+      "decalage": 250
+    },
+    {
+      "id": "montee",
+      "label": "La montée du ruisseau",
+      "debut": true,
+      "decalage": 900,
+      "arrivee": 1700
+    },
+    {
+      "id": "descente",
+      "label": "La descente rapide",
+      "debut": true,
+      "decalage": 3560,
+      "arrivee": 2300
+    },
+    {
+      "id": "drift",
+      "label": "Les lacets de la crête",
+      "debut": true,
+      "decalage": 2480,
+      "arrivee": 2100,
+      "drift": true
+    },
+    {
+      "id": "vallee",
+      "label": "Du fond de vallée aux stands",
+      "debut": true,
+      "decalage": 5050,
+      "arrivee": 2130
+    }
+  ],
+  "modeles": {
+    "bord": "piste",
+    "virage": "panneaux"
+  },
+  "climat": "forestier",
+  "marquage": {
+    "axe": false,
+    "grille": {
+      "s": 250,
+      "places": 16
+    }
+  },
+  "piste": {
+    "accotement": 3.4,
+    "virage": 6.8,
+    "peint": [
+      [
+        0,
+        130
+      ],
+      [
+        560,
+        800
+      ],
+      [
+        1230,
+        1560
+      ],
+      [
+        6780,
+        6983
+      ]
+    ],
+    "depart": 250,
+    "stands": {
+      "de": 196,
+      "a": 504,
+      "cote": "droite",
+      "ecart": 11
+    },
+    "tribunes": [
+      {
+        "s": 282,
+        "cote": "gauche",
+        "longueur": 88,
+        "rangs": 14,
+        "ecart": 7,
+        "toit": true
+      },
+      {
+        "s": 400,
+        "cote": "gauche",
+        "longueur": 66,
+        "rangs": 10,
+        "ecart": 7
+      },
+      {
+        "s": 622,
+        "cote": "gauche",
+        "longueur": 66,
+        "rangs": 12,
+        "ecart": 6,
+        "toit": true
+      },
+      {
+        "s": 890,
+        "cote": "gauche",
+        "longueur": 110,
+        "rangs": 12,
+        "ecart": 8
+      },
+      {
+        "s": 1480,
+        "cote": "gauche",
+        "longueur": 110,
+        "rangs": 14,
+        "ecart": 9,
+        "toit": true
+      },
+      {
+        "s": 2640,
+        "cote": "gauche",
+        "longueur": 44,
+        "rangs": 10,
+        "ecart": 6
+      },
+      {
+        "s": 4150,
+        "cote": "droite",
+        "longueur": 66,
+        "rangs": 10,
+        "ecart": 7
+      },
+      {
+        "s": 6900,
+        "cote": "droite",
+        "longueur": 66,
+        "rangs": 12,
+        "ecart": 6,
+        "toit": true
+      }
+    ],
+    "passerelles": [
+      780,
+      2060,
+      3760,
+      6560
+    ],
+    "campements": [
+      {
+        "s": 1130,
+        "cote": "gauche",
+        "ecart": 14,
+        "tentes": 18
+      },
+      {
+        "s": 1960,
+        "cote": "droite",
+        "ecart": 12,
+        "tentes": 16
+      },
+      {
+        "s": 3270,
+        "cote": "gauche",
+        "ecart": 14,
+        "tentes": 20
+      },
+      {
+        "s": 4480,
+        "cote": "droite",
+        "ecart": 12,
+        "tentes": 14
+      },
+      {
+        "s": 5330,
+        "cote": "gauche",
+        "ecart": 14,
+        "tentes": 18
+      },
+      {
+        "s": 6420,
+        "cote": "droite",
+        "ecart": 12,
+        "tentes": 14
+      }
+    ],
+    "eclaires": [
+      [
+        90,
+        600
+      ],
+      [
+        840,
+        960
+      ],
+      [
+        1420,
+        1560
+      ],
+      [
+        2580,
+        2760
+      ]
+    ],
+    "foret": [
+      [
+        1600,
+        3120
+      ],
+      [
+        3420,
+        4420
+      ],
+      [
+        4540,
+        5080
+      ],
+      [
+        5480,
+        6760
+      ]
+    ]
+  },
+  "semis": [
+    {
+      "espece": "arbre",
+      "parHectare": 150,
+      "de": 4.5,
+      "a": 25,
+      "taille": [
+        0.95,
+        1.55
+      ],
+      "zones": [
+        [
+          1600,
+          3120
+        ],
+        [
+          3420,
+          4420
+        ],
+        [
+          4540,
+          5080
+        ],
+        [
+          5480,
+          6760
+        ]
+      ]
+    },
+    {
+      "espece": "hetre",
+      "parHectare": 60,
+      "de": 5.5,
+      "a": 25,
+      "taille": [
+        0.75,
+        1.15
+      ],
+      "zones": [
+        [
+          1600,
+          3120
+        ],
+        [
+          3420,
+          4420
+        ],
+        [
+          4540,
+          5080
+        ],
+        [
+          5480,
+          6760
+        ]
+      ]
+    },
+    {
+      "espece": "arbre",
+      "parHectare": 60,
+      "de": 24,
+      "a": 62,
+      "taille": [
+        0.9,
+        1.5
+      ],
+      "zones": [
+        [
+          660,
+          1240
+        ],
+        [
+          1290,
+          1600
+        ]
+      ]
+    },
+    {
+      "espece": "hetre",
+      "parHectare": 35,
+      "de": 24,
+      "a": 62,
+      "taille": [
+        0.75,
+        1.15
+      ],
+      "zones": [
+        [
+          660,
+          1240
+        ],
+        [
+          1290,
+          1600
+        ]
+      ]
+    }
+  ]
+}

@@ -253,6 +253,19 @@ describe('immeubles de pierre', () => {
     expect(vus[2]?.[sud(2)]).toBe(1);
   });
 
+  it('au-dessus de 29 m, les souches se posent sur le toit plat, sans flotter ; sur des tuiles, elles partent du versant', () => {
+    /** Ce qui dépasse le toit d'une paire de mitoyens ; une souche sur cinq manque, d'où plusieurs paires. */
+    const depasse = (h: number, facades?: 'ocre' | 'enduits') => Math.max(...[0, 3, 6, 9, 12].map((x) => {
+      const m = new Volumes();
+      batirImmeubles([bati(x, 0, h), bati(x + 14, 0, h)], () => m, [[14, 60, 3], [-60, 6, 3], [90, 6, 3], [14, -60, 3]], facades);
+      return Math.max(...m.pos.filter((_, i) => i % 3 === 1));
+    })) - etager(h).h;
+    expect(depasse(40)).toBeCloseTo(1.7, 1);
+    expect(depasse(40, 'enduits')).toBeCloseTo(1.7, 1);
+    expect(depasse(20, 'enduits')).toBeCloseTo(depasse(20), 5);
+    expect(depasse(20, 'ocre')).toBeCloseTo(2.9, 1);
+  });
+
   it('deux immeubles mitoyens n’ont pas de mur entre eux', () => {
     const m = new Volumes();
     batirImmeubles([bati(0, 0, 20), bati(14, 0, 20)], () => m, [[14, 60, 3], [-60, 6, 3], [90, 6, 3], [14, -60, 3]]);

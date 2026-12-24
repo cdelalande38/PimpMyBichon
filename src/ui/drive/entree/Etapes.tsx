@@ -1,7 +1,7 @@
 // Étapes de choix de l'écran « Jouer » après le mode : le lieu et le circuit du lieu (le départ se choisit aux
 // réglages, src/ui/drive/entree/EtapeReglages.tsx). Une seule à l'écran ; chacune remplace la précédente
 // (src/ui/drive/entree/etapes.ts). En tête de chaque étape, une ligne relit ce qui est déjà choisi et dit ce
-// qu’on attend. Les lieux et leurs tracés restent visibles ensemble.
+// qu’on attend. Tous les lieux restent visibles ensemble, avec leur tracé jusqu’à six (src/ui/drive/drive.css).
 
 import { cartesDuFormat, circuitLabel, mapById, zoneById, zoneOf, zonesOf } from '../../../data/maps.ts';
 import { useDock } from '../../../state/dock.ts';

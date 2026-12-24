@@ -5,7 +5,7 @@
 import type { Weather } from '../drive/contrat.ts';
 import type { Look, Moment } from './moments.ts';
 
-export type ClimatId = 'aride' | 'brumeux';
+export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal';
 
 type Bloc = 'ciel' | 'astre' | 'ambiance' | 'reflet' | 'brouillard' | 'brume' | 'lointain' | 'matieres';
 type Retouche = { [K in Bloc]?: Partial<Look[K]> };
@@ -13,6 +13,10 @@ type Retouche = { [K in Bloc]?: Partial<Look[K]> };
 export interface Climat {
   /** Sol nu : sable, roche rouge et plantes grises au lieu d'herbe (définition PMB_ARIDE des nuanceurs). */
   aride?: true;
+  /** Forêt d'automne : feuillages d'or, d'orange et de rouge entre les pins (définition PMB_AUTOMNE des nuanceurs). */
+  automne?: true;
+  /** Arbres sans feuilles, blancs quand il neige (définition PMB_HIVER des nuanceurs). */
+  hiver?: true;
   /** Profondeur sous la route où se couche la brume, en mètres (6 par défaut). */
   creux?: number;
   retouches: Partial<Record<Moment, Retouche>>;
@@ -59,6 +63,67 @@ export const CLIMATS: Readonly<Record<ClimatId, Climat>> = {
       nuit: { brouillard: { couleur: '#18233f' }, brume: { couleur: '#4b5b80', densite: 0.05 }, matieres: { arbre: '#1f3430', terrain: '#1d2a20' } },
       jour: { brume: { couleur: '#d5dde4', densite: 0.03 }, lointain: { voile: '#cfd9e2', voileForce: 0.95, voileMin: 0.42 }, matieres: { arbre: '#27452f', terrain: '#4a5c38', lointain: '#46654c' } },
       aurore: { brume: { couleur: '#ffc3a2', densite: 0.035 }, matieres: { arbre: '#27452f', terrain: '#4a5c38', lointain: '#46654c' } },
+    },
+  },
+  // Rue au pied d'immeubles hauts : presque toujours à l'ombre, de jour elle s'éclaire du ciel et des façades d'en face.
+  encaisse: {
+    retouches: {
+      jour: { ambiance: { ciel: '#ccd6e6', sol: '#a89c8e', intensite: 3 } },
+      aurore: { ambiance: { ciel: '#b9b6ea', sol: '#b98b80', intensite: 2 } },
+    },
+  },
+  // Grande forêt de moyenne montagne : sapins sombres, prés gras, un voile bleu-vert et une nappe basse au fond des vallons.
+  forestier: {
+    creux: 7,
+    retouches: {
+      nuit: { brouillard: { couleur: '#16203a' }, brume: { couleur: '#47587c', densite: 0.034 }, matieres: { arbre: '#1d322b', terrain: '#1c2a1e', lointain: '#0d1720' } },
+      jour: {
+        brouillard: { couleur: '#9fb4bf', densite: 0.6 }, brume: { couleur: '#d3dcd8', densite: 0.006 }, lointain: { voile: '#9db6c0', voileForce: 0.85, voileMin: 0.42 },
+        matieres: { arbre: '#2a4a2e', terrain: '#4e6334', lointain: '#2c4f3c' },
+      },
+      aurore: { brume: { couleur: '#ffc3a2', densite: 0.02 }, matieres: { arbre: '#2a4a2e', terrain: '#465a2f', lointain: '#33523a' } },
+    },
+  },
+  // Crêtes en fin d'après-midi d'automne : soleil bas et doré, brume couchée dans les vallées, montagnes en plans bleus.
+  cretes: {
+    automne: true,
+    creux: 16,
+    retouches: {
+      nuit: {
+        ciel: { milieu: '#101a3c', horizon: '#3f4c80' },
+        brouillard: { couleur: '#1a2443' },
+        brume: { couleur: '#33426a', densite: 0.012 },
+        lointain: { voile: '#3d5086', voileForce: 0.6, voileMin: 0.14 },
+        matieres: { arbre: '#3a352b', terrain: '#2c2a1f', chaussee: '#3a3835', lointain: '#10162a' },
+      },
+      jour: {
+        ciel: { zenith: '#2a5ea6', milieu: '#86b3d8', horizon: '#ffd9a6', lueur: '#ffb25e', nuages: 0.5 },
+        astre: { direction: [0.8, 0.3, 0.52], couleur: '#ffc88a', intensite: 4.7, teinteCiel: '#ffd894' },
+        ambiance: { ciel: '#b4c6ea', sol: '#a08c72', intensite: 2.1 },
+        brouillard: { couleur: '#8496ae' },
+        brume: { couleur: '#e6d2bc', densite: 0.0035 },
+        lointain: { voile: '#93add2', voileForce: 0.92, voileMin: 0.5 },
+        matieres: { arbre: '#6f6a3c', terrain: '#6b6440', chaussee: '#8d8980', accotement: '#857c6c', lointain: '#75704c' },
+      },
+      aurore: {
+        brume: { couleur: '#e8b094', densite: 0.007 },
+        lointain: { voile: '#a98fb4', voileForce: 0.85 },
+        matieres: { arbre: '#6f6a3c', terrain: '#6b6440', chaussee: '#8b8478', accotement: '#857c6c', lointain: '#75704c' },
+      },
+    },
+  },
+  // Ville du nord en hiver : arbres nus, sol terne, soleil pâle.
+  hivernal: {
+    hiver: true,
+    retouches: {
+      nuit: { matieres: { terrain: '#24271f', accotement: '#262a22' } },
+      jour: {
+        ciel: { zenith: '#3f74b0', milieu: '#8db8dc', horizon: '#e9e6df', nuages: 0.5 },
+        astre: { couleur: '#ffe6c4', intensite: 3.9 },
+        brume: { couleur: '#dfe5ec' },
+        matieres: { terrain: '#6a6647', accotement: '#6c6a50', lointain: '#6f7465' },
+      },
+      aurore: { matieres: { terrain: '#6a6647', accotement: '#6c6a50', lointain: '#6f7465' } },
     },
   },
 };

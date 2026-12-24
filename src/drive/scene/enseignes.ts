@@ -54,8 +54,9 @@ export function shopSignCell(kind: MapShopKind, mots: Partial<Record<MapShopKind
 /** Cases des enseignes d'ambiance quand les commerces sont connus : rien qui se fasse passer pour un commerce. */
 export const DECOR_SIGN_CELLS: readonly number[] = ['OUVERT', 'NUIT', 'CHROME', 'ATELIER', '→', '←', '>>>', '★'].map((w) => SIGN_ITEMS.indexOf(w));
 
-/** Les mêmes sans un mot de français : pour une carte qui a ses propres mots (route.json, « enseignes »). */
-export const FORM_SIGN_CELLS: readonly number[] = ['→', '←', '>>>', '★'].map((w) => SIGN_ITEMS.indexOf(w));
+/** Les mêmes sans un mot de français : pour une carte qui a ses propres mots (route.json, « enseignes »). L'étoile seulement si la carte s'en sert. */
+export const formSignCells = (mots: Partial<Record<MapShopKind, string>>): readonly number[] =>
+  ['→', '←', '>>>', '★'].filter((w) => w !== '★' || Object.values(mots).includes(w)).map((w) => SIGN_ITEMS.indexOf(w));
 
 /** Teintes des tubes (sRGB). */
 export const SIGN_COLORS: readonly string[] = ['#ff2bd6', '#22e4ff', '#ff3340', '#3b6dff', '#ffb02e', '#7dff4a', '#b04bff'];

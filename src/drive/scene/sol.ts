@@ -11,7 +11,9 @@
 // Sans les fichiers (carte non fabriquée, hors ligne), une texture neutre d'un pixel les remplace :
 // les matières gardent leur teinte, sans détail ni relief.
 
+import { CHAUSSEE_PAVEE } from './hiver.ts';
 import { DataTexture, RepeatWrapping, TextureLoader, Vector4, type Texture } from 'three';
+import { PISTE_BORD } from './circuit.ts';
 import { MAPS_DIR } from '../../data/maps.ts';
 import type { MapMaterialRole } from '../../data/mapTypes.ts';
 
@@ -213,6 +215,9 @@ export const SOL_SURFACE = /* glsl */ `
     // Le filtrage de la texture lisse les pierres en poursuite. Récupérer
     // le contraste à mi-distance puis le laisser décroître au loin.
     float contraste = mix( 1.2, 0.64, pmbJour ) + 0.72 * smoothstep( 0.008, 0.036, px ) * (1.0 - smoothstep(0.06, 0.22, px));
+    #ifdef PMB_LISSE
+    contraste *= 0.42;
+    #endif
     float mul = 1.0 + contraste * (t.b - 0.5);
     pmbSolGrain = t.b;
     pmbSolLow = clamp( 0.5 - ( t.b - 0.5 ) * 2.0, 0.0, 1.0 );
@@ -249,6 +254,9 @@ export const SOL_SURFACE = /* glsl */ `
       }
       float cell = floor( s / 31.0 );
       float h = pmbHash( vec2( cell, 17.0 ) );
+      #ifdef PMB_LISSE
+      h = 0.0;
+      #endif
       if ( h > 0.55 ) {
         float s0 = ( cell + 0.1 + 0.45 * fract( h * 7.3 ) ) * 31.0;
         float len = 2.0 + 9.0 * fract( h * 13.1 );
@@ -267,10 +275,37 @@ export const SOL_SURFACE = /* glsl */ `
       }
       float path = 0.45 * sin( s * 0.043 + 1.7 ) + 0.25 * sin( s * 0.117 ) + 0.4;
       float run = smoothstep( 0.6, 0.66, pmbNoise( vec2( s * 0.025, 3.1 ) ) );
+      #ifdef PMB_LISSE
+      run = 0.0;
+      #endif
       float sealed = pmbBox( lat, path - 0.012, path + 0.012, w ) * min( 1.0, 0.012 / w ) * run * step( 2.6, hw );
       diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.5, sealed );
       roughnessFactor = mix( roughnessFactor, 0.3, sealed );
+      ${CHAUSSEE_PAVEE}
     }
+    #ifdef PMB_PAVES
+    {
+    float s = vPmbRoad.x;
+    if ( PMB_PAVES ) {
+      // Petits pavés de basalte de 11 cm (route.json, « paves »), en diagonale et ondulés comme posés à la main :
+      // têtes usées et bombées, chacune un peu penchée (l'éclat des lampes saute de l'une à l'autre), joints noirs.
+      vec2 p = mat2( 0.7071, 0.7071, -0.7071, 0.7071 ) * vPmbRoad.xy / 0.112;
+      p += 0.9 * sin( p.yx * 0.13 );
+      vec2 id = floor( p );
+      vec2 c = abs( fract( p ) - 0.5 );
+      float net = 1.0 - smoothstep( 0.22, 0.85, length( fwidth( p ) ) );
+      float joint = smoothstep( 0.35, 0.47, max( c.x, c.y ) + 0.25 * min( c.x, c.y ) * step( 0.36, min( c.x, c.y ) ) );
+      float ton = pmbHash( id );
+      float plage = pmbNoise( q * 0.33 + 2.0 ) * 0.6 + pmbNoise( q * 1.4 ) * 0.4;
+      vec3 basalte = mix( vec3( 0.034, 0.035, 0.041 ), vec3( 0.1, 0.095, 0.091 ), mix( 0.45, ton, net ) );
+      diffuseColor.rgb = basalte * ( 0.62 + 0.76 * plage ) * ( 1.0 - 0.78 * joint * net ) * ( 1.0 - 0.14 * ( 1.0 - net ) );
+      roughnessFactor = mix( 0.6, 0.5 + 0.2 * ton + 0.35 * joint, net );
+      pmbSolLow = mix( 0.5, 0.25 + 0.75 * joint, net );
+      pmbSolGrain = mix( 0.5, 0.7 - 0.5 * joint, net );
+      pmbSolN = vec3( ton - 0.5, 0.0, pmbHash( id + 19.0 ) - 0.5 ) * 0.34 * net;
+    }
+    }
+    #endif
     #endif
     #else
     {
@@ -318,6 +353,9 @@ export const SOL_SURFACE = /* glsl */ `
       pmbSolN = vec3( n.x, 0.0, n.y ) * 0.35 * reliefNear;
       pmbSolLow = 1.0 - t.b;
     } else {
+      #ifdef PMB_PISTE_BORD
+${PISTE_BORD}
+      #else
       vec4 t = pmbSolTex( pmbSolTerrain, q, pmbSolTuiles.z );
       vec4 g = texture( pmbSolEnrobe, q / pmbSolTuiles.x );
       float gravel = 1.0 - smoothstep( 0.25, 0.9, d + 0.35 * ( pmbNoise( q * 1.7 ) - 0.5 ) );
@@ -332,6 +370,7 @@ export const SOL_SURFACE = /* glsl */ `
       diffuseColor.rgb = mix( grassC, gravelC, gravel );
       vec2 n = ( mix( t.xy, g.xy, gravel ) - 0.5 ) * 2.0;
       pmbSolN = vec3( n.x, 0.0, n.y ) * 0.4 * reliefNear;
+      #endif
     }
   }
   #endif

@@ -425,15 +425,24 @@ vue des captures). Aucun identifiant de carte dans le code.
   `virages` (`"nets"` : pour une route à épingles, la bande de terrain s'arrête au cœur de l'épingle au lieu de le
   traverser et d'y dresser des lames ; les cartes sans ce champ ne changent pas).
   `vitesseMin` (km/h) : plancher des vitesses limites, pour une ville limitée à 30.
+  `viaducs` (`[[début, fin], …]`, abscisses du rail) : ponts du parcours, à la place de ceux de la donnée ; quand le
+  parcours repasse dessous, la travée s'ouvre et le sol continue. `urbain: true` : trottoirs partout, sans herbe de talus.
+  `combler: true` : bouche les jours du terrain entre deux branches rapprochées du parcours (`tools/maps/comblement.mjs`).
+- **Nivellement** (`nivellement`, `tools/maps/nivellement.mjs`) : là où le relief mondial lit le haut des toits, une surface
+  souple passe par la route (`profil` : `[abscisse, altitude]`) et par des points cotés (`sol` : `[longitude, latitude,
+  altitude]`) ; le relevé reprend la main entre 160 et 500 m du dernier point.
+- **Pavés** (`paves` : `[[début, fin], …]`, abscisses) : chaussée de petits pavés sombres, sans autre effet que l'image.
 - **Massifs** : `"massifs": false` retire les bosquets du bord de route.
 - **Habillage du lieu** (`tools/maps/habillage.mjs`) : tout est facultatif, une carte qui n'en déclare rien ne
   change pas. L'app lit le style, jamais le nom de la carte.
-  - `climat` : `"aride"` (sable, roche rouge, plantes sans fleurs, ciel violet la nuit) ou `"brumeux"` (brume
-    couchée dans les creux). Teintes et brume par moment dans `src/data/climats.ts`.
-  - `modeles` : `arbre` (`"platane"`, `"cedre"`, `"yucca"`), `lampadaire: "lanterne"`, `glissiere: "blanche"`,
+  - `climat` : `"aride"` (sable, roche rouge, plantes sans fleurs, ciel violet la nuit), `"brumeux"` (brume
+    couchée dans les creux), `"encaisse"` (rue au pied d'immeubles hauts, éclairée de jour par le ciel), `"forestier"` (sapins
+    sombres, prés gras, nappe basse au fond des vallons), `"cretes"` (automne doré, montagnes en plans bleus) ou `"hivernal"`
+    (arbres nus, blancs quand il neige). Teintes et brume par moment dans `src/data/climats.ts`.
+  - `modeles` : `arbre` (`"platane"`, `"cedre"`, `"yucca"`), `lampadaire` (`"lanterne"`, `"papier"` ou `"globes"` : trois globes laiteux), `glissiere: "blanche"`,
     `axe: "jaune"` (double ligne pleine dans les virages, tirets ailleurs), `virage: "panneaux"` (chevrons aux virages serrés seulement, sans
     la lisse que l'app ajoute aux virages ouverts).
-  - `semis` : `espece` (`arbre`, `massif`, `cactus`, `rocher`), `parHectare`, bande `de`…`a` en mètres depuis le
+  - `semis` : `espece` (`arbre`, `hetre`, `massif`, `cactus`, `rocher`), `zones` (abscisses `[de, a]` plantées ; absentes, partout), `parHectare`, bande `de`…`a` en mètres depuis le
     bord de l'accotement, `taille` (deux échelles). Posé sur le terrain seulement, loin des chaussées, de l'eau et
     des murs ; en agglomération, au-delà de 17 m.
   - `mobilier` : `miroirs: true` (un miroir rond au dehors de chaque épingle, trouvée d'après le tracé) et `objets`
@@ -443,6 +452,41 @@ vue des captures). Aucun identifiant de carte dans le code.
     fronton le long de la rue, à la place des bâtiments de la donnée qu'elles recouvrent.
   - `enseignes` : `mots` (nature de commerce → mot de l'enseigne, pris dans `SIGN_ITEMS`,
     `src/drive/scene/enseignes.ts`, mots génériques seulement ; les enseignes d’ambiance n’y sont plus que des formes) et `poses` (`s`, `cote`, `genre`).
+- **Grande ville d'Asie, la nuit** (`"bati": "neon"`, `tools/maps/neons.mjs` ; façades et enseignes :
+  `src/drive/scene/villeNeon.ts`) : immeubles étroits vitrés, seuls les murs vus de la route sont écrits.
+  - `neons` : `jeu` (mots d'enseigne, `assets-src/maps/enseignes/<jeu>.json` et son dessin, refait par
+    `node tools/maps/enseignes.mjs <jeu>` sur un poste qui a la police, puis versionné), `partout` (part des façades à
+    enseignes), `serre` (part des vides du bord de rue bâtis d'immeubles étroits), `zones` (`de`, `a`, `densite`,
+    `ecrans` : part d'écrans animés, `serre` ; la première zone qui contient l'abscisse l'emporte), `ecrans` (écrans
+    posés un par un : `s`, `cote`, `largeur`, `hauteur`, `y`, `motif`), `viaducs` (`s`, `angle`, `portee`, `largeur`,
+    `dessous`, `metro` : une rame éclairée y passe), `fils` (`de`, `a`, `cote` : poteaux et fils électriques).
+  - `marquage` : `rives` (lignes blanches), `losanges` (avant les passages piétons), `arrets` (abscisses des 止まれ
+    peints), `carrefours` (`s`, `rayon`, `foule` : grand passage en travers et en diagonale, personnes qui attendent).
+  - `fabrication.etagesDefaut` (`surface`, `de`, `a`) : étages tirés au sort quand la donnée n'en dit rien ;
+    `fabrication.raserBosses` : ôte du relief les remblais plus étroits que deux fois ce nombre de mailles.
+- **Piste fermée** (bloc `piste`, avec `"modeles": { "bord": "piste" }` ; `tools/maps/vibreurs.mjs`,
+  `tools/maps/tribunes.mjs`, dessin dans `src/drive/scene/circuit.ts`) : vibreurs aux virages trouvés d'après le tracé,
+  puis dégagement roulable, puis glissière ou mur de pneus. Place roulable écrite dans `route.json` (`piste.place`).
+  - `accotement` et `virage` : largeur du dégagement en ligne droite et en virage, m ; `peint` : abscisses au bitume
+    peint au lieu des graviers ; `eclaires` : abscisses des mâts d'éclairage rapprochés.
+  - `depart` (portique), `stands` (`de`, `a`, `cote`, `ecart`), `tribunes` (`s`, `cote`, `longueur`, `rangs`, `ecart`,
+    `toit`), `passerelles` (abscisses), `campements` (`s`, `cote`, `ecart`, `tentes`), `foret` (abscisses bordées d'une
+    lisière dessinée au second plan).
+  - `fabrication` : `epingles` (`[abscisse de la pointe sur l'axe brut, rayon]` : l'épingle s'ouvre vers l'extérieur),
+    `foret` (`pMin`, `pMax` : densité tirée des bois de la donnée), `hetres` (part de feuillus).
+  - Arbres et bâtiments : posés sur le terrain dessiné ; rien au-delà de 80 % du couloir, là où son bord plonge. Les noms
+    de course des virages ne sont pas gardés dans `donnees.json`.
+  - `marquage` : `axe: false` (pas de ligne au milieu), `grille` (`s`, `places` : places de départ peintes).
+- **Chemin de ronde** (`rempart`, `tools/maps/crete.mjs`) : la route court sur un mur crénelé, de tour en tour.
+  - `hauteur`, `hauteurMin` (m au-dessus du terrain), `pente` (la plus forte, 0,13 donne 14 % une fois lissée), `arrondi`
+    (écart type du lissage en long, en points), `portee` (m : jusqu'où le relief est raccordé au mur).
+  - `tours` : `pas`, `marge` (aux deux bouts), `ruines` (rangs des tours effondrées), `pavillons` (une tour sur tant porte un
+    pavillon) ; `herbe` : tronçons `[de, a]` envahis d'herbe ; `pavillons` : `s`, `ecart` (m à droite), sur une butte.
+  - `hameaux` (`x`, `z`, `maisons`, `rayon`) : villages du relief lointain, fenêtres allumées la nuit.
+  - Largeur : la même partout, ou par `aires` emboîtées de 25 cm en 25 cm. Un rétrécissement net arrête la voiture à plus
+    d'un mètre du parapet dessiné.
+  - `modeles` : `arbre: "feuillu"`, `lampadaire: "papier"`, `chaussee: "dalles"`, `virage: "creneaux"` ; `climat: "cretes"`
+    (forêt d'automne, brume dans les vallées).
 - **Ville à fleuve et à monuments** : tout ce qui suit est facultatif, placé en longitude et latitude,
   et part dans `permanent.glb` (le fleuve, les repères vus de 2,5 km ou plus : chargé au départ) et
   dans `permanent/` (un fichier par case de 400 m et par repère : chargé à l'approche, puis gardé).
@@ -450,9 +494,9 @@ vue des captures). Aucun identifiant de carte dans le code.
     lointain se lit en toits. `couloir.horizon` (m) : bâtiments gardés jusqu'à cette distance de la
     route, écrits seulement s'ils dépassent ce qui les précède.
   - `quais.trouees` (`pas`, `largeur`, m) : trouées régulières dans les arbres, entre la route et l'eau.
-  - `quais` (`berge` : hauteur en mètres de la berge basse au-dessus de l'eau) : murs verticaux, berge
+  - `quais` (`berge` : hauteur en mètres de la berge basse au-dessus de l'eau ; `parapet` : la sienne, 0,95 par défaut) : murs verticaux, berge
     pavée et parapet le long des cours d'eau ; le terrain est coupé au pied du parapet, l'eau prend le
-    miroir planaire.
+    miroir planaire. `surface` (m²) : tout plan d'eau plus grand est un fleuve, quand la donnée ne le dit pas.
   - `ponts` : `a`, `b` (les deux bouts), `largeur`, `genre` (`pierre` ou `fer`), `travees` (nombre
     d'arches ou ouvertures relatives), `bombe`, `teinte`, `neon`, `chaussee` (0 : passerelle),
     `bastions`, `pylones` (`tools/maps/arches.mjs`).
@@ -465,6 +509,31 @@ vue des captures). Aucun identifiant de carte dans le code.
     (`sans` : identifiants écartés ; `regles` : style par identifiant ; `mini` : surface minimale au sol, en m²), de
     `volumes` écrits à la main (`boite`, `rond` ou `arc`, base `de`, sommet `a`, `toit`, `ht`), ou d'une
     `tour` ajourée (`profil`, `niveaux`, `arc`, `poutres`, `plateaux`, `fleche`). `osm: false` : tout à la main.
+  - Dans un repère : `arc` accepte `aplati` (ellipse), et `arche` (`[u0, v0, u1, v1]`, sommet `a`, `baies` :
+    milieu, largeur, hauteur sous clef ; `crete` brisée ; `dedans`) bâtit un mur percé d'arches à jour
+    (`tools/maps/voutes.mjs`).
+  - Remparts et coupoles : un repère à `remparts` (`contour` fermé [u, v, …], `h` par côté, `sauf`) suit le terrain, créneaux en
+    queue d'hirondelle (`tools/maps/remparts.mjs`) ; un volume à `tour` (`cote`, `corps`, `etages`, `tente`, `lanterne`,
+    `fleche`, `ronde`, `horloge`, `blanc`) y pose une tour. `toit: "bulbe"` et `bulbe` (`motif`, `a`, `b`, `cotes`, `relief`,
+    `torsion`, `forme`, `or`, `ampleur`) coiffent un volume d'une coupole peinte (`tools/maps/coupoles.mjs`) ; `boule` (rayon) :
+    boule dorée au sommet. Styles `brique`, `tuiles`, `bulbe`, `galerie` (vitrines aux arêtes d'ampoules).
+- **Vieille ville du sud** (s'ajoute à la ville à fleuve) :
+  - `facades: "ocre"` : enduits de couleur, persiennes de bois, toits de tuiles ; une église garde une coupole, et les
+    bâtiments compris dans `ruines` (rectangles `x0, z0, x1, z1` en mètres) deviennent des pans de brique
+    (`tools/maps/eglises.mjs`). `facades: "enduits"` : seulement des façades de couleur.
+  - `ilots` (`de`, `a` : distances à la route ; `etages` ; `libres` : rectangles laissés vides) : immeubles inventés
+    derrière ce que la donnée connaît et le long du quai d'en face (`tools/maps/ilots.mjs`).
+  - `degagements` (rectangles `x0, z0, x1, z1`, m) : ni bâtiment, ni arbre, pour ouvrir une vue.
+  - `paves` (`[[de, a], …]`, abscisses) : chaussée de petits pavés de basalte, ou en rangs avec `modeles.chaussee: "rangs"` ;
+    ailleurs, de l'enrobé. Une carte pavée qui ne déclare pas d'`enseignes` n'a que celles de ses commerces, sans néon d'ambiance.
+  - `essences` (`de`, `a`, `espece` : `pin` ou `cypres`, `part`) : change une part des arbres de la donnée.
+    `mobilier.objets` connaît aussi `pin`, `cypres`, `terrasse` et `fontaine` ; avec `libre` (rayon, m), un objet qui
+    tomberait dans un mur ou sur une route n'est pas posé.
+  - `modelages` (`a`, `b`, `profil` : `[[écart à droite, hauteur], …]`, `bouts`) : talus et creux ajoutés au relief.
+  - `quais.niveau` impose l'altitude du fleuve, `quais.surface` (m²) range parmi les cours d'eau un plan d'eau que la donnée
+    ne dit pas être un fleuve.
+  - `fabrication` : `lisserRelief` (m) efface les toits du relief « monde » ; `detours` (`de`, `a` sur l'axe de la donnée, `par`
+    ou `sol`) reprend le tracé ; `urbain: "partout"` : lampadaires et trottoirs partout, ponts compris.
   - Nouvelle carte : `node tools/maps/reperes.mjs <carte> --requetes` affiche les requêtes Overpass qui
     manquent ; ranger chaque réponse dans `brut/reperes/<repère>.json`, puis relancer sans l'option :
     `reperes.json` (versionné) en garde les volumes, sans aucun nom.

@@ -4,6 +4,8 @@
 // des travées et des étages, ou des mètres. Le relief des baies est feint par le regard : le fond
 // d'une fenêtre est lu en retrait du mur, son embrasure se découvre en passant devant.
 
+import { ENDUITS, BRIQUE_BRANCHES, BRIQUE_FRAGMENT_HEAD, STYLES_BRIQUE } from './brique.ts';
+
 /** Styles, mêmes numéros que STYLES de tools/maps/volumes.mjs (un test vérifie l'accord). */
 export const STYLES_PIERRE = {
   uni: 0,
@@ -24,6 +26,11 @@ export const STYLES_PIERRE = {
   comble: 15,
   treillis: 16,
   dentelle: 17,
+  rempart: 18,
+  guet: 19,
+  tuile: 20,
+  arche: 21,
+  ...STYLES_BRIQUE,
 } as const;
 
 export const PIERRE_VERTEX_HEAD = /* glsl */ `
@@ -47,6 +54,7 @@ export const PIERRE_FRAGMENT_HEAD = /* glsl */ `
 varying vec2 vPmbPlan;
 flat varying vec4 vPmbTeinte;
 #endif
+${BRIQUE_FRAGMENT_HEAD}
 `;
 
 const st = STYLES_PIERRE;
@@ -90,6 +98,8 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     vec3 don = vPmbTeinte.rgb;
     float graine = immeuble ? don.r : pmbHash( floor( vPmbWorld.xz / 37.0 ) );
     float etages = floor( don.g * 255.0 / 16.0 + 0.5 );
+    // Façades d'enduit (tools/maps/immeubles.mjs, « ocre ») : même code, décalé d'un quart.
+    bool ocre = immeuble && abs( fract( don.b * 2.0 ) - 0.5 ) < 0.2;
     // Sous le seuil, là où la rue descend : un soubassement nu.
     float y = immeuble ? ( q.y < 4.2 ? max( q.y, 0.0 ) / 4.2 : 1.0 + ( q.y - 4.2 ) / 3.2 ) : q.y + 1.0;
     float haut = immeuble ? ( q.y < 4.2 ? 4.2 : 3.2 ) : 1.0 / max( length( vec2( dFdx( q.y ), dFdy( q.y ) ) ) / max( length( vec2( dFdx( vPmbWorld.y ), dFdy( vPmbWorld.y ) ) ), 1e-5 ), 1e-3 );
@@ -104,11 +114,19 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     h = immeuble ? q.y : y * 3.6;
     if ( immeuble ) {
       vec3 creme = mix( vec3( 0.62, 0.53, 0.39 ), vec3( 0.56, 0.52, 0.44 ), fract( graine * 7.3 ) );
+      if ( ocre ) {
+        // Ocre, saumon, jaune, terre rouge, abricot, crème.
+        float p = fract( graine * 7.3 ) * 6.0;
+        creme = p < 1.0 ? vec3( 0.58, 0.32, 0.12 ) : p < 2.0 ? vec3( 0.62, 0.3, 0.19 ) : p < 3.0 ? vec3( 0.66, 0.44, 0.18 ) : p < 4.0 ? vec3( 0.46, 0.18, 0.1 ) : p < 5.0 ? vec3( 0.66, 0.38, 0.2 ) : vec3( 0.64, 0.5, 0.35 );
+      }
+      ${ENDUITS}
       t = creme * ( 0.82 + 0.3 * fract( graine * 3.7 ) );
+      // Enduit lavé par la pluie, plus sombre au pied.
+      if ( ocre ) t *= 0.78 + 0.34 * pmbNoise( vec2( ( vPmbWorld.x + vPmbWorld.z ) * 0.55, vPmbWorld.y * 0.09 ) );
     }
     t *= 0.88 + 0.2 * pmbNoise( vPmbWorld.xz * 0.3 + vPmbWorld.y * vec2( 0.4, 0.2 ) );
     bool rez = immeuble && etage < 1.0;
-    bool boutique = rez && don.b > 0.5;
+    bool boutique = rez && don.b > 0.4;
     // Fenêtre haute : 1,2 m sur 2,3 m ; au rez-de-chaussée, vitrine ou grande baie cintrée.
     float dl = boutique ? 1.24 : rez ? 0.8 : 0.58;
     float y0 = boutique ? 0.45 : rez ? 0.5 : 0.22 * haut / 3.2;
@@ -121,6 +139,12 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     // Encadrement clair, bandeau d'étage, refends du rez-de-chaussée.
     float cadre = pmbBox( x, -dl - 0.2, dl + 0.2, wx ) * pmbBox( fy, y0 - 0.06, y1 + 0.24, wy ) * ( 1.0 - baie );
     t *= 1.0 + 0.2 * cadre * detail;
+    if ( ocre ) {
+      // Encadrement et corniche de travertin, fronton au premier étage, bossage au rez-de-chaussée.
+      float fronton = ( etage == 1.0 ? 1.0 : 0.0 ) * pmbBox( x, -dl - 0.3, dl + 0.3, wx ) * pmbBox( fy, y1 + 0.24, y1 + 0.42, wy );
+      t = mix( t, vec3( 0.56, 0.49, 0.38 ), max( cadre, fronton ) * ( rez ? 0.5 : 0.85 ) * ( 0.35 + 0.65 * detail ) );
+      if ( rez ) t = mix( t, vec3( 0.42, 0.35, 0.26 ), 0.45 );
+    }
     float bandeau = 1.0 - pmbBox( fy, 0.0, haut - 0.18, wy );
     t *= 1.0 + ( 0.24 * bandeau - 0.4 * pmbBox( fy, haut - 0.27, haut - 0.18, wy ) ) * detail;
     if ( !immeuble ) {
@@ -134,18 +158,43 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     }
     if ( rez ) t *= 1.0 - 0.3 * ( 1.0 - pmbBox( fract( fy * 2.0 ), 0.08, 1.0, wy * 2.0 ) ) * detail * ( boutique ? 0.0 : 1.0 );
     // Volets repliés, blancs ou gris, sur un immeuble sur trois.
-    if ( immeuble && !rez && fract( graine * 5.1 ) < 0.34 ) {
+    if ( immeuble && !rez && !ocre && fract( graine * 5.1 ) < 0.34 ) {
       float volet = pmbBox( abs( x ), dl + 0.03, dl + 0.52, wx ) * pmbBox( fy, y0, y1, wy );
       t = mix( t, vec3( 0.55, 0.56, 0.54 ) * ( 0.8 + 0.2 * pmbBox( fract( fy * 9.0 ), 0.0, 0.6, wy * 9.0 ) ), volet * ( 0.4 + 0.6 * detail ) );
     }
     float tirage = pmbHash( vec2( travee + floor( graine * 97.0 ), etage + floor( graine * 41.0 ) * 3.0 ) );
     float vie = pmbHash( vec2( etage * 3.0 + 7.0, travee + floor( graine * 61.0 ) ) );
+    bool ferme = false;
+    if ( ocre && !boutique ) {
+      // Persiennes de bois brun ou vert, fermées une fois sur trois ; porte cochère à deux vantaux au rez-de-chaussée.
+      vec3 peint = fract( graine * 5.1 ) < 0.55 ? vec3( 0.085, 0.043, 0.022 ) : fract( graine * 5.1 ) < 0.85 ? vec3( 0.03, 0.075, 0.048 ) : vec3( 0.12, 0.13, 0.12 );
+      ferme = rez ? pmbHash( vec2( travee, graine * 53.0 ) ) > 0.55 : tirage < 0.36;
+      float lame = 0.62 + 0.38 * pmbBox( fract( fy * 9.0 ), 0.0, 0.62, wy * 9.0 );
+      if ( ferme ) {
+        float fente = 1.0 - pmbBox( abs( x ), 0.02, 9.0, wx );
+        t = mix( t, peint * mix( 0.8, lame, detail ) * ( 1.0 - 0.7 * fente * detail ), baie );
+        baie = 0.0;
+        verre = 0.0;
+      } else if ( !rez ) t = mix( t, peint * mix( 0.8, lame, detail ), pmbBox( abs( x ), dl + 0.02, dl + 0.56, wx ) * pmbBox( fy, y0, y1, wy ) * ( 0.45 + 0.55 * detail ) );
+    }
     float allume = boutique ? step( 0.3, pmbHash( vec2( floor( q.x / 3.0 ), graine * 89.0 ) ) ) : step( rez ? 0.8 : immeuble ? 0.62 : 0.7, tirage );
     vec3 chaud = mix( vec3( 1.0, 0.55, 0.22 ), vec3( 1.0, 0.78, 0.5 ), vie );
     if ( vie > 0.93 ) chaud = vec3( 0.5, 0.7, 1.0 );
     // Intérieur : plafond clair, rideaux sur les côtés, petits bois sombres devant.
     float piece = 0.45 + 0.75 * clamp( ( fond.y - y0 ) / ( y1 - y0 ), 0.0, 1.0 );
     piece *= mix( 1.0, 0.55, smoothstep( 0.25, 0.55, abs( fond.x ) / dl ) * step( 0.4, vie ) * ( boutique ? 0.0 : 1.0 ) );
+    if ( boutique ) {
+      // Vitrine garnie : au fond, des rayons aux objets plus ou moins clairs ; devant, des formes à contre-jour, hautes ou basses.
+      vec2 rayon = vec2( ( fond.x + dl ) * 4.2, ( fond.y - y0 ) * 1.55 );
+      float objet = pmbHash( floor( rayon ) + vec2( travee * 13.0, graine * 71.0 ) );
+      float plein = pmbBox( fract( rayon.x ), 0.1, 0.9, wx * 4.2 ) * pmbBox( fract( rayon.y ), 0.1, 0.4 + 0.45 * objet, wy * 1.55 );
+      float garni = mix( 1.0, 0.25 + 0.6 * objet, plein ) * ( 0.5 + 0.5 * pmbBox( fract( rayon.y ), 0.09, 9.0, wy * 1.55 ) );
+      float place = ( x + dl ) / 0.62;
+      float taille = 0.3 + 1.35 * pmbHash( vec2( floor( place ) + travee * 5.0, graine * 37.0 ) );
+      float forme = length( vec2( ( fract( place ) - 0.5 ) * 0.62 / 0.17, ( fy - y0 - 0.45 * taille ) / ( 0.55 * taille ) ) );
+      garni *= 1.0 - 0.8 * ( 1.0 - smoothstep( 0.92, 1.0 + 6.0 * wx, forme ) );
+      piece *= mix( 0.62, garni, detail );
+    }
     float bois = 1.0 - pmbBox( abs( fond.x ), 0.035, dl - 0.05, wx );
     if ( !boutique ) bois = max( bois, 1.0 - pmbBox( abs( fond.y - y0 - ( y1 - y0 ) * 0.72 ), 0.03, 9.0, wy ) );
     bois *= detail;
@@ -165,7 +214,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     // L'embrasure prend la lumière de la pièce.
     lum += chaud * allume * ( baie - verre ) * 0.1;
     // Garde-corps : filant au premier et au dernier étage, sinon devant chaque fenêtre.
-    if ( immeuble && !rez ) {
+    if ( immeuble && !rez && !ocre ) {
       float filant = etage < 1.5 || ( etages > 3.0 && etage > etages - 0.5 && etage < etages + 0.5 ) ? 1.0 : pmbBox( x, -dl - 0.12, dl + 0.12, wx );
       float grille = pmbBox( fy, 0.0, 0.98, wy ) * filant;
       float barreau = 1.0 - pmbBox( fract( x * 7.0 ), 0.14, 0.86, wx * 7.0 );
@@ -244,6 +293,39 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     t *= 1.0 - 0.34 * ( 1.0 - pmbBox( fy, 0.05, 0.84, fw.y ) ) * ( 1.0 - ent ) - 0.25 * ( 1.0 - pmbBox( fy, 0.0, 0.93, fw.y ) );
     h = fy * 9.0;
     lum += vec3( 1.0, 0.56, 0.24 ) * ( 1.0 - max( fut, ent ) ) * exp( -2.2 * fy ) * 0.42 * eclat;
+  } else if ( style == ${st.arche} ) {
+    // Arche ouverte d'une ruine antique : embrasure profonde, galerie éclairée du dedans, demi-colonnes et entablement.
+    vec2 c = vec2( abs( fract( q.x ) - 0.5 ), fract( q.y ) );
+    vec2 f2 = vec2( fract( q.x ) - 0.5, fract( q.y ) ) - derive * vec2( 0.2, 0.12 );
+    float w = max( fw.x, fw.y );
+    #define PMB_CINTRE( p ) ( ( p ).y < 0.5 ? 0.31 - ( p ).x : 0.31 - length( vec2( ( p ).x, ( ( p ).y - 0.5 ) * 1.25 ) ) )
+    float baie = clamp( PMB_CINTRE( c ) / w + 0.5, 0.0, 1.0 ) * step( 0.03, c.y );
+    vec2 cf = vec2( abs( f2.x ), f2.y );
+    float creux = baie * clamp( PMB_CINTRE( cf ) / w + 0.5, 0.0, 1.0 );
+    float detail = 1.0 - smoothstep( 0.12, 0.6, px );
+    t *= 0.74 + 0.42 * pmbNoise( vPmbWorld.xz * 0.45 + vPmbWorld.y * 0.6 );
+    t *= 1.0 - 0.3 * detail * ( 1.0 - pmbBox( fract( vPmbWorld.y * 1.1 ), 0.05, 0.95, fwidth( vPmbWorld.y ) * 1.1 ) );
+    float fut = smoothstep( 0.415, 0.43, c.x ) * step( c.y, 0.86 );
+    t *= 1.0 + fut * ( 0.35 - 0.9 * ( c.x - 0.43 ) * 7.0 * 0.4 );
+    t *= 1.0 - 0.45 * smoothstep( 0.395, 0.415, c.x ) * ( 1.0 - fut ) * step( c.y, 0.86 );
+    t *= 1.0 - 0.4 * pmbBox( c.y, 0.84, 0.87, fw.y ) + 0.22 * pmbBox( c.y, 0.87, 0.97, fw.y );
+    h = q.y * 6.0;
+    vec3 braise = mix( vec3( 1.0, 0.24, 0.03 ), vec3( 1.0, 0.44, 0.1 ), exp( -3.0 * f2.y ) );
+    float vif = 0.7 + 0.6 * pmbHash( floor( q ) + 3.0 );
+    lum += braise * ( baie - creux ) * ( 0.1 + 0.34 * exp( -1.6 * c.y ) ) * vif * ( 0.4 + eclat );
+    lum += braise * creux * ( 0.07 + 0.95 * exp( -3.0 * max( f2.y, 0.0 ) ) ) * vif * ( 0.4 + eclat );
+    t = mix( t, t * 0.16, baie );
+    t = mix( t, vec3( 0.05, 0.036, 0.026 ), creux );
+  } else if ( style == ${st.tuile} ) {
+    // Tuiles canal : rangs de demi-ronds de 24 cm, teintes brassées, mousse et ombre d'un rang sur l'autre.
+    float net = 1.0 - smoothstep( 0.05, 0.22, px );
+    float rond = abs( fract( q.x / 0.24 ) - 0.5 ) * 2.0;
+    t *= mix( 0.8, 1.12 - 0.62 * rond * rond, net );
+    t *= mix( 1.0, 0.72 + 0.5 * pmbHash( floor( vec2( q.x / 0.24, q.y / 0.38 ) ) ), net );
+    t *= 1.0 - 0.3 * net * ( 1.0 - pmbBox( fract( q.y / 0.38 ), 0.12, 1.0, fw.y / 0.38 ) );
+    t *= 0.7 + 0.5 * pmbNoise( vPmbWorld.xz * 0.5 );
+    roughnessFactor = 0.85;
+    eclat *= 0.4;
   } else if ( style == ${st.rosace} || style == ${st.horloge} ) {
     float r = length( q );
     float a = atan( q.y, q.x );
@@ -328,6 +410,39 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float joint = 1.0 - pmbBox( fract( b.x ), 0.07, 0.93, fw.x * 4.0 ) * pmbBox( fract( b.y ), 0.09, 0.91, fw.y * 5.0 );
     t *= ( 1.0 - 0.4 * joint * net ) * mix( 1.0, 0.8 + 0.4 * pmbHash( floor( b ) ), net );
     t *= 0.78 + 0.4 * pmbNoise( vPmbWorld.xz * 0.35 );
+  } else if ( style == ${st.rempart} ) {
+    // Brique grise d'un rempart : rangs de 12 cm, joints clairs, coulures et lichen.
+    float rang = floor( q.y / 0.12 );
+    vec2 b = vec2( q.x / 0.4 + 0.5 * mod( rang, 2.0 ), q.y / 0.12 );
+    float net = 1.0 - smoothstep( 0.012, 0.075, px );
+    float joint = 1.0 - pmbBox( fract( b.x ), 0.04, 0.96, fw.x / 0.4 ) * pmbBox( fract( b.y ), 0.1, 0.9, fw.y / 0.12 );
+    t *= mix( 1.0, 0.76 + 0.46 * pmbHash( floor( b ) ), net );
+    t = mix( t, t * 1.32 + 0.02, joint * net * 0.8 );
+    float usure = pmbNoise( vPmbWorld.xz * 0.33 + vPmbWorld.y * vec2( 0.5, 0.3 ) );
+    t *= 0.7 + 0.5 * usure;
+    t = mix( t, t * vec3( 0.86, 0.98, 0.7 ), smoothstep( 0.6, 0.8, pmbNoise( vPmbWorld.xz * 0.9 + vPmbWorld.y ) ) );
+  } else if ( style == ${st.guet} ) {
+    // Tour de guet : brique, deux étages de fenêtres en plein cintre, la lueur des lampes au fond la nuit.
+    vec2 sol = vec2( dot( dFdx( vPmbWorld ).xz, vec2( -nW.z, nW.x ) ), dot( dFdy( vPmbWorld ).xz, vec2( -nW.z, nW.x ) ) );
+    vec2 taille = vec2( length( sol ), length( vec2( dFdx( vPmbWorld.y ), dFdy( vPmbWorld.y ) ) ) ) / max( vec2( length( vec2( dFdx( q.x ), dFdy( q.x ) ) ), length( vec2( dFdx( q.y ), dFdy( q.y ) ) ) ), vec2( 1e-5 ) );
+    vec2 m = q * taille;
+    float rang = floor( m.y / 0.12 );
+    float net = 1.0 - smoothstep( 0.012, 0.075, px );
+    float joint = 1.0 - pmbBox( fract( m.x / 0.4 + 0.5 * mod( rang, 2.0 ) ), 0.04, 0.96, px / 0.4 ) * pmbBox( fract( m.y / 0.12 ), 0.1, 0.9, px / 0.12 );
+    t = mix( t, t * 1.3 + 0.02, joint * net * 0.8 );
+    t *= 0.72 + 0.46 * pmbNoise( vPmbWorld.xz * 0.33 + vPmbWorld.y * vec2( 0.5, 0.3 ) );
+    vec2 c = ( vec2( fract( q.x ) - 0.5, fract( q.y ) - 0.5 ) ) * taille;
+    #define PMB_OEIL( p ) ( ( p ).y < 0.35 ? 0.52 - abs( ( p ).x ) : 0.52 - length( vec2( ( p ).x, ( p ).y - 0.35 ) ) )
+    float baie = clamp( PMB_OEIL( c ) / px + 0.5, 0.0, 1.0 ) * smoothstep( -0.95 - px, -0.95 + px, c.y );
+    vec2 fo = c - derive * 0.42;
+    float creux = baie * clamp( PMB_OEIL( fo ) / px + 0.5, 0.0, 1.0 ) * smoothstep( -0.95 - px, -0.95 + px, fo.y );
+    float arc = clamp( ( PMB_OEIL( c ) + 0.2 ) / px + 0.5, 0.0, 1.0 ) * ( 1.0 - baie ) * step( -1.05, c.y );
+    t *= 1.0 + 0.3 * arc;
+    t = mix( t, t * 0.55, baie );
+    t = mix( t, vec3( 0.02, 0.016, 0.012 ), creux );
+    float veille = 0.45 + 0.55 * pmbHash( floor( q ) + floor( vPmbWorld.xz / 41.0 ) * 7.0 );
+    lum += vec3( 1.0, 0.42, 0.12 ) * ( creux * ( 0.3 + 0.5 * smoothstep( 0.9, -0.9, fo.y ) ) + ( baie - creux ) * 0.34 ) * veille;
+    h = q.y * taille.y;
   } else if ( style == ${st.asphalte} ) {
     // La teinte de la chaussée du parcours (ROLE_LOOKS, moments.ts) ; u depuis l'axe : une file tous les 3,3 m.
     t = mix( vec3( 0.06, 0.062, 0.07 ), vec3( 0.105, 0.107, 0.119 ), pmbJour );
@@ -336,7 +451,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float axe = step( abs( q.x ), 1.0 );
     float trait = pmbBox( file, -1.0, 0.07, fw.x ) * max( axe, pmbBox( fract( q.y / 9.0 ), 0.0, 0.36, fw.y / 9.0 ) );
     t = mix( t, vec3( 0.5, 0.49, 0.46 ), trait * 0.85 );
-  } else {
+  } ${BRIQUE_BRANCHES} else {
     #ifdef PMB_AJOURE
     // Fer à claire-voie : membrures, croisillons, et leur moyenne quand la maille devient plus
     // fine qu'un pixel. L'opacité suit la part de métal.
@@ -378,6 +493,12 @@ export const PIERRE_FRAGMENT = /* glsl */ `
   // Lampadaires au loin : le pied des murs reste chaud au-delà des seize lampes calculées.
   if ( style == ${st.immeuble} || style == ${st.pierre} ) lum += t * vec3( 1.0, 0.6, 0.3 ) * mur * 0.2 * exp( -max( h, 0.0 ) / 5.0 );
   diffuseColor.rgb = t * mix( 0.42, 1.0, pmbJour ) * ombre;
+  // La neige tient sur les créneaux, les terrasses et les toits de tuiles.
+  if ( style >= ${st.rempart} && style <= ${st.arche} ) {
+    // Bourrelet de neige en haut des merlons (lumière 1, v de 1 à 1,8 : crete.mjs).
+    float bourrelet = style == ${st.rempart} && code >> 5 == 1 ? pmbSnowL * smoothstep( 1.56, 1.6, q.y + 0.12 * ( grain - 0.5 ) ) : 0.0;
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.72, 0.75, 0.8 ), max( pmbSnowCover, bourrelet ) );
+  }
   pmbFacadeEmit = lum;
 }
 #endif

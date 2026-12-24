@@ -26,7 +26,7 @@ export const BORDS = Object.freeze({
 /** Ce qui arrête la caisse ; le terrain et les autres passes ne couvrent jamais le trottoir (tools/maps/couverture.mjs). */
 const DURS = new Set(['mur', 'ouvrage', 'glissiere', 'pierre', 'treillis']);
 /** Rayon au sol des objets posés en instances (src/drive/scene/decor.ts, quais.ts), à l'échelle 1, m. */
-const RAYONS = Object.freeze({ arbre: 0.3, lampadaire: 0.1, balise: 0.08, feu: 0.1, palmier: 0.25, massif: 1.4, cactus: 0.3, rocher: 1.2, miroir: 0.06, distributeur: 0.85, lanterne: 0.35 });
+const RAYONS = Object.freeze({ arbre: 0.3, lampadaire: 0.1, balise: 0.08, feu: 0.1, palmier: 0.25, massif: 1.4, cactus: 0.3, rocher: 1.2, miroir: 0.06, distributeur: 0.85, lanterne: 0.35, lampion: 0.3, poteau: 0.17, foule: 0.85, hetre: 0.3, pin: 0.4, cypres: 0.3, terrasse: 2, fontaine: 2.6 });
 const RAYON_LANTERNE = 0.24;
 /** Étal posé sur un parapet : demi-longueur (x) et demi-profondeur (z), m. */
 const ETAL = { long: 4.3, large: 0.4 };
@@ -49,7 +49,7 @@ export function obstacles(route, maillages) {
   const droite = new Float64Array(n).fill(Infinity);
   /** @type {string[][]} */
   const nature = [Array(n).fill(''), Array(n).fill('')];
-  const R = Math.max(...route.sections.map((/** @type {any} */ s) => s.width)) / 2 + BORDS.portee;
+  const R = Math.max(...route.sections.map((/** @type {any} */ s) => s.width)) / 2 + BORDS.portee + (route.piste ? Math.max(...route.piste.place.flat()) : 0);
   /** Segments du rail à portée de chaque case de 4 m. @type {Map<number, number[]>} */
   const cases = new Map();
   const cle = (/** @type {number} */ x, /** @type {number} */ z) => (Math.floor(x / 4) + 32768) * 65536 + Math.floor(z / 4) + 32768;
@@ -178,8 +178,14 @@ function sectionsDe(route, i) {
  * @param {any} route @param {ReturnType<typeof obstacles>} obs @param {(s: number) => number} rive demi-chaussée dessinée
  */
 export function placePermise(route, obs, rive) {
-  return [obs.gauche, obs.droite].map((d) =>
+  return [obs.gauche, obs.droite].map((d, c) =>
     Array.from(d, (v, i) => {
+      if (route.piste) {
+        // Piste fermée (tools/maps/vibreurs.mjs) : le dégagement entier, jusqu'à la glissière ou au mur de pneus.
+        const l = route.piste.place[c];
+        const place = Math.min(...[i, i + 1].map((k) => rive(k * route.step) + (l[Math.min(l.length - 1, Math.round((k / d.length) * (l.length - 1)))] ?? 0)));
+        return Math.max(0, Math.min(v, place) - BORDS.garde - sectionsDe(route, i).demi);
+      }
       const s = sectionsDe(route, i);
       const dehors = Math.min(rive(i * route.step), rive((i + 1) * route.step)) + (s.urbain ? TROTTOIR : ACCOTEMENT);
       return Math.max(0, Math.min(BORDS.mordre, v - BORDS.garde - s.demi, dehors - BORDS.garde - s.demi));
@@ -254,7 +260,9 @@ export function verifierBords(route, maillages) {
   const parts = [];
   [b.gauche, b.droite].forEach((l, c) => {
     const nom = c ? 'droite' : 'gauche';
-    if (l.some((/** @type {number} */ v) => !(v >= 0 && v <= BORDS.mordre))) erreurs.push(`bords.${nom} : valeur hors de 0 à ${BORDS.mordre} m`);
+    // Place comptée depuis la rive, qui déborde la section d'un demi-mètre au plus là où la piste s'élargit.
+    const max = route.piste ? Math.max(...route.piste.place.flat()) + 0.5 : BORDS.mordre;
+    if (l.some((/** @type {number} */ v) => !(v >= 0 && v <= max))) erreurs.push(`bords.${nom} : valeur hors de 0 à ${max} m`);
     const raide = l.findIndex((/** @type {number} */ v, /** @type {number} */ k) => (route.loop || k + 1 < l.length) && Math.abs(v - l[(k + 1) % l.length]) > BORDS.pente * b.pas + 0.011);
     if (raide >= 0) erreurs.push(`bords.${nom} : varie de plus de ${BORDS.pente} m par mètre vers ${Math.round(raide * b.pas)} m`);
     const m = permis[c]?.length ?? 0;

@@ -24,7 +24,7 @@ import {
   Vector4,
 } from 'three';
 import { linearOf, RAIN_TINT } from '../../data/phares.ts';
-import { HEADLIGHT, MOON, type NightUniforms } from './materiaux.ts';
+import { HEADLIGHT, MAX_LAMPS, MOON, type NightUniforms } from './materiaux.ts';
 
 /** Palette du ciel (sRGB) : la brume prend la couleur de l'horizon. */
 export const SKY = {
@@ -203,6 +203,10 @@ uniform vec3 pmbHeadPos;
 uniform vec3 pmbHeadDir;
 uniform float pmbHeadOn;
 uniform vec3 pmbHeadColor;
+uniform vec3 pmbLamps[ ${MAX_LAMPS} ];
+uniform int pmbLampCount;
+uniform vec3 pmbLampColor;
+uniform float pmbLampOn;
 varying float vAlpha;
 varying vec2 vCorner;
 varying float vRound;
@@ -253,6 +257,18 @@ void main() {
   float glow = snow ? 2.2 * lit : ( dust ? 2.4 * lit : 1.4 * lit );
   float base = ( snow ? 0.55 : ( dust ? 0.0 : 0.10 ) ) + glow;
   vTint = mix( vec3( 1.0 ), headTint(), glow / max( base, 1e-4 ) );
+  // Flocons dorés dans la lumière des lampadaires, à moins de 7 m de la lampe.
+  if ( snow ) {
+    float halo = 0.0;
+    for ( int i = 0; i < ${MAX_LAMPS}; i ++ ) {
+      if ( i >= pmbLampCount ) break;
+      vec3 Lv = pmbLamps[ i ] - p;
+      halo = max( halo, 1.0 - dot( Lv, Lv ) / 49.0 );
+    }
+    halo *= 1.8 * pmbLampOn;
+    vTint = ( vTint * base + pmbLampColor * halo ) / ( base + halo );
+    base += halo;
+  }
   // Les plus proches (moins de 1,2 m) ne se dessinent pas : de grands traits flous qui coûtaient cher.
   vAlpha = amount * keep * ( 1.0 - under ) * base * smoothstep( 1.2, 2.8, dc ) * ( 1.0 - smoothstep( 9.0, 13.0, dc ) ) * ( snow ? 1.0 : 1.0 - aCorner.y * 0.6 );
   vCorner = vec2( aCorner.x, aCorner.y * 2.0 - 1.0 );
@@ -315,6 +331,10 @@ export function createRain(count: number, uniforms: NightUniforms): Mesh<BufferG
       pmbHeadDir: uniforms.pmbHeadDir,
       pmbHeadOn: uniforms.pmbHeadOn,
       pmbHeadColor: uniforms.pmbHeadColor,
+      pmbLamps: uniforms.pmbLamps,
+      pmbLampCount: uniforms.pmbLampCount,
+      pmbLampColor: uniforms.pmbLampColor,
+      pmbLampOn: uniforms.pmbLampOn,
     },
     transparent: true,
     depthWrite: false,

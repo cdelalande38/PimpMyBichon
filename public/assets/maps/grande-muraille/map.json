@@ -1,0 +1,26 @@
+{
+  "id": "grande-muraille",
+  "name": "La Grande Muraille",
+  "hint": "Sur le mur, entre les créneaux, de tour en tour au-dessus des forêts",
+  "kind": "route",
+  "order": 90,
+  "zone": {
+    "id": "chine",
+    "label": "Chine",
+    "circuit": "Le chemin de ronde"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-3ac5e5f9.webp", "portrait": "fond-portrait-a266fb49.webp" },
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (tracé de la muraille, bâtiments, végétation)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "SRTM and GMTED2010 courtesy of the U.S. Geological Survey",
+      "licence": "Domaine public",
+      "date": "2026-12"
+    }
+  ]
+}

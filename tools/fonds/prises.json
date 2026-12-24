@@ -35,6 +35,31 @@
       "vehicule": "bobber", "peinture": "candy:ff8a00", "moment": "aurore", "meteo": "sec", "s": 10200, "camera": "orbite",
       "orbite": { "yaw": 0.4, "pitch": 0.05, "distance": 6 },
       "portrait": { "s": 60, "orbite": { "yaw": 2.75, "pitch": 0.05, "distance": 9 } }
+    },
+    "tokyo-neons": {
+      "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "pluie", "s": 7845, "camera": "orbite",
+      "orbite": { "yaw": 2.95, "pitch": 0.08, "distance": 7.4 },
+      "portrait": { "s": 7825, "orbite": { "yaw": -0.12, "pitch": 0.08, "distance": 12 } }
+    },
+    "spa-ardennes": {
+      "vehicule": "concept", "peinture": "candy:ff8a00", "moment": "nuit", "meteo": "pluie", "s": 1290, "camera": "orbite",
+      "orbite": { "yaw": 0.35, "pitch": 0.06, "distance": 7.4 },
+      "portrait": { "s": 1235, "orbite": { "yaw": 0.12, "pitch": 0.0, "distance": 13 } }
+    },
+    "grande-muraille": {
+      "vehicule": "cox", "peinture": "metallise:b42a24", "moment": "nuit", "meteo": "sec", "s": 5985, "camera": "orbite",
+      "orbite": { "yaw": 0.3, "pitch": 0.13, "distance": 7.5 },
+      "portrait": { "s": 5975, "orbite": { "yaw": -0.16, "pitch": 0.1, "distance": 12 } }
+    },
+    "rome-nuit": {
+      "vehicule": "cox", "peinture": "metallise:b42a24", "moment": "nuit", "meteo": "pluie", "s": 7110, "camera": "orbite",
+      "orbite": { "yaw": -0.35, "pitch": 0.05, "distance": 7.4 },
+      "portrait": { "s": 2535, "orbite": { "yaw": 0.12, "pitch": 0.06, "distance": 14 } }
+    },
+    "moscou-kremlin": {
+      "vehicule": "concept", "peinture": "candy:1f7bff", "moment": "nuit", "meteo": "neige", "s": 3805, "camera": "orbite",
+      "orbite": { "yaw": -0.42, "pitch": 0.02, "distance": 7.6 },
+      "portrait": { "s": 3560, "orbite": { "yaw": -0.1, "pitch": 0.02, "distance": 10 } }
     }
   }
 }

@@ -20,6 +20,7 @@ export const ROLES = /** @type {const} */ ({
   voie: { color: '#36383d', metallic: 0, roughness: 0.9 },
   pierre: { color: '#c9bda3', metallic: 0, roughness: 0.9 },
   treillis: { color: '#6b5a48', metallic: 0, roughness: 0.7 },
+  neon: { color: '#d8508c', metallic: 0, roughness: 0.6 },
 });
 
 /** Dessin du bâti de pierre et de fer (volumes.mjs) : au 1/64 de mètre ou de travée. */
@@ -157,8 +158,9 @@ export function ecrireGlb(nom, parRole, origine) {
         if (v > /** @type {number} */ (max[k])) max[k] = v;
       }
     materials.push({ name: role, ...ROLES[role] });
-    const teinte = a.couleur && primitiveTeintee(a, origine, materials.length - 1);
-    meshes.push({ name: `fusion_${role}`, primitives: [teinte ? teinte.primitive : { material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && (role === 'terrain' ? quantifier(a.uv, PAS_UV, () => 0) : Float32Array.from(a.uv)), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
+    // L'accotement teinté d'une piste (vibreurs.mjs) garde ses flottants : il reste jointif avec la chaussée.
+    const teinte = a.couleur && role !== 'accotement' && primitiveTeintee(a, origine, materials.length - 1);
+    meshes.push({ name: `fusion_${role}`, primitives: [teinte ? teinte.primitive : { material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && (role === 'terrain' || role === 'pierre' ? quantifier(a.uv, PAS_UV, () => 0) : Float32Array.from(a.uv)), rebond: a.rebond, couleur: a.couleur && Uint8Array.from(a.couleur), indices: Uint32Array.from(a.idx) }] });
     nodes.push({ name: `fusion_${role}`, mesh: meshes.length - 1, ...(teinte ? { scale: [teinte.pas, teinte.pas, teinte.pas] } : {}) });
     nodes[0].children.push(nodes.length - 1);
     triangles += a.triangles;

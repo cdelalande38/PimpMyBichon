@@ -65,6 +65,7 @@ const TEINTES: Record<MapMaterialRole, string> = {
   glissiere: '#d5d9de',
   pierre: '#c9bda3',
   treillis: '#6b5a48',
+  neon: '#d8508c',
   voie: '#45484f',
 };
 const materiaux = new Map<string, Material>();
@@ -114,6 +115,14 @@ const GEOS: Record<MapInstanceKind, Array<[BufferGeometry, Material]>> = {
   miroir: [[new BoxGeometry(0.8, 3, 0.1).translate(0, 1.5, 0), new MeshLambertMaterial({ color: '#e2620f' })]],
   distributeur: [[new BoxGeometry(1.1, 1.9, 0.7).translate(0, 0.95, 0), new MeshLambertMaterial({ color: '#cfe6ff' })]],
   lanterne: [[new BoxGeometry(0.4, 1.7, 0.4).translate(0, 0.85, 0), new MeshLambertMaterial({ color: '#ffb45c' })]],
+  lampion: [[new BoxGeometry(1.7, 0.7, 0.5).translate(0, 2.4, 0), new MeshLambertMaterial({ color: '#ff3a1c' })]],
+  hetre: [[new ConeGeometry(2.6, 7, 7).translate(0, 5, 0), new MeshLambertMaterial({ color: '#48632b' })]],
+  foule: [[new BoxGeometry(1.8, 1.7, 1.2).translate(0, 0.85, 0), new MeshLambertMaterial({ color: '#2b2f3a' })]],
+  pin: [[new CylinderGeometry(5, 2, 2.4, 8).translate(0, 13, 0), new MeshLambertMaterial({ color: '#2c4a28' })], [new CylinderGeometry(0.2, 0.35, 12, 5).translate(0, 6, 0), new MeshLambertMaterial({ color: '#5a4030' })]],
+  cypres: [[new ConeGeometry(1.1, 13, 6).translate(0, 6.5, 0), new MeshLambertMaterial({ color: '#243d26' })]],
+  terrasse: [[new BoxGeometry(7, 2.6, 3).translate(0, 1.3, 0), new MeshLambertMaterial({ color: '#d8c39a' })]],
+  fontaine: [[new CylinderGeometry(2, 2.5, 0.8, 12).translate(0, 0.4, 0), new MeshLambertMaterial({ color: '#b9ab90' })]],
+  poteau: [[new CylinderGeometry(0.11, 0.17, 10, 6).translate(0, 5, 0), new MeshLambertMaterial({ color: '#8e8c86' })]],
   etal: [[new BoxGeometry(8.6, 0.6, 0.76).translate(0, 0.3, 0), new MeshLambertMaterial({ color: '#1c3f2d' })]],
   massif: [[new CylinderGeometry(0.65, 1, 1, 7).scale(1.7, 1, 1).translate(0, 0.4, 0), new MeshLambertMaterial({ color: '#48632b' })]],
   arbre: [

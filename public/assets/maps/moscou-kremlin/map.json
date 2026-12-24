@@ -1,0 +1,29 @@
+{
+  "id": "moscou-kremlin",
+  "name": "Moscou, le tour du Kremlin",
+  "hint": "La grande place pavée, les remparts rouges et le quai d’en face",
+  "kind": "ville",
+  "order": 83,
+  "zone": {
+    "id": "russie",
+    "label": "Moscou",
+    "circuit": "Le tour du Kremlin"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-b21c8b51.webp", "portrait": "fond-portrait-2d611ed7.webp" },
+  "droites": [
+    { "id": "pont", "label": "La ligne du grand pont", "at": 3310, "longueur": 500 }
+  ],
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "SRTM and GMTED2010 courtesy of the U.S. Geological Survey",
+      "licence": "Domaine public",
+      "date": "2026-12"
+    }
+  ]
+}

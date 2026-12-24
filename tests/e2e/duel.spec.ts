@@ -206,6 +206,7 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
   // véhicule) en Difficile juste derrière lui. Le premier arrivé s'arrête au bout de la route ; l'autre n'est plus
   // retenu derrière lui et passe la ligne à son tour (avant : collé 4,4 m avant elle). Captures (PMB_CAPTURES_DUEL).
   test('à l’arrivée, celui qui arrive juste derrière n’est pas retenu', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

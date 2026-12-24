@@ -5,8 +5,26 @@
 // verrait. Mesuré par la fabrication (tools/maps/build.mjs, maillages en mémoire) et par le contrôle
 // (tools/maps/check.mjs, tronçons écrits) : même fonction, mêmes points de chaussée.
 
+import { GABARIT } from './neons.mjs';
+
 /** Écart toléré entre la chaussée et ce qui passe au-dessus (bombement, marquage, bordures). */
 export const TOLERANCE_COUVERTURE = 0.25;
+
+/**
+ * Le parcours passe-t-il ici sous un de ses propres ponts, au gabarit ? (une boucle qui franchit le quai qu'elle prend)
+ * @param {{ rail: number[], step: number, sections: Array<{ from: number, to: number, ground: string, width: number }> }} route
+ * @returns {(x: number, y: number, z: number) => boolean}
+ */
+function pontsAuDessus(route) {
+  /** @type {number[][]} */
+  const p = [];
+  for (const s of route.sections)
+    if (s.ground === 'pont')
+      for (let i = Math.ceil(s.from / route.step); i <= s.to / route.step; i += 1) p.push([route.rail[i * 3] ?? 0, route.rail[i * 3 + 1] ?? 0, route.rail[i * 3 + 2] ?? 0, s.width / 2 + 4]);
+  return (x, y, z) => p.some(([px = 0, py = 0, pz = 0, r = 0]) => py > y + GABARIT + 1 && Math.hypot(px - x, pz - z) < r);
+}
+/** Ce qui se tient sur un pont, ou en fait partie. */
+const TABLIER = new Set(['chaussee', 'accotement', 'marquage', 'ouvrage', 'glissiere', 'pierre']);
 
 /**
  * Index en grille des triangles non verticaux d'un ensemble de maillages (plan X, Z).
@@ -92,6 +110,7 @@ export function chausseeCouverte(route, maillages, lointain = [], o = {}) {
   const per = N - 1;
   /** @type {Array<{ s: number, u: number, role: string, dy: number }>} */
   const couverts = [];
+  const sousPont = pontsAuDessus(route);
   let points = 0;
   let sec = 0;
   for (let i = 0; i < N - (route.loop ? 1 : 0); i += 1) {
@@ -115,10 +134,13 @@ export function chausseeCouverte(route, maillages, lointain = [], o = {}) {
       points += 1;
       let pire = { role: '', dy: tol };
       const voir = (/** @type {string} */ role, /** @type {number} */ h) => {
+        // Viaduc, passerelle ou fil d'une ville de néons, arche d'une tour de guet : ils passent au-dessus, au gabarit.
+        if ((role === 'neon' || role === 'pierre') && h - y > GABARIT) return;
+        if (h - y > GABARIT && TABLIER.has(role) && sousPont(x, y, z)) return;
         if (h - y > pire.dy) pire = { role, dy: h - y };
       };
       proche.au(x, z, voir);
-      loin.au(x, z, (_, h) => voir('lointain', h));
+      loin.au(x, z, (role, h) => voir(role === 'pierre' ? role : 'lointain', h));
       if (pire.role) couverts.push({ s, u: Math.round(u * 10) / 10, role: pire.role, dy: Math.round(pire.dy * 100) / 100 });
     }
   }
@@ -143,8 +165,9 @@ const ROLES_SOL = new Set(['terrain', 'eau', 'lointain']);
  * niveau du rail (une autre passe du parcours, au-dessus ou dessous, ne compte pas). Faute : un
  * triangle de terrain, d'eau ou du relief lointain plus haut que la surface roulée de plus de
  * `tolerance` ; dans un tunnel, seulement sous le plafond (le terrain qui recouvre la voûte est à sa
- * place).
- * @param {{ rail: number[], step: number, loop: boolean, length: number, sections: Array<{ from: number, to: number, ground: string, width: number, urban?: boolean }> }} route
+ * place). Les sommets du terrain sont sondés un à un dans la largeur de la chaussée : une lame presque
+ * verticale en travers de la route passe entre les points du balayage.
+ * @param {{ rail: number[], step: number, loop: boolean, length: number, sections: Array<{ from: number, to: number, ground: string, width: number, urban?: boolean }>, piste?: { place: number[][] } }} route
  * @param {Array<{ role: string, positions: ArrayLike<number>, index: ArrayLike<number> | null }>} maillages tronçons, repère de la carte
  * @param {Array<{ role: string, positions: ArrayLike<number>, index: ArrayLike<number> | null }>} [lointain] relief lointain, repère de la carte
  * @param {{ pas?: number, pasTravers?: number, tolerance?: number }} [o]
@@ -157,13 +180,26 @@ export function solSurChaussee(route, maillages, lointain = [], o = {}) {
   // Seuls les rôles roulés et les sols comptent : le bâti n'entre pas dans l'index. L'eau (carreaux de
   // 100 m, repris dans chaque tronçon proche) va avec le relief lointain, en grandes cases.
   const proche = indexTriangles(maillages.filter((m) => ROLES_ROULES.has(m.role) || (m.role !== 'eau' && ROLES_SOL.has(m.role))), 6);
-  const loin = indexTriangles([...lointain.map((m) => ({ ...m, role: 'lointain' })), ...maillages.filter((m) => m.role === 'eau')], 150);
+  const loin = indexTriangles([...lointain.filter((m) => m.role !== 'pierre').map((m) => ({ ...m, role: 'lointain' })), ...maillages.filter((m) => m.role === 'eau')], 150);
+  /** Sommets du terrain tenus par un triangle, par cases de 6 m. @type {Map<string, number[][]>} */
+  const sommets = new Map();
+  for (const m of maillages)
+    if (m.role === 'terrain')
+      for (const i of new Set(m.index ? Array.from(m.index) : Array.from({ length: m.positions.length / 3 }, (_, n) => n))) {
+        const k = i * 3;
+        const v = [m.positions[k] ?? 0, m.positions[k + 1] ?? 0, m.positions[k + 2] ?? 0];
+        const c = `${Math.floor((v[0] ?? 0) / 6)}|${Math.floor((v[2] ?? 0) / 6)}`;
+        const l = sommets.get(c);
+        if (l) l.push(v);
+        else sommets.set(c, [v]);
+      }
   const r = route.rail;
   const N = r.length / 3;
   const per = N - 1;
   const fin = route.length - (route.loop ? 1e-6 : 0.01);
   /** @type {Array<{ s: number, u: number, role: string, dy: number, ground: string, bord: boolean }>} */
   const fautes = [];
+  const sousPont = pontsAuDessus(route);
   let points = 0;
   let sec = 0;
   for (let s = 0; s <= fin; s += pas) {
@@ -186,12 +222,24 @@ export function solSurChaussee(route, maillages, lointain = [], o = {}) {
     const y0 = P(i, 1) + (P(i + 1, 1) - P(i, 1)) * t;
     const z0 = P(i, 2) + (P(i + 1, 2) - P(i, 2)) * t;
     const hw = se.width / 2;
-    const e = hw + (se.urban ? 2.2 : 1.0) - 0.1;
+    const pl = route.piste?.place[0];
+    const e = hw + (pl ? (pl[Math.min(pl.length - 1, Math.round((s / route.length) * (pl.length - 1)))] ?? 1) : se.urban ? 2.2 : 1.0) - 0.1;
     const nU = Math.ceil((2 * e) / pasT);
+    /** @type {number[][]} points à sonder : x, z, écart à l'axe, hauteur du sommet de terrain s'il y en a un */
+    const sondes = [];
     for (let k = 0; k <= nU; k += 1) {
       const u = -e + (2 * e * k) / nU;
-      const x = x0 + nx * u;
-      const z = z0 + nz * u;
+      sondes.push([x0 + nx * u, z0 + nz * u, u]);
+    }
+    for (let cx = Math.floor((x0 - hw) / 6); cx <= Math.floor((x0 + hw) / 6); cx += 1)
+      for (let cz = Math.floor((z0 - hw) / 6); cz <= Math.floor((z0 + hw) / 6); cz += 1)
+        for (const [x = 0, y = 0, z = 0] of sommets.get(`${cx}|${cz}`) ?? []) {
+          const u = (x - x0) * nx + (z - z0) * nz;
+          const av = (x - x0) * nz - (z - z0) * nx;
+          // Une route ouverte s'arrête à ses bouts : le terrain qui la ferme n'est pas sur elle.
+          if (Math.abs(u) < hw - 0.3 && Math.abs(av) <= pas / 2 && (route.loop || (s + av > 0 && s + av < route.length))) sondes.push([x, z, u, y]);
+        }
+    for (const [x = 0, z = 0, u = 0, h] of sondes) {
       // Surface roulée au niveau du rail (entre 1,5 m dessous et 1 m dessus).
       let ys = -Infinity;
       proche.au(x, z, (role, h) => {
@@ -204,10 +252,12 @@ export function solSurChaussee(route, maillages, lointain = [], o = {}) {
         if (!ROLES_SOL.has(role)) return;
         const dy = h - ys;
         if (se.ground === 'tunnel' && dy >= PLAFOND_TUNNEL) return;
+        if (dy > GABARIT && TABLIER.has(role) && sousPont(x, ys, z)) return;
         if (dy > pire.dy) pire = { role, dy };
       };
       proche.au(x, z, voir);
       loin.au(x, z, voir);
+      if (h !== undefined) voir('terrain', h);
       if (pire.role)
         fautes.push({ s: Math.round(s * 10) / 10, u: Math.round(u * 10) / 10, role: pire.role, dy: Math.round(pire.dy * 1000) / 1000, ground: se.ground, bord: Math.abs(u) > hw });
     }

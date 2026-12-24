@@ -320,6 +320,8 @@ export class Chevrons {
   private readonly rail: Rail;
   /** Panneaux seuls : la carte laisse voir le vide (route.json, « modeles »). */
   private readonly sansLisse: boolean;
+  /** Pied des panneaux au-dessus de la chaussée, m : dressés sur les créneaux d'un rempart. */
+  private readonly hausse: number;
   private readonly gauche: InstancedMesh;
   private readonly droite: InstancedMesh;
   private readonly lisses: InstancedMesh;
@@ -345,13 +347,16 @@ export class Chevrons {
   /** Virages posés (premier, nombre) : change quand la fenêtre change. */
   private fenetre: number[] = [];
 
-  constructor(uniforms: NightUniforms, rail: Rail, virages?: Virages, reglages: ReglagesVirages = REGLAGES_VIRAGES, sansLisse = false) {
+  constructor(uniforms: NightUniforms, rail: Rail, virages?: Virages, reglages: ReglagesVirages = REGLAGES_VIRAGES, sansLisse = false, hausse = 0) {
     this.rail = rail;
+    this.hausse = hausse;
     this.sansLisse = sansLisse;
-    this.reglages = reglages;
     this.virages = virages ?? trouverVirages(rail, reglages);
+    // Sur un rempart, dont les créneaux dessinent déjà la courbe : quelques panneaux au droit des virages les plus serrés.
+    if (hausse) reglages = { ...reglages, chevrons: { ...reglages.chevrons, ecart: [30, 22, 18, 16], avance: [0, 0, 0, 14] } };
+    this.reglages = reglages;
     // Route ouverte : des panneaux aux virages serrés seulement (rayon sous 90 m), le paysage reste dégagé.
-    this.plan = planBalises(rail, this.virages, reglages, sansLisse ? 3 : undefined);
+    this.plan = planBalises(rail, this.virages, reglages, hausse ? 4 : sansLisse ? 3 : undefined);
     this.group.name = 'balises-virage';
     this.hauteurs = new Float32Array(this.plan.count);
     this.poses = new Uint8Array(this.plan.count);
@@ -482,7 +487,7 @@ export class Chevrons {
         y = axis + Math.max(-lim, Math.min(lim, h - axis));
       }
     }
-    y -= POSE.enfoncement;
+    y += this.hausse - POSE.enfoncement;
     this.hauteurs[i] = y;
     this.poses[i] = sol ? 1 : 0;
     return y;

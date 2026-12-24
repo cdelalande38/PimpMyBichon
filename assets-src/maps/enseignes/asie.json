@@ -1,0 +1,143 @@
+{
+ "police": "Noto Sans CJK JP Bold (OFL 1.1)",
+ "cellule": 128,
+ "colonnes": 16,
+ "rangees": 8,
+ "mots": [
+  {
+   "t": "ラーメン",
+   "genre": "table"
+  },
+  {
+   "t": "寿司",
+   "genre": "table"
+  },
+  {
+   "t": "居酒屋",
+   "genre": "table"
+  },
+  {
+   "t": "カラオケ",
+   "genre": "sortie"
+  },
+  {
+   "t": "薬",
+   "genre": "boutique"
+  },
+  {
+   "t": "本",
+   "genre": "boutique"
+  },
+  {
+   "t": "珈琲",
+   "genre": "table"
+  },
+  {
+   "t": "酒",
+   "genre": "table"
+  },
+  {
+   "t": "ホテル",
+   "genre": "nuit"
+  },
+  {
+   "t": "駐車場",
+   "genre": "rue"
+  },
+  {
+   "t": "24時間",
+   "genre": "rue"
+  },
+  {
+   "t": "営業中",
+   "genre": "rue"
+  },
+  {
+   "t": "電気",
+   "genre": "boutique"
+  },
+  {
+   "t": "焼肉",
+   "genre": "table"
+  },
+  {
+   "t": "喫茶",
+   "genre": "table"
+  },
+  {
+   "t": "ゲーム",
+   "genre": "sortie"
+  },
+  {
+   "t": "花",
+   "genre": "boutique"
+  },
+  {
+   "t": "靴",
+   "genre": "boutique"
+  },
+  {
+   "t": "鍵",
+   "genre": "boutique"
+  },
+  {
+   "t": "音楽",
+   "genre": "sortie"
+  },
+  {
+   "t": "BAR",
+   "genre": "sortie",
+   "debout": false
+  },
+  {
+   "t": "RAMEN",
+   "genre": "table",
+   "debout": false
+  },
+  {
+   "t": "CAFE",
+   "genre": "table",
+   "debout": false
+  },
+  {
+   "t": "OPEN",
+   "genre": "rue",
+   "debout": false
+  },
+  {
+   "t": "HOTEL",
+   "genre": "nuit",
+   "debout": false
+  },
+  {
+   "t": "SUSHI",
+   "genre": "table",
+   "debout": false
+  },
+  {
+   "t": "2F",
+   "genre": "etage",
+   "debout": false
+  },
+  {
+   "t": "3F",
+   "genre": "etage",
+   "debout": false
+  },
+  {
+   "t": "4F",
+   "genre": "etage",
+   "debout": false
+  },
+  {
+   "t": "5F",
+   "genre": "etage",
+   "debout": false
+  },
+  {
+   "t": "B1",
+   "genre": "etage",
+   "debout": false
+  }
+ ]
+}

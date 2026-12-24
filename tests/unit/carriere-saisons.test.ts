@@ -36,6 +36,7 @@ const ORIGINE = [
 const S1 = SAISONS[0]!.rendezVous;
 const S2 = SAISONS[1]!.rendezVous;
 const S3 = SAISONS[2]!.rendezVous;
+const S4 = SAISONS[3]!.rendezVous;
 
 const resultat = (r: RendezVous, autre: Partial<ResultatCourse> = {}): ResultatCourse => ({
   carte: r.carte,
@@ -84,9 +85,9 @@ describe('le fichier : deux saisons, la première inchangée', () => {
     expect(S2.reduce((t, r) => t + r.prime, 0)).toBe(1780);
   });
 
-  it('la saison 3 : douze rendez-vous sur toutes les cartes, quatre drifts, trois duels, deux rodéos au moins ; un duel pour finir', () => {
+  it('la saison 3 : douze rendez-vous sur les sept cartes de sa sortie, quatre drifts, trois duels, deux rodéos au moins ; un duel pour finir', () => {
     expect(S3).toHaveLength(12);
-    expect(new Set(S3.map((r) => r.carte))).toEqual(new Set(MAPS.map((m) => m.id)));
+    expect(new Set(S3.map((r) => r.carte)).size).toBe(7);
     const duels = S3.filter((r) => r.format === 'tour1' && r.objectif === 'devant');
     expect(S3.filter((r) => r.format === 'drift').length).toBeGreaterThanOrEqual(4);
     expect(duels.length).toBeGreaterThanOrEqual(3);
@@ -98,14 +99,33 @@ describe('le fichier : deux saisons, la première inchangée', () => {
     // Passé le tour des nouveautés, « finir » et le bronze (que le pilote automatique décroche) ne suffisent plus.
     expect(S3.slice(4).every((r) => ['argent', 'or', 'devant'].includes(r.objectif))).toBe(true);
     for (let i = 1; i < S3.length; i += 1) expect(S3[i]!.prime).toBeGreaterThanOrEqual(S3[i - 1]!.prime);
-    expect(S3.at(-1)!.prime).toBe(PRIME_MAX);
+    expect(S3.at(-1)!.prime).toBe(350);
+  });
+
+  it('la saison 4 : douze rendez-vous, deux au moins sur chacune des cinq cartes neuves, trois drifts, trois duels, deux rodéos ; un duel pour finir', () => {
+    expect(S4).toHaveLength(12);
+    const avant = new Set([...S1, ...S2, ...S3].map((r) => r.carte));
+    const cartes = [...new Set(S4.map((r) => r.carte))];
+    expect(cartes).toHaveLength(5);
+    for (const carte of cartes) {
+      expect(avant.has(carte), carte).toBe(false);
+      expect(S4.filter((r) => r.carte === carte).length, carte).toBeGreaterThanOrEqual(2);
+    }
+    const duels = S4.filter((r) => r.format === 'tour1' && r.objectif === 'devant');
+    expect(S4.filter((r) => r.format === 'drift')).toHaveLength(3);
+    expect(duels).toHaveLength(3);
+    expect(S4.filter((r) => r.format === 'rodeo')).toHaveLength(2);
+    expect(S4.at(-1)).toBe(duels.at(-1));
+    expect(S4.every((r) => ['argent', 'or', 'devant'].includes(r.objectif))).toBe(true);
+    for (let i = 1; i < S4.length; i += 1) expect(S4[i]!.prime).toBeGreaterThanOrEqual(S4[i - 1]!.prime);
+    expect(S4.at(-1)!.prime).toBe(PRIME_MAX);
   });
 
   it('les hauts faits que les saisons déclarent existent, et donnent des stickers, pas de dollars', () => {
     const ids = SAISONS.flatMap((s) => [s.hautFait, s.hautFaitOr]).filter((id): id is string => id !== undefined);
-    expect(ids).toEqual(expect.arrayContaining(['carriere-bouclee', 'saison-2-bouclee', 'saison-2-en-or', 'saison-3-bouclee', 'saison-3-en-or']));
+    expect(ids).toEqual(expect.arrayContaining(['carriere-bouclee', 'saison-2-bouclee', 'saison-2-en-or', 'saison-3-bouclee', 'saison-3-en-or', 'saison-4-bouclee', 'saison-4-en-or']));
     for (const id of ids) expect(HAUTS_FAITS.some((h) => h.id === id), id).toBe(true);
-    for (const id of ['saison-2-bouclee', 'saison-2-en-or', 'saison-3-bouclee', 'saison-3-en-or']) {
+    for (const id of ['saison-2-bouclee', 'saison-2-en-or', 'saison-3-bouclee', 'saison-3-en-or', 'saison-4-bouclee', 'saison-4-en-or']) {
       const h = HAUTS_FAITS.find((x) => x.id === id)!;
       expect(h.recompense.dollars ?? 0, id).toBe(0);
       expect(h.recompense.articles?.length, id).toBeGreaterThan(0);
@@ -261,14 +281,14 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     expect(html).toContain(S2[0]!.titre);
     expect(boutonsDeFin(verdictDe(useDrive.getState().fin))[0]?.detail).toMatch(/^Saison 2 · rendez-vous 1 · /);
     // Le tout dernier : plus de « Course suivante », une suite viendra (sans date).
-    useJeu.setState({ carriere: { resultats: { ...saison1Bouclee(), ...Object.fromEntries([...S2, ...S3.slice(0, -1)].map((y) => [y.id, reussi()])) } } });
+    useJeu.setState({ carriere: { resultats: { ...saison1Bouclee(), ...Object.fromEntries([...S2, ...S3, ...S4.slice(0, -1)].map((y) => [y.id, reussi()])) } } });
     useDrive.getState().leave();
-    useDrive.getState().lancerRendezVous(S3.at(-1)!, 12, 12);
-    useDrive.getState().terminerCourse({ ...courseDe(S3.at(-1)!, 1, vehiculeDe(S3.at(-1)!)), duel: { gagne: true, ecart: 2, adversaire: 'Nova' } });
+    useDrive.getState().lancerRendezVous(S4.at(-1)!, 12, 12);
+    useDrive.getState().terminerCourse({ ...courseDe(S4.at(-1)!, 1, vehiculeDe(S4.at(-1)!)), duel: { gagne: true, ecart: 2, adversaire: 'Nova' } });
     html = rendre();
     expect(html).toContain('Carrière bouclée');
-    expect(html).toContain('Meilleures médailles de la saison 3');
-    expect(verdictDe(useDrive.getState().fin)?.podium).toEqual({ or: 1, argent: 0, bronze: 0, sans: S3.length - 1 });
+    expect(html).toContain('Meilleures médailles de la saison 4');
+    expect(verdictDe(useDrive.getState().fin)?.podium).toEqual({ or: 1, argent: 0, bronze: 0, sans: S4.length - 1 });
     expect(html).toContain('Une suite viendra');
     expect(html).not.toContain('Course suivante');
   });

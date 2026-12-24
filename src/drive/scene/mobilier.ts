@@ -1,18 +1,18 @@
 // Mobilier et végétation des routes d'ailleurs : cèdre, yucca, cactus, roche, miroir rond d'épingle, distributeur
 // de boissons, lanterne de pierre. Une géométrie par nature, posée en instances par le décor ; la carte choisit
 // (route.json, « modeles » et instances), aucun pays n'est nommé ici. Teintes portées par les sommets.
-import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { emitAttribute } from './materiaux.ts';
 
-function fondre(parts: BufferGeometry[]): BufferGeometry {
+export function fondre(parts: BufferGeometry[]): BufferGeometry {
   const g = mergeGeometries(parts) as BufferGeometry;
   for (const p of parts) p.dispose();
   return g;
 }
 
 /** Une pièce teintée ; `emit` négatif : éclairée de sa propre teinte (materiaux.ts, pmbEmit). */
-function teinter(g: BufferGeometry, teinte: string | ((i: number) => Color), emit = 0): BufferGeometry {
+export function teinter(g: BufferGeometry, teinte: string | ((i: number) => Color), emit = 0): BufferGeometry {
   const piece = g.index ? g.toNonIndexed() : g;
   if (piece !== g) g.dispose();
   const n = piece.getAttribute('position').count;
@@ -26,9 +26,9 @@ function teinter(g: BufferGeometry, teinte: string | ((i: number) => Color), emi
   return piece;
 }
 
-/** Feuillage ou bois d'un arbre (attribut `pmbTrunk` : 1 pour l'écorce). */
-function bois(g: BufferGeometry, tronc: boolean): BufferGeometry {
-  g.setAttribute('pmbTrunk', new BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(tronc ? 1 : 0), 1));
+/** Feuillage ou bois d'un arbre (attribut `pmbTrunk` : 1 pour l'écorce ; 0,75, écorce qui reste brune la nuit). */
+export function bois(g: BufferGeometry, tronc: boolean | 0.75): BufferGeometry {
+  g.setAttribute('pmbTrunk', new BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(Number(tronc)), 1));
   return g;
 }
 
@@ -138,6 +138,8 @@ export function miroirGeometry(): BufferGeometry {
 export const LUEURS = {
   distributeur: { y: 1.25, z: 0.75, teinte: [0.6, 0.8, 1.0] },
   lanterne: { y: 1.25, z: 0.3, teinte: [1.9, 0.78, 0.24] },
+  terrasse: { y: 2.2, z: 0.6, teinte: [2.4, 1.25, 0.5] },
+  fontaine: { y: 1.6, z: 0, teinte: [1.1, 1.3, 1.25] },
 } as const;
 
 /** Distributeur de boissons, 1,9 m, vitrine allumée vers +Z : trois rangs de canettes, une baie de sortie, une dalle. */
@@ -170,4 +172,90 @@ export function lanterneDePierreGeometry(): BufferGeometry {
     teinter(new CylinderGeometry(0.1, 0.52, 0.26, 6, 1).translate(0, 1.54, 0), '#77776f'),
     teinter(new CylinderGeometry(0.02, 0.09, 0.2, 5, 1).translate(0, 1.76, 0), pierre),
   ]);
+}
+
+/** Trois lampions de papier rouge sous une perche, à 2,3 m, au mur d'un petit restaurant ; la rue est vers +Z. */
+export function lampionGeometry(): BufferGeometry {
+  const parts = [teinter(new BoxGeometry(1.9, 0.05, 0.05).translate(0, 2.86, 0.12), '#2a1a12'), teinter(new BoxGeometry(0.05, 0.05, 0.45).translate(0, 2.86, -0.1), '#2a1a12')];
+  for (const x of [-0.7, 0, 0.7])
+    parts.push(
+      teinter(new CylinderGeometry(0.21, 0.27, 0.2, 9, 1, true).translate(x, 2.63, 0.12), '#ff3a1c', -0.62),
+      teinter(new CylinderGeometry(0.27, 0.27, 0.24, 9, 1, true).translate(x, 2.41, 0.12), '#ff5a26', -0.8),
+      teinter(new CylinderGeometry(0.27, 0.2, 0.18, 9, 1, true).translate(x, 2.2, 0.12), '#ff3a1c', -0.62),
+      teinter(new CylinderGeometry(0.13, 0.13, 0.07, 8, 1).translate(x, 2.76, 0.12), '#17120f'),
+      teinter(new CylinderGeometry(0.13, 0.13, 0.07, 8, 1).translate(x, 2.09, 0.12), '#17120f'),
+    );
+  return fondre(parts);
+}
+
+/** Tête de la lanterne de papier : hauteur sur le créneau, retrait vers la route, m. */
+export const LANTERNE_PAPIER = { height: 1.62, reach: 0.42 };
+
+/** Lanterne de papier rouge et or au bout d'une perche courte, posée sur un créneau, tournée vers +Z (la route). */
+export function lanternePapierGeometry(): BufferGeometry {
+  const { height: h, reach: z } = LANTERNE_PAPIER;
+  const parts = [
+    teinter(new CylinderGeometry(0.035, 0.05, h + 0.5, 5, 1, true).translate(0, (h + 0.5) / 2, 0), '#3a2015'),
+    teinter(new BoxGeometry(0.05, 0.05, z + 0.12).translate(0, h + 0.47, z / 2), '#3a2015'),
+  ];
+  // Panse en trois anneaux, coiffes dorées, frange.
+  for (const [r0, r1, haut, y, teinte, emit] of [[0.17, 0.3, 0.16, 0.2, '#f0200c', -0.2], [0.3, 0.3, 0.24, 0, '#ff3a14', -0.34], [0.3, 0.17, 0.16, -0.2, '#f0200c', -0.2], [0.18, 0.18, 0.07, 0.3, '#e0a030', -0.12], [0.18, 0.18, 0.07, -0.3, '#e0a030', -0.12], [0.05, 0.08, 0.26, -0.46, '#d8942a', -0.1]] as const)
+    parts.push(teinter(new CylinderGeometry(r0, r1, haut, 8, 1, true).translate(0, h + y, z), teinte, emit));
+  return fondre(parts);
+}
+
+/** Cinq personnes qui attendent, face à +Z (x, z, taille, tour, manteau, bas) : silhouettes sans visage, manteaux sombres et une tache de couleur. */
+const GROUPE = [
+  [-0.75, 0.28, 1.0, 0.2, '#1d222c', '#14161b'], [-0.12, 0.42, 0.94, -0.15, '#a08c6c', '#1a1c22'], [0.62, 0.3, 1.05, 0.1, '#2a2f38', '#20242c'],
+  [-0.42, -0.42, 1.03, -0.3, '#4a4238', '#17191e'], [0.34, -0.46, 0.97, 0.35, '#7c2a33', '#101216'],
+] as const;
+
+export function fouleGeometry(): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  for (const [x, z, k, tour, manteau, bas] of GROUPE) {
+    const poser = (g: BufferGeometry) => g.rotateY(tour).scale(k, k, k).translate(x, 0, z);
+    for (const c of [-0.09, 0.09]) parts.push(teinter(poser(new CylinderGeometry(0.075, 0.055, 0.86, 4, 1, true).translate(c, 0.43, 0)), bas));
+    parts.push(
+      teinter(poser(new CylinderGeometry(0.17, 0.23, 0.68, 7, 1, true).scale(1, 1, 0.68).translate(0, 1.06, 0)), manteau),
+      teinter(poser(new CylinderGeometry(0.07, 0.17, 0.12, 7, 1, true).scale(1, 1, 0.68).translate(0, 1.46, 0)), manteau),
+      teinter(poser(new IcosahedronGeometry(0.115, 0).scale(0.9, 1.1, 1).translate(0, 1.6, 0.02)), '#b98d72'),
+      teinter(poser(new IcosahedronGeometry(0.128, 0).scale(0.95, 0.95, 1).translate(0, 1.645, -0.025)), '#15120f'),
+    );
+  }
+  return fondre(parts);
+}
+
+/** Leurs parapluies, ouverts sous la pluie : un sur deux est transparent et clair, les autres sombres ou de couleur. */
+export function parapluiesGeometry(): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const toiles = ['#c9d6dc', '#1a1d26', '#c9d6dc', '#b3222f', '#23305a'];
+  GROUPE.forEach(([x, z, k], i) => {
+    const y = 1.98 * k + 0.05 * (i % 3);
+    parts.push(teinter(new CylinderGeometry(0.012, 0.012, 0.95, 3, 1, true).translate(x + 0.16, y - 0.42, z + 0.1), '#30343a'));
+    const toile = new ConeGeometry(0.56, 0.24, 8, 1, true).rotateZ(i % 2 ? 0.09 : -0.07).translate(x + 0.16, y, z + 0.1);
+    const dessous = toile.clone().toNonIndexed();
+    const p = dessous.getAttribute('position');
+    for (let j = 0; j + 2 < p.count; j += 3) {
+      const [a, b, c] = [p.getX(j + 1), p.getY(j + 1), p.getZ(j + 1)];
+      p.setXYZ(j + 1, p.getX(j + 2), p.getY(j + 2), p.getZ(j + 2));
+      p.setXYZ(j + 2, a, b, c);
+    }
+    dessous.computeVertexNormals();
+    parts.push(teinter(toile, toiles[i] as string), teinter(dessous, toiles[i] as string));
+  });
+  return fondre(parts);
+}
+
+/** Poteau électrique de béton, 10 m : deux traverses, isolateurs, transformateur ; la rue est vers +Z. */
+export function poteauGeometry(): BufferGeometry {
+  const parts = [
+    teinter(new CylinderGeometry(0.11, 0.17, 10.6, 8, 1, true).translate(0, 4.9, 0), '#8e8c86'),
+    teinter(new CylinderGeometry(0.175, 0.175, 1.5, 8, 1, true).translate(0, 1.15, 0), '#d8b428'),
+    teinter(new BoxGeometry(0.09, 0.09, 1.7).translate(0, 9.4, 0), '#55585c'),
+    teinter(new BoxGeometry(0.09, 0.09, 1.3).translate(0, 8.5, 0.1), '#55585c'),
+    teinter(new CylinderGeometry(0.27, 0.27, 0.85, 9, 1).translate(0, 7.55, -0.42), '#7d8287'),
+    teinter(new BoxGeometry(0.34, 0.5, 0.24).translate(0, 5.3, 0.24), '#6d7074'),
+  ];
+  for (const z of [-0.7, 0, 0.7]) parts.push(teinter(new CylinderGeometry(0.05, 0.07, 0.2, 6, 1).translate(0, 9.54, z), '#e6e2d8'));
+  return fondre(parts);
 }

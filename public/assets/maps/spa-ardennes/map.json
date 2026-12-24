@@ -1,0 +1,34 @@
+{
+  "id": "spa-ardennes",
+  "name": "Spa, la piste des Ardennes",
+  "hint": "Sept kilomètres dans la forêt : l’épingle, la montée du ruisseau, la longue ligne droite et la descente rapide",
+  "kind": "circuit",
+  "order": 90,
+  "zone": {
+    "id": "belgique",
+    "label": "Ardennes",
+    "circuit": "La piste des Ardennes"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-36d298e7.webp", "portrait": "fond-portrait-971e6fb6.webp" },
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "Produced using Copernicus data and information funded by the European Union - EU-DEM layers",
+      "licence": "Copernicus, libre avec mention",
+      "date": "2026-12"
+    }
+  ],
+  "droites": [
+    {
+      "id": "foret",
+      "label": "La longue ligne droite",
+      "at": 1840,
+      "longueur": 400
+    }
+  ]
+}

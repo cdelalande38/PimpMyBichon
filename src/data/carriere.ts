@@ -77,9 +77,9 @@ export interface Saison {
   hautFaitOr?: string;
 }
 
-/** Bornes de la prime d'un rendez-vous (consigne du 18 novembre 2026 : de 40 $ à 150 $ ; vague V, saison 2 plus dure : jusqu'à 250 $ ; saison 3 : jusqu'à 350 $). */
+/** Bornes de la prime d'un rendez-vous (consigne du 18 novembre 2026 : de 40 $ à 150 $ ; vague V, saison 2 plus dure : jusqu'à 250 $ ; saison 3 : jusqu'à 350 $ ; saison 4 : jusqu'à 400 $). */
 export const PRIME_MIN = 40;
-export const PRIME_MAX = 350;
+export const PRIME_MAX = 400;
 /** Rendez-vous au plus, toutes saisons comprises (taille de la sauvegarde). */
 export const RENDEZ_VOUS_MAX = 60;
 /** Saisons au plus. */

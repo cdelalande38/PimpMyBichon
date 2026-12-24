@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseGlb } from '../../tools/lib/glb.mjs';
 import { buildMap, listeCartes } from '../../tools/maps/build.mjs';
 import { BUDGETS, lireTroncon, maillagesTroncon, validerManifeste, validerRoute } from '../../tools/maps/check.mjs';
-import { chausseeCouverte } from '../../tools/maps/couverture.mjs';
+import { chausseeCouverte, indexTriangles } from '../../tools/maps/couverture.mjs';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'pmb-cartes-'));
@@ -259,6 +259,36 @@ function boucleSynthetique(id: string) {
   writeFileSync(join(d, 'donnees.json'), JSON.stringify(donnees));
 }
 
+describe('arbres et terrain dessiné', () => {
+  it.each([['piste fermée', 0.1, { piste: { accotement: 3.4, virage: 6.8 } }], ['virages nets', 0.5, {}]])('%s : aucun arbre en l’air au bord du couloir', (_nom, ecart, plus) => {
+    boucleSynthetique('piste');
+    const ecrire = (nom: string, plus: (v: Record<string, unknown>) => object) => {
+      const fichier = join(dir, 'piste', nom);
+      const v = JSON.parse(readFileSync(fichier, 'utf8')) as Record<string, unknown>;
+      writeFileSync(fichier, JSON.stringify({ ...v, ...plus(v) }));
+    };
+    ecrire('carte.json', (v) => ({ ...plus, fabrication: { ...(v.fabrication as object), virages: 'nets', foret: { pMin: 1, pMax: 1 } } }));
+    // Sans tunnel ; des arbres tous les 10 m, de part et d'autre, jusqu'au bout du couloir de 60 m.
+    ecrire('donnees.json', (v) => ({ axe: { ...(v.axe as object), rang: Array.from({ length: 97 }, () => 0) }, arbres: Array.from({ length: 41 * 41 }, (_, i) => [(i % 41) * 10 - 200, Math.floor(i / 41) * 10 - 200, 0]).flat() }));
+    const p = buildMap('piste', { srcDir: dir });
+    rmSync(join(dir, 'piste'), { recursive: true });
+    const chunks = (p.route as MapRoute).chunks;
+    const sols = indexTriangles([...chunks, { file: 'lointain.glb', origin: [0, 0, 0] as [number, number, number] }].flatMap((c) => maillagesTroncon(p.fichiers.get(c.file) as Uint8Array, c.origin).filter((m) => m.role === 'terrain')), 12);
+    let n = 0;
+    for (const c of chunks) {
+      const l = c.instances.arbre ?? [];
+      for (let k = 0; k < l.length; k += 5) {
+        const [x, y, z] = [l[k]! + c.origin[0], l[k + 1]! + c.origin[1], l[k + 2]! + c.origin[2]];
+        let h = -Infinity;
+        sols.au(x, z, (_, v) => (h = Math.max(h, v)));
+        expect(Math.abs(y - h)).toBeLessThan(ecart);
+        n += 1;
+      }
+    }
+    expect(n).toBeGreaterThan(50);
+  });
+});
+
 describe('boucle, tunnel et bâtiment au-dessus', () => {
   boucleSynthetique('boucle');
   const b = buildMap('boucle', { srcDir: dir });
@@ -417,7 +447,7 @@ describe('cartes du dépôt', () => {
       // Herbe sur la route (vu sur le circuit de Monaco le 18 novembre 2026) : aucun point de la
       // chaussée ni des bas-côtés sous le terrain, tunnels et ponts compris.
       expect(mesures.solSurRoute.fautes, id).toBe(0);
-      expect(mesures.batimentsEcartes / mesures.batiments, id).toBeLessThan(0.01);
+      expect(mesures.batimentsEcartes, id).toBeLessThanOrEqual(mesures.batiments * 0.01);
     },
     120_000,
   );

@@ -549,6 +549,51 @@ export function sections(valeurs, pas, min) {
 }
 
 /**
+ * Ouvre une épingle au rayon voulu : les deux branches se prolongent tout droit jusqu'à un arc de `rayon` mètres qui leur
+ * est tangent. À la différence d'`adoucirVirages`, qui rabote la pointe, l'épingle avance donc vers l'extérieur.
+ * Même nombre de points, au pas voisin du mètre ; séries rendues telles quelles si les branches sont trop courtes.
+ * @param {number[]} xs @param {number[]} zs @param {number} centre indice de la pointe @param {number} rayon
+ * @returns {{ xs: number[], zs: number[] }}
+ */
+export function ouvrirEpingle(xs, zs, centre, rayon) {
+  const p = (/** @type {number} */ i) => ({ x: xs[i] ?? 0, z: zs[i] ?? 0 });
+  for (let k = 10; k <= 90 && centre - k - 4 >= 0 && centre + k + 4 < xs.length; k += 1) {
+    const [a, a0, b, b1] = [p(centre - k), p(centre - k - 4), p(centre + k), p(centre + k + 4)];
+    const la = Math.hypot(a.x - a0.x, a.z - a0.z);
+    const lb = Math.hypot(b1.x - b.x, b1.z - b.z);
+    const [ux, uz, vx, vz] = [(a.x - a0.x) / la, (a.z - a0.z) / la, (b1.x - b.x) / lb, (b1.z - b.z) / lb];
+    const croix = ux * vz - uz * vx;
+    if (Math.abs(croix) < 0.05) continue;
+    // Pointe : a + u·ta = b − v·tb ; l'arc touche chaque branche à `t` mètres d'elle.
+    const ta = ((b.x - a.x) * vz - (b.z - a.z) * vx) / croix;
+    const tb = ((b.x - a.x) * uz - (b.z - a.z) * ux) / -croix;
+    const angle = Math.acos(Math.max(-1, Math.min(1, ux * vx + uz * vz)));
+    const t = rayon * Math.tan(angle / 2);
+    if (ta < t || tb < t) continue;
+    const sens = Math.sign(croix);
+    const [x1, z1] = [a.x + ux * (ta - t), a.z + uz * (ta - t)];
+    const [cx, cz] = [x1 - uz * rayon * sens, z1 + ux * rayon * sens];
+    const arc = rayon * angle;
+    const total = ta - t + arc + (tb - t);
+    const [X, Z] = [[...xs], [...zs]];
+    for (let j = 0; j <= 2 * k; j += 1) {
+      const s = (total * j) / (2 * k);
+      const reste = total - s;
+      const i = centre - k + j;
+      if (s < ta - t) [X[i], Z[i]] = [a.x + ux * s, a.z + uz * s];
+      else if (reste < tb - t) [X[i], Z[i]] = [b.x - vx * reste, b.z - vz * reste];
+      else {
+        const q = ((s - (ta - t)) / rayon) * sens;
+        const [rx, rz] = [x1 - cx, z1 - cz];
+        [X[i], Z[i]] = [cx + rx * Math.cos(q) - rz * Math.sin(q), cz + rx * Math.sin(q) + rz * Math.cos(q)];
+      }
+    }
+    return { xs: X, zs: Z };
+  }
+  return { xs, zs };
+}
+
+/**
  * Découpe le rail en tronçons de décor de longueur voisine de `cible` mètres : bornes en indices de
  * points, le dernier point d'un tronçon est le premier du suivant.
  * @param {number} nPoints @param {number} pas @param {number} cible

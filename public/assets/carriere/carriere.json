@@ -63,6 +63,27 @@
         { "id": "la-degringolade", "titre": "La dégringolade dans la neige", "carte": "monaco-ville", "depart": "degringolade", "format": "tour1", "meteo": "neige", "moment": "nuit", "objectif": "or", "prime": 300, "contraintes": ["sans-nos"] },
         { "id": "retour-a-paris", "titre": "Retour à Paris, de nuit", "carte": "paris-seine", "depart": "boucle", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "normal", "prime": 350 }
       ]
+    },
+    {
+      "id": "grand-voyage",
+      "titre": "Le grand voyage",
+      "sousTitre": "Rome, les Ardennes, la Muraille, Moscou, Tokyo : cinq décors neufs, un cran plus durs.",
+      "hautFait": "saison-4-bouclee",
+      "hautFaitOr": "saison-4-en-or",
+      "rendezVous": [
+        { "id": "rome-aux-lanternes", "titre": "Rome à la nuit tombée", "carte": "rome-nuit", "depart": "palais", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 200 },
+        { "id": "la-ligne-du-cirque", "titre": "Au cirque, mais en ligne droite", "carte": "rome-nuit", "depart": "cirque-400", "format": "rodeo", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 210 },
+        { "id": "a-deux-dans-la-montee", "titre": "À deux dans la montée", "carte": "spa-ardennes", "depart": "montee", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "devant", "niveau": "normal", "prime": 220 },
+        { "id": "la-crete-en-travers", "titre": "La crête, en travers", "carte": "spa-ardennes", "depart": "drift", "format": "drift", "meteo": "sec", "moment": "jour", "objectif": "argent", "prime": 230 },
+        { "id": "le-chemin-de-ronde", "titre": "Le chemin de ronde sans toucher un créneau", "carte": "grande-muraille", "depart": "cretes", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "argent", "prime": 250, "contraintes": ["sans-choc"] },
+        { "id": "la-grande-place", "titre": "La grande place sous la neige", "carte": "moscou-kremlin", "depart": "place", "format": "tour1", "meteo": "neige", "moment": "nuit", "objectif": "argent", "prime": 270 },
+        { "id": "le-grand-pont", "titre": "Pied au plancher sur le grand pont", "carte": "moscou-kremlin", "depart": "pont-400", "format": "rodeo", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 280 },
+        { "id": "lacets-entre-les-creneaux", "titre": "Les lacets aux lanternes", "carte": "grande-muraille", "depart": "drift", "format": "drift", "meteo": "sec", "moment": "nuit", "objectif": "argent", "prime": 300 },
+        { "id": "l-averse-des-ardennes", "titre": "L’averse des Ardennes", "carte": "spa-ardennes", "depart": "tour", "format": "tour1", "meteo": "pluie", "moment": "jour", "objectif": "or", "prime": 320 },
+        { "id": "la-riviere-gelee", "titre": "En glisse au bord de la rivière", "carte": "moscou-kremlin", "depart": "drift", "format": "drift", "meteo": "neige", "moment": "nuit", "objectif": "argent", "prime": 340 },
+        { "id": "entre-les-tours", "titre": "Entre les tours, sans NOS", "carte": "tokyo-neons", "depart": "tours", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "or", "prime": 360, "contraintes": ["sans-nos"] },
+        { "id": "le-grand-carrefour", "titre": "Shibuya sous la pluie", "carte": "tokyo-neons", "depart": "carrefour", "format": "tour1", "meteo": "pluie", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 400 }
+      ]
     }
   ]
 }

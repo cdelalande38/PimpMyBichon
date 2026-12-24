@@ -1,0 +1,299 @@
+{
+  "id": "tokyo-neons",
+  "nom": "Tokyo, les néons",
+  "fournisseur": "osm",
+  "relief": "japon",
+  "climat": "encaisse",
+  "note": "Boucle de nuit entre deux quartiers de néons : de Shibuya à Shinjuku par la grande avenue du nord, les tours de l'ouest, puis retour par le parc et le grand carrefour piéton. En surface partout, aucun souterrain.",
+  "emprise": {
+    "lonMin": 139.68,
+    "latMin": 35.6565,
+    "lonMax": 139.71,
+    "latMax": 35.6965
+  },
+  "itineraire": {
+    "boucle": true,
+    "sensIgnore": true,
+    "penalite": 6,
+    "etapes": [
+      {
+        "nom": "L'avenue du nord, Kita-sando",
+        "lon": 139.70587,
+        "lat": 35.67805,
+        "par": [
+          "宮益坂",
+          "旧大山街道",
+          "明治通り"
+        ]
+      },
+      {
+        "nom": "Shinjuku, carrefour de l'est",
+        "lon": 139.70569,
+        "lat": 35.69229,
+        "par": [
+          "明治通り"
+        ]
+      },
+      {
+        "nom": "Shinjuku, début des tours",
+        "lon": 139.6952,
+        "lat": 35.69369,
+        "par": [
+          "靖国通り",
+          "青梅街道"
+        ]
+      },
+      {
+        "nom": "Hatsudai",
+        "lon": 139.68843,
+        "lat": 35.68239,
+        "par": [
+          "東通り",
+          "甲州街道"
+        ]
+      },
+      {
+        "nom": "Tomigaya",
+        "lon": 139.68783,
+        "lat": 35.66777,
+        "par": [
+          "山手通り"
+        ]
+      },
+      {
+        "nom": "Au-dessus du parc, vers la rue du parc",
+        "lon": 139.69812,
+        "lat": 35.66462,
+        "par": [
+          "井ノ頭通り"
+        ]
+      },
+      {
+        "nom": "La rue du parc, au-dessus de Shibuya",
+        "lon": 139.69924,
+        "lat": 35.66343,
+        "par": [
+          "公園通り"
+        ]
+      },
+      {
+        "nom": "Le grand carrefour piéton",
+        "lon": 139.70057,
+        "lat": 35.65948,
+        "par": [
+          "公園通り",
+          "神宮通り"
+        ]
+      },
+      {
+        "nom": "L'avenue du nord, sortie de Shibuya",
+        "lon": 139.7022,
+        "lat": 35.66175,
+        "par": [
+          "旧大山街道",
+          "宮益坂",
+          "明治通り"
+        ]
+      }
+    ]
+  },
+  "couloir": {
+    "demiLargeur": 110,
+    "pasRelief": 10
+  },
+  "lointain": {
+    "proche": {
+      "pas": 100,
+      "marge": 2500
+    },
+    "loin": {
+      "pas": 400,
+      "marge": 4500
+    }
+  },
+  "massifs": false,
+  "fabrication": {
+    "vitesseMin": 50,
+    "rayonMin": 18,
+    "largeurMin": {
+      "uneVoie": 8.5,
+      "plusieursVoies": 10.5,
+      "virage": 12
+    },
+    "pasRail": 2,
+    "pasProfil": 2,
+    "lissagePlan": 6,
+    "lissageAltitude": 20,
+    "longueurTroncon": 250,
+    "hauteurMax": 240,
+    "etagesDefaut": [
+      {
+        "surface": 45,
+        "de": 2,
+        "a": 4
+      },
+      {
+        "surface": 120,
+        "de": 3,
+        "a": 8
+      },
+      {
+        "surface": 300,
+        "de": 5,
+        "a": 10
+      },
+      {
+        "surface": 1000000.0,
+        "de": 7,
+        "a": 13
+      }
+    ],
+    "raserBosses": 3
+  },
+  "departs": [
+    {
+      "id": "boucle",
+      "label": "Le grand tour",
+      "debut": true
+    },
+    {
+      "id": "enseignes",
+      "label": "Vers les enseignes",
+      "debut": true,
+      "decalage": 500,
+      "arrivee": 1600
+    },
+    {
+      "id": "tours",
+      "label": "Entre les tours",
+      "debut": true,
+      "decalage": 2250,
+      "arrivee": 1200
+    },
+    {
+      "id": "drift",
+      "label": "Du parc au carrefour",
+      "debut": true,
+      "decalage": 5760,
+      "arrivee": 2300,
+      "drift": true
+    },
+    {
+      "id": "carrefour",
+      "label": "Shibuya, le grand carrefour",
+      "debut": true,
+      "decalage": 6850,
+      "arrivee": 2000
+    }
+  ],
+  "captures": [
+    {
+      "nom": "plan",
+      "vue": "dessus",
+      "s": 3000,
+      "regard": 0,
+      "hauteur": 4200
+    },
+    {
+      "nom": "enseignes",
+      "vue": "conducteur",
+      "s": 1900,
+      "regard": 0
+    },
+    {
+      "nom": "carrefour",
+      "vue": "conducteur",
+      "s": 7820,
+      "regard": 0
+    }
+  ],
+  "bati": "neon",
+  "sol": "pave",
+  "modeles": {
+    "arbre": "platane"
+  },
+  "marquage": {
+    "rives": true,
+    "losanges": true,
+    "arrets": [
+      1625,
+      2608,
+      4224,
+      6214,
+      7580
+    ],
+    "carrefours": [
+      {
+        "s": 7855,
+        "rayon": 15,
+        "foule": 220
+      }
+    ]
+  },
+  "neons": {
+    "jeu": "asie",
+    "partout": 0.3,
+    "zones": [
+      {
+        "de": 1500,
+        "a": 2180,
+        "densite": 0.95,
+        "ecrans": 0.12,
+        "serre": 1
+      },
+      {
+        "de": 2250,
+        "a": 3300,
+        "densite": 0.2,
+        "serre": 0.4
+      },
+      {
+        "de": 5850,
+        "a": 6950,
+        "densite": 0.3,
+        "serre": 0.12
+      },
+      {
+        "de": 7690,
+        "a": 7985,
+        "densite": 1,
+        "ecrans": 0.8,
+        "serre": 1
+      },
+      {
+        "de": 7150,
+        "a": 8250,
+        "densite": 0.95,
+        "ecrans": 0.14,
+        "serre": 1
+      }
+    ],
+    "ecrans": [],
+    "viaducs": [
+      {
+        "s": 8010,
+        "angle": 90,
+        "portee": 60,
+        "largeur": 9,
+        "dessous": 5.6,
+        "metro": true
+      },
+      {
+        "s": 2210,
+        "angle": 80,
+        "portee": 60,
+        "largeur": 9,
+        "dessous": 5.8,
+        "metro": true
+      }
+    ],
+    "fils": [
+      {
+        "de": 7250,
+        "a": 7650,
+        "cote": "gauche"
+      }
+    ],
+    "serre": 0.85
+  }
+}

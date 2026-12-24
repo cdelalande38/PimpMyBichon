@@ -1,0 +1,40 @@
+{
+  "id": "rome-nuit",
+  "name": "Rome, la nuit",
+  "hint": "Les pavés dorés : l’amphithéâtre, la rue des palais et la grande coupole",
+  "kind": "ville",
+  "order": 85,
+  "zone": {
+    "id": "italie",
+    "label": "Italie",
+    "circuit": "La boucle des monuments"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-d6c11352.webp", "portrait": "fond-portrait-32571ec7.webp" },
+  "droites": [
+    {
+      "id": "cirque",
+      "label": "La ligne du cirque",
+      "at": 5880,
+      "longueur": 500
+    },
+    {
+      "id": "quai",
+      "label": "La ligne du quai",
+      "at": 3920,
+      "longueur": 500
+    }
+  ],
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "Produced using Copernicus data and information funded by the European Union - EU-DEM layers",
+      "licence": "Copernicus, libre avec mention",
+      "date": "2026-12"
+    }
+  ]
+}

@@ -22,8 +22,8 @@ import { empreinteNom, MAP_SHOP_KINDS, normaliserNom } from './enrichissement.mj
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie', 'pierre', 'treillis'];
-export const INSTANCES = /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal', 'cactus', 'rocher', 'miroir', 'distributeur', 'lanterne']);
+export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie', 'pierre', 'treillis', 'neon'];
+export const INSTANCES = /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal', 'cactus', 'rocher', 'miroir', 'distributeur', 'lanterne', 'lampion', 'poteau', 'foule', 'hetre', 'pin', 'cypres', 'terrasse', 'fontaine']);
 export const BUDGETS = Object.freeze({
   trianglesVisibles: 150_000,
   tronconsVisibles: 5,
@@ -174,7 +174,7 @@ export function lireTroncon(bytes) {
  * @param {Uint8Array} bytes @param {number[]} origine
  * @returns {Array<{ role: string, positions: Float64Array, index: Uint32Array | Uint16Array | null }>}
  */
-export function maillagesTroncon(bytes, origine) {
+export function maillagesTroncon(bytes, origine, aLEchelle = true) {
   const p = parseGlb(bytes);
   if (!p.ok) return [];
   const { json, bin } = p.container;
@@ -192,12 +192,14 @@ export function maillagesTroncon(bytes, origine) {
     if (acc.componentType === 5126) return new Float32Array(octets);
     return acc.componentType === 5123 ? new Uint16Array(octets) : new Uint32Array(octets);
   };
-  return (json.meshes ?? []).flatMap((/** @type {any} */ m) =>
+  return (json.meshes ?? []).flatMap((/** @type {any} */ m, /** @type {number} */ rang) =>
     (m.primitives ?? []).map((/** @type {any} */ prim) => {
       // Repère de la carte en double précision : en simple précision, à 15 km de l'origine, l'arrondi
       // (1 mm) ouvrirait de fausses fentes entre deux tronçons qui partagent leurs sommets de bord.
       const positions = Float64Array.from(/** @type {Float32Array} */ (lire(prim.attributes.POSITION)));
-      for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k += 1) positions[i + k] = (positions[i + k] ?? 0) + (origine[k] ?? 0);
+      // Un maillage quantifié (maillage.mjs) ne retrouve les mètres que par l'échelle de son nœud.
+      const echelle = (aLEchelle && json.nodes?.find((/** @type {any} */ n) => n.mesh === rang)?.scale) || [1, 1, 1];
+      for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k += 1) positions[i + k] = (positions[i + k] ?? 0) * echelle[k] + (origine[k] ?? 0);
       return { role: String(m.name).replace(/^fusion_/, ''), positions, index: prim.indices === undefined ? null : /** @type {Uint32Array | Uint16Array} */ (lire(prim.indices)) };
     }),
   );
@@ -211,7 +213,7 @@ export function maillagesPermanent(bytes) {
   const p = parseGlb(bytes);
   if (!p.ok) return [];
   const { json } = p.container;
-  const lus = maillagesTroncon(bytes, [0, 0, 0]);
+  const lus = maillagesTroncon(bytes, [0, 0, 0], false);
   let k = 0;
   const debuts = (json.meshes ?? []).map((/** @type {any} */ m) => (k += (m.primitives ?? []).length) - (m.primitives ?? []).length);
   return (json.nodes ?? []).flatMap((/** @type {any} */ nd) =>
@@ -275,7 +277,7 @@ export function nomsInterdits(id, root) {
   }
   const fr = join(pub, 'route.json');
   if (existsSync(fr)) {
-    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.(parts\.\d+\.)?file$|^modeles\.|^climat$|^enseignes\.|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
+    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.(parts\.\d+\.)?file$|^modeles\.|^climat$|^enseignes\.|^neons\.atlas$|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
   }
   for (const f of [join(src, 'carte.json'), join(pub, 'map.json')]) if (existsSync(f)) parcourir(JSON.parse(readFileSync(f, 'utf8')), '', () => true, f);
   if (existsSync(join(src, 'carte.json'))) toponymes.push(readFileSync(join(src, 'carte.json'), 'utf8'));

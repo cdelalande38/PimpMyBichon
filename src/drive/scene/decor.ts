@@ -55,11 +55,13 @@ import { promenade } from './littoral.ts';
 import { lumiereMarquises } from './oceanDrive.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
-import { DECOR_SIGN_CELLS, FORM_SIGN_CELLS, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
+import { DECOR_SIGN_CELLS, formSignCells, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
 import { createLandmarkMaterial, BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
-import { etalGeometry, LANTERNE, lanterneGeometry, plataneGeometry } from './quais.ts';
-import { cactusGeometry, cedreGeometry, distributeurGeometry, lanterneDePierreGeometry, LUEURS, miroirGeometry, rocherGeometry, yuccaGeometry } from './mobilier.ts';
+import { etalGeometry, globesGeometry, LANTERNE, lanterneGeometry, plataneGeometry } from './quais.ts';
+import { chargerAtlasNeon } from './villeNeon.ts';
+import { cactusGeometry, cedreGeometry, distributeurGeometry, fouleGeometry, LANTERNE_PAPIER, lampionGeometry, lanterneDePierreGeometry, lanternePapierGeometry, LUEURS, miroirGeometry, parapluiesGeometry, poteauGeometry, rocherGeometry, yuccaGeometry } from './mobilier.ts';
+import { cypresGeometry, fontaineGeometry, pinGeometry, terrasseGeometry } from './pinsTerrasses.ts';
 import { CLIMATS } from '../../data/climats.ts';
 import { chunkAt, chunkPlan, wantedChunks, type DriveProfile } from './profil.ts';
 import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
@@ -67,7 +69,7 @@ import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
 /** Hauteur de la tête d'un lampadaire et longueur de sa crosse (vers +Z de l'instance, côté chaussée). */
 export const LAMP_HEAD = { height: 7.9, reach: 1.45 };
 /** Tête des lampadaires d'une carte, selon leur modèle. */
-export const teteLampe = (route: Pick<MapRoute, 'modeles'>) => (route.modeles?.lampadaire === 'lanterne' ? LANTERNE : LAMP_HEAD);
+export const teteLampe = (route: Pick<MapRoute, 'modeles'>) => (route.modeles?.lampadaire === 'papier' ? LANTERNE_PAPIER : route.modeles?.lampadaire ? LANTERNE : LAMP_HEAD);
 
 /** Attribut `pmbTrunk` : 1 pour les sommets du tronc ou du stipe (écorce), 0 pour le feuillage. */
 function trunkAttribute(g: BufferGeometry, trunk: boolean): BufferGeometry {
@@ -116,6 +118,20 @@ export function treeGeometry(maritime = false, detail = false): BufferGeometry {
       pos.setZ(j, pos.getZ(j) * taper);
       uv.setX(j, 2.5 + (uv.getX(j) - 0.5) * taper);
     }
+    parts.push(trunkAttribute(face, false));
+  }
+  const g = mergeGeometries(parts) as BufferGeometry;
+  for (const part of parts) part.dispose();
+  return g;
+}
+
+/** Arbre d'une forêt d'automne : trois plans hexagonaux ; le nuanceur (PMB_AUTOMNE) y taille un houppier rond ou un pin. */
+export function feuilluGeometry(): BufferGeometry {
+  const parts = [trunkAttribute(new CylinderGeometry(0.13, 0.24, 3.2, 5, 1, true).translate(0, 1.1, 0), true)];
+  for (let i = 0; i < 3; i++) {
+    const face = new CircleGeometry(1, 6, Math.PI / 2).scale(3.7, 4.4, 1).translate(0, 5.8, 0).rotateY((i * Math.PI) / 3);
+    const uv = face.getAttribute('uv');
+    for (let j = 0; j < uv.count; j++) uv.setX(j, 2 + 0.999 * uv.getX(j));
     parts.push(trunkAttribute(face, false));
   }
   const g = mergeGeometries(parts) as BufferGeometry;
@@ -384,7 +400,7 @@ function signDayMaterial(atlas: { value: Texture | null }): MeshStandardMaterial
 export const SUN_CASTER_LAYER = 6;
 
 /** Rôles des tronçons qui portent ombre (le sol la reçoit, il n'en porte pas : pas d'acné sur les talus). */
-export const SUN_CASTER_ROLES: ReadonlySet<string> = new Set(['mur', 'toit', 'ouvrage', 'glissiere']);
+export const SUN_CASTER_ROLES: ReadonlySet<string> = new Set(['mur', 'toit', 'ouvrage', 'glissiere', 'neon']);
 
 /**
  * Ombre du décor au soleil (de jour seulement). Le soleil est fixe pendant une sortie : la hauteur du
@@ -537,7 +553,9 @@ class OmbreDecor {
 }
 
 /** Objets posés en instances avec la matière à teintes de sommets. */
-const OBJETS = { cactus: cactusGeometry, rocher: rocherGeometry, miroir: miroirGeometry, distributeur: distributeurGeometry, lanterne: lanterneDePierreGeometry } as const;
+const OBJETS = { cactus: cactusGeometry, rocher: rocherGeometry, miroir: miroirGeometry, distributeur: distributeurGeometry, lanterne: lanterneDePierreGeometry, lampion: lampionGeometry, poteau: poteauGeometry, foule: fouleGeometry, parapluies: parapluiesGeometry, terrasse: terrasseGeometry, fontaine: fontaineGeometry } as const;
+/** Arbres posés en plus de l'essence de la carte, avec la matière du feuillage. */
+const ESSENCES = { pin: pinGeometry, cypres: cypresGeometry } as const;
 type ObjetPose = keyof typeof OBJETS;
 
 /** Lumières colorées des distributeurs et des lanternes d'un tronçon (position dans la carte et teinte, 6 nombres). */
@@ -558,7 +576,7 @@ export class DecorKit {
   readonly etal = etalGeometry();
   readonly balise = baliseGeometry();
   /** Objets d'ailleurs, à teintes de sommets : construits à la première carte qui en pose. */
-  private readonly objets = new Map<ObjetPose, BufferGeometry>();
+  private readonly objets = new Map<ObjetPose | 'hetre' | keyof typeof ESSENCES, BufferGeometry>();
   readonly panneaux = [panneauGeometry(false), panneauGeometry(true)] as const;
   readonly palm: BufferGeometry;
   readonly shrub = shrubGeometry();
@@ -575,6 +593,8 @@ export class DecorKit {
   readonly treeMaterial: MeshStandardMaterial;
   readonly beachMaterial: MeshStandardMaterial;
   readonly lampMaterial: MeshStandardMaterial;
+  /** Lanternes de papier : leurs teintes sont dans la géométrie (beachMaterial). */
+  readonly papier: boolean;
   readonly poleMaterial: MeshStandardMaterial;
   readonly baliseMaterial: MeshStandardMaterial;
   /** Lentilles allumées des feux : teinte par instance, au-delà de 1. */
@@ -591,20 +611,27 @@ export class DecorKit {
 
   constructor(uniforms: NightUniforms, fogFar: number, quai = false, modeles: MapRoute['modeles'] = {}, climat?: MapRoute['climat']) {
     const aride = climat !== undefined && CLIMATS[climat].aride === true;
-    this.tree = modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : treeGeometry();
-    this.lamp = modeles.lampadaire === 'lanterne' ? lanterneGeometry() : lampGeometry();
+    const automne = climat !== undefined && CLIMATS[climat].automne === true;
+    this.tree = modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : modeles.arbre === 'feuillu' ? feuilluGeometry() : treeGeometry();
+    this.lamp = modeles.lampadaire === 'lanterne' ? lanterneGeometry() : modeles.lampadaire === 'papier' ? lanternePapierGeometry() : modeles.lampadaire === 'globes' ? globesGeometry() : lampGeometry();
+    this.papier = modeles.lampadaire === 'papier';
+    const hiver = climat !== undefined && CLIMATS[climat].hiver === true;
     this.maritime = treeGeometry(true, fogFar >= 600);
     this.palm = palmGeometry(fogFar >= 600);
     this.uniforms = uniforms;
     this.fogFar = fogFar;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
-    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, aride });
+    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, aride, automne, hiver });
     this.treeMaterial.name = 'nuit_arbre';
     this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, quai, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 } });
     // Les lampadaires peuvent disparaître au premier plan. Les feux
     // et panneaux restent solidaires de leur propre support.
     const acier = (mat: boolean) => patchNight(new MeshStandardMaterial({ color: '#4a4d52', roughness: 0.5, metalness: 0.6, envMapIntensity: 0 }), uniforms, { emit: true, mat, sky: { gain: 0.35, metal: 1 }, snow: 0.7 });
     this.lampMaterial = acier(true);
+    if (this.lamp.hasAttribute('color')) {
+      this.lampMaterial.vertexColors = true;
+      this.lampMaterial.color.set('#ffffff');
+    }
     this.poleMaterial = acier(false);
     this.lampMaterial.name = 'nuit_lampadaire';
     this.baliseMaterial = patchNight(new MeshStandardMaterial({ color: '#d9d8d2', roughness: 0.6, envMapIntensity: 0 }), uniforms, { retro: 14 });
@@ -644,19 +671,30 @@ export class DecorKit {
       shader.uniforms.uHaze = { value: haze };
       shader.uniforms.uHazeMin = this.farHazeMin;
       shader.uniforms.uDay = uniforms.pmbJour;
-      shader.vertexShader = `varying float vVille;\n${shader.vertexShader}`.replace(
+      shader.vertexShader = `varying float vVille;\nvarying float vMur;\n${shader.vertexShader}`.replace(
         '#include <project_vertex>',
         `#include <project_vertex>
-        // Part de ville (tools/maps/pave.mjs) ; sans cet attribut, 0 : des prés et des bois.
+        // Part de ville (tools/maps/pave.mjs), 2 sur un rempart, 3 sur un hameau (crete.mjs, vMur : hauteur) ; sans cet attribut, 0 : des prés et des bois.
         vVille = uv.x / 64.0;
+        vMur = uv.y / 64.0;
         gl_Position.z = ( 0.99985 + 0.00014 * clamp( log2( max( gl_Position.w, 150.0 ) / 150.0 ) / 7.4, 0.0, 1.0 ) ) * gl_Position.w;`,
       );
-      shader.fragmentShader = `varying float vVille;\nuniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\n${BRUIT_DECOR}\n${shader.fragmentShader}`.replace(
+      shader.fragmentShader = `varying float vVille;\nvarying float vMur;\nuniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\n${BRUIT_DECOR}\n${shader.fragmentShader}`.replace(
         '#include <opaque_fragment>',
         `float portee = length( vViewPosition );
         float voile = max( smoothstep( 1200.0, 11000.0, portee ) * 0.8, uHazeMin );
         ${aride ? 'vec3 lumiereNue = outgoingLight;' : ''}
-        if ( vVille > 0.5 ) {
+        if ( vVille > 2.5 ) {
+          // Hameau d'un vallon : murs clairs, toits gris, fenêtres allumées la nuit.
+          outgoingLight = ( 0.7 * outgoingLight / max( diffuse, vec3( 1e-3 ) ) + 0.25 ) * mix( vec3( 0.55, 0.5, 0.42 ), vec3( 0.16, 0.155, 0.15 ), step( 0.5, vMur ) ) * mix( 0.05, 1.0, uDay );
+          outgoingLight += vec3( 1.0, 0.5, 0.18 ) * 0.8 * step( vMur, 0.5 ) * ( 1.0 - uDay );
+          voile *= 0.6;
+        } else if ( vVille > 1.5 ) {
+          // Rempart : la pierre pâle qui file d'une crête à l'autre, son chemin rougi par les lanternes.
+          outgoingLight = ( 0.6 * outgoingLight / max( diffuse, vec3( 1e-3 ) ) + 0.35 ) * vec3( 0.5, 0.43, 0.33 ) * mix( 0.05, 1.0, uDay );
+          outgoingLight += vec3( 0.2, 0.06, 0.016 ) * smoothstep( 0.72, 1.0, vMur ) * ( 1.0 - uDay );
+          voile *= 0.7;
+        } else if ( vVille > 0.5 ) {
           // Ville : le pavé de près, puis des îlots de zinc et de pierre coupés de rues.
           vec3 sol = cameraPosition - vViewPosition * mat3( viewMatrix );
           vec2 p = mat2( 0.9, 0.436, -0.436, 0.9 ) * sol.xz / 19.0;
@@ -694,6 +732,11 @@ export class DecorKit {
           teinte *= (0.73+0.48*futaie+0.55*aiguille);
           vec3 calcaire = vec3(1.48,0.91,1.76)*(0.50+0.39*combe+0.29*cassure+0.20*aiguille);
           teinte = mix(teinte,calcaire,roche);
+          ${automne ? `// Forêt d'automne : massifs d'or et de rouille entre les pins.
+          float dore = smoothstep(0.42,0.62,0.55*pmbNoise(pente*0.021+3.0)+0.45*pmbNoise(pente*0.09));
+          float rouge = smoothstep(0.55,0.7,pmbNoise(pente*0.034+11.0));
+          teinte = mix(teinte,mix(vec3(1.3,1.0,0.42),vec3(1.45,0.7,0.36),rouge)*(0.55+0.6*futaie+0.6*aiguille),dore*(1.0-roche)*0.85);
+          teinte = mix(teinte,vec3(1.2,1.08,1.0)*(0.5+0.39*combe+0.29*cassure),roche*0.9);` : ''}
           outgoingLight *= mix(vec3(1.0),teinte,uDay);
           ${aride ? `// Collines nues : sable pâle au pied, bancs rouille, crêtes dans l'ombre.
           float strates = pmbNoise(vec2(terrain.y*0.045+combe*1.4,q.x*0.0016));
@@ -709,7 +752,7 @@ export class DecorKit {
         #include <opaque_fragment>`,
       );
     };
-    this.farMaterial.customProgramCacheKey = () => (aride ? 'pmb-nuit-lointain-aride' : 'pmb-nuit-lointain');
+    this.farMaterial.customProgramCacheKey = () => (aride ? 'pmb-nuit-lointain-aride' : automne ? 'pmb-nuit-lointain-automne' : 'pmb-nuit-lointain');
   }
 
   /**
@@ -724,6 +767,19 @@ export class DecorKit {
   objet(nature: ObjetPose): BufferGeometry {
     let g = this.objets.get(nature);
     if (!g) this.objets.set(nature, (g = OBJETS[nature]()));
+    return g;
+  }
+
+  /** Feuillu d'une forêt mêlée : la même silhouette que le platane des quais, sous la matière des arbres. */
+  feuillu(): BufferGeometry {
+    let g = this.objets.get('hetre');
+    if (!g) this.objets.set('hetre', (g = plataneGeometry(this.fogFar >= 600)));
+    return g;
+  }
+
+  essence(nature: keyof typeof ESSENCES): BufferGeometry {
+    let g = this.objets.get(nature);
+    if (!g) this.objets.set(nature, (g = ESSENCES[nature]()));
     return g;
   }
 
@@ -754,6 +810,8 @@ interface LoadedChunk {
   owned: BufferGeometry[];
   /** Enseignes : position et teinte (6 nombres chacune), dans le repère de la carte. */
   neons: Float32Array;
+  /** Parapluies de la foule (carrefour piéton) : ouverts sous la pluie. */
+  parapluies: InstancedMesh | null;
   /** Petits objets (instances, bord de route) : masqués quand le tronçon est loin dans la brume. */
   details: Object3D[];
 }
@@ -869,6 +927,7 @@ export class Decor {
   /** Ombre du décor au soleil (de jour). */
   private readonly ombre: OmbreDecor;
   readonly piste?: ReturnType<typeof cyclistes>;
+  private readonly oublierAtlas: () => void;
 
   constructor(base: string, route: MapRoute, roles: ReadonlyMap<string, Material>, kit: DecorKit, profile: DriveProfile) {
     const parc = route.promenade;
@@ -889,6 +948,7 @@ export class Decor {
       this.piste = cyclistes(parc, kit.beachMaterial);
       this.root.add(this.piste.mesh);
     }
+    this.oublierAtlas = route.neons ? chargerAtlasNeon(base + route.neons.atlas) : () => undefined;
     this.maritime = route.chunks.some((c) => c.instances.palmier?.length);
     this.base = base;
     this.route = route;
@@ -1060,6 +1120,7 @@ export class Decor {
       c.group.visible = d2 < far * far;
       const near = d2 < detail * detail && !this.nearOnly.has(c.index);
       for (let i = 0; i < c.details.length; i += 1) (c.details[i] as Object3D).visible = near;
+      if (c.parapluies) c.parapluies.visible = near && this.kit.uniforms.pmbRain.value > 0.2;
     }
   }
 
@@ -1133,7 +1194,7 @@ export class Decor {
       group.add(mesh);
       if (caster) mesh.layers.enable(SUN_CASTER_LAYER);
     };
-    const { arbre, lampadaire, balise, feu, palmier, massif, etal } = chunk.instances;
+    const { arbre, lampadaire, balise, feu, palmier, massif, etal, hetre } = chunk.instances;
     const tete = teteLampe(this.route);
     const parc = this.route.promenade;
     const arbresQuai: [number,number][] = [];
@@ -1166,7 +1227,12 @@ export class Decor {
     };
     if (massif && this.profile.treeEvery === 1) put(instanced(degager(massif,true), 1, this.kit.shrub, this.kit.treeMaterial), true);
     if (arbre) put(instanced(degager(arbre), this.profile.treeEvery, this.maritime ? this.kit.maritime : this.kit.tree, this.kit.treeMaterial), true);
+    if (hetre) put(instanced(hetre, this.profile.treeEvery, this.kit.feuillu(), this.kit.treeMaterial), true);
     if (palmier) put(instanced(degager(palmier), this.profile.treeEvery, this.kit.palm, this.kit.treeMaterial), true);
+    for (const nature of Object.keys(ESSENCES) as Array<keyof typeof ESSENCES>) {
+      const data = chunk.instances[nature];
+      if (data) put(instanced(data, this.profile.treeEvery, this.kit.essence(nature), this.kit.treeMaterial), true);
+    }
     let feuxLights: number[] = [];
     if (feu) {
       put(instanced(feu, 1, this.kit.feu, this.kit.poleMaterial), true);
@@ -1175,7 +1241,7 @@ export class Decor {
       feuxLights = lenses.lights;
     }
     if (lampadaire) {
-      put(instanced(lampadaire, 1, this.kit.lamp, this.kit.lampMaterial), true);
+      put(instanced(lampadaire, 1, this.kit.lamp, this.kit.papier ? this.kit.beachMaterial : this.kit.lampMaterial), true);
       const halo = instanced(lampadaire, 1, this.kit.halo, this.kit.haloMaterial, tete);
       if (halo) {
         // Les halos ne bloquent rien et passent après l'opaque ; ils se reflètent sur la chaussée.
@@ -1185,11 +1251,18 @@ export class Decor {
     }
     if (etal) put(instanced(etal, 1, this.kit.etal, this.kit.beachMaterial), true);
     const lumieresObjets: number[] = [];
+    let parapluies: InstancedMesh | null = null;
     for (const nature of Object.keys(OBJETS) as ObjetPose[]) {
-      const data = chunk.instances[nature];
+      // Les parapluies vont avec la foule : mêmes places, ouverts quand il pleut.
+      const data = chunk.instances[nature === 'parapluies' ? 'foule' : nature];
       if (!data) continue;
-      put(instanced(data, nature === 'cactus' || nature === 'rocher' ? this.profile.treeEvery : 1, this.kit.objet(nature), this.kit.beachMaterial), true);
-      if (nature === 'distributeur' || nature === 'lanterne') lumieresObjets.push(...lueurs(data, chunk.origin, LUEURS[nature]));
+      if (nature === 'parapluies') {
+        parapluies = instanced(data, this.profile.treeEvery, this.kit.objet(nature), this.kit.beachMaterial);
+        put(parapluies);
+        continue;
+      }
+      put(instanced(data, nature === 'cactus' || nature === 'rocher' || nature === 'foule' ? this.profile.treeEvery : 1, this.kit.objet(nature), this.kit.beachMaterial), true);
+      if (nature === 'distributeur' || nature === 'lanterne' || nature === 'terrasse' || nature === 'fontaine') lumieresObjets.push(...lueurs(data, chunk.origin, LUEURS[nature]));
     }
     if (balise) put(instanced(balise, 1, this.kit.balise, this.kit.baliseMaterial));
     // Piquets tous les 50 m et panneaux sans texte de loin en loin (ronds et triangles, un côté puis
@@ -1212,7 +1285,8 @@ export class Decor {
       group.add(roadside);
       details.push(roadside);
     }
-    const placed = this.signs ? this.placeSigns(chunk, group, [...walls, ...this.permanents.filter((o) => o.enseignes).map((o) => o.mesh)]) : null;
+    // Une ville de néons a ses enseignes bâties avec elle.
+    const placed = this.signs && !this.route.neons ? this.placeSigns(chunk, group, [...walls, ...this.permanents.filter((o) => o.enseignes).map((o) => o.mesh)]) : null;
     if (placed?.signs) {
       owned.push(placed.signs.geometry);
       put(placed.signs);
@@ -1228,7 +1302,7 @@ export class Decor {
       poles.layers.set(NO_MIRROR_LAYER);
       put(poles);
     }
-    if (this.profile.treeEvery === 1) {
+    if (this.profile.treeEvery === 1 && !this.route.neons) {
       for (const mur of walls) ajouterCorniches(mur.geometry, oy + mur.position.y, this.route.terrasses);
     }
     const vault = tunnelLamps(this.spans, chunk.from, chunk.to, this.route.rail, this.route.step);
@@ -1245,7 +1319,7 @@ export class Decor {
     }
     this.root.add(group);
     details.push(...instancedMeshes);
-    this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...marquises, ...feuxLights, ...lumieresObjets]), details });
+    this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...marquises, ...feuxLights, ...lumieresObjets, ...(chunk.lueurs ?? []).map((v, i) => (i % 6 < 3 ? v + (chunk.origin[i % 6] ?? 0) : v))]), details, parapluies });
     this.status.loaded = this.loaded.size;
     this.status.complete = this.wanted.every((i) => this.loaded.has(i)) && !this.fixes.some((f) => f.charge && !f.pret);
     this.collectLamps();
@@ -1287,6 +1361,8 @@ export class Decor {
    * loin. Un seul maillage par tronçon.
    */
   private roadside(chunk: MapChunk): Mesh | null {
+    // Une piste fermée a ses dégagements : ni piquet ni panneau dedans.
+    if (this.route.modeles?.bord === 'piste') return null;
     const parts: BufferGeometry[] = [];
     const kinds: Array<[number, number, number, BufferGeometry]> = [
       [50, 1, 0, this.kit.balise],
@@ -1407,8 +1483,9 @@ export class Decor {
       spots.push({ s, point: new Vector3(...pose.position), tangent, width: pose.width, cell: shopSignCell(kind, this.route.enseignes), side, always: true });
     }
     const every = known ? 36 : 18;
-    const ambiance = this.route.enseignes ? FORM_SIGN_CELLS : DECOR_SIGN_CELLS;
-    for (const section of this.route.sections) {
+    const ambiance = this.route.enseignes ? formSignCells(this.route.enseignes) : DECOR_SIGN_CELLS;
+    // Vieille ville pavée : les enseignes de ses commerces, pas de néon d'ambiance devant ses monuments, sauf si elle a les siennes.
+    for (const section of this.route.paves && !this.route.enseignes ? [] : this.route.sections) {
       if (!section.urban || section.ground !== 'sol') continue;
       const from = Math.max(section.from, chunk.from) + 8;
       const to = Math.min(section.to, chunk.to) - 4;
@@ -1510,6 +1587,7 @@ export class Decor {
     });
     for (const { mesh } of this.permanents) mesh.geometry.dispose();
     this.piste?.dispose();
+    this.oublierAtlas();
     this.ombre.dispose();
     this.root.clear();
   }

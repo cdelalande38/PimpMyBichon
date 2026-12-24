@@ -1,7 +1,7 @@
-// Mobilier des quais d'une ville de pierre : platanes, réverbères à lanterne, étals des bouquinistes.
+// Mobilier des quais d'une ville de pierre : platanes, réverbères à lanterne ou à globes, étals des bouquinistes.
 // Une géométrie par nature, posée en instances par le décor ; la carte choisit ses modèles
 // (route.json, « modeles »), aucune ville n'est nommée ici.
-import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, PlaneGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, PlaneGeometry, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { emitAttribute } from './materiaux.ts';
 
@@ -54,6 +54,24 @@ export function lanterneGeometry(): BufferGeometry {
   parts.forEach((p, i) => {
     const n = p.getAttribute('position').count;
     p.setAttribute('pmbEmit', new BufferAttribute(new Float32Array(n).fill(i === 3 ? 0.42 : 0), 1));
+  });
+  return fondre(parts);
+}
+
+/** Candélabre : socle, fût, deux bras et trois globes laiteux (ils brillent), même hauteur de lumière que la lanterne. */
+export function globesGeometry(): BufferGeometry {
+  const globe = (x: number, y: number) => new SphereGeometry(0.23, 7, 4).translate(x, y, 0);
+  const fonte = [
+    new CylinderGeometry(0.17, 0.28, 0.95, 6, 1, true).translate(0, 0.47, 0),
+    new CylinderGeometry(0.055, 0.11, 4.1, 6, 1, true).translate(0, 2.95, 0),
+    new BoxGeometry(1.15, 0.07, 0.07).translate(0, 4.4, 0),
+  ];
+  const parts = [...fonte, globe(0, LANTERNE.height + 0.28), globe(-0.55, LANTERNE.height - 0.24), globe(0.55, LANTERNE.height - 0.24)];
+  parts.forEach((p, i) => {
+    const n = p.getAttribute('position').count;
+    p.setAttribute('pmbEmit', new BufferAttribute(new Float32Array(n).fill(i < fonte.length ? 0 : 0.42), 1));
+    // Le verre reste laiteux le jour, lampe éteinte.
+    p.setAttribute('color', new BufferAttribute(new Float32Array(n * 3).fill(i < fonte.length ? 0.07 : 0.95), 3));
   });
   return fondre(parts);
 }

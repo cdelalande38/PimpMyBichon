@@ -22,6 +22,7 @@
 // remise à jour face par face, elle faisait varier l'éclairage de tout le décor par à-coups. Le ciel
 // réfléchi y est calculé (pmbSky).
 
+import { conditionPaves, RAMURE_NUE } from './hiver.ts';
 import {
   BufferAttribute,
   Color,
@@ -39,6 +40,8 @@ import {
 } from 'three';
 import { CLIMATS } from '../../data/climats.ts';
 import type { MapMaterialRole, MapRoute } from '../../data/mapTypes.ts';
+import { NEON_FACADE, NEON_FRAGMENT, NEON_FRAGMENT_HEAD, NEON_UNIFORMS, NEON_VERTEX, NEON_VERTEX_HEAD } from './villeNeon.ts';
+import { PISTE_FRAGMENT_HEAD, PISTE_VERTEX, PISTE_VERTEX_HEAD } from './circuit.ts';
 import { PIERRE_FRAGMENT, PIERRE_FRAGMENT_HEAD, PIERRE_VERTEX, PIERRE_VERTEX_HEAD } from './pierre.ts';
 import { SOL_FACADE, SOL_HEAD, SOL_NORMAL, SOL_ROLES, SOL_SURFACE, SOL_TOIT, SOL_UNIFORMS, loadSolTextures, releaseSolTextures, solDefines, type SolUse } from './sol.ts';
 
@@ -253,6 +256,8 @@ varying vec2 vPmbBranch;
 varying vec3 vPmbTree;
 #endif
 ${PIERRE_VERTEX_HEAD}
+${NEON_VERTEX_HEAD}
+${PISTE_VERTEX_HEAD}
 `;
 
 const VERTEX_BODY = /* glsl */ `
@@ -315,6 +320,8 @@ const VERTEX_BODY = /* glsl */ `
   vPmbFacade = pmbFacade;
   #endif
   ${PIERRE_VERTEX}
+  ${NEON_VERTEX}
+  ${PISTE_VERTEX}
   #ifdef PMB_FOLIAGE
   {
     // Arbre : écorce ou feuillage, pied de l'arbre (graine de sa teinte) et hauteur dans l'arbre.
@@ -506,6 +513,8 @@ uniform float pmbGlow;
 uniform float pmbLampOn;
 ${OMBRE_SOLEIL}
 ${BRUIT_DECOR}
+${NEON_FRAGMENT_HEAD}
+${PISTE_FRAGMENT_HEAD}
 // Créneau filtré : 1 entre a et b, bords adoucis sur la largeur d'un pixel (w) ; sans scintillement au loin.
 float pmbBox( float x, float a, float b, float w ) {
   return clamp( ( x - a ) / w + 0.5, 0.0, 1.0 ) - clamp( ( x - b ) / w + 0.5, 0.0, 1.0 );
@@ -606,6 +615,9 @@ if (coordQuai.y > 0.0) {
 #endif
 #ifdef PMB_GRAIN
 float pmbPatchy = pmbNoise( vPmbWorld.xz * 0.21 + 3.7 ) * 0.6 + pmbNoise( vPmbWorld.xz * 0.9 ) * 0.4;
+#ifdef PMB_LISSE
+pmbPatchy = mix( 0.42, pmbPatchy, 0.3 );
+#endif
 #ifdef PMB_ROAD
 // Filtrer séparément la largeur et la longueur des traces. Les deux
 // échelles divergent quand la caméra regarde la route en enfilade.
@@ -673,15 +685,43 @@ float pmbGrain = 0.5;
     float hw = max( abs( vPmbRoad.w ), 1.5 );
     float edge = abs( lat ) - hw;
     float edgePx = max( fwidth( edge ), 0.008 );
+    #ifdef PMB_LISSE
+    float gutter = 0.0;
+    #else
     float gutter = pmbBox( edge, -0.55, 0.05, edgePx );
+    #endif
     float lane = hw * 0.5;
     // L’enrobé poli réfléchit la lumière. Le joint reste sombre au bord du caniveau.
-    float joint = pmbBox( edge, -0.50, -0.435, edgePx );
+    float joint = step( 0.001, gutter ) * pmbBox( edge, -0.50, -0.435, edgePx );
     diffuseColor.rgb *= 1.0 - 0.36 * gutter - 0.32 * joint + pmbPolish * (0.20 + 0.27 * pmbStrie);
     roughnessFactor *= 1.0 - 0.23 * pmbPolish - 0.24 * joint;
+    #ifdef PMB_DALLES
+    // Dallage : rangs de 90 cm en travers, dalles de 1,2 m croisées, chacune sa teinte, l'herbe dans quelques joints.
+    vec2 sq = vec2( vPmbRoad.x, lat );
+    vec2 sw = max( fwidth( sq ), vec2( 0.003 ) );
+    float rang = floor( sq.x / 0.9 );
+    vec2 d = vec2( sq.x / 0.9, lat / 1.2 + 0.5 * mod( rang, 2.0 ) + 0.2 * pmbHash( vec2( rang, 5.0 ) ) );
+    vec2 bord = min( fract( d ), 1.0 - fract( d ) ) * vec2( 0.9, 1.2 );
+    vec2 creuse = ( 1.0 - smoothstep( vec2( 0.0 ), 0.022 + sw, bord ) ) * 0.022 / ( 0.022 + sw );
+    float fente = max( creuse.x, creuse.y );
+    float dalleNet = 1.0 - smoothstep( 0.12, 0.7, max( sw.x, sw.y ) );
+    float ton = pmbHash( floor( d ) + 3.0 );
+    float mousseD = smoothstep( 0.55, 0.75, pmbNoise( q * 0.045 + 9.0 ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.72, 0.73, 0.76 ), vec3( 1.3, 1.22, 1.06 ), ton ), 0.35 + 0.65 * dalleNet );
+    diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.72 * fente ), diffuseColor.rgb * vec3( 0.5, 0.62, 0.26 ), mousseD * fente );
+    roughnessFactor = clamp( roughnessFactor * ( 0.78 + 0.34 * ton ) + 0.3 * fente, 0.03, 1.0 );
+    pmbWetA *= 1.0 - 0.5 * fente;
+    #else
     // Regard : un disque de 0,6 m tous les 37 m environ, sur une voie (au hasard du tronçon).
     float cell = floor( vPmbRoad.x / 37.0 );
     float hc = pmbHash( vec2( cell, 3.0 ) );
+    #ifdef PMB_LISSE
+    // Piste : ni regard ni caniveau, la gomme des trajectoires qui serpente d'un bord à l'autre.
+    hc = 0.0;
+    float gomme = lat - 0.55 * hw * sin( vPmbRoad.x * 0.011 + 2.2 * pmbNoise( vec2( vPmbRoad.x * 0.004, 5.0 ) ) );
+    gomme = exp( -0.5 * ( abs( gomme ) - 0.8 ) * ( abs( gomme ) - 0.8 ) / 0.3 );
+    diffuseColor.rgb *= 1.0 - gomme * ( 0.2 + 0.2 * pmbNoise( vec2( vPmbRoad.x * 0.05, lat * 3.0 ) ) );
+    #endif
     if ( hc > 0.55 ) {
       vec2 c = vec2( ( cell + 0.3 + 0.4 * hc ) * 37.0, ( hc > 0.78 ? 1.0 : -1.0 ) * lane * 0.9 );
       vec2 uv = vec2( vPmbRoad.x, lat ) - c;
@@ -699,6 +739,7 @@ float pmbGrain = 0.5;
         roughnessFactor = mix(roughnessFactor, 0.52 - 0.26 * rim - 0.21 * pmbWetA, lid);
       }
     }
+    #endif
     if ( pmbSnowL > 0.001 ) {
       // Neige : chaussée sombre et humide, deux traces de roues par voie, neige tassée entre elles et
       // au bord.
@@ -790,12 +831,29 @@ if ( vPmbBranch.x >= 6.0 ) {
   float etage = h * 13.0 + x * 1.85 + pmbSeed * 2.0;
   float fin = 1.0 - smoothstep( 0.008, 0.052, fwidth( h ) );
   float brin = pmbNoise( vPmbBranch * vec2( 25.0, 85.0 ) + pmbSeed * 15.0 );
+  #ifdef PMB_AUTOMNE
+  // Sept arbres sur dix ont un houppier rond et déchiqueté ; les autres sont des pins, plus élancés.
+  if ( pmbSeed > 0.3 ) {
+    vec2 q = vec2( x, h * 2.0 - 1.0 );
+    float net = 1.0 - smoothstep( 0.02, 0.14, length( fwidth( q ) ) );
+    vec2 g = vec2( vPmbBranch.x * 2.0, h * 2.0 );
+    float grappe = pmbNoise( g * 5.0 + pmbSeed * 31.0 );
+    float feuille = mix( 0.5, pmbNoise( g * 27.0 - pmbSeed * 7.0 ), net );
+    if ( dot( q, q ) > 0.4 + 0.5 * grappe + 0.55 * ( feuille - 0.5 ) ) discard;
+    pmbLeaf = ( 0.42 + 0.7 * grappe + 0.75 * feuille ) * ( 0.95 + 0.4 * q.y );
+  } else {
+    x *= 1.75;
+  #endif
   float ramure = fract( etage + (brin - 0.5) * 0.42 );
   float largeur = 0.92 - ( 0.4 * ramure + 0.53 * ( 0.45 - brin ) ) * fin;
   if ( x > ( 1.0 - h ) * largeur ) discard;
   pmbLeaf = 0.6 + 0.36 * pmbSeed + brin * 0.6 + 0.52 * ( 0.5 - ramure ) * fin;
+  #ifdef PMB_AUTOMNE
+  }
+  #endif
 } else if ( vPmbTrunk < 0.5 ) {
   // Houppier maritime, UV entre 0 et 1.
+  ${RAMURE_NUE}
   vec2 q = vPmbBranch * 2.0 - 1.0;
   float fin = 1.0-smoothstep(0.018,0.14,length(fwidth(q)));
   float grappe = pmbNoise(q*5.5+pmbSeed);
@@ -804,7 +862,18 @@ if ( vPmbBranch.x >= 6.0 ) {
   if (dot(q,q) > 0.27+tuft*1.04) discard;
   pmbLeaf = (0.45+1.34*tuft)*(1.0+0.47*q.y);
   diffuseColor.rgb *= vec3(0.88,1.08,1.23);
+  #endif
 }
+#ifdef PMB_AUTOMNE
+// Couleur du feuillage, par massifs : pins sombres, puis olive, or, orange et rouge.
+vec3 pmbFeuille = vec3( 1.0 );
+if ( vPmbTrunk < 0.5 ) {
+  float a = clamp( 0.62 * fract( pmbSeed * 7.13 ) + 0.76 * pmbNoise( floor( vPmbTree.xy ) * 0.011 ) - 0.19, 0.0, 1.0 );
+  pmbFeuille = pmbSeed <= 0.3 && vPmbBranch.x < 6.0 ? vec3( 0.34, 0.56, 0.62 )
+    : a < 0.3 ? vec3( 0.82, 0.94, 0.62 ) : a < 0.56 ? vec3( 1.85, 1.35, 0.42 ) : a < 0.8 ? vec3( 2.0, 0.98, 0.32 ) : vec3( 1.75, 0.52, 0.3 );
+  diffuseColor.rgb *= pmbFeuille;
+}
+#endif
 diffuseColor.rgb *= pmbLeaf;
 vec3 pmbPlaques = mix( vec3( 0.2, 0.19, 0.13 ), vec3( 0.4, 0.38, 0.27 ), smoothstep( 0.42, 0.6, pmbNoise( vec2( vPmbWorld.x + vPmbWorld.z, vPmbWorld.y * 0.7 ) * 5.3 ) ) );
 if ( pmbEcorce > 0.5 ) diffuseColor.rgb = pmbPlaques * 0.45;
@@ -821,6 +890,9 @@ if ( pmbJour > 0.0 ) {
     vec3 wp = vPmbWorld;
     float tuft = pmbNoise( vec2( wp.x + wp.y * 0.7, wp.z - wp.y * 0.6 ) * 1.6 ) * 0.6 + pmbNoise( vec2( wp.x - wp.y, wp.z + wp.y * 0.8 ) * 4.1 ) * 0.4;
     vec3 tint = mix( vec3( 0.78, 1.0, 1.08 ), vec3( 1.28, 1.12, 0.66 ), hs ) * ( 0.72 + 0.56 * hs2 );
+    #ifdef PMB_AUTOMNE
+    tint = vec3( 0.8 + 0.4 * hs2 );
+    #endif
     #ifdef PMB_ARIDE
     day = diffuseColor.rgb * mix( vec3( 1.0, 0.97, 0.9 ), vec3( 1.25, 1.05, 0.72 ), hs ) * ( 0.75 + 0.5 * hs2 ) * ( 0.62 + 0.76 * tuft ) * ( 0.7 + 0.3 * smoothstep( 0.0, 1.4, vPmbTree.z ) );
     #else
@@ -895,6 +967,7 @@ float pmbGlassFar = 0.0;
   // court sur les quatre côtés du bâtiment et se reflète dans la chaussée.
   vec3 accent = hs < 0.28 ? vec3( 0.04, 0.64, 0.88 ) : ( hs < 0.52 ? vec3( 1.0, 0.095, 0.19 ) :
                 ( hs < 0.78 ? vec3( 1.0, 0.46, 0.13 ) : vec3( 0.33, 0.23, 1.0 ) ) );
+  ${NEON_FACADE}
   #ifdef PMB_BOIS
   if ( genre > 10.5 ) {
     // Devanture de planches : clins couchés ou planches debout, peinture passée qui laisse voir le bois gris.
@@ -1207,6 +1280,7 @@ float pmbGlassFar = 0.0;
 }
 #endif
 ${PIERRE_FRAGMENT}
+${NEON_FRAGMENT}
 #ifdef PMB_ROOF
 {
   // Toits : en pente, tuiles (rangs et joints) ou ardoise ; plats, terrasse gravillonnée et acrotère.
@@ -1517,6 +1591,8 @@ const FOG_PATCH = /* glsl */ `
     float clair = pmbJour * (1.0 - max(pmbRain, pmbSnow));
     #ifdef PMB_ARIDE
     horizon *= mix(vec3(1.0), vec3(0.72, 0.56, 0.47), clair * smoothstep(0.08, 0.8, fogFactor));
+    #elif defined( PMB_AUTOMNE )
+    horizon *= mix(vec3(1.0), vec3(0.54, 0.5, 0.42), clair * smoothstep(0.08, 0.8, fogFactor));
     #else
     horizon *= mix(vec3(1.0), vec3(0.35, 0.53, 0.36), clair * smoothstep(0.08, 0.8, fogFactor));
     #endif
@@ -1581,10 +1657,26 @@ export interface NightPatch {
   foliage?: boolean;
   /** Pays sec (src/data/climats.ts) : sable et roche rouge, plantes sans fleurs, horizon de poussière. */
   aride?: boolean;
+  /** Forêt d'automne (src/data/climats.ts) : houppiers ronds d'or et de rouge entre les pins. */
+  automne?: boolean;
+  /** Chaussée dallée de pierre au lieu d'enrobé. */
+  dalles?: boolean;
+  /** Arbres sans feuilles (hiver.ts). */
+  hiver?: boolean;
+  /** Portions de chaussée pavées, [début, fin] en mètres (hiver.ts). */
+  paves?: ReadonlyArray<readonly [number, number]>;
+  /** Pavés en rangs cernés de bandes claires, au lieu de petits pavés en diagonale (sol.ts). */
+  rangs?: boolean;
   /** Marquage : la ligne d'axe est jaune, les rives restent blanches. */
   axeJaune?: boolean;
   /** Façades : devantures et planches d'un village de bois (genres 11 et 12, abri.ts). */
   bois?: boolean;
+  /** Enseignes, écrans et viaducs d'une ville de néons (villeNeon.ts). */
+  neon?: boolean;
+  /** Façades : grande ville d'Asie, lots étroits et étages vitrés (villeNeon.ts). */
+  villeNeon?: boolean;
+  /** Piste fermée (circuit.ts) : vibreurs et dégagements de l'accotement, tribunes et grillages du rôle « neon ». */
+  piste?: boolean;
 }
 
 /**
@@ -1649,8 +1741,15 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.grass) defines.PMB_GRASS = '';
   if (patch.foliage) defines.PMB_FOLIAGE = '';
   if (patch.aride) defines.PMB_ARIDE = '';
+  if (patch.automne) defines.PMB_AUTOMNE = '';
+  if (patch.dalles) defines.PMB_DALLES = '';
+  if (patch.hiver) defines.PMB_HIVER = '';
+  if (patch.paves?.length) defines[patch.rangs ? 'PMB_RANGS' : 'PMB_PAVES'] = conditionPaves(patch.paves);
   if (patch.axeJaune) defines.PMB_AXE_JAUNE = '';
   if (patch.bois) defines.PMB_BOIS = '';
+  if (patch.neon) defines.PMB_NEON = '';
+  if (patch.villeNeon) defines.PMB_VILLE_NEON = '';
+  if (patch.piste) defines[patch.neon ? 'PMB_PISTE' : patch.grass ? 'PMB_PISTE_BORD' : 'PMB_LISSE'] = '';
   if (patch.snow !== undefined) defines.PMB_SNOW = fixed(patch.snow);
   if (patch.mark !== undefined) defines.PMB_MARK = fixed(patch.mark);
   if (patch.sky) {
@@ -1667,7 +1766,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
     .join(',')}`;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
-    Object.assign(shader.uniforms, uniforms, SOL_UNIFORMS, patch.portee === undefined ? null : { pmbPortee: { value: patch.portee } });
+    Object.assign(shader.uniforms, uniforms, SOL_UNIFORMS, patch.neon ? NEON_UNIFORMS : null, patch.portee === undefined ? null : { pmbPortee: { value: patch.portee } });
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <project_vertex>', VERTEX_BODY);
     shader.fragmentShader =
       FRAGMENT_HEAD +
@@ -1715,6 +1814,8 @@ export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
   // Teinte et dessin portés par les sommets (pierre.ts) ; décor permanent de la carte.
   pierre: { color: '#ffffff', roughness: 0.9, envMapIntensity: 0, patch: { lamps: { diffuse: 1.5, spec: 0.1 }, pierre: true, snow: 0.35, head: { diffuse: 0.8, spec: 0.1 } } },
   treillis: { color: '#ffffff', roughness: 0.7, envMapIntensity: 0, patch: { lamps: { diffuse: 1.5, spec: 0.1 }, pierre: true, ajoure: true } },
+  // Teinte, style et lumière propre portés par les sommets (villeNeon.ts).
+  neon: { color: '#ffffff', roughness: 0.6, envMapIntensity: 0, patch: { lamps: { diffuse: 0.45, spec: 0.1 }, neon: true, snow: 0.6, head: { diffuse: 0.5, spec: 0.1 } } },
   glissiere: { color: '#8d9196', roughness: 0.35, metalness: 0.75, envMapIntensity: 0, patch: { retro: 1.5, head: { diffuse: 0.055, spec: 0.15 }, sky: { gain: 0.5, metal: 1 }, snow: 0.7 } },
 };
 
@@ -1738,9 +1839,10 @@ function ajourer(m: MeshStandardMaterial): void {
 }
 
 /** Les matières des rôles, une par rôle, partagées par tous les tronçons ; fleuve : l'eau prend le miroir planaire. */
-export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false, lieu: Pick<MapRoute, 'climat' | 'modeles'> = {}): Map<string, MeshStandardMaterial> {
+export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false, lieu: Pick<MapRoute, 'climat' | 'modeles' | 'paves'> = {}): Map<string, MeshStandardMaterial> {
   const out = new Map<string, MeshStandardMaterial>();
   const aride = lieu.climat !== undefined && CLIMATS[lieu.climat].aride === true;
+  const automne = lieu.climat !== undefined && CLIMATS[lieu.climat].automne === true;
   for (const [role, ordinaire] of Object.entries(ROLE_LOOKS) as Array<[MapMaterialRole, RoleLook]>) {
     const look = role === 'glissiere' && lieu.modeles?.glissiere === 'blanche' ? GLISSIERE_BLANCHE : ordinaire;
     const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, metalness: look.metalness ?? 0, envMapIntensity: look.envMapIntensity ?? 1 });
@@ -1755,10 +1857,17 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, 
     }
     const rebond = terrasses && (role === 'terrain' || role === 'accotement');
     patchNight(m, uniforms, {
-      ...look.patch, sol: SOL_ROLES[role], rebond, ...(fleuve && role === 'eau' ? { miroir: true } : {}),
+      // Le bord d'un dallage est une rigole de pierre nue : ni herbe ni terre.
+      ...look.patch, ...(role === 'accotement' && lieu.modeles?.chaussee === 'dalles' ? { grass: false } : { sol: SOL_ROLES[role] }), rebond, ...(fleuve && role === 'eau' ? { miroir: true } : {}),
       aride: aride && (role === 'terrain' || role === 'accotement'),
+      automne: automne && role === 'terrain',
+      dalles: role === 'chaussee' && lieu.modeles?.chaussee === 'dalles',
+      paves: role === 'chaussee' ? lieu.paves : undefined,
+      rangs: lieu.modeles?.chaussee === 'rangs',
       axeJaune: role === 'marquage' && lieu.modeles?.axe === 'jaune',
       bois: role === 'mur' && lieu.modeles?.bati === 'bois',
+      villeNeon: role === 'mur' && lieu.modeles?.bati === 'neon',
+      piste: lieu.modeles?.bord === 'piste' && (role === 'neon' || role === 'accotement' || role === 'chaussee'),
     });
     if (SOL_ROLES[role]) m.addEventListener('dispose', releaseSolTextures);
     out.set(role, m);

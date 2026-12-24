@@ -13,7 +13,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LAMBERT93 } from './geo.mjs';
+import { boule } from './coupoles.mjs';
 import { aire, boite, dansPolygone } from './geom2d.mjs';
+import { percer } from './voutes.mjs';
+import { tourRempart, tracerRemparts } from './remparts.mjs';
 import { centre, cercle, contour, dalle, disque, extruder, panneau, TOITS_OSM, volume, Volumes } from './volumes.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -210,7 +213,11 @@ export function construireReperes(liste, donnees, ctx) {
     /** @param {number[][]} an @param {any} v */
     const poser = (an, v) => {
       const de = v.de ?? 0;
-      volume(m, { an, y0: y0 + (de > 0 ? de : -2.5), y1: y0 + v.a, toit: v.toit, ht: v.ht, travers: v.travers, direction: v.direction, mur: { ...murs, ...v.mur }, couvert: { ...couvert, ...v.couvert } });
+      volume(m, { an, y0: y0 + (de > 0 ? de : -2.5), y1: y0 + v.a, toit: v.toit, ht: v.ht, bulbe: v.bulbe, travers: v.travers, direction: v.direction, mur: { ...murs, ...v.mur }, couvert: { ...couvert, ...v.couvert } });
+      if (v.boule) {
+        const [x = 0, z = 0] = centre(an);
+        boule(m, x, z, y0 + v.a - 0.2, v.boule);
+      }
       if (de <= 2) emprises.push(an);
     };
     // Volumes d'OpenStreetMap, avec les règles du repère (par identifiant).
@@ -237,8 +244,11 @@ export function construireReperes(liste, donnees, ctx) {
         });
       }
     }
+    const rempart = { P, sol: ctx.sol, axe: w, emprises };
+    if (o.remparts) tracerRemparts(m, o.remparts, rempart);
     for (const v of o.volumes ?? []) {
-      if (v.boite) {
+      if (v.tour) tourRempart(m, v.tour, rempart);
+      else if (v.boite) {
         const [u0, v0, u1, v1] = v.boite;
         poser(contour([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([a, b]) => P(a, b))), v);
       } else if (v.rond) {
@@ -251,13 +261,17 @@ export function construireReperes(liste, donnees, ctx) {
         poser(contour(an), v);
       } else if (v.arc) {
         // Aile courbe : centre u, v ; rayons ; angles en degrés (0 : +u, 90 : +v).
+        // aplati : l'arc devient une ellipse, l'axe v réduit d'autant.
         const [a, b, r0, r1, a0, a1] = v.arc;
         const n = v.pans ?? 8;
         const bord = (/** @type {number} */ r, /** @type {number} */ k) => {
           const g = ((a0 + ((a1 - a0) * k) / n) * Math.PI) / 180;
-          return P(a + r * Math.cos(g), b + r * Math.sin(g));
+          return P(a + r * Math.cos(g), b + r * Math.sin(g) * (v.aplati ?? 1));
         };
         for (let k = 0; k < n; k += 1) poser(contour([bord(r0, k), bord(r1, k), bord(r1, k + 1), bord(r0, k + 1)]), v);
+      } else if (v.arche) {
+        const an = percer(m, P, y0, v, { ...murs, ...v.mur }, v.dedans);
+        if ((v.de ?? 0) <= 2) emprises.push(contour(an));
       } else if (v.colonnes) {
         const [u0, v0, u1, v1, n] = v.colonnes;
         for (let k = 0; k < n; k += 1) {

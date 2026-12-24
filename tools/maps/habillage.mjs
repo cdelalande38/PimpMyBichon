@@ -134,7 +134,7 @@ export function epingles(T, step) {
 /**
  * Points d'un semis (carte.json, « semis ») : `parHectare` par bande de `de` à `a` mètres du bord de l'accotement,
  * en touffes irrégulières. Rend l'écart au bord et l'abscisse, à charge de la carte d'écarter ce qui gêne.
- * @param {{ espece: string, parHectare: number, de: number, a: number, taille: [number, number] }} semis
+ * @param {{ espece: string, parHectare: number, de: number, a: number, taille: [number, number], zones?: number[][] }} semis `zones` : abscisses [de, a] plantées ; absentes, partout
  * @param {number} rang @param {number} longueur @returns {Array<{ s: number, cote: number, ecart: number, taille: number, cap: number }>}
  */
 export function semerBande(semis, rang, longueur) {
@@ -142,7 +142,8 @@ export function semerBande(semis, rang, longueur) {
   const pas = 10;
   const large = semis.a - semis.de;
   const attendus = (semis.parHectare * pas * large) / 1e4;
-  for (let s = 0; s < longueur; s += pas)
+  for (let s = 0; s < longueur; s += pas) {
+    if (semis.zones && !semis.zones.some(([de = 0, a = 0]) => s >= de && s < a)) continue;
     for (const cote of [-1, 1]) {
       const cle = Math.round(s / pas) * 2 + (cote > 0 ? 1 : 0);
       const touffe = 0.35 + 1.3 * hasard(Math.floor(cle / 7), rang * 53 + cote);
@@ -153,5 +154,6 @@ export function semerBande(semis, rang, longueur) {
         out.push({ s: s + pas * h(1), cote, ecart: semis.de + large * h(2) ** 1.5, taille: semis.taille[0] + (semis.taille[1] - semis.taille[0]) * h(3) ** 1.6, cap: h(4) * Math.PI * 2 });
       }
     }
+  }
   return out;
 }

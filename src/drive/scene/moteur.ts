@@ -397,7 +397,7 @@ export class DriveEngine {
     this.vehicleId = vehicle.id;
     this.halfLengthHint = vehicle.halfLengthHint;
     this.lignes = new LignesDepart(this.uniforms);
-    this.chevrons = new Chevrons(this.uniforms, this.rail, undefined, undefined, route.modeles?.virage === 'panneaux');
+    this.chevrons = new Chevrons(this.uniforms, this.rail, undefined, undefined, route.modeles?.virage !== undefined, route.modeles?.virage === 'creneaux' ? 1.2 : 0);
     liveDepart.current = this.depart;
     // Lumières lointaines : les lampadaires de toute la carte, la lueur des villages.
     this.farLights = createFarLights(routeLampHeads(route), this.uniforms.pmbLampColor.value);
@@ -808,7 +808,8 @@ export class DriveEngine {
       lamps.set(work.subarray(0, keep * 3));
       for (let i = 0; i < REAL_LAMPS; i += 1) {
         const light = this.lampLights[i] as PointLight;
-        light.intensity = i < n ? LAMP_CANDELA * (this.realShare[i] ?? 0) : 0;
+        // Une lanterne pend à deux mètres du mur qu'elle éclaire, trois fois plus près qu'un lampadaire de rue.
+        light.intensity = i < n ? LAMP_CANDELA * (this.route.modeles?.lampadaire === 'papier' ? 0.3 : 1) * (this.realShare[i] ?? 0) : 0;
         light.position.set(lamps[i * 3] ?? 0, (lamps[i * 3 + 1] ?? 0) - 0.3, lamps[i * 3 + 2] ?? 0);
       }
       uniforms.pmbLampCount.value = lampOn > 0 ? n : 0;

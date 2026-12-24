@@ -87,8 +87,10 @@ describe('bords des cartes fabriquées', () => {
         expect(pose.rive!).toBeGreaterThanOrEqual(pose.width / 2 - 0.35);
         expect(pose.bordure!).toBeLessThanOrEqual(0.14);
       }
-      expect(gauche).toBeGreaterThan(0.8);
-      expect(droite).toBeGreaterThan(0.8);
+      // Entre deux parapets, il n'y a que le caniveau à mordre (tools/maps/crete.mjs).
+      const place = r.modeles?.virage === 'creneaux' ? 0.15 : 0.8;
+      expect(gauche).toBeGreaterThan(place);
+      expect(droite).toBeGreaterThan(place);
     }, 180_000);
   }
 });

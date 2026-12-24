@@ -41,8 +41,8 @@ const glisser = (c, ferme, r, f) =>
 /**
  * @param {Array<{ y: number, anneaux: number[][][] }>} fleuve plans d'eau du fleuve (contour, puis îles)
  * @param {(x: number, z: number) => number} terrainNu
- * @param {{ berge?: number, libre?: (x: number, z: number) => number }} [o] berge : hauteur de la berge
- *   basse au-dessus de l'eau ; libre : distance à l'emprise de la route (négative dedans)
+ * @param {{ berge?: number, parapet?: number, libre?: (x: number, z: number) => number }} [o] berge : hauteur de la berge
+ *   basse au-dessus de l'eau ; parapet : sa hauteur ; libre : distance à l'emprise de la route (négative dedans)
  */
 export function preparerQuais(fleuve, terrainNu, o = {}) {
   const libre = o.libre ?? (() => Infinity);
@@ -165,6 +165,7 @@ export function preparerQuais(fleuve, terrainNu, o = {}) {
   return {
     niveau,
     berge,
+    parapet: o.parapet ?? 0.95,
     chaines,
     eau,
     en,
@@ -249,8 +250,7 @@ export function couperTerrain(te, f, bord) {
   return coupes.size;
 }
 
-/** Parapet : hauteur et épaisseur, m. */
-const PARAPET = 0.95;
+/** Épaisseur du parapet, m. */
 const EPAISSEUR = 0.45;
 
 /**
@@ -297,7 +297,7 @@ export function tracerQuais(quais, o) {
       st.push(lire(i, t0), lire(i, t1));
     }
     st.push(ferme ? { .../** @type {any} */ (st[0]), a: (st[st.length - 1]?.a ?? 0) + PAS } : lire(n - 2, 1));
-    parapets.push(st.map((s) => ({ x: s.bx, z: s.bz, nx: s.nx, nz: s.nz, y: s.y + PARAPET, a: s.a, plein: s.plein })));
+    parapets.push(st.map((s) => ({ x: s.bx, z: s.bz, nx: s.nx, nz: s.nz, y: s.y + quais.parapet, a: s.a, plein: s.plein })));
     let i = 0;
     while (i < st.length - 1) {
       const p = /** @type {ReturnType<typeof lire>} */ (st[i]);
@@ -342,7 +342,7 @@ export function tracerQuais(quais, o) {
         plat(quais.berge, quais.berge, () => 0.55, (s) => Math.max(0.55, s.w), '#7d776c', 'pave');
       }
       // Sous un pont, le mur s'arrête au-dessous du tablier : rien ne dépasse sur la chaussée.
-      const haut = p.plein ? PARAPET : -0.4;
+      const haut = p.plein ? quais.parapet : -0.4;
       mur(m, E(A, A.w), E(B, B.w), sansBerge ? pied : quais.berge - 0.1, A.y + haut, B.y + haut, { style: 'pierre', teinte: '#b9ae97' });
       if (!p.plein) continue;
       // Cordon au niveau du quai : l'arête claire qui file le long du mur.

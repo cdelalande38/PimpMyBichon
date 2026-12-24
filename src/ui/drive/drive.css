@@ -436,6 +436,17 @@
 .parcours-liste:has(> :nth-child(4)) .parcours-texte {
   max-width: none;
 }
+/* Sept lieux ou plus : trois colonnes, la photo et le nom ; douze affiches tiennent sans défiler. */
+.parcours-liste:has(> :nth-child(7)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.parcours-liste:has(> :nth-child(7)) > .parcours-carte {
+  min-height: clamp(4.5rem, 10dvh, 7.5rem);
+  padding: 0.5rem;
+}
+.parcours-liste:has(> :nth-child(7)) :is(.picto-carte, small) {
+  display: none;
+}
 
 @media (min-width: 700px) and (min-height: 541px) {
   .parcours-liste,
@@ -525,6 +536,9 @@
   }
   .parcours-liste:has(> :nth-child(5)) .parcours-texte b {
     font-size: 0.875rem;
+  }
+  .parcours-liste:has(> :nth-child(7)) > .parcours-carte {
+    min-height: 15dvh;
   }
   .parcours-carte[data-carte] .parcours-texte {
     max-width: 72%;

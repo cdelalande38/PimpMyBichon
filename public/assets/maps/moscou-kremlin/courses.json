@@ -1,0 +1,207 @@
+{
+  "format": "pmb-courses",
+  "version": 1,
+  "meteo": "sec",
+  "outil": "npm run courses:temps",
+  "ecartsMeteo": {
+    "pluie": 1.15,
+    "neige": 1.5
+  },
+  "departs": {
+    "boucle": {
+      "tour1": {
+        "auto": 369,
+        "main": 173.1,
+        "vehicules": {
+          "bobber": {
+            "auto": 369,
+            "main": 173.1
+          },
+          "concept": {
+            "auto": 368.4,
+            "main": 139.3
+          },
+          "cox": {
+            "auto": 373.4,
+            "main": 215.3
+          },
+          "sportive": {
+            "auto": 368.8,
+            "main": 137.6
+          },
+          "van": {
+            "auto": 370.9,
+            "main": 199.8
+          }
+        }
+      },
+      "tours3": {
+        "auto": 1103.2,
+        "main": 512.5,
+        "vehicules": {
+          "bobber": {
+            "auto": 1103.2,
+            "main": 512.5
+          },
+          "concept": {
+            "auto": 1101.5,
+            "main": 409.6
+          },
+          "cox": {
+            "auto": 1113.6,
+            "main": 631
+          },
+          "sportive": {
+            "auto": 1102.6,
+            "main": 404.9
+          },
+          "van": {
+            "auto": 1107.8,
+            "main": 584.5
+          }
+        }
+      }
+    },
+    "place": {
+      "tour1": {
+        "auto": 115.9,
+        "main": 56.9,
+        "vehicules": {
+          "bobber": {
+            "auto": 115.9,
+            "main": 56.9
+          },
+          "concept": {
+            "auto": 115.9,
+            "main": 45.6
+          },
+          "cox": {
+            "auto": 118,
+            "main": 70.7
+          },
+          "sportive": {
+            "auto": 115.9,
+            "main": 44.9
+          },
+          "van": {
+            "auto": 116.8,
+            "main": 66.2
+          }
+        }
+      }
+    },
+    "quai": {
+      "tour1": {
+        "auto": 164,
+        "main": 80,
+        "vehicules": {
+          "bobber": {
+            "auto": 164,
+            "main": 80
+          },
+          "concept": {
+            "auto": 163.6,
+            "main": 64.8
+          },
+          "cox": {
+            "auto": 167.3,
+            "main": 100.6
+          },
+          "sportive": {
+            "auto": 163.9,
+            "main": 63.1
+          },
+          "van": {
+            "auto": 165.5,
+            "main": 93.4
+          }
+        }
+      }
+    },
+    "jardin": {
+      "tour1": {
+        "auto": 133.2,
+        "main": 63.8,
+        "vehicules": {
+          "bobber": {
+            "auto": 133.1,
+            "main": 63.8
+          },
+          "concept": {
+            "auto": 133.2,
+            "main": 52
+          },
+          "cox": {
+            "auto": 135.3,
+            "main": 78.6
+          },
+          "sportive": {
+            "auto": 133.1,
+            "main": 51.9
+          },
+          "van": {
+            "auto": 134.1,
+            "main": 73.5
+          }
+        }
+      }
+    },
+    "drift": {
+      "tour1": {
+        "auto": 158.6,
+        "main": 77.6,
+        "vehicules": {
+          "bobber": {
+            "auto": 158.6,
+            "main": 77.6
+          },
+          "concept": {
+            "auto": 158,
+            "main": 63.8
+          },
+          "cox": {
+            "auto": 162.2,
+            "main": 99.7
+          },
+          "sportive": {
+            "auto": 158.4,
+            "main": 62.8
+          },
+          "van": {
+            "auto": 160.1,
+            "main": 91.5
+          }
+        }
+      }
+    }
+  },
+  "rodeo": {
+    "pont-400": {
+      "bobber": {
+        "sec": 12.8,
+        "pluie": 13.17,
+        "neige": 18
+      },
+      "concept": {
+        "sec": 10.42,
+        "pluie": 11.59,
+        "neige": 18.28
+      },
+      "cox": {
+        "sec": 17.94,
+        "pluie": 17.97,
+        "neige": 17.97
+      },
+      "sportive": {
+        "sec": 10.3,
+        "pluie": 11.76,
+        "neige": 18.71
+      },
+      "van": {
+        "sec": 15.94,
+        "pluie": 16.09,
+        "neige": 18.59
+      }
+    }
+  }
+}
