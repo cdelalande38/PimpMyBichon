@@ -1299,7 +1299,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
    * À la main : chaque essieu tient en courbe ce que lui laissent la poussée, le frein et le report de
    * charge ; l'avant tire la courbure demandée (au plus ce qu'il tient : au-delà, sous-virage), l'arrière
    * suit tant qu'il tient, plus ce que la dérive lui demande pour se refermer. Quand il ne tient plus,
-   * la caisse pivote (`drift`) ; au-delà de `teteAQueue`, toupie. Rend la courbure de la marche (1/m) :
+   * la caisse pivote (`drift`), retenue par l'aide au-delà de `retenue`. Rend la courbure de la marche (1/m) :
    * la moyenne de ce que tirent les deux essieux. Sans allocation.
    */
   function courbeTenue(kCmd: number, speed: number, kind: 'car' | 'bike', driveUse: number, brakeUse: number, h: number): number {
@@ -1319,16 +1319,6 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     const aF = Math.max(-capF, Math.min(capF, need));
     const bike = kind === 'bike';
     const stiff = (bike ? S.moto.raideur : S.raideur) * mu;
-    if (!bike && Math.abs(drift) > S.teteAQueue) {
-      // Toupie : plus rien ne tient, la caisse tourne sur elle-même en glissant.
-      glisseCote = 0;
-      driftRate *= Math.exp(-h * S.amortiGlisse * 0.5);
-      rearSlide = 1;
-      drift += driftRate * h;
-      if (drift > Math.PI) drift -= 2 * Math.PI;
-      else if (drift < -Math.PI) drift += 2 * Math.PI;
-      return 0;
-    }
     if (glisseCote !== 0) {
       // Glisse lancée au frein : la caisse suit l'angle visé, la marche suit le volant dans la limite de l'avant.
       tenirGlisse(h, bike);
@@ -1783,7 +1773,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       motion.drift = drift;
       motion.elan = glisseCote === 0 || amorce <= 0 ? 0 : relance ? 2 : 1;
       motion.spin = spin;
-      // En tête-à-queue le contact referme la dérive. Un amortisseur
+      // Au bord, le contact referme la dérive. Un amortisseur
       // critique freine la rotation avant de l’inverser, sans agir sur les
       // roues ni sur la trajectoire. Solution exacte à cible fixe sur h.
       const cap = free.psi + drift;
