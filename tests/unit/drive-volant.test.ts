@@ -123,6 +123,21 @@ describe('volant : à fond', () => {
     }
   });
 
+  it('gaz à fond, un pouce trop braqué une seconde et demie ne met pas la propulsion la plus puissante en travers', () => {
+    const vehicule = vehicleById('concept')!;
+    const pilot = createPilot(createRail(PLAINE), performanceDe(vehicule));
+    const steer = lireManche(0.8 * MANCHE.rayon, 0).steer;
+    for (const kmh of [50, 80, 100]) {
+      pilot.reset(200);
+      pilot.motion.speed = kmh / 3.6;
+      let derive = 0;
+      // Puis le pouce revient au neutre, gaz tenu : la caisse se remet droite toute seule.
+      for (let i = 0; i < 270; i += 1) derive = Math.max(derive, Math.abs(pilot.step(DT, { auto: false, throttle: 1, brake: 0, lane: 0, steer: i < 90 ? steer : 0 }, vehicule.kind).drift ?? 0));
+      expect(derive, `${kmh} km/h`).toBeLessThan(0.45);
+      expect(Math.abs(pilot.motion.drift ?? 0), `${kmh} km/h`).toBeLessThan(0.05);
+    }
+  });
+
   it('à 180 km/h, un petit geste ne déporte pas plus qu’avant', () => {
     const vehicule = VEHICLES.reduce((a, b) => ((performanceDe(b).topKmh ?? 0) > (performanceDe(a).topKmh ?? 0) ? b : a));
     const pilot = createPilot(createRail(PLAINE), performanceDe(vehicule));

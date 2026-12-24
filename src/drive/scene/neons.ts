@@ -37,6 +37,11 @@ const DEMI_VOIE = 0.8;
 /** Zones dont la lueur atteint les roues arrière. */
 const ZONES_ARRIERE = NEON_ZONES.flatMap((zone, rang) => (zone.id === 'flancs' || zone.id === 'arriere' || zone.id === 'roues' ? [rang] : []));
 
+/** Place de la lueur d'un côté (m), le véhicule à `vers` de l'axe de ce côté : ses roues montées sur le trottoir, elle y passe avec elles. */
+function bordLueur(rive: number, vers: number): number {
+  return rive - vers + TROTTOIR * Math.min(1, Math.max(0, (vers + DEMI_VOIE - rive + 0.2) / 0.4));
+}
+
 /** La lueur au sol suivie image par image : son support à la scène, le moment et le sol en fondu. */
 class LueurSortie {
   readonly holder = new Group();
@@ -70,9 +75,8 @@ class LueurSortie {
     }
     const pose = rail.poseAt(motion.s, this.route);
     const rive = pose.rive ?? pose.width / 2;
-    // Roues montées sur le trottoir : la lueur y passe avec elles. Gauche de la marche : −Z du véhicule.
-    const bord = (vers: number) => rive - vers + TROTTOIR * Math.min(1, Math.max(0, (vers + DEMI_VOIE - rive + 0.2) / 0.4));
-    this.neons.poserSol(NEON_RENDU.largeurSortie, NEON_RENDU.avanceSortie, bord(motion.offset), bord(-motion.offset));
+    // Gauche de la marche : −Z du véhicule.
+    this.neons.poserSol(NEON_RENDU.largeurSortie, NEON_RENDU.avanceSortie, bordLueur(rive, motion.offset), bordLueur(rive, -motion.offset));
   }
 
   attach(scene: Object3D): void {

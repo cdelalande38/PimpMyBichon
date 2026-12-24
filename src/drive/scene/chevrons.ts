@@ -31,7 +31,7 @@ import {
 } from 'three';
 import { REGLAGES_VIRAGES, type ReglagesVirages } from '../../data/virages.ts';
 import { NO_MIRROR_LAYER } from '../../render/layers.ts';
-import type { Rail } from '../contrat.ts';
+import type { Rail, RailPose, Vec3 } from '../contrat.ts';
 import { createPose, headingOf, lateralPoint } from '../rail.ts';
 import { liveVirages, trouverVirages, type Virages } from '../virages.ts';
 import { patchNight, type NightUniforms } from './materiaux.ts';
@@ -39,6 +39,8 @@ import { patchNight, type NightUniforms } from './materiaux.ts';
 /** Nombres par panneau dans `PlanBalises.donnees`. */
 export const BALISE_STRIDE = 8;
 const [AX, AY, AZ, PX, PZ, CAP, SENS, LAT] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+/** Nombres par morceau de lisse dans `PlanBalises.lisses`. */
+export const LISSE_STRIDE = 6;
 
 /** Où vont les panneaux de tout le parcours (calculé une fois). */
 export interface PlanBalises {
@@ -50,10 +52,68 @@ export interface PlanBalises {
   readonly nombre: Int32Array;
   /** Abscisse de chaque panneau. */
   readonly abscisse: Float32Array;
+  /** LISSE_STRIDE nombres par morceau de lisse : ses deux bouts (x, z, x, z), et leur part du chemin (0 à 1) entre les deux panneaux. */
+  readonly lisses: Float32Array;
+  /** Du panneau i au suivant du même virage : les morceaux `lissesDe[i]` à `lissesDe[i + 1]` (exclu). */
+  readonly lissesDe: Int32Array;
 }
 
 /** Distance, derrière un panneau, du point de la route qu'il regarde (m) : il fait face à celui qui arrive. */
 const REGARD = 22;
+
+/** Place où l'on peut mordre le trottoir du côté `cote` (1 : gauche). */
+function placeLibre(pose: RailPose, cote: 1 | -1): number {
+  return (cote > 0 ? pose.libreGauche : pose.libreDroite) ?? 0;
+}
+
+/** De part et d'autre du pied, sur la longueur d'un panneau (m) : la chaussée peut s'élargir d'un coup entre deux sections. */
+const VOISINAGE = [-0.6, 0.6, 0] as const;
+
+/** Pied d'un panneau à l'abscisse s, du côté `cote`, écrit dans `out` : au-delà de la place libre. Laisse la pose de s dans `pose`, rend l'écart à l'axe. */
+function pied(rail: Rail, s: number, cote: 1 | -1, c: ReglagesVirages['chevrons'], pose: RailPose, out: Vec3): number {
+  let lat = 0;
+  for (const d of VOISINAGE) {
+    rail.poseAt(s + d, pose);
+    const libre = placeLibre(pose, cote);
+    lat = Math.max(lat, pose.width / 2 + (libre > 0 ? libre + c.retraitLibre : c.retrait));
+  }
+  lateralPoint(pose, cote * lat, 0, out);
+  return lat;
+}
+
+/** Lisse : distance gardée avec la place libre, pas de contrôle, et longueur sous laquelle on ne coupe plus (m, le long du rail). */
+const LISSE = { garde: 0.1, pas: 0.25, min: 1.5 } as const;
+
+/**
+ * La lisse entre deux panneaux, des abscisses s0 à s1 : une barre droite, coupée en deux sur le rail tant qu'elle rentre
+ * dans la place libre (épingle, chaussée qui s'élargit). Un morceau trop court qui y rentre encore n'est pas posé.
+ */
+function couperLisse(rail: Rail, cote: 1 | -1, c: ReglagesVirages['chevrons'], s0: number, s1: number, out: number[]): void {
+  const pose = createPose();
+  const a: Vec3 = [0, 0, 0];
+  const b: Vec3 = [0, 0, 0];
+  const bord: Vec3 = [0, 0, 0];
+  const couper = (u0: number, u1: number): void => {
+    pied(rail, u0, cote, c, pose, a);
+    pied(rail, u1, cote, c, pose, b);
+    const [ax, , az] = a;
+    const [bx, , bz] = b;
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    const n = Math.ceil((u1 - u0) / LISSE.pas);
+    for (let k = 0; k <= n; k += 1) {
+      rail.poseAt(u0 + ((u1 - u0) * k) / n, pose);
+      lateralPoint(pose, cote * (pose.width / 2 + placeLibre(pose, cote)), 0, bord);
+      // Distance du bord de la place libre à la barre, comptée vers la route.
+      if ((cote * ((bord[2] - az) * (bx - ax) - (bord[0] - ax) * (bz - az))) / l >= LISSE.garde) continue;
+      if (u1 - u0 < LISSE.min) return;
+      couper(u0, (u0 + u1) / 2);
+      couper((u0 + u1) / 2, u1);
+      return;
+    }
+    out.push(ax, az, bx, bz, (u0 - s0) / (s1 - s0), (u1 - s0) / (s1 - s0));
+  };
+  couper(s0, s1);
+}
 
 /**
  * Le plan des balises : pour chaque virage assez sévère, des panneaux à l'extérieur, du début moins
@@ -64,12 +124,14 @@ export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVira
   const c = reglages.chevrons;
   const pose = createPose();
   const regard = createPose();
-  const point: [number, number, number] = [0, 0, 0];
+  const point: Vec3 = [0, 0, 0];
   const n = virages.liste.length;
   const debut = new Int32Array(n).fill(-1);
   const nombre = new Int32Array(n);
   const out: number[] = [];
   const abs: number[] = [];
+  const lisses: number[] = [];
+  const lissesDe: number[] = [0];
   for (let v = 0; v < n; v += 1) {
     const virage = virages.liste[v]!;
     if (virage.cran < c.cranMin) continue;
@@ -81,12 +143,9 @@ export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVira
     for (let s = from; s <= to + 1e-6; s += ecart) {
       // Parcours ouvert : pas de panneau avant le départ ni après l'arrivée.
       if (!virages.boucle && (s < 0 || s > virages.longueur)) continue;
-      rail.poseAt(s, pose);
       const cote = virage.sens > 0 ? -1 : 1;
       // Au-delà de la place où l'on peut mordre le trottoir : ni panneau ni glissière sur la route d'une glisse.
-      const libre = (cote > 0 ? pose.libreGauche : pose.libreDroite) ?? 0;
-      const lat = pose.width / 2 + (libre > 0 ? libre + c.retraitLibre : c.retrait);
-      lateralPoint(pose, cote * lat, 0, point);
+      const lat = pied(rail, s, cote, c, pose, point);
       // Il regarde la route à REGARD m derrière lui (la tangente, tout au début d'un parcours ouvert).
       rail.poseAt(s - REGARD, regard);
       let vx = regard.position[0] - pose.position[0];
@@ -100,9 +159,12 @@ export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVira
       out.push(pose.position[0], pose.position[1], pose.position[2], point[0], point[2], cap, virage.sens, lat);
       abs.push(pose.s);
       nombre[v] = (nombre[v] ?? 0) + 1;
+      const suivant = s + ecart;
+      if (suivant <= to + 1e-6 && (virages.boucle || suivant <= virages.longueur)) couperLisse(rail, cote, c, s, suivant, lisses);
+      lissesDe.push(lisses.length / LISSE_STRIDE);
     }
   }
-  return { donnees: Float32Array.from(out), count: abs.length, debut, nombre, abscisse: Float32Array.from(abs) };
+  return { donnees: Float32Array.from(out), count: abs.length, debut, nombre, abscisse: Float32Array.from(abs), lisses: Float32Array.from(lisses), lissesDe: Int32Array.from(lissesDe) };
 }
 
 // --- Géométrie : panneau à chevrons sur un piquet, face vers +Z ; la pointe vers +X (virage à droite)
@@ -386,7 +448,6 @@ export class Chevrons {
       }
       // Glissière entre deux panneaux voisins, quand la carte n'en a pas déjà derrière eux.
       for (let k = 0; k + 1 < nombre; k += 1) {
-        if (this.nLisses >= max) break;
         this.lisse(debut + k, debut + k + 1);
       }
     }
@@ -447,17 +508,24 @@ export class Chevrons {
     if (this.carte.a(xa, za) || this.carte.a(xb, zb)) return;
     const ya = this.hauteurs[i] ?? 0;
     const yb = this.hauteurs[j] ?? 0;
-    const dx = xb - xa;
-    const dz = zb - za;
-    const plat = Math.hypot(dx, dz);
-    if (plat < 0.5) return;
-    const longueur = Math.hypot(plat, yb - ya);
-    this.p.set(xa, ya, za);
-    this.q.setFromEuler(this.e.set(0, headingOf(dx, dz), Math.atan2(yb - ya, plat)));
-    this.sc.set(longueur, 1, 1);
-    this.m.compose(this.p, this.q, this.sc);
-    this.sc.set(1, 1, 1);
-    this.lisses.setMatrixAt(this.nLisses++, this.m);
+    const { lisses, lissesDe } = this.plan;
+    for (let k = lissesDe[i] ?? 0; k < (lissesDe[j] ?? 0) && this.nLisses < this.reglages.chevrons.max; k += 1) {
+      const o = k * LISSE_STRIDE;
+      const x = lisses[o] ?? 0;
+      const z = lisses[o + 1] ?? 0;
+      const dx = (lisses[o + 2] ?? 0) - x;
+      const dz = (lisses[o + 3] ?? 0) - z;
+      const y = ya + (yb - ya) * (lisses[o + 4] ?? 0);
+      const dy = ya + (yb - ya) * (lisses[o + 5] ?? 1) - y;
+      const plat = Math.hypot(dx, dz);
+      if (plat < 0.5) continue;
+      this.p.set(x, y, z);
+      this.q.setFromEuler(this.e.set(0, headingOf(dx, dz), Math.atan2(dy, plat)));
+      this.sc.set(Math.hypot(plat, dy), 1, 1);
+      this.m.compose(this.p, this.q, this.sc);
+      this.sc.set(1, 1, 1);
+      this.lisses.setMatrixAt(this.nLisses++, this.m);
+    }
   }
 
   dispose(): void {

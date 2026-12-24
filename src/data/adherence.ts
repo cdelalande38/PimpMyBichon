@@ -88,6 +88,7 @@ export const FREINAGE = { avant: 0.7, arriere: 0.45 } as const;
  *   l'avant perd (sous-virage) et l'arrière ne gagne que `gainArriere` du report (la poussée lui prend
  *   plus qu'elle ne lui donne : survirage de puissance).
  * - `gazMax` : part de l'adhérence que la poussée prend au plus aux roues motrices : à fond, braqué, la voiture tourne encore.
+ *   Au-dessus de 0,8, une propulsion puissante part en tête-à-queue en une seconde ; sous 0,74, plus jamais, même en insistant.
  * - `pivot` : accélération de la dérive, rad/s² par m/s² d'écart entre l'avant et l'arrière.
  * - `raideur` : ce que l'arrière rend en accélération latérale, par radian de dérive (en part de
  *   l'adhérence), tant qu'il tient : la dérive se referme seule quand l'arrière reprend.
@@ -111,7 +112,7 @@ export const SURVIRAGE = {
   reportTau: 0.2,
   reportMax: 0.2,
   gainArriere: 0.25,
-  gazMax: 0.85,
+  gazMax: 0.75,
   pivot: 1,
   raideur: 8,
   amortissement: 0.8,

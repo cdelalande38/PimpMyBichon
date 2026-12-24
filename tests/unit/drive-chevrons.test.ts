@@ -1,11 +1,12 @@
 // Balises de virage (src/drive/scene/chevrons.ts) sur les cartes fabriquées : côté extérieur, pointe dans
 // le sens du virage, jamais sur la chaussée, nombre borné, fenêtre autour du véhicule, libération.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { REGLAGES_VIRAGES } from '../../src/data/virages.ts';
 import { createPose, createRail, lateralPoint } from '../../src/drive/rail.ts';
-import { BALISE_STRIDE, Chevrons, chevronGeometry, planBalises } from '../../src/drive/scene/chevrons.ts';
+import { BALISE_STRIDE, LISSE_STRIDE, Chevrons, chevronGeometry, planBalises } from '../../src/drive/scene/chevrons.ts';
 import { createNightUniforms } from '../../src/drive/scene/materiaux.ts';
 import { liveVirages, trouverVirages } from '../../src/drive/virages.ts';
 
@@ -73,6 +74,41 @@ describe('plan des balises', () => {
       for (let i = 1; i < c.avance.length; i += 1) expect(c.avance[i]).toBeGreaterThan(c.avance[i - 1]!);
     });
 
+    it(`${id} : aucune lisse ne rentre dans la place où l’on peut mordre le trottoir`, () => {
+      const rail = createRail(charger(id));
+      const virages = trouverVirages(rail);
+      const plan = planBalises(rail, virages);
+      const pose = createPose();
+      const dedans: string[] = [];
+      virages.liste.forEach((_, v) => {
+        for (let i = plan.debut[v]!; i < plan.debut[v]! + plan.nombre[v]! - 1; i += 1) {
+          const s0 = plan.abscisse[i]!;
+          const s1 = plan.abscisse[i + 1]! + (plan.abscisse[i + 1]! < s0 ? rail.length : 0);
+          const bouts = plan.lisses.subarray(plan.lissesDe[i]! * LISSE_STRIDE, plan.lissesDe[i + 1]! * LISSE_STRIDE);
+          let couvert = 0;
+          for (let o = 0; o < bouts.length; o += LISSE_STRIDE) couvert += bouts[o + 5]! - bouts[o + 4]!;
+          // D'un panneau à l'autre, sans trou.
+          expect(couvert, `${id} à ${s0.toFixed(0)} m`).toBeCloseTo(1, 4);
+          for (let s = s0 - 1; s <= s1 + 1; s += 0.1) {
+            rail.poseAt(s, pose);
+            const [tx, , tz] = pose.tangent;
+            for (let o = 0; o < bouts.length; o += LISSE_STRIDE) {
+              // Où la barre coupe le travers de la route à cette abscisse, et son écart à l'axe (positif : à gauche).
+              const [ax, az, bx, bz] = bouts.subarray(o, o + 4) as unknown as [number, number, number, number];
+              const da = (ax - pose.position[0]) * tx + (az - pose.position[2]) * tz;
+              const db = (bx - pose.position[0]) * tx + (bz - pose.position[2]) * tz;
+              if (da * db > 0 || da === db) continue;
+              const t = da / (da - db);
+              const ecart = ((ax + (bx - ax) * t - pose.position[0]) * tz - (az + (bz - az) * t - pose.position[2]) * tx) / Math.hypot(tx, tz);
+              const manque = pose.width / 2 + (ecart > 0 ? pose.libreGauche! : pose.libreDroite!) - Math.abs(ecart);
+              if (manque > 0) dedans.push(`${s.toFixed(1)} m : ${manque.toFixed(2)}`);
+            }
+          }
+        }
+      });
+      expect(dedans).toEqual([]);
+    });
+
     it(`${id} : la fenêtre ne pose que le voisinage, au plus trois appels de dessin, libérée au démontage`, () => {
       const route = charger(id);
       const rail = createRail(route);
@@ -80,6 +116,16 @@ describe('plan des balises', () => {
       expect(liveVirages.current?.virages).toBe(balises.virages);
       const pas = Math.max(250, Math.floor(rail.length / 40));
       let posees = 0;
+      const { lisses } = balises.plan;
+      // Deux virages qui se suivent peuvent partager un panneau : plusieurs barres partent alors du même point.
+      const plan = new Map<string, [number, number][]>();
+      for (let o = 0; o < lisses.length; o += LISSE_STRIDE) {
+        const depart = `${lisses[o]},${lisses[o + 1]}`;
+        plan.set(depart, [...(plan.get(depart) ?? []), [lisses[o + 2]!, lisses[o + 3]!]]);
+      }
+      const barres = balises.group.children[2] as InstancedMesh;
+      const m = new Matrix4();
+      const bout = new Vector3();
       for (let s = 0; s < rail.length; s += pas) {
         balises.update(null, s, null, 0);
         const p = balises.posees;
@@ -89,6 +135,16 @@ describe('plan des balises', () => {
         posees = Math.max(posees, p.gauche + p.droite);
         // Rien n'est posé loin du véhicule : tout le plan ne tient pas dans la fenêtre sur une longue route.
         if (balises.plan.count > 3 * REGLAGES_VIRAGES.chevrons.max) expect(p.gauche + p.droite).toBeLessThan(balises.plan.count);
+        // Les barres dessinées sont celles du plan : mêmes bouts, au centimètre près.
+        let ecart = 0;
+        for (let k = 0; k < p.lisses; k += 1) {
+          barres.getMatrixAt(k, m);
+          bout.setFromMatrixPosition(m);
+          const fins = plan.get(`${bout.x},${bout.z}`) ?? [];
+          bout.set(1, 0, 0).applyMatrix4(m);
+          ecart = Math.max(ecart, Math.min(...fins.map(([x, z]) => Math.hypot(bout.x - x, bout.z - z))));
+        }
+        expect(ecart).toBeLessThan(0.01);
       }
       expect(posees).toBeGreaterThan(0);
       balises.dispose();

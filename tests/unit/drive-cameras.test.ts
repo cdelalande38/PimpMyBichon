@@ -60,7 +60,7 @@ function roll(route: MapRoute, seconds: number, each: (frame: VehicleFrame, time
 const ROUTE = makeRoute([{ line: 150 }, { arc: 17, turn: 1.5 * Math.PI }, { line: 120 }, { arc: 40, turn: -Math.PI / 2 }, { line: 200 }], 0.04);
 
 describe('caméras', () => {
-  it('rasante : passe à droite quand la gauche serre l’obstacle, revient une fois la place retrouvée', () => {
+  it('rasante : passe à droite quand la gauche serre l’obstacle, revient trois secondes après la place retrouvée', () => {
     const route = makeRoute([{ line: 100 }]);
     const n = Math.ceil(route.length / 4) + 1;
     const plein = (v: number) => Array.from({ length: n }, () => v);
@@ -68,11 +68,11 @@ describe('caméras', () => {
     const frame: VehicleFrame = { kind: 'car', position: [0, 0, 0], heading: 0, pitch: 0, roll: 0, halfLength: 2.2, halfWidth: 0.9, height: 1.35 };
     const motion = { ...createPilot(rail).motion, s: 50 };
     // Marche vers +X : la gauche est −Z. Du milieu au bord gauche, puis retour.
-    const cote = [0, 4.1, 3.2, 0].map((offset, i) => {
+    const cote = ([[0, 0], [4.1, 0.1], [3.2, 0.2], [0, 0.3], [0, 3], [0, 3.2]] as const).map(([offset, time]) => {
       motion.offset = offset;
-      return Math.sign(cameraShot('rasante', frame, motion, rail, i / 60, DEFAULT_ORBIT, createShot()).position[2]);
+      return Math.sign(cameraShot('rasante', frame, motion, rail, time, DEFAULT_ORBIT, createShot()).position[2]);
     });
-    expect(cote).toEqual([-1, 1, 1, -1]);
+    expect(cote).toEqual([-1, 1, 1, 1, 1, -1]);
   });
 
   it('sur le trottoir, une façade voisine qui déborde dans la sonde ne rapproche pas la poursuite', () => {

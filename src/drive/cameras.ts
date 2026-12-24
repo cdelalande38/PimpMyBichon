@@ -106,9 +106,10 @@ export const CHASE = {
 
 /**
  * Mémoire du retard (une seule scène à la fois) : cap et écart latéral de la caméra, temps et abscisse
- * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés ; `flanc` : 1 la rasante à gauche, −1 à droite.
+ * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés ; `flanc` : 1 la rasante à gauche, −1 à droite ;
+ * `serre` : dernier instant où la gauche manquait de place.
  */
-export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0, flanc: 1 };
+export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0, flanc: 1, serre: Number.NaN };
 
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -459,8 +460,11 @@ export function cameraShot(
       rail.poseAt(motion.s, scratch);
       // Sans place connue au-delà de la chaussée : rien à craindre sur les côtés.
       const place = scratch.libreGauche ? scratch.width / 2 + scratch.libreGauche - motion.offset - frame.halfWidth : Infinity;
-      if (place < 0.6) chase.flanc = -1;
-      else if (place > 1.2) chase.flanc = 1;
+      // Retour à gauche trois secondes après la dernière bordure serrée : sinon le plan sauterait de flanc à chaque écart.
+      if (place < 0.6) {
+        chase.flanc = -1;
+        chase.serre = time;
+      } else if (place > 1.2 && Math.abs(time - chase.serre) > 3) chase.flanc = 1;
       const side = (frame.halfWidth + 0.45) * chase.flanc;
       const vise = frame.halfWidth * 0.2 * chase.flanc;
       const fore = frame.halfLength * 0.95;
