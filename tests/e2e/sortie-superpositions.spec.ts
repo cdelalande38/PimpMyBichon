@@ -33,7 +33,7 @@ for (const mode of ['drift', 'duel', 'rodeo'] as const) {
         // En rodéo, pas de conseil de freinage : le plus long conseil, dans son style, le plus grand écart.
         const annonce = document.querySelector<HTMLElement>('.rodeo-annonce');
         if (annonce) {
-          annonce.textContent = 'Aiguille dans le vert, et tiens Gaz au feu vert';
+          annonce.textContent = 'Appuie sur Gaz au deuxième feu rouge, et ne lâche plus';
           annonce.dataset.note = 'conseil';
           document.querySelector('.rodeo-ecart b')!.textContent = '2e';
           document.querySelector('.rodeo-ecart span')!.textContent = '12,3 s derrière';

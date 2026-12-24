@@ -28,6 +28,16 @@
 
 .drive-top[data-rodeo] .drive-feux {
   top: 0.375rem;
+  align-items: center;
+  padding-block: 0.25rem;
+}
+
+/* Le deuxième feu est le signal (« Appuie sur Gaz ») : plus gros, cerclé avant de s'allumer. */
+.drive-top[data-rodeo] .drive-feux i:nth-child(2) {
+  width: 1.625rem;
+  height: 1.625rem;
+  outline: 2px solid #94ffcb;
+  outline-offset: 2px;
 }
 
 .rodeo-ecart,
@@ -119,6 +129,8 @@
 .drive-dial[data-tenu='true'] .ct-main:not([data-zone='depart']),
 .drive-dial[data-tenu='false'] .ct-main[data-zone='depart'],
 .drive-dial[data-dernier='true'] .ct-main[data-zone='passage'],
+.drive-dial[data-rapport='1'] .ct-main[data-zone='passage'],
+.drive-dial:not([data-rapport='1']) .ct-main[data-zone='premier'],
 .drive-dial[data-bleu='false'] .ct-main[data-zone='nos'] {
   display: none;
 }
@@ -165,9 +177,14 @@
   color: #94ffcb;
 }
 
-.rodeo-pave .drive-pave-gaz[data-appui='true'] {
+.rodeo-pave .drive-pave-gaz[data-appui='true'],
+.rodeo-pave[data-gaz='oui'] .drive-pave-gaz {
   background: #4aeda1;
   color: #052318;
+}
+
+.rodeo-pave[data-gaz='oui'] .drive-pave-gaz[data-appui='false'] {
+  box-shadow: 0 0 22px #4aeda1aa;
 }
 
 .rodeo-pave .rodeo-rapport {

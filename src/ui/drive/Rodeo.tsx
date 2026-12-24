@@ -6,13 +6,15 @@
 import { useRef, type ReactNode } from 'react';
 import { liveDuel } from '../../drive/adversaire/course.ts';
 import { RodeoEnCourse } from '../../drive/adversaire/rodeo.ts';
+import { passageDuRapport } from '../../drive/boite.ts';
+import { DEPART } from '../../drive/depart.ts';
 import type { StatsRodeo } from '../../jeu/contrat.ts';
 import { liveDepart, useDrive } from '../../state/drive.ts';
 import { useBoucleImage } from './CompteTours.tsx';
 import { usePave } from './Manche.tsx';
 import './rodeo.css';
 
-const CONSEIL = 'Aiguille dans le vert, et tiens Gaz au feu vert';
+const CONSEIL = 'Appuie sur Gaz au deuxième feu rouge, et ne lâche plus';
 
 /** La place et l'écart, la distance qui reste, et la ligne du verdict. */
 export function TableauRodeo() {
@@ -60,17 +62,20 @@ export function TableauRodeo() {
 
 /** GAZ à gauche, NOS et RAPPORT à droite, au contact du doigt (`usePave`) ; `children` : GAZ et NOS, ceux de la sortie. */
 export function PaveRodeo({ children }: { children: ReactNode }) {
-  const pave = usePave();
+  const pave = usePave(true);
   const bouton = useRef<HTMLDivElement>(null);
-  const vu = useRef({ passe: '', nos: '' });
+  const vu = useRef({ passe: '', nos: '', gaz: '' });
   useBoucleImage((pilot) => {
     const el = bouton.current;
     const train = pilot?.train;
     if (!el || !train?.main) return;
-    const { passage, nos } = train.main;
-    // Le bouton du moment s'allume : RAPPORT dans la zone verte, NOS dans la bleue.
-    const passe = !train.shifting && train.gear < train.gears && train.rpm >= passage.parfait[0] && liveDepart.current?.phase === 'parti' ? 'oui' : 'non';
+    const { nos } = train.main;
+    const depart = liveDepart.current;
+    // Le bouton du moment s'allume : GAZ au deuxième feu rouge, RAPPORT dans la zone verte, NOS dans la bleue.
+    const gaz = depart && depart.phase !== 'arrive' && depart.rouges >= DEPART.rouges ? 'oui' : 'non';
+    const passe = !train.shifting && train.gear < train.gears && train.rpm >= passageDuRapport(train.main, train.gear).parfait[0] && depart?.phase === 'parti' ? 'oui' : 'non';
     const envoi = !train.shifting && !train.nos && train.gear > 1 && train.rpm >= nos.parfait[0] && train.rpm <= nos.parfait[1] && train.nosReserve >= 0.12 ? 'oui' : 'non';
+    if (vu.current.gaz !== gaz) el.dataset.gaz = vu.current.gaz = gaz;
     if (vu.current.passe !== passe) el.dataset.passe = vu.current.passe = passe;
     if (vu.current.nos !== envoi) el.dataset.envoi = vu.current.nos = envoi;
   });

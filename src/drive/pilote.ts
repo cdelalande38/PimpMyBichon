@@ -106,7 +106,7 @@ import { DEPART_MAIN, NOS_MAIN, PASSAGE_MAIN, type NoteMain } from '../data/rode
 import { computePrep } from '../data/enginePrep.ts';
 import { preparationDe } from '../data/preparation.ts';
 import type { Build, VehicleManifest } from '../data/vehicleTypes.ts';
-import { essoufflement, etatInitial, fenetreDepart, fenetreNos, fenetrePassage, monterALaMain, noteRegime, pasBoite, regimeRoues, zonesCadran, type SortieBoite } from './boite.ts';
+import { essoufflement, etatInitial, fenetreDepart, fenetreNos, fenetrePassage, fenetrePremiere, monterALaMain, noteRegime, pasBoite, passageDuRapport, regimeRoues, zonesCadran, type SortieBoite } from './boite.ts';
 import type { DriveInput, DriveMotion, DrivePerformance, DriveTrain, Pilot, Rail, RailPose, TrainMain, Weather } from './contrat.ts';
 import { createPose } from './rail.ts';
 
@@ -1051,8 +1051,11 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   const pose = createPose();
   const sample: [number, number] = [0, 0];
   const gearOut: SortieBoite = { rapport: 1, regime: box.ralenti, passage: 0, charge: 0 };
-  const gearIn = { vitesseKmh: 0, charge: 0, frein: false, manuelle: false };
-  const main: TrainMain = { passage: fenetrePassage(box), depart: fenetreDepart(box), nos: fenetreNos(box), numero: 0, quoi: 'depart', note: 'correct', seul: false, ecart: 0 };
+  const gearIn = { vitesseKmh: 0, charge: 0, frein: false, manuelle: false, sansAide: false };
+  /** Ce que la première prend au bon régime, à plein gaz (tr/min par seconde). */
+  const parMs = 3600 / box.kmhPar1000[0]!;
+  const montee = parMs * engine.thrust(box.passagePleinGaz / parMs, false, box.passagePleinGaz);
+  const main: TrainMain = { premier: fenetrePremiere(box, montee), passage: fenetrePassage(box), depart: fenetreDepart(box), nos: fenetreNos(box), numero: 0, quoi: 'depart', note: 'correct', seul: false, ecart: 0 };
   const train = {
     rpm: box.ralenti,
     gear: 1,
@@ -1264,7 +1267,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     perteDepart *= Math.exp(-h / DEPART_MAIN.reprise);
     rouge = regime > main.passage.correct[1] && gearState.passage <= 0 ? rouge + h : 0;
     if (appuye || rouge >= PASSAGE_MAIN.secours) {
-      const note = monterALaMain(gearState, box, main.passage, auCadran(speed));
+      const note = monterALaMain(gearState, box, gearIn.sansAide ? main.passage : passageDuRapport(main, gearState.rapport), auCadran(speed));
       if (note) {
         noter('passage', note, regime - main.passage.cible);
         main.seul = !appuye;
@@ -1942,6 +1945,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       motion.choc = false;
     }
     commandes = input;
+    gearIn.sansAide = input.sansAide === true;
     if (held || motion.finished || motion.reversing || input.auto) freinMain = false;
     if (span > 0 && !motion.finished && !held) {
       const count = Math.max(1, Math.ceil(span / PILOT.substep - 1e-9));

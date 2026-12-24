@@ -15,6 +15,11 @@ export const PASSAGE_MAIN = {
   tot: { parfait: 0.04, correct: 0.12 },
   /** Fenêtres après le bon régime : comme avant, mais au plus cette part du chemin jusqu'au rupteur. */
   tard: { parfait: 0.5, correct: 0.7 },
+  /**
+   * En première, tout va plus vite : des fenêtres plus larges, pour un pouce qui réagit 0,4 s après que RAPPORT s'allume.
+   * Si un moteur préparé les traverse en moins de `duree` s, elles s'ouvrent plus tôt (src/drive/boite.ts, `fenetrePremiere`).
+   */
+  premier: { tot: { parfait: 0.08, correct: 0.14 }, tard: { parfait: 0.5, correct: 0.85 }, duree: 0.45 },
   /** Durée d'un passage : celle de la boîte fois `facteur`, plus `retard` s (moteur à raccrocher). */
   facteur: { parfait: 0.6, correct: 1, rate: 1 },
   retard: { parfait: 0, correct: 0.08, rate: 0.3 },
@@ -31,8 +36,15 @@ export const DEPART_MAIN = {
   /** Fenêtres de part et d'autre, en part de la plage du moteur (du ralenti au rupteur). */
   parfait: 0.06,
   correct: 0.16,
-  /** Constante de temps du moteur à vide sur la ligne (s) : le temps de viser, même au clavier. */
-  reponse: 0.8,
+  /**
+   * Un seul geste : tenir Gaz. Le régulateur cale le moteur un peu au-dessus du bon régime (part de la plage), hors du
+   * parfait mais dans le correct ; et le moteur monte (constante de temps, s) de sorte qu'un appui au deuxième feu rouge
+   * (src/drive/depart.ts) traverse le parfait au vert. Les deux se règlent ensemble : tests/unit/rodeo.test.ts.
+   */
+  regulateur: 0.075,
+  reponse: 0.3,
+  /** Sans régulateur (l'adversaire, le banc), le moteur monte à ce rythme-là (s). */
+  reponseSansAide: 0.8,
   /** Part de la poussée perdue au vert (moteur étouffé, ou roues qui patinent), et temps pour la retrouver (s). */
   perte: { parfait: 0, correct: 0.25, rate: 0.7 },
   reprise: 0.7,

@@ -56,6 +56,9 @@ async function rapportAuDoigt(page: Page): Promise<() => Promise<void>> {
   const rapport = await centre('.rodeo-rapport', 2);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gaz] });
   await expect(page.locator('.drive-pave-gaz')).toHaveAttribute('data-appui', 'true');
+  // Le pouce déborde du bouton : les gaz restent, « et ne lâche plus ».
+  gaz.x += 90;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [gaz] });
   await expect(page.locator('.drive-dial')).toHaveAttribute('data-temoin', 'true', { timeout: DELAI_ROUTE });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gaz, rapport] });
   // Le protocole lit la liste des doigts posés : celui qui n'y est plus est levé.
@@ -65,7 +68,7 @@ async function rapportAuDoigt(page: Page): Promise<() => Promise<void>> {
   return () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).then(() => undefined);
 }
 
-/** Le robot : à chaque image, le gaz par petits coups aux feux, E quand le témoin s'allume, Espace dans le bleu (deux fois). */
+/** Le robot : un seul appui sur le gaz, au deuxième feu rouge, tenu ; E quand le témoin s'allume, Espace dans le bleu (deux fois). */
 async function robot(page: Page): Promise<void> {
   await page.evaluate(() => {
     const touche = (code: string) => {
@@ -75,17 +78,15 @@ async function robot(page: Page): Promise<void> {
     let vu = '';
     let envois = 0;
     let dernierEnvoi = 0;
-    let gaz: boolean | null = null;
-    const tenir = (oui: boolean) => {
-      if (gaz === oui) return;
-      gaz = oui;
-      window.dispatchEvent(new KeyboardEvent(oui ? 'keydown' : 'keyup', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
-    };
+    let gaz = false;
     const image = () => {
       const cadran = document.querySelector<HTMLElement>('.drive-dial');
       const pave = document.querySelector<HTMLElement>('.rodeo-pave');
       if (cadran && pave) {
-        tenir(document.querySelector<HTMLElement>('.drive-stage')?.dataset.depart === 'parti' || Number(cadran.dataset.regime) < 4900);
+        if (!gaz && document.querySelectorAll('.drive-feux i:not([data-feu="eteint"])').length >= 2) {
+          gaz = true;
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
+        }
         const rapport = cadran.dataset.rapport ?? '';
         if (cadran.dataset.temoin === 'true' && cadran.dataset.passage === 'false' && cadran.dataset.tenu === 'false' && rapport !== vu) {
           vu = rapport;
@@ -96,7 +97,10 @@ async function robot(page: Page): Promise<void> {
           touche('Space');
         }
       }
-      if (document.querySelector('.fin-course')) return;
+      if (document.querySelector('.fin-course')) {
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
+        return;
+      }
       requestAnimationFrame(image);
     };
     requestAnimationFrame(image);
@@ -183,8 +187,11 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
     await fin.locator('.fin-course-actes').getByRole('button', { name: 'Revanche' }).tap();
     await expect(fin).toHaveCount(0);
     await expect(stage(page)).toHaveAttribute('data-depart', /^(feux|parti)$/, { timeout: DELAI_ROUTE });
+    // Un seul geste, au deuxième feu rouge : le départ est parfait.
+    await robot(page);
+    await expect(page.locator('.rodeo-annonce')).toHaveText('Appuie sur Gaz au deuxième feu rouge, et ne lâche plus');
     await expect(stage(page)).toHaveAttribute('data-duel-verdict', 'non', { timeout: DELAI_ROUTE });
-    await expect(stage(page)).toHaveAttribute('data-depart', 'parti', { timeout: DELAI_ROUTE });
+    await expect(page.locator('.rodeo-annonce')).toHaveText('Départ parfait', { timeout: DELAI_ROUTE });
     test.info().annotations.push({ type: 'revanche au vert', description: `${((Date.now() - debut) / 1000).toFixed(1)} s` });
     console.log(`revanche au vert en ${((Date.now() - debut) / 1000).toFixed(1)} s`);
     expect(lues).toEqual([]);
@@ -240,15 +247,17 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
       if (process.env.PMB_RODEO_DEPART) await choisirDepart(page, new RegExp(process.env.PMB_RODEO_DEPART));
       await contre(page, process.env.PMB_RODEO_ADVERSAIRE ?? 'nova', 'normal');
       await page.setViewportSize(taille);
-      await partir(page);
-      await expect(stage(page)).toHaveAttribute('data-depart', 'feux', { timeout: DELAI_ROUTE });
+      // Avant les feux : il attend le deuxième.
       await robot(page);
-      await page.waitForTimeout(1200);
-      await photo(page, `02-depart-${sens}`);
+      await partir(page);
+      for (const [n, feu] of [[1, 'rouge'], [2, 'rouge'], [3, 'vert']] as const) {
+        await page.waitForFunction((allumes) => document.querySelectorAll('.drive-feux i:not([data-feu="eteint"])').length >= allumes, n, { timeout: DELAI_ROUTE });
+        await photo(page, `02-feu-${n}-${feu}-${sens}`);
+      }
       await expect(stage(page)).toHaveAttribute('data-depart', 'parti', { timeout: DELAI_ROUTE });
       await page.waitForTimeout(400);
       await photo(page, `03-lance-${sens}`);
-      await page.waitForFunction(() => /arfait|orrect|até/.test(document.querySelector('.rodeo-annonce')?.textContent ?? '') && document.querySelector<HTMLElement>('.drive-dial')?.dataset.rapport === '2', null, { timeout: 60_000 });
+      await page.waitForFunction(() => /arfait|orrect|até/.test(document.querySelector('.rodeo-annonce')?.textContent ?? '') && Number(document.querySelector<HTMLElement>('.drive-dial')?.dataset.rapport) >= 2, null, { timeout: 60_000 });
       await photo(page, `04-passage-${sens}`);
       await page.waitForFunction(() => document.querySelector<HTMLElement>('.drive-dial')?.dataset.nos === 'true', null, { timeout: 60_000 });
       await page.waitForTimeout(500);

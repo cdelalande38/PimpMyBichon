@@ -34,7 +34,7 @@ export interface PiloteDroite {
 }
 
 export function createPiloteDroite(pilot: PilotWithProfile, conduite: ConduiteDroite): PiloteDroite {
-  return { pilot, conduite, input: { auto: false, throttle: 0, brake: 0, lane: 0, assist: true, voie: 0, manuelle: true, rapport: 0, nos: 0 }, graine: 0, distance: 0, parcouru: 0, nosEnvoyes: 0 };
+  return { pilot, conduite, input: { auto: false, throttle: 0, brake: 0, lane: 0, assist: true, voie: 0, manuelle: true, sansAide: true, rapport: 0, nos: 0 }, graine: 0, distance: 0, parcouru: 0, nosEnvoyes: 0 };
 }
 
 /** Le range à l'arrêt en `s`, dans sa voie (`voie` m de l'axe, positif à gauche), pour `distance` m. */

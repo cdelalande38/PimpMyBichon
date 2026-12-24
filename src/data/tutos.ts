@@ -353,8 +353,8 @@ export const TUTOS: readonly Tuto[] = [
     titre: 'Rodéo',
     but: 'Chacun sa voie, tenue toute seule : toi, tu gères le gaz et la boîte.',
     etapes: [
-      { texte: 'Aux feux, appuie sur « Gaz » par petits coups pour garder l’aiguille dans le vert. Au feu vert, tiens-le à fond.', cible: '.drive-pave-gaz' },
-      { texte: 'Garde « Gaz », et touche « Rapport » quand l’aiguille entre dans le vert. Trop tôt ou trop tard, tu perds du temps.', cible: '.rodeo-rapport' },
+      { texte: 'Appuie sur « Gaz » quand le deuxième feu rouge s’allume, et ne lâche plus : au feu vert, le départ est parfait.', cible: '.drive-pave-gaz' },
+      { texte: 'Garde « Gaz », et touche « Rapport » dès qu’il s’allume : l’aiguille entre dans le vert. Trop tôt ou trop tard, tu perds du temps.', cible: '.rodeo-rapport' },
       { texte: 'Tu as deux NOS. En deuxième, laisse remonter l’aiguille dans le bleu, puis envoie. En première, il est gâché.', cible: '.rodeo-pave .drive-nos' },
       { texte: 'Pas touche à « Rapport » avant le vert : c’est un faux départ, et tu restes sur place une demi-seconde.' },
       { texte: 'Au clavier : flèche du haut pour le gaz, E pour le rapport, Espace pour le NOS. À la manette : tranche droite pour le rapport.' },

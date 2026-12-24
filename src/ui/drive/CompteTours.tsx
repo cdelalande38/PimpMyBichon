@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { vitesseLue, type DriveTrain, type Pilot, type TrainMain } from '../../drive/contrat.ts';
-import { zoneDe } from '../../drive/boite.ts';
+import { passageDuRapport, zoneDe } from '../../drive/boite.ts';
 import { liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 
 /**
@@ -86,7 +86,7 @@ function Cadran({ zones, main }: { zones: Zones; main: TrainMain | null }) {
       {!main && <path className="ct-zone" data-zone="vert" d={arc(zones.vert, zones.orange, zones.max, C.r)} />}
       {!main && <path className="ct-zone" data-zone="orange" d={arc(zones.orange, zones.rouge, zones.max, C.r)} />}
       {main &&
-        (['depart', 'passage', 'nos'] as const).flatMap((zone) =>
+        (['depart', 'premier', 'passage', 'nos'] as const).flatMap((zone) =>
           (['correct', 'parfait'] as const).map((part) => (
             <path key={zone + part} className="ct-main" data-zone={zone} data-part={part} d={arc(main[zone][part][0], main[zone][part][1], zones.max, zone === 'nos' ? C.r - 7 : C.r)} />
           )),
@@ -155,7 +155,7 @@ export function CompteTours({ main = false }: { main?: boolean }) {
     const zone = train ? zoneDe(rpm, z) : 'bas';
     const shift = train?.shifting ?? false;
     // Témoin : il est temps de passer (orange sur un rapport qui n'est pas le dernier), ou zone rouge.
-    const light = !train ? false : train.main && main ? train.gear < train.gears && rpm >= train.main.passage.parfait[0] : (zone === 'orange' && train.gear < train.gears) || zone === 'rouge';
+    const light = !train ? false : train.main && main ? train.gear < train.gears && rpm >= passageDuRapport(train.main, train.gear).parfait[0] : (zone === 'orange' && train.gear < train.gears) || zone === 'rouge';
     const nos = train?.nos ?? false;
     if (zone !== memo.zone) el.dataset.zone = memo.zone = zone;
     if (shift !== memo.shift) el.dataset.passage = String((memo.shift = shift));

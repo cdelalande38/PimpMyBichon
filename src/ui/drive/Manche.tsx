@@ -466,8 +466,9 @@ function appliquerPedales(doigts: Map<number, AppuiPouce>) {
 
 /** Les pédales suivent le pouce. Un détour vers Drift ou NOS conserve les gaz, sans répéter
  * l'impulsion tant qu'on reste sur la touche ; Drift se tient, plein gaz, même appuyé d'emblée. Le manche
- * gauche est capturé indépendamment. */
-export function usePave() {
+ * gauche est capturé indépendamment. `retenu` (rodéo, des boutons ronds loin l'un de l'autre) : un pouce qui déborde
+ * du bouton le tient encore, jusqu'à se lever. */
+export function usePave(retenu = false) {
   const touches = useRef(new Map<number, AppuiPouce>());
   useEffect(() => {
     const doigts = touches.current;
@@ -517,7 +518,7 @@ export function usePave() {
       // Sous capture, event.target reste le pavé. La cible réelle suit les contours CSS des boutons.
       const cible = document.elementFromPoint(event.clientX, event.clientY);
       if (!event.currentTarget.contains(cible)) {
-        lever(event);
+        if (!retenu) lever(event);
         return;
       }
       const zone = commandeSousLePouce(cible);

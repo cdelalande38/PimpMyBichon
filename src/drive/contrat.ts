@@ -90,8 +90,10 @@ export interface DriveInput {
    * réserve suffisante) ; absent ou inchangé : rien.
    */
   nos?: number;
-  /** Boîte à la main (ligne droite départ arrêté) : le joueur passe ses rapports et dose son régime au feu vert. Absent ou faux : boîte automatique. */
+  /** Boîte à la main (ligne droite départ arrêté) : le joueur passe ses rapports et choisit quand monter en régime aux feux. Absent ou faux : boîte automatique. */
   manuelle?: boolean;
+  /** Boîte à la main sans les aides du départ (régulateur sur la ligne, première plus facile à quitter) : l'adversaire et le banc, dont les fautes sont voulues. */
+  sansAide?: boolean;
   /** « Rapport suivant » : compteur d'appuis, comme `nos` ; ignoré sans `manuelle`. */
   rapport?: number;
   /** Direction assistée : écart à l'axe (m, positif à gauche) à tenir, à la place de la trajectoire et du manche. */
@@ -210,6 +212,8 @@ export interface DriveTrain {
 }
 
 export interface TrainMain {
+  /** Où quitter la première, puis les autres rapports (src/drive/boite.ts, `passageDuRapport`). */
+  readonly premier: FenetreRegime;
   readonly passage: FenetreRegime;
   readonly depart: FenetreRegime;
   readonly nos: FenetreRegime;

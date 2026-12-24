@@ -24,8 +24,10 @@ export interface EntreeBoite {
   charge: number;
   /** Frein appuyé : l'accélérateur est relâché. */
   frein: boolean;
-  /** Boîte à la main : aucun rapport ne monte tout seul (`monterALaMain`), et le moteur monte librement à l'arrêt. */
+  /** Boîte à la main : aucun rapport ne monte tout seul (`monterALaMain`), et le moteur monte librement à l'arrêt, jusqu'au régulateur de départ. */
   manuelle?: boolean;
+  /** Sans ce régulateur (`DriveInput.sansAide`). */
+  sansAide?: boolean;
 }
 
 export interface SortieBoite extends EtatBoite {
@@ -96,7 +98,13 @@ export function pasBoite(etat: EtatBoite, entree: EntreeBoite, boite: BoiteSpec,
 
   // À l'arrêt : premier rapport, débrayé ; un coup d'accélérateur fait monter un peu le régime.
   if (v < VITESSE_ARRET) {
-    if (entree.manuelle) return rendre(1, suivre(regime, ralenti + (boite.rupteur - ralenti) * charge, pas, DEPART_MAIN.reponse), 0, charge);
+    if (entree.manuelle) {
+      const D = DEPART_MAIN;
+      const vise = ralenti + (boite.rupteur - ralenti) * charge;
+      if (entree.sansAide) return rendre(1, suivre(regime, vise, pas, D.reponseSansAide), 0, charge);
+      const plafond = cibleDepart(boite) + D.regulateur * (boite.rupteur - boite.ralenti);
+      return rendre(1, suivre(regime, Math.min(plafond, vise), pas, D.reponse), 0, charge);
+    }
     const cible = ralenti + (Math.max(ralenti, boite.embrayage) - ralenti) * charge * 0.5;
     return rendre(1, suivre(regime, cible, pas, 0.15), 0, charge);
   }
@@ -139,18 +147,34 @@ export interface FenetreRegime {
 }
 
 /** Où passer à la main : autour du passage à plein gaz de la boîte, sans jamais aller jusqu'au rupteur. */
-export function fenetrePassage(boite: BoiteSpec): FenetreRegime {
-  const { tot, tard } = PASSAGE_MAIN;
+export function fenetrePassage(boite: BoiteSpec, { tot, tard }: Pick<typeof PASSAGE_MAIN, 'tot' | 'tard'> | typeof PASSAGE_MAIN.premier = PASSAGE_MAIN): FenetreRegime {
   const cible = boite.passagePleinGaz;
   const reste = boite.rupteur - cible;
   const bornes = (note: 'parfait' | 'correct') => [cible - tot[note] * boite.rupteur, cible + Math.min(tot[note] * boite.rupteur, tard[note] * reste)] as const;
   return { cible, parfait: bornes('parfait'), correct: bornes('correct') };
 }
 
-/** Régime à tenir au feu vert, à la main. */
+/** Où quitter la première : assez tôt pour que le pouce ait `duree` s, quand le moteur y prend `montee` tr/min par seconde, mais jamais si tôt que la boîte redescende. */
+export function fenetrePremiere(boite: BoiteSpec, montee: number): FenetreRegime {
+  const { cible, parfait, correct } = fenetrePassage(boite, PASSAGE_MAIN.premier);
+  const plancher = (boite.retrograde * MARGE_POMPAGE * boite.kmhPar1000[1]!) / boite.kmhPar1000[0]!;
+  const debut = Math.min(parfait[0], Math.max(plancher, correct[1] - PASSAGE_MAIN.premier.duree * montee));
+  return { cible, parfait: [debut, parfait[1]], correct: [Math.min(correct[0], Math.max(plancher, debut - (parfait[0] - correct[0]))), correct[1]] };
+}
+
+/** La fenêtre où quitter ce rapport à la main : celle de la première est plus large. */
+export function passageDuRapport(main: { readonly premier: FenetreRegime; readonly passage: FenetreRegime }, rapport: number): FenetreRegime {
+  return rapport === 1 ? main.premier : main.passage;
+}
+
+function cibleDepart(boite: BoiteSpec): number {
+  return boite.embrayage + DEPART_MAIN.cible * (boite.passagePleinGaz - boite.embrayage);
+}
+
+/** Régime à avoir au feu vert, à la main. */
 export function fenetreDepart(boite: BoiteSpec): FenetreRegime {
   const D = DEPART_MAIN;
-  const cible = boite.embrayage + D.cible * (boite.passagePleinGaz - boite.embrayage);
+  const cible = cibleDepart(boite);
   const plage = boite.rupteur - boite.ralenti;
   return { cible, parfait: [cible - D.parfait * plage, cible + D.parfait * plage], correct: [cible - D.correct * plage, cible + D.correct * plage] };
 }

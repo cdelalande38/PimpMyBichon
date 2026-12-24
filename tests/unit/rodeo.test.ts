@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ADVERSAIRES, NIVEAUX_DUEL } from '../../src/data/adversaires.ts';
 import { BOITE_PAR_DEFAUT, BOITES, BOITES_NOMMEES } from '../../src/data/boites.ts';
+import { slotsFor } from '../../src/data/enginePrep.ts';
+import { familleOf } from '../../src/data/moteurs.ts';
+import { cleNiveau, niveauxDe } from '../../src/data/optimisation.ts';
 import { CONDUITE_PARFAITE, NIVEAUX_DROITE, PASSAGE_MAIN, type ConduiteDroite } from '../../src/data/rodeo.ts';
 import { VEHICLES } from '../../src/data/vehicles.ts';
 import { adversaireDeDroite, createPiloteDroite, pasDroite, remettreDroite, tempsDroite } from '../../src/drive/adversaire/droite.ts';
 import { piste } from '../../src/drive/banc.ts';
-import { fenetreDepart, fenetreNos, fenetrePassage } from '../../src/drive/boite.ts';
+import { fenetreDepart, fenetreNos, fenetrePassage, passageDuRapport } from '../../src/drive/boite.ts';
+import { armerDepart, createDepart, DEPART, pasDepart, tenuSurLaLigne } from '../../src/drive/depart.ts';
 import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
 import { createPilot, performanceDe } from '../../src/drive/pilote.ts';
 import { createRail } from '../../src/drive/rail.ts';
@@ -21,11 +25,11 @@ const conduite = (auVert: number, passages: number, nos: number[] = [], moment =
   nos: { a: nos, biais: moment, hasard: 0 },
 });
 const GAZ: DriveInput = { auto: false, throttle: 1, brake: 0, lane: 0, assist: true, voie: 0, manuelle: true, rapport: 0 };
-const pilote = (id = 'cox') => createPilot(piste, performanceDe(VEHICLES.find((v) => v.id === id)!));
+const pilote = (id = 'cox', parts: Record<string, string> = {}) => createPilot(piste, performanceDe(VEHICLES.find((v) => v.id === id)!, { parts }));
 
 describe('boîte à la main', () => {
   it.each(TOUTES)('%s : les fenêtres s’emboîtent, entre le ralenti et le rupteur', (_, boite) => {
-    for (const f of [fenetrePassage(boite), fenetreDepart(boite), fenetreNos(boite)]) {
+    for (const f of [fenetrePassage(boite), fenetrePassage(boite, PASSAGE_MAIN.premier), fenetreDepart(boite), fenetreNos(boite)]) {
       const ordre = [boite.ralenti, f.correct[0], f.parfait[0], f.cible, f.parfait[1], f.correct[1], boite.rupteur];
       expect(ordre).toEqual([...ordre].sort((a, b) => a - b));
       expect(new Set(ordre).size).toBe(ordre.length);
@@ -92,6 +96,76 @@ describe('boîte à la main', () => {
       expect([main.numero, main.quoi, main.note, Math.sign(main.ecart)]).toEqual([1, 'depart', note, Math.sign(ecart) || Math.sign(main.ecart)]);
       if (ecart > 2) expect(patinage).toBeGreaterThan(0.5);
       if (ecart <= 0) expect(patinage).toBeLessThan(0.1);
+    }
+  });
+});
+
+/**
+ * Une course au pouce, image par image comme la scène : Gaz `gaz` s après l'allumage du deuxième rouge (le vert est à 1 s),
+ * puis RAPPORT `pouce` s après qu'il s'allume. Les notes du départ et du premier passage, le temps, et si la boîte a redescendu.
+ */
+function auPouce(id: string, gaz: number, { pouce = 0.4, meteo = 'sec' as Weather, parts = {} as Record<string, string> } = {}) {
+  const p = pilote(id, parts);
+  p.setWeather(meteo);
+  const { train } = p;
+  const depart = armerDepart(createDepart(), 0, false, false, 1, 400);
+  const input: DriveInput = { ...GAZ, throttle: 0, rapport: 0 };
+  const notes: { note: string; ecart: number }[] = [];
+  let allume = 0;
+  let haut = 1;
+  let redescend = false;
+  for (let i = 0; i < 40 / DT && depart.phase !== 'arrive'; i += 1) {
+    if (i * DT >= DEPART.avant + DEPART.feu + gaz) input.throttle = 1;
+    const lampe = depart.phase === 'parti' && !train.shifting && train.gear < train.gears && train.rpm >= passageDuRapport(train.main, train.gear).parfait[0];
+    allume = lampe ? allume + DT : 0;
+    if (allume > pouce) input.rapport! += 1;
+    p.setHold(tenuSurLaLigne(depart));
+    p.step(DT, input, VEHICLES.find((v) => v.id === id)!.kind);
+    if (train.main.numero > notes.length) notes.push({ note: train.main.note, ecart: train.main.ecart });
+    redescend ||= train.gear < haut;
+    haut = train.gear;
+    pasDepart(depart, DT, true, p.motion.s, piste, p.motion.finished);
+  }
+  return { auVert: notes[0]!, premier: notes[1]!, temps: depart.arrivee / 1000, redescend };
+}
+
+describe.each(VEHICLES.map((v) => v.id))('le départ d’un seul appui : %s', (id) => {
+  it('au deuxième feu rouge, un pouce pile dessus, ou qui réagit en 0,55 s au plus, part parfait ; la fenêtre dure au moins 0,55 s', () => {
+    for (const r of [0, 0.15, 0.25, 0.35, 0.45, 0.55]) expect(auPouce(id, r).auVert.note, `${r} s`).toBe('parfait');
+    let images = 0;
+    for (let r = -0.3; r < 1; r += DT) if (auPouce(id, r).auVert.note === 'parfait') images += 1;
+    expect(images * DT).toBeGreaterThanOrEqual(0.55);
+  });
+
+  it('tenu dès le premier feu, ou bien avant : bon départ, jamais « Ça patine »', () => {
+    for (const r of [-1.8, -1, -0.7, -0.4]) {
+      const { note, ecart } = auPouce(id, r).auVert;
+      expect(note, `${r} s`).toBe('correct');
+      expect(ecart).toBeGreaterThan(0);
+    }
+  });
+
+  it('Gaz oublié au vert : moteur étouffé, mais la course se rattrape', () => {
+    const oubli = auPouce(id, 1.3);
+    expect(oubli.auVert.note).toBe('rate');
+    expect(oubli.auVert.ecart).toBeLessThan(0);
+    expect(oubli.temps - auPouce(id, 0.35).temps).toBeLessThan(0.75);
+  });
+
+  it.each(['sec', 'pluie'] as const)('%s : RAPPORT touché 0,4 s après qu’il s’allume, la première est bien passée', (meteo) => {
+    for (const pouce of [0, 0.2, 0.4]) expect(auPouce(id, 0.35, { pouce, meteo }).premier.note, `${pouce} s`).not.toBe('rate');
+  });
+
+  it('moteur préparé, jusqu’au plus poussé : la première laisse le même temps au pouce, sans faire redescendre la boîte', () => {
+    const vehicule = VEHICLES.find((v) => v.id === id)!;
+    const postes = slotsFor(vehicule.engine).filter((slot) => slot.effect === 'ratio');
+    const pieces = (familleOf(vehicule)?.pieces ?? []).flatMap((piece) => niveauxDe(piece).slice(-1).map((n) => [cleNiveau(piece.id), n.id]));
+    const tout = Object.fromEntries([...postes.map((slot) => [slot.id, slot.options.at(-1)!.id]), ...pieces]);
+    for (const parts of [...postes.flatMap((slot) => slot.options.map((o) => ({ [slot.id]: o.id }))), tout]) {
+      for (const pouce of [0, 0.2, 0.4]) {
+        const { premier, redescend } = auPouce(id, 0.35, { pouce, parts });
+        expect([premier.note === 'rate', redescend], `${JSON.stringify(parts)} ${pouce} s`).toEqual([false, false]);
+      }
     }
   });
 });
