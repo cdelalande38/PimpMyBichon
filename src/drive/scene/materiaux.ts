@@ -60,6 +60,9 @@ export const MAX_VOILIERS = 12;
  */
 export const LAMP_FADE = 0.35;
 
+/** Reflet le plus fort (lumière linéaire) sous lequel une lampe est sautée : moins d'un niveau d'image sur 255. */
+const LAMPE_INVISIBLE = '0.0004';
+
 /** Enseignes au néon les plus proches dont la lumière colorée est calculée au sol et sur les murs. */
 export const MAX_NEONS = 6;
 
@@ -1347,38 +1350,48 @@ const OUTPUT_PATCH = /* glsl */ `
   #ifdef PMB_LAMPS
   {
     float shin = mix( 12.0, 340.0, pmbGloss );
-    vec3 sum = vec3( 0.0 );
     // Au sec, l'enrobé ne renvoie qu'une lueur étalée ; le reflet net des lampes vient avec l'eau.
     #ifdef PMB_WET
     float specWet = 0.18 + 0.82 * pmbWetA;
     #else
     float specWet = 1.0;
     #endif
+    float eclat = pmbF * shin * 0.012 * PMB_LAMP_SPEC * specWet;
+    float nv = dot( pmbNw, pmbV );
+    float diffus = 0.0;
+    float reflet = 0.0;
     for ( int i = 0; i < ${MAX_LAMPS}; i ++ ) {
       if ( i >= pmbLampCount ) break;
-      vec2 w = pmbLampW[ i ];
       vec3 Lv = pmbLamps[ i ] - pW;
       float d2 = dot( Lv, Lv );
-      vec3 L = Lv * inversesqrt( d2 );
       float att = 64.0 / max( d2, 16.0 );
-      float down = smoothstep( 0.32, 0.86, L.y );
-      float ndl = max( dot( pmbNw, L ), 0.0 );
-      sum += diffuseColor.rgb * ndl * att * down * PMB_LAMP_DIFFUSE * w.y;
-      vec3 H = normalize( L + pmbV );
-      sum += vec3( pmbF * pow( max( dot( pmbNw, H ), 0.0 ), shin ) * att * shin * 0.012 * PMB_LAMP_SPEC * ( 0.3 + 0.7 * down ) * w.x * specWet );
+      // Hors du faisceau (il éclaire vers le bas) et trop loin pour un reflet qui se voie : la plupart des lampes d'un mur.
+      if ( eclat * att < ${LAMPE_INVISIBLE} && ( Lv.y < 0.0 || Lv.y * Lv.y < 0.1024 * d2 ) ) continue;
+      vec2 w = pmbLampW[ i ];
+      float il = inversesqrt( d2 );
+      float nl = dot( pmbNw, Lv ) * il;
+      float down = smoothstep( 0.32, 0.86, Lv.y * il );
+      diffus += max( nl, 0.0 ) * att * down * w.y;
+      // Demi-vecteur sans le normaliser : |L + V|² = 2 + 2 L.V.
+      float nh = ( nl + nv ) * inversesqrt( max( 2.0 + 2.0 * dot( Lv, pmbV ) * il, 1e-4 ) );
+      reflet += pow( max( nh, 0.0 ), shin ) * att * ( 0.3 + 0.7 * down ) * w.x;
     }
-    pmbExtra += sum * pmbLampColor;
+    pmbExtra += ( diffuseColor.rgb * ( diffus * PMB_LAMP_DIFFUSE ) + reflet * eclat ) * pmbLampColor;
     // Enseignes au néon proches : leur lumière colorée sur la chaussée et les murs, et son reflet.
-    vec3 neon = vec3( 0.0 );
+    vec3 neonDiffus = vec3( 0.0 );
+    vec3 neonReflet = vec3( 0.0 );
     for ( int i = 0; i < ${MAX_NEONS}; i ++ ) {
       if ( i >= pmbNeonCount ) break;
       vec3 Lv = pmbNeons[ i ] - pW;
       float d2 = dot( Lv, Lv );
-      vec3 L = Lv * inversesqrt( d2 );
-      float att = 10.0 / max( d2, 3.0 );
-      vec3 H = normalize( L + pmbV );
-      neon += pmbNeonColors[ i ] * att * pmbNeonW[ i ] * ( diffuseColor.rgb * max( dot( pmbNw, L ), 0.0 ) * PMB_LAMP_DIFFUSE * 0.6 + vec3( pmbF * pow( max( dot( pmbNw, H ), 0.0 ), shin ) * shin * 0.012 * PMB_LAMP_SPEC * specWet ) );
+      float il = inversesqrt( d2 );
+      float nl = dot( pmbNw, Lv ) * il;
+      vec3 force = pmbNeonColors[ i ] * ( 10.0 / max( d2, 3.0 ) * pmbNeonW[ i ] );
+      float nh = ( nl + nv ) * inversesqrt( max( 2.0 + 2.0 * dot( Lv, pmbV ) * il, 1e-4 ) );
+      neonDiffus += force * max( nl, 0.0 );
+      neonReflet += force * pow( max( nh, 0.0 ), shin );
     }
+    vec3 neon = diffuseColor.rgb * neonDiffus * ( PMB_LAMP_DIFFUSE * 0.6 ) + neonReflet * eclat;
     pmbExtra += neon;
   }
   #endif
