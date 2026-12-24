@@ -73,7 +73,7 @@ export const MOTRICITE = {
  * Part de l'adhérence d'un essieu prise par un freinage plein : à l'avant, à l'arrière (répartiteur
  * vers l'avant : l'arrière garde de quoi tenir la courbe).
  */
-export const FREINAGE = { avant: 0.85, arriere: 0.45 } as const;
+export const FREINAGE = { avant: 0.7, arriere: 0.45 } as const;
 
 /**
  * Survirage, à la main seulement (bicyclette simplifiée, dans le repère de la route) : chaque essieu
@@ -87,6 +87,7 @@ export const FREINAGE = { avant: 0.85, arriere: 0.45 } as const;
  *   `reportMax` (part de la charge) : en levant le pied ou en freinant l'arrière perd, en accélérant
  *   l'avant perd (sous-virage) et l'arrière ne gagne que `gainArriere` du report (la poussée lui prend
  *   plus qu'elle ne lui donne : survirage de puissance).
+ * - `gazMax` : part de l'adhérence que la poussée prend au plus aux roues motrices : à fond, braqué, la voiture tourne encore.
  * - `pivot` : accélération de la dérive, rad/s² par m/s² d'écart entre l'avant et l'arrière.
  * - `raideur` : ce que l'arrière rend en accélération latérale, par radian de dérive (en part de
  *   l'adhérence), tant qu'il tient : la dérive se referme seule quand l'arrière reprend.
@@ -100,8 +101,9 @@ export const FREINAGE = { avant: 0.85, arriere: 0.45 } as const;
  * - `moto` : dérive la plus forte d'une moto (rad) et raideur de son retour : la roue arrière glisse un
  *   peu, jamais de tête-à-queue.
  * - `glisse` : dérive qui fait un glissement plein pour le son de dérapage (rad).
- * - `bord` : au contact du bord, la dérive se referme en `bord` s, et encore `bordTenu` s après (sans quoi le
- *   coin, dégagé, revient toucher au sous-pas suivant : la caisse tremblait le long du trottoir).
+ * - `choc` : à partir de là (de 0 à 1 : angle d'arrivée sur l'obstacle, de 8,6° à 16,6°, fois la vitesse, pleine à
+ *   12 m/s), un contact est un vrai choc : la dérive se referme en `bord` s, et encore `bordTenu` s après. En dessous, un
+ *   frôlement : la caisse glisse le long, la glisse continue.
  */
 export const SURVIRAGE = {
   equilibre: 1.08,
@@ -109,6 +111,7 @@ export const SURVIRAGE = {
   reportTau: 0.2,
   reportMax: 0.2,
   gainArriere: 0.25,
+  gazMax: 0.85,
   pivot: 1,
   raideur: 8,
   amortissement: 0.8,
@@ -118,6 +121,7 @@ export const SURVIRAGE = {
   remise: { vitesse: 2.5, tau: 0.8 },
   moto: { max: 0.3, raideur: 14 },
   glisse: 0.35,
+  choc: 0.2,
   bord: 0.35,
   bordTenu: 0.15,
 } as const;
@@ -161,10 +165,10 @@ export const DRIFT = {
   montee: 0.12,
   vitesseMin: 9,
   vitesseFin: 4,
-  braquageMin: 0.5,
+  braquageMin: 0.67,
   amorce: 0.5,
   blocage: 0.3,
-  freinMain: { vitesse: 7, manche: 0.16, appui: 1.4, duree: 0.56, limite: 0.75, perte: 2, rayon: 250, freine: 20, bascule: 0.8 },
+  freinMain: { vitesse: 7, manche: 0.16, appui: 1.4, duree: 0.56, limite: 0.75, perte: 2, rayon: 250, freine: 20, bascule: 0.89 },
   angle: 0.6,
   virage: 2.5,
   braquage: 1.5,

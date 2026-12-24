@@ -37,6 +37,8 @@ export interface RailPose {
   lanes: number;
   /** Largeur de la chaussée, en mètres. */
   width: number;
+  /** Demi-largeur de la chaussée dessinée : là où est la bordure (m ; absent : la moitié de `width`). */
+  rive?: number;
   /** Place où rouler au-delà du bord de la chaussée, à gauche et à droite (m ; `MapRoute.bords`, 0 ou absent : obstacle au bord). */
   libreGauche?: number;
   libreDroite?: number;
@@ -149,6 +151,10 @@ export interface DriveMotion {
   drift?: number;
   /** L'impulsion d'un appui sur DRIFT (ou d'un coup de frein) : 0 aucune, 1 elle lance la glisse, 2 elle en relance une déjà partie. */
   elan?: 0 | 1 | 2;
+  /** Vrai choc contre un obstacle au dernier pas (assez de face, assez vite) : lui seul coupe la glisse et perd le drift. */
+  choc?: boolean;
+  /** Bordures de trottoir montées depuis le départ (la secousse, la vibration du téléphone). */
+  montees?: number;
   /**
    * Patinage des roues motrices, de 0 (elles tiennent) à 1 (elles patinent franchement), adouci : la
    * poussée du moteur dépasse la motricité (départ plein gaz, surtout sous la pluie ou sur la neige).

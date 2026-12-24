@@ -237,7 +237,7 @@ describe('à la main', () => {
         expect(m.offset).toBeGreaterThanOrEqual(lim[0] - 1e-9);
         expect(m.offset).toBeLessThanOrEqual(lim[1] + 1e-9);
       }
-      expect(worst).toBeLessThanOrEqual(PILOT.manual.lateral + 1e-6);
+      expect(worst).toBeLessThanOrEqual(PILOT.manual.lateral * PILOT.free.tenue + 1e-6);
       expect(rubbed).toBeGreaterThan(0);
     }
   });

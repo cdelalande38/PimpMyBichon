@@ -200,14 +200,14 @@ describe('score des drifts', () => {
     expect(e.points - pts).toBeLessThan(2);
   });
 
-  it('le bord perd le drift en cours et deux crans ; la toupie remet tout à 1', () => {
+  it('un vrai choc perd le drift en cours et deux crans ; la toupie remet tout à 1', () => {
     const e = createEtatDrift();
     rouler(e, 5, 0.5);
     rouler(e, 0.6, 0);
     const avant = e.total;
     expect(e.mult).toBe(4);
     rouler(e, 0.5, 0.5);
-    rouler(e, P.bordMax + DT, 0.5, 15, -1);
+    pasDrift(e, DT, 0.5, 15, -1, 3, 0, true);
     expect(e.total).toBe(avant);
     expect(e.dernier).toBeLessThan(0);
     expect(e.cote).toBe(0);
@@ -225,33 +225,35 @@ describe('score des drifts', () => {
     // Jamais sous 1.
     const f = createEtatDrift();
     rouler(f, 1, 0.5);
-    rouler(f, P.bordMax + DT, 0.5, 15, 1);
+    pasDrift(f, DT, 0.5, 15, 1, 3, 0, true);
     expect(f.mult).toBe(1);
   });
 
-  it('un frôlement du bord ne perd rien ; le long d’un trottoir, un seul drift perdu, sans clignoter (retour du 19 novembre 2026)', () => {
+  it('un frôlement du bord ne coûte rien ; le long d’un mur, plus rien ne se paie, et le compteur ne clignote pas (retours des 19 novembre et 23 décembre 2026)', () => {
     const e = createEtatDrift();
     rouler(e, 1, 0.5);
     const pts = e.points;
     rouler(e, 3 * DT, 0.5, 15, 1);
     expect(e.cote).toBe(1);
-    expect(e.points).toBe(pts);
+    expect(e.points).toBeGreaterThan(pts);
     rouler(e, 1, 0.5);
     expect(e.points).toBeGreaterThan(pts);
     expect(e.fins).toBe(0);
-    // Caisse en travers contre le trottoir pendant 2 s, contact franc ou haché d'une image à l'autre : un seul
-    // drift perdu, et aucun ne recommence tant que le contact n'est pas oublié.
+    // Caisse en travers contre le mur pendant 5 s, contact franc ou haché d'une image à l'autre : le drift finit, compté,
+    // aucun ne recommence tant que le contact n'est pas oublié, et le mur ne rapporte plus rien passé `frole`.
     for (const hache of [false, true]) {
       const f = createEtatDrift();
       rouler(f, 1, 0.5);
       let commences = 0;
-      for (let i = 0; i < 2 / DT; i += 1) {
+      for (let i = 0; i < 5 / DT; i += 1) {
         const avant = f.cote;
         pasDrift(f, DT, 0.5, 15, hache && i % 2 === 1 ? 0 : -1, 3, 0);
         if (avant === 0 && f.cote !== 0) commences += 1;
       }
       expect(f.fins).toBe(1);
-      expect(f.dernier).toBeLessThan(0);
+      expect(f.dernier).toBeGreaterThan(0);
+      // Les 5 s au large en vaudraient plus de mille.
+      expect(f.total).toBeLessThan(250);
       expect(commences).toBe(0);
       // Dégagé, toujours en travers : un nouveau drift repart, une fois le contact oublié.
       rouler(f, 2, 0.5);

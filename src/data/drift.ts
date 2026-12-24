@@ -15,9 +15,10 @@
 // cran vaut pour les points à venir. Il se garde `enchainement` s sans drift payé, d'un virage à l'autre. Marteler DRIFT
 // ne paie pas : l'impulsion d'un appui ne remplit pas la jauge, et relancer une glisse déjà partie la vide, sans points.
 //
-// Rester au bord (`bordMax` s de contact cumulé : un frôlement ne coûte que les points de l'instant) perd le drift en
-// cours et `bordCrans` crans ; partir en tête-à-queue (au-delà de `toupie`) perd aussi toute la chaîne ; tant qu'on y
-// est, aucun drift ne commence. Le compteur ne montre un drift (en cours, compté ou perdu) qu'à partir de `affichage`
+// Frôler le bord ne coûte rien, rouler sur le trottoir non plus ; un vrai choc (`SURVIRAGE.choc`, src/data/adherence.ts)
+// perd le drift en cours et `bordCrans` crans ; partir en tête-à-queue (au-delà de `toupie`) perd aussi toute la chaîne.
+// Longer un mur ne paie pas : au-delà de `frole` s de contact cumulé (compté jusqu'à `bordMax`, oublié deux fois moins
+// vite), plus de points, et le drift finit, compté ; tant qu'on y est, aucun ne commence. Le compteur ne montre un drift (en cours, compté ou perdu) qu'à partir de `affichage`
 // points : pas de « 2 » qui clignote.
 //
 // Paliers des médailles : simulés par `npm run courses:drift` (tools/courses/paliers-drift.mjs,
@@ -42,6 +43,7 @@ export const POINTS_DRIFT = {
   enchainement: 1.5,
   multMax: 5,
   toupie: SURVIRAGE.teteAQueue,
+  frole: 0.2,
   bordMax: 0.3,
   bordCrans: 2,
   affichage: 15,

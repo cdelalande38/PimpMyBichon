@@ -90,7 +90,7 @@ function amener(pilot: PilotWithProfile, kind: 'car' | 'bike', kmh: number, s: n
 }
 
 /** Coup de frein de `seconds` s, manche poussé de `plus` au-delà de l'axe, puis relâché (la glisse part au relâché). */
-function coup(pilot: PilotWithProfile, kind: 'car' | 'bike', seconds = 0.15, plus = -0.5, assist = false): void {
+function coup(pilot: PilotWithProfile, kind: 'car' | 'bike', seconds = 0.15, plus = -0.65, assist = false): void {
   for (let t = 0; t < seconds - 1e-9; t += DT) pas(pilot, kind, 0, 1, plus, assist);
   pas(pilot, kind, 0, 0, plus, assist);
 }
@@ -112,7 +112,7 @@ describe('drift au frein', () => {
     const essai = (seconds: number, ligneDroite: boolean) => {
       const { pilot, kind } = pilotOf('concept');
       amener(pilot, kind, 60, ligneDroite ? 150 : ENTREE + 15);
-      coup(pilot, kind, seconds, ligneDroite ? 0 : -0.5);
+      coup(pilot, kind, seconds, ligneDroite ? 0 : -0.65);
       const glisse = pilot.glisse;
       return { glisse, max: tenir(pilot, kind, 1).max, pilot };
     };
@@ -162,7 +162,7 @@ describe('drift au frein', () => {
   it('en ligne droite, plein gaz, la glisse s’éteint d’elle-même (pas de glisse sans fin)', () => {
     const { pilot, kind } = pilotOf('concept');
     amener(pilot, kind, 70, 120);
-    coup(pilot, kind, 0.15, -0.6);
+    coup(pilot, kind, 0.15, -0.75);
     expect(pilot.glisse).toBe(1);
     let finie = -1;
     for (let t = 0; t < 4; t += DT) {
@@ -182,7 +182,8 @@ describe('drift au frein', () => {
     tenir(pilot, kind, 0.8);
     let droite = -1;
     for (let t = 0; t < 3; t += DT) {
-      pas(pilot, kind, 0.6, 0, 0.6);
+      // Franchement de l'autre côté du virage.
+      pas(pilot, kind, 0.6, 0, 1.2);
       if (droite < 0 && Math.abs(pilot.motion.drift ?? 0) < 0.05) droite = t;
     }
     relever(`concept, sec : contre-braqué (gaz 0,6) → droite en ${droite.toFixed(2)} s`);
@@ -203,7 +204,7 @@ describe('drift au frein', () => {
   it('direction assistée : l’aide tient l’angle, sous le tête-à-queue', () => {
     const { pilot, kind } = pilotOf('concept');
     amener(pilot, kind, 60, ENTREE + 15, true);
-    coup(pilot, kind, 0.15, -0.9, true);
+    coup(pilot, kind, 0.15, -1.2, true);
     expect(pilot.glisse).toBe(1);
     tenir(pilot, kind, 0.8, 1, 0, true);
     const tenue = tenir(pilot, kind, 2, 1, 0, true);
@@ -239,7 +240,7 @@ describe('drift au frein', () => {
 });
 
 // Tableau mesuré (hors navigateur) : sur un lacet de Monaco (ville) et une courbe rapide du plateau Matheysin, un
-// coup de frein type (0,15 s, manche poussé de 0,5 vers l'intérieur) à l'entrée du virage, puis plein gaz en
+// coup de frein type (0,15 s, manche poussé de 0,65 vers l'intérieur) à l'entrée du virage, puis plein gaz en
 // suivant l'axe de la route : l'angle le plus fort, la durée de glisse (dérive d'au moins 10°), le bord, le
 // tête-à-queue ; pour une propulsion (la Cox), une traction (le van) et une moto (la sportive), par météo.
 // Écrit dans la sortie du test et dans le fichier que nomme PMB_RELEVES.
@@ -265,7 +266,7 @@ describe.skipIf(!existsSync(fichierCarte(CARTES.lacet)) || !existsSync(fichierCa
           pilot.reset(virage.debut - 150);
           amener(pilot, kind, kmh * (meteo === 'neige' ? 0.75 : 1), virage.debut + 3);
           const vitesse = pilot.motion.speed * 3.6;
-          coup(pilot, kind, 0.15, -virage.sens * 0.5);
+          coup(pilot, kind, 0.15, -virage.sens * 0.65);
           const lancee = pilot.glisse !== 0;
           let max = 0;
           let glisse = 0;
@@ -313,7 +314,7 @@ describe.skipIf(!existsSync(fichierCarte('monaco-ville')))('drift : le long du t
       input.steer = Math.max(-1, Math.min(1, 2 * mancheVersAxe(pilot, pilot.rail.poseAt(pilot.motion.s, pose).curvature)));
       const m = pilot.step(DT, input, kind);
       if (pilot.contact !== 0) bord += DT;
-      pasDrift(e, DT, m.drift ?? 0, m.speed, pilot.contact, 3, m.elan ?? 0);
+      pasDrift(e, DT, m.drift ?? 0, m.speed, pilot.contact, 3, m.elan ?? 0, m.choc === true);
       if (cote === 0 && e.cote !== 0) commences += 1;
       if (e.fins !== fins && e.dernier < 0) perdus += 1;
       cote = e.cote;
@@ -433,7 +434,8 @@ describe('DRIFT tenu', () => {
     for (let t = 0; t < 30 && pilot.glisse !== 0; t += DT) pasTenu(pilot, kind, true);
     expect(pilot.glisse).toBe(0);
     let repart = false;
-    for (let t = 0; t < 4; t += DT) {
+    // Avant la courbe : dedans, plein gaz et braqué, la caisse partirait d'elle-même.
+    for (let t = 0; t < 2.5; t += DT) {
       pasTenu(pilot, kind, true, -0.4);
       repart ||= pilot.glisse !== 0;
     }
@@ -442,7 +444,7 @@ describe('DRIFT tenu', () => {
     expect(pilot.motion.speed).toBeGreaterThan(DRIFT.freinMain.vitesse);
     pasTenu(pilot, kind, false);
     pilot.demanderDrift?.();
-    pasTenu(pilot, kind, true, -0.4);
+    pasTenu(pilot, kind, true, -2);
     expect(pilot.glisse).not.toBe(0);
   });
 

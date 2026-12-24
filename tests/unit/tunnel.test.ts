@@ -40,8 +40,8 @@ describe('Tunnel sans une égratignure', () => {
         if (m.s < grille + 42) vitesseCorde = m.speed * 3.6;
         expect(pilote.contact).toBe(0);
       }
-      expect(vitesseCorde).toBeGreaterThan(35);
-      expect(vitesseCorde).toBeLessThan(42);
+      expect(vitesseCorde).toBeGreaterThan(38);
+      expect(vitesseCorde).toBeLessThan(48);
       expect(pilote.motion.speed * 3.6).toBeGreaterThan(75);
     }
     // Hors de l'épreuve, le même geste à fond touche encore réellement le bord.

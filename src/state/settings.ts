@@ -17,7 +17,7 @@ export interface Settings {
   autoPlay: boolean;
   /** Taille du texte de l'interface. */
   textSize: TextSize;
-  /** Le téléphone vibre un coup quand un drift est compté, gagne un cran ou se perd (là où il sait vibrer). */
+  /** Le téléphone vibre un coup quand un drift est compté, gagne un cran ou se perd, et quand une roue monte sur un trottoir (là où il sait vibrer). */
   vibrations: boolean;
 }
 

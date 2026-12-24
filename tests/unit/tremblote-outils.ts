@@ -14,7 +14,7 @@ import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import * as cameras from '../../src/drive/cameras.ts';
 import { cameraFeel, cameraShot, chase, createShot, guardShot, type GroundSampler } from '../../src/drive/cameras.ts';
 import type { CameraId, DriveInput, Rail, RailPose, VehicleFrame, Weather } from '../../src/drive/contrat.ts';
-import { courbureBraquage, createPilot, performanceDe, PILOT, sampleLine, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { createPilot, performanceDe, sampleLine, volantPour, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 import { addRoleMesh, createChunkRelief, Relief } from '../../src/drive/scene/relief.ts';
 import { stepOf } from '../../src/drive/scene/profil.ts';
@@ -208,8 +208,7 @@ function jouer(joueur: Joueur, pilot: PilotWithProfile, pose: RailPose, input: D
   const lead = m.s + v * 0.5;
   const e = sampleLine(pilot.line.offset, pilot.line, lead) - m.offset;
   const want = pose.curvature + (2 * e) / Math.max(25, v * v * 0.6) - (m.yaw ?? 0) / Math.max(4, v * 0.5);
-  const full = Math.min(courbureBraquage(kind), (PILOT.free.fullGrip * Math.max(1, pilot.performance.grip)) / Math.max(16, v * v));
-  let u = -Math.sign(want) * Math.pow(Math.min(1, Math.abs(want) / full), 1 / PILOT.free.expo);
+  let u = volantPour(want, v, pilot.performance.grip, kind);
   if (joueur === 'bord') u = pose.curvature > 0 ? 0.35 : -0.35;
   u += thumb;
   // Le manche de l'écran arrondit au centième.

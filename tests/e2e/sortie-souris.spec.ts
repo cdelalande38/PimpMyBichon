@@ -19,7 +19,8 @@ test('à la souris, corriger la trajectoire sans quitter les gaz ni changer brut
   await expect(manche).toHaveAttribute('data-placement', '0.00');
   await expect(manche).toHaveAttribute('data-gaz', '1.00');
   await page.mouse.move(x - 44, y - 100);
-  await expect(manche).toHaveAttribute('data-placement', '-0.02');
+  // La course du manche, en proportion : c'est le pilote qui adoucit le volant autour du neutre.
+  await expect(manche).toHaveAttribute('data-placement', '-0.04');
   await expect(manche).toHaveAttribute('data-frein', '0.00');
   await page.mouse.up();
   await expect(manche).toHaveAttribute('data-actif', 'false');

@@ -43,8 +43,8 @@ describe('manche virtuel', () => {
       const x = 25*cote;
       const horizontal = lireManche(x,0).steer;
       expect(boutonManche(x,-56)).toEqual(boutonManche(x,-140));
-      expect(horizontal*cote).toBeGreaterThan(0.12);
-      expect(horizontal*cote).toBeLessThan(0.26);
+      expect(horizontal*cote).toBeGreaterThan(0.25);
+      expect(horizontal*cote).toBeLessThan(0.4);
       for (const y of [-56,-85,-140]) {
         expect(lireManche(x,y)).toEqual({throttle:1,brake:0,steer:horizontal});
         expect(lireManche(x,-y)).toEqual({throttle:0,brake:1,steer:horizontal});
@@ -94,8 +94,8 @@ describe('manette physique (disposition standard)', () => {
 it('à la souris, neutre large, sans seuil de changement de file', () => {
   for (const sens of [-1, 1]) {
     expect(directionSouris(36 * sens)).toBe(0);
-    expect(directionSouris(44 * sens) * sens).toBeCloseTo(0.021, 3);
-    expect(directionSouris(90 * sens) * sens).toBeLessThan(0.16);
+    expect(directionSouris(44 * sens) * sens).toBeCloseTo(0.039, 3);
+    expect(directionSouris(90 * sens) * sens).toBeLessThan(0.27);
     expect(directionSouris(180 * sens) * sens).toBeGreaterThan(0.5);
     expect(directionSouris(240 * sens)).toBe(sens);
   }

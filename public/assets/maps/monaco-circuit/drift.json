@@ -5,193 +5,193 @@
   "departs": {
     "ligne-droite": {
       "sec": {
-        "score": 40080,
+        "score": 42070,
         "vehicules": {
-          "bobber": 22070,
-          "concept": 48400,
-          "cox": 40080,
-          "sportive": 19350,
-          "van": 45350
+          "bobber": 24770,
+          "concept": 53460,
+          "cox": 42070,
+          "sportive": 20410,
+          "van": 49040
         }
       },
       "pluie": {
-        "score": 34040,
+        "score": 42790,
         "vehicules": {
-          "bobber": 23160,
-          "concept": 52220,
-          "cox": 45090,
-          "sportive": 21510,
-          "van": 34040
+          "bobber": 20480,
+          "concept": 55490,
+          "cox": 45750,
+          "sportive": 20480,
+          "van": 42790
         }
       },
       "neige": {
-        "score": 18040,
+        "score": 26430,
         "vehicules": {
-          "bobber": 15340,
-          "concept": 39810,
-          "cox": 36030,
-          "sportive": 18040,
-          "van": 13490
+          "bobber": 17620,
+          "concept": 49630,
+          "cox": 38790,
+          "sportive": 19860,
+          "van": 26430
         }
       }
     },
     "casino": {
       "sec": {
-        "score": 38390,
+        "score": 40560,
         "vehicules": {
-          "bobber": 22080,
-          "concept": 48090,
-          "cox": 38390,
-          "sportive": 19340,
-          "van": 44580
+          "bobber": 25260,
+          "concept": 51920,
+          "cox": 40560,
+          "sportive": 19900,
+          "van": 47490
         }
       },
       "pluie": {
-        "score": 35490,
+        "score": 41700,
         "vehicules": {
-          "bobber": 22320,
-          "concept": 49120,
-          "cox": 43730,
-          "sportive": 21380,
-          "van": 35490
+          "bobber": 20840,
+          "concept": 53570,
+          "cox": 46800,
+          "sportive": 20030,
+          "van": 41700
         }
       },
       "neige": {
-        "score": 17710,
+        "score": 26630,
         "vehicules": {
-          "bobber": 14500,
-          "concept": 37860,
-          "cox": 36450,
-          "sportive": 17710,
-          "van": 14250
+          "bobber": 17250,
+          "concept": 48310,
+          "cox": 38700,
+          "sportive": 19570,
+          "van": 26630
         }
       }
     },
     "tunnel": {
       "sec": {
-        "score": 39090,
+        "score": 40990,
         "vehicules": {
-          "bobber": 21530,
-          "concept": 44910,
-          "cox": 39090,
-          "sportive": 21500,
-          "van": 45780
+          "bobber": 24600,
+          "concept": 52130,
+          "cox": 40990,
+          "sportive": 19420,
+          "van": 48880
         }
       },
       "pluie": {
-        "score": 35090,
+        "score": 42610,
         "vehicules": {
-          "bobber": 24470,
-          "concept": 51030,
-          "cox": 44620,
-          "sportive": 22370,
-          "van": 35090
+          "bobber": 22330,
+          "concept": 52060,
+          "cox": 46710,
+          "sportive": 20100,
+          "van": 42610
         }
       },
       "neige": {
-        "score": 17660,
+        "score": 27000,
         "vehicules": {
-          "bobber": 15300,
-          "concept": 40650,
-          "cox": 35590,
-          "sportive": 17660,
-          "van": 14560
+          "bobber": 17540,
+          "concept": 49150,
+          "cox": 39170,
+          "sportive": 19660,
+          "van": 27000
         }
       }
     },
     "port": {
       "sec": {
-        "score": 39300,
+        "score": 41240,
         "vehicules": {
-          "bobber": 22390,
-          "concept": 47350,
-          "cox": 39300,
-          "sportive": 20420,
-          "van": 45290
+          "bobber": 25760,
+          "concept": 53340,
+          "cox": 41240,
+          "sportive": 19400,
+          "van": 48100
         }
       },
       "pluie": {
-        "score": 31850,
+        "score": 42540,
         "vehicules": {
-          "bobber": 22230,
-          "concept": 52000,
-          "cox": 44220,
-          "sportive": 21250,
-          "van": 31850
+          "bobber": 20840,
+          "concept": 55230,
+          "cox": 46480,
+          "sportive": 20440,
+          "van": 42540
         }
       },
       "neige": {
-        "score": 17410,
+        "score": 26990,
         "vehicules": {
-          "bobber": 15140,
-          "concept": 39130,
-          "cox": 36270,
-          "sportive": 17410,
-          "van": 14390
+          "bobber": 17760,
+          "concept": 48550,
+          "cox": 38820,
+          "sportive": 19390,
+          "van": 26990
         }
       }
     },
     "epingle-tunnel": {
       "sec": {
-        "score": 10880,
+        "score": 12090,
         "vehicules": {
-          "bobber": 6800,
-          "concept": 14200,
-          "cox": 11640,
-          "sportive": 4600,
-          "van": 10880
+          "bobber": 6590,
+          "concept": 16450,
+          "cox": 12400,
+          "sportive": 6800,
+          "van": 12090
         }
       },
       "pluie": {
-        "score": 8310,
+        "score": 10290,
         "vehicules": {
-          "bobber": 5290,
-          "concept": 13510,
-          "cox": 11180,
-          "sportive": 6500,
-          "van": 8310
+          "bobber": 6010,
+          "concept": 15920,
+          "cox": 11600,
+          "sportive": 6280,
+          "van": 10290
         }
       },
       "neige": {
-        "score": 7560,
+        "score": 9020,
         "vehicules": {
-          "bobber": 4110,
-          "concept": 8400,
-          "cox": 8560,
-          "sportive": 4030,
-          "van": 7560
+          "bobber": 4570,
+          "concept": 13020,
+          "cox": 9020,
+          "sportive": 5460,
+          "van": 9490
         }
       }
     },
     "quais-hauteurs": {
       "sec": {
-        "score": 19290,
+        "score": 20180,
         "vehicules": {
-          "bobber": 10270,
-          "concept": 20440,
-          "cox": 19290,
-          "sportive": 10620,
-          "van": 23070
+          "bobber": 11410,
+          "concept": 23730,
+          "cox": 20180,
+          "sportive": 8830,
+          "van": 24830
         }
       },
       "pluie": {
-        "score": 19300,
+        "score": 20900,
         "vehicules": {
-          "bobber": 12680,
-          "concept": 24900,
-          "cox": 23770,
-          "sportive": 9400,
-          "van": 19300
+          "bobber": 9570,
+          "concept": 27200,
+          "cox": 25050,
+          "sportive": 10310,
+          "van": 20900
         }
       },
       "neige": {
-        "score": 9220,
+        "score": 10890,
         "vehicules": {
-          "bobber": 7830,
-          "concept": 21830,
-          "cox": 19960,
-          "sportive": 9220,
-          "van": 5200
+          "bobber": 8120,
+          "concept": 25440,
+          "cox": 21840,
+          "sportive": 9290,
+          "van": 10890
         }
       }
     }

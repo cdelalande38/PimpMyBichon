@@ -61,7 +61,7 @@ export interface EtatDrift {
   dernier: number;
   /** Drifts finis ou perdus depuis le départ (l'affichage voit qu'un vient de finir). */
   fins: number;
-  /** Contact avec le bord, cumulé (s, jusqu'à `bordMax`) : monte au contact, redescend deux fois moins vite dégagé. */
+  /** Contact avec le bord, cumulé (s, jusqu'à `bordMax`) : monte au contact, redescend deux fois moins vite dégagé ; au-delà de `frole`, plus rien ne se paie. */
   bord: number;
   /** Le drift est payé plein tarif en ce moment : la route tourne de son côté. */
   virage: boolean;
@@ -140,7 +140,7 @@ export function compterDrift(e: EtatDrift): void {
   if (bon) e.mult = Math.min(P.multMax, e.mult + 1);
 }
 
-/** Bord (la chaîne baisse de `bordCrans` crans) ou tête-à-queue (elle repart à 1) : le drift en cours est perdu. */
+/** Vrai choc (la chaîne baisse de `bordCrans` crans) ou tête-à-queue (elle repart à 1) : le drift en cours est perdu. */
 export function perdreDrift(e: EtatDrift, toupie: boolean): void {
   if (e.cote === 0) return;
   e.dernier = -pointsEnCours(e);
@@ -153,9 +153,10 @@ export function perdreDrift(e: EtatDrift, toupie: boolean): void {
 
 /**
  * Un pas de `dt` s : dérive de la caisse `angle` (rad, positive à gauche), vitesse (m/s), bord touché
- * (`contact` ≠ 0), côtés payés ici (`cotesPayes`), impulsion en cours (`DriveMotion.elan`). Rien d'alloué.
+ * (`contact` ≠ 0), côtés payés ici (`cotesPayes`), impulsion en cours (`DriveMotion.elan`), vrai choc contre le bord
+ * (`DriveMotion.choc`). Rien d'alloué.
  */
-export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: number, contact: number, payes: number, elan: number): EtatDrift {
+export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: number, contact: number, payes: number, elan: number, choc = false): EtatDrift {
   const P = POINTS_DRIFT;
   if (!(Number.isFinite(dt) && dt > 0)) return e;
   const a = Number.isFinite(angle) ? angle : 0;
@@ -163,15 +164,16 @@ export function pasDrift(e: EtatDrift, dt: number, angle: number, vitesse: numbe
   const touche = contact !== 0 && Number.isFinite(contact);
   const toupie = Math.abs(a) > P.toupie;
   e.bord = touche ? Math.min(P.bordMax, e.bord + dt) : Math.max(0, e.bord - dt / 2);
-  // Un frôlement ne perd rien ; un contact qui dure (`bordMax`), ou la toupie, perd le drift.
-  if (e.cote !== 0 && (toupie || e.bord >= P.bordMax)) {
+  if (choc) e.bord = P.bordMax;
+  // Seul un vrai choc, ou la toupie, perd le drift (retour du 23 décembre 2026 : « dès qu'on frôle les bords ça casse le drift »).
+  if (e.cote !== 0 && (toupie || choc)) {
     perdreDrift(e, toupie);
     return e;
   }
-  // Au bord ou en toupie, pas de points ; un nouveau drift attend que le contact soit oublié (`bord` à 0) : relancé
-  // aussitôt, il était perdu à l'image suivante (le compteur clignotait entre 0, 2 et « Perdu » tout le long d'un
-  // trottoir, retour du 19 novembre 2026).
-  const glisse = Math.abs(a) >= P.angleMin && v >= P.vitesseMin && !touche && !toupie && (e.cote !== 0 || e.bord === 0);
+  // Un frôlement paie comme le reste ; appuyé au mur au-delà de `frole` s, plus rien ne se paie, et le drift finit compté.
+  // Un nouveau drift attend que le contact soit oublié (`bord` à 0) : relancé aussitôt, le compteur clignotait tout le
+  // long d'un trottoir (retour du 19 novembre 2026).
+  const glisse = Math.abs(a) >= P.angleMin && v >= P.vitesseMin && !toupie && (e.cote !== 0 ? e.bord < P.frole : e.bord === 0);
   const cote = a > 0 ? 1 : -1;
   // Changement de côté sans se remettre droit : le drift compte, le suivant s'enchaîne aussitôt.
   if (glisse && e.cote !== 0 && cote !== e.cote) compterDrift(e);

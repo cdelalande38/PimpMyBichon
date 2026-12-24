@@ -146,7 +146,7 @@ describe('accélération et vitesse de pointe, par véhicule (données des manif
 });
 
 describe('courbes : l’adhérence borne la vitesse', () => {
-  it('plein gaz dans un grand virage, sans frein de l’app : l’accélération latérale prise reste sous l’adhérence (au-delà, il élargit) ; plus d’adhérence, plus vite', () => {
+  it('plein gaz dans un grand virage, sans frein de l’app : l’accélération latérale prise reste sous ce que les pneus tiennent (au-delà, il élargit) ; plus d’adhérence, plus vite', () => {
     const rail = createRail(route([{ line: 600 }, { arc: 60, turn: Math.PI }, { line: 400 }]));
     // Direction assistée : l'aide suit la route, gaz à fond, jamais de frein.
     const input: DriveInput = { ...FULL, assist: true };
@@ -163,7 +163,7 @@ describe('courbes : l’adhérence borne la vitesse', () => {
       return { worst, slowest };
     };
     const results = VEHICLES.map((vehicle) => ({ vehicle, ...lateral(vehicle) }));
-    for (const r of results) expect(r.worst, r.vehicle.id).toBeLessThanOrEqual((r.vehicle.performance?.grip ?? PILOT.manual.lateral) + 1e-6);
+    for (const r of results) expect(r.worst, r.vehicle.id).toBeLessThanOrEqual((r.vehicle.performance?.grip ?? PILOT.manual.lateral) * PILOT.free.tenue + 1e-6);
     const concept = results.find((r) => r.vehicle.id === 'concept');
     const van = results.find((r) => r.vehicle.id === 'van');
     if (concept && van) expect(concept.slowest).toBeGreaterThan(van.slowest);

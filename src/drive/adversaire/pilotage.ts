@@ -171,7 +171,7 @@ export function pasAdversaire(p: PiloteAdversaire, dt: number, tenu: boolean): D
     p.depuisDecision = 0;
     const v = pilot.motion.speed;
     const s = pilot.motion.s;
-    const grip = pilot.performance.grip * pilot.adherence * SIMULATION.marge;
+    const grip = pilot.gripDisponible * SIMULATION.marge;
     const frein = PILOT.manual.brake * pilot.adherence;
     // Même lecture du virage que le joueur, avec une marge propre à son niveau.
     // À côté du joueur (un côté choisi, src/drive/adversaire/contact.ts), il ne joue pas avec le bord.

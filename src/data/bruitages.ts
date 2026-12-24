@@ -191,3 +191,6 @@ export const RETOURS_DRIFT: Readonly<Record<RetourDrift, { son: SonInterface; vi
   cran: { son: 'drift-cran', vibration: [20, 40, 35] },
   perdu: { son: 'drift-perdu', vibration: 120 },
 });
+
+/** Vibration du téléphone quand une roue monte sur un trottoir (ms). */
+export const SECOUSSE_TROTTOIR = 20;

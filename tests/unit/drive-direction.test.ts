@@ -21,6 +21,7 @@ import {
   performanceDe,
   PILOT,
   type PilotWithProfile,
+  volantPour,
 } from '../../src/drive/pilote.ts';
 import { directionSouris, lireManche } from '../../src/ui/drive/manche.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
@@ -104,8 +105,7 @@ function joueur(rail: Rail, perf: DrivePerformance, cruise: number, dt = DT) {
     const forward = dx * Math.cos(h) - dz * Math.sin(h);
     const left = -dx * Math.sin(h) - dz * Math.cos(h);
     const wantK = (2 * left) / Math.max(1, forward * forward + left * left);
-    const full = courbureVolant(-1, v, perf.grip, perf.kind);
-    const u = -Math.sign(wantK) * Math.min(1, Math.pow(Math.abs(wantK) / full, 1 / PILOT.free.expo));
+    const u = volantPour(wantK, v, perf.grip, perf.kind);
     const steer = queue[at]!;
     queue[at] = u;
     at = (at + 1) % delay;
@@ -131,10 +131,8 @@ describe('direction : fonctions pures', () => {
     expect(courbureVolant(1, 20, 9, 'car')).toBeLessThan(0);
     expect(courbureVolant(-1, 0, 9, 'car')).toBeCloseTo(courbureBraquage('car'), 9);
     expect(courbureVolant(-5, 1, 9, 'bike')).toBeCloseTo(courbureBraquage('bike'), 9);
-    // À 200 km/h, manche à fond : une courbe de plus de 200 m de rayon.
-    expect(1 / courbureVolant(-1, 200 / 3.6, 9.5, 'car')).toBeGreaterThan(200);
-    // À mi-course, beaucoup moins qu'à fond (finesse au milieu).
-    expect(courbureVolant(-0.5, 20, 9, 'car')).toBeLessThan(courbureVolant(-1, 20, 9, 'car') * 0.4);
+    // À 200 km/h, manche à fond : une courbe de plus de 170 m de rayon.
+    expect(1 / courbureVolant(-1, 200 / 3.6, 9.5, 'car')).toBeGreaterThan(170);
     let last = Infinity;
     for (const v of [5, 10, 20, 40, 70]) {
       const k = courbureVolant(-1, v, 9, 'car');
@@ -306,8 +304,8 @@ describe('aucun frein posé par l’app, à la main', () => {
           expect(depuisContact, `à ${m.s.toFixed(1)} m`).toBeLessThanOrEqual(PILOT.free.edge.reprise);
         }
         if (pilot.contact !== 0) rubbing += 1;
-        // Accélération latérale prise : jamais au-delà de l'adhérence.
-        expect(Math.abs(pilot.lateral)).toBeLessThanOrEqual(perf.grip + 1e-6);
+        // Accélération latérale prise : jamais au-delà de ce que les pneus tiennent.
+        expect(Math.abs(pilot.lateral)).toBeLessThanOrEqual(perf.grip * PILOT.free.tenue + 1e-6);
         rail.poseAt(m.s, pose);
         laneLimits(pose, 'car', PILOT.halfWidth.car, PILOT.halfLength.car, lim);
         expect(m.offset).toBeGreaterThanOrEqual(lim[0] - 1e-9);

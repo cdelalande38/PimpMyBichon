@@ -105,7 +105,7 @@ export function vitesseTenable(
 export function conseilFreinage(pilot: PilotWithProfile, pose: ReturnType<typeof createPose>, conseil: ConseilVirage, precedent: number, restant: number): number {
   const { s, speed, reversing } = pilot.motion;
   if (reversing || speed < 9 || restant < 8) return 0;
-  const grip = pilot.performance.grip * pilot.adherence * SIMULATION.marge;
+  const grip = pilot.gripDisponible * SIMULATION.marge;
   const frein = PILOT.manual.brake * pilot.adherence * SIMULATION.frein;
   const limite = vitesseTenable(pilot, s, speed, grip, frein, pose, SIMULATION.audace, frein, conseil, restant);
   if (speed < limite - (precedent ? 1.6 : 0) || speed - conseil.cible < (precedent ? 0.4 : 2)) return 0;
@@ -130,7 +130,7 @@ export function simulerCourse(pilot: PilotWithProfile, options: OptionsSimulatio
   // Ce que les pneus tiennent sous cette météo, préparation comprise (pneus, largeur, assiette) : le
   // joueur appliqué freine pour ses pneus à lui.
   const adherence = pilot.adherence;
-  const grip = pilot.performance.grip * adherence * SIMULATION.marge;
+  const grip = pilot.gripDisponible * SIMULATION.marge;
   const frein = PILOT.manual.brake * adherence * SIMULATION.frein;
   const pose = createPose();
   let contacts = 0;

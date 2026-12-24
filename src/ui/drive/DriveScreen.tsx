@@ -34,6 +34,7 @@ import { useQuitter } from '../../app/gardeSortie.ts';
 import { closeSheet } from '../../app/useRoute.ts';
 import { useMediaQuery } from '../../app/useMediaQuery.ts';
 import { creditLine, mapById, mapFileUrl } from '../../data/maps.ts';
+import { SECOUSSE_TROTTOIR } from '../../data/bruitages.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import { DRIVE_STAGE_CLASS } from '../../drive/contrat.ts';
 import { brancherSonSortie } from '../../drive/son.ts';
@@ -52,6 +53,7 @@ import { NosEffet } from './NosEffet.tsx';
 import { FinCourse } from './FinCourse.tsx';
 import { DriveIcon } from './icones.tsx';
 import { SonEtat } from './Mixage.tsx';
+import { vibrer } from './vibration.ts';
 import {
   Amorce,
   appliquerManuel,
@@ -71,7 +73,7 @@ import {
   type MancheTenu,
 } from './Manche.tsx';
 import { TOUCHES_PAUSE } from './clavier.ts';
-import { directionManche, directionSouris } from './manche.ts';
+import { axeManche, directionSouris } from './manche.ts';
 import { entrerManette, quitterManette, useManette, useManetteBranchee } from './manette.ts';
 import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
@@ -82,9 +84,8 @@ import { OffreMiseAJour } from './QuitterSortie.tsx';
 const PAYSAGE = '(orientation: landscape) and (max-height: 540px)';
 /** Appui long qui déclenche le ralenti, en millisecondes. */
 const LONG_PRESS_MS = 450;
-/** Course horizontale et zone morte du pouce sur les pédales. */
+/** Course horizontale du pouce sur les pédales, de l’appui à la butée (px). */
 const PEDAL_STEER_PX = 90;
-const PEDAL_STEER_DEAD = 0.1;
 /** Orbite au doigt : radians par pixel. */
 const ORBIT_YAW_PER_PX = 0.009;
 const ORBIT_PITCH_PER_PX = 0.006;
@@ -107,6 +108,16 @@ function usePauseClavier(actif: boolean): void {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [actif]);
+}
+
+/** Le téléphone tape un petit coup quand une roue monte sur un trottoir. */
+function useSecousseTrottoir(): void {
+  const vu = useRef(0);
+  useBoucleImage((pilot) => {
+    const montees = pilot?.motion.montees ?? 0;
+    if (montees > vu.current) vibrer(SECOUSSE_TROTTOIR);
+    vu.current = montees;
+  });
 }
 
 /** La rangée de raccourcis reste disponible, notamment pour le deuxième pouce. */
@@ -449,7 +460,7 @@ function DriveGestures({ paysage }: { paysage: boolean }) {
           const dx = event.clientX - touch.x;
           const steer = event.pointerType === 'mouse'
             ? directionSouris(dx)
-            : directionManche(dx / PEDAL_STEER_PX, PEDAL_STEER_DEAD);
+            : axeManche(dx / PEDAL_STEER_PX);
           if (steer !== touch.steer) {
             touch.steer = steer;
             pedals();
@@ -875,6 +886,7 @@ export function DriveScreen() {
   usePauseClavier(!apercu && prete && !reglages.ouvert && !quitter);
   // Une rotation relâche les contacts tactiles, pas les touches encore enfoncées.
   useClavier(!auto && prete);
+  useSecousseTrottoir();
   // Le son du moteur suit la sortie tant que l'écran est là ; il se coupe au retour au garage.
   useEffect(() => brancherSonSortie(), []);
   // En rentrant au garage, le mode manette s'arrête : verrou levé, plein écran quitté.

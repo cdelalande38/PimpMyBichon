@@ -16,7 +16,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
-import { directionManche, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
+import { axeManche, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
 import { attendreSurLaRoute, auSec, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reloadSaved, waitForScene } from './helpers.ts';
@@ -135,7 +135,7 @@ async function redresser(page: Page, doigts: Doigts, x0: number, y0: number, vir
   let bas = 0, haut = 1;
   for (let i = 0; i < 10; i++) {
     const milieu = (bas + haut) / 2;
-    if (directionManche(milieu) < Math.abs(braquage)) bas = milieu;
+    if (axeManche(milieu) < Math.abs(braquage)) bas = milieu;
     else haut = milieu;
   }
   const dx = Math.abs(braquage) < 0.05 ? 0 : Math.sign(braquage) * haut * MANCHE.rayon;

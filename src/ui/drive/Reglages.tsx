@@ -154,11 +154,11 @@ function ManetteBascule() {
   );
 }
 
-/** Vibrations du drift (src/data/bruitages.ts, `RETOURS_DRIFT`), là où le téléphone sait vibrer. */
+/** Vibrations du drift et du trottoir (src/data/bruitages.ts, `RETOURS_DRIFT`, `SECOUSSE_TROTTOIR`), là où le téléphone sait vibrer. */
 function VibrationBascule() {
   const actif = useSettings((state) => state.vibrations);
   if (!vibrationPossible()) return null;
-  return <Bascule nom="Vibrations" aide="Le téléphone vibre à chaque drift" icone="vibration" actif={actif} onBascule={() => useSettings.getState().change('vibrations', !actif)} />;
+  return <Bascule nom="Vibrations" aide="Le téléphone vibre au drift et sur les trottoirs" icone="vibration" actif={actif} onBascule={() => useSettings.getState().change('vibrations', !actif)} />;
 }
 
 export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer: () => void }) {

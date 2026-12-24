@@ -299,6 +299,9 @@ export class DuelEnCourse {
     this.corpsGJ.demiLargeur = demiLargeurJoueur;
     this.corpsGJ.demiLongueur = demiLongueurJoueur;
     limitesSurLaLongueur(rail, joueur.motion.s, this.corpsGJ, this.limitesJ);
+    // Le joueur peut être sur le trottoir : le contact ne l'en retire pas d'un coup.
+    this.limitesJ[0] = Math.min(this.limitesJ[0], joueur.motion.offset);
+    this.limitesJ[1] = Math.max(this.limitesJ[1], joueur.motion.offset);
     if (auto) this.limitesJ[0] = this.limitesJ[1] = joueur.motion.offset;
     const j = this.corpsJ;
     j.s = joueur.motion.s;

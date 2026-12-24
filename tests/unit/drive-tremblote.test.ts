@@ -181,7 +181,7 @@ describe('pose du véhicule : bornes du saut d’image à image (cadence irrégu
         let temps = 0;
         for (let i = 0; temps < 2; i++) {
           const dt = cadence[i % cadence.length]!;
-          const m = p.step(dt, { auto: false, throttle: 0.45, brake: 0, lane: 0, assist, steer: temps < 0.18 ? 0.085 : 0 }, 'car');
+          const m = p.step(dt, { auto: false, throttle: 0.45, brake: 0, lane: 0, assist, steer: temps < 0.18 ? 0.16 : 0 }, 'car');
           expect(m.braking).toBe(false);
           expect(p.contact).toBe(0);
           maxi = Math.max(maxi, Math.abs(m.roll) * 180 / Math.PI);
@@ -196,7 +196,7 @@ describe('pose du véhicule : bornes du saut d’image à image (cadence irrégu
     }
   });
 
-  it('le délai de réponse au manche n’a pas changé (cap à 63 % de son écart, 1/120 s près)', () => {
+  it('le délai de réponse au manche n’a pas augmenté (cap à 63 % de son écart, 1/120 s près)', () => {
     // Manche poussé d'un coup à mi-course à 90 km/h en ligne droite : temps pour que le volant du pilote
     // atteigne 63 % de sa valeur (PILOT.free.tauIn), mesuré sur le braquage montré des roues.
     // À 7 m de large, la voiture touchait le bord au pas 153 et la perte
@@ -222,8 +222,8 @@ describe('pose du véhicule : bornes du saut d’image à image (cadence irrégu
         break;
       }
     }
-    // 25 pas à 120 Hz sur la version publiée et sur la version stabilisée.
-    expect(Math.abs(at63 - 25 / 120)).toBeLessThanOrEqual(1 / 120);
+    // 25 pas à 120 Hz jusqu'au 23 décembre 2026 ; 23 depuis la courbe de réponse unique.
+    expect(Math.abs(at63 - 23 / 120)).toBeLessThanOrEqual(1 / 120);
     expect(PILOT.free.tauIn).toBe(0.08);
   });
 });

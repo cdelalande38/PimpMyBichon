@@ -16,7 +16,10 @@ export interface LectureManche {
   steer: number;
 }
 
-/** Un axe, de −1 à 1, avec sa zone morte : 0 dedans, puis progressif jusqu'à 1 au bord. */
+/**
+ * Un axe, de −1 à 1, avec sa zone morte : 0 dedans, puis en proportion jusqu'à 1 au bord. La réponse du volant est réglée
+ * à un seul endroit, dans le pilote (`courbureVolant`) : la même pour le pouce, la souris, les pédales et la manette.
+ */
 export function axeManche(value: number, morte: number = MANCHE.morte): number {
   if (!Number.isFinite(value)) return 0;
   const v = Math.max(-1, Math.min(1, value));
@@ -26,19 +29,12 @@ export function axeManche(value: number, morte: number = MANCHE.morte): number {
   return Math.sign(v) * Math.min(1, (a - m) / (1 - m));
 }
 
-// Réponse douce autour du neutre, même butée pour un virage serré.
-// La même courbe sert au pouce, à la souris et au glissé sur les pédales.
-export function directionManche(value: number, morte: number = MANCHE.morte): number {
-  const x = axeManche(value,morte);
-  return x * (0.53 + 0.47 * x * x);
-}
-
 // Le gain d'un pointeur de bureau dépasse largement celui du pouce.
 // Même échelle sur le manche et les pédales, indépendante de la densité de pixels.
 export const SOURIS = { horizontal: 240, neutre: 36, vertical: 90 } as const;
 
 export function directionSouris(dx: number): number {
-  return directionManche(dx / SOURIS.horizontal, SOURIS.neutre / SOURIS.horizontal);
+  return axeManche(dx / SOURIS.horizontal, SOURIS.neutre / SOURIS.horizontal);
 }
 
 /** Le bouton, ramené dans le rayon : [x, y] en px depuis la base. */
@@ -62,7 +58,7 @@ export function lireManche(dx: number, dy: number, rayon: number = MANCHE.rayon,
   const result = out ?? { throttle: 0, brake: 0, steer: 0 };
   result.throttle = Math.max(0, vertical);
   result.brake = Math.max(0, -vertical);
-  result.steer = directionManche(dx / r, morte);
+  result.steer = axeManche(dx / r, morte);
   return result;
 }
 
@@ -88,7 +84,7 @@ export const MANETTE_PHYSIQUE = { morte: 0.15, gachette: 0.05 } as const;
  * droite (bouton 7) le gaz, gâchette gauche (bouton 6) le frein, bouton du bas (0) le NOS.
  */
 export function lireManettePhysique(pad: ManettePhysique, out: LectureManche & { nos: boolean }): LectureManche & { nos: boolean } {
-  out.steer = directionManche(pad.axes[0] ?? 0, MANETTE_PHYSIQUE.morte);
+  out.steer = axeManche(pad.axes[0] ?? 0, MANETTE_PHYSIQUE.morte);
   out.throttle = gachette(pad, 7);
   out.brake = gachette(pad, 6);
   out.nos = pad.buttons[0]?.pressed ?? false;

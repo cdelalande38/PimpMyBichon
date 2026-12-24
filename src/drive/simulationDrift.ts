@@ -18,7 +18,7 @@ import type { StatsDrift } from '../jeu/contrat.ts';
 import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, zonesDrift, type ZonesDrift } from '../jeu/drift.ts';
 import type { DriveInput, Rail, Weather } from './contrat.ts';
 import { armerDepart, createDepart, distanceArrivee, pasDepart } from './depart.ts';
-import { courbureBraquage, PILOT, type PilotWithProfile } from './pilote.ts';
+import { courbureBraquage, PILOT, volantPour, type PilotWithProfile } from './pilote.ts';
 import { createPose } from './rail.ts';
 import { vitesseTenable } from './simulationCourse.ts';
 import { trouverVirages } from './virages.ts';
@@ -60,7 +60,7 @@ export const CONDUCTEURS = {
 
 /**
  * Manche (de −1 à 1, comme `DriveInput.steer`) qui ramène le véhicule sur l'axe de la route : la courbure de
- * la route ici, plus ce qui rattrape l'écart et le cap vus à la distance visée ; inverse de `courbureVolant`.
+ * la route ici, plus ce qui rattrape l'écart et le cap vus à la distance visée.
  */
 export function mancheVersAxe(pilot: PilotWithProfile, kRoute: number): number {
   const m = pilot.motion;
@@ -69,9 +69,7 @@ export function mancheVersAxe(pilot: PilotWithProfile, kRoute: number): number {
   const L = Math.max(SIMULATION_DRIFT.visee, v * SIMULATION_DRIFT.viseeTemps);
   const cap = m.travelYaw ?? ((m.yaw ?? 0) - (m.drift ?? 0));
   const voulue = Math.max(-courbureBraquage(kind), Math.min(courbureBraquage(kind), kRoute + (2 * (-m.offset - cap * L)) / (L * L)));
-  const F = PILOT.free;
-  const plein = Math.min(courbureBraquage(kind), (F.fullGrip * Math.max(1, pilot.performance.grip)) / Math.max(F.slowSpeed, v) ** 2);
-  return -Math.sign(voulue) * Math.min(1, (Math.abs(voulue) / plein) ** (1 / F.expo));
+  return volantPour(voulue, v, pilot.performance.grip, kind);
 }
 
 /** Côté où drifter, par case de `zones` (1 à gauche, −1 à droite, 0 aucun) : là où les deux sont payés, celui de la courbe la plus proche. */
@@ -185,7 +183,7 @@ export function simulerDrift(pilot: PilotWithProfile, route: Pick<MapRoute, 'loo
     }
     const motion = pilot.step(S.dt, input, kind);
     if (pilot.contact !== 0) bord += S.dt;
-    pasDrift(score, S.dt, motion.drift ?? 0, motion.speed, pilot.contact, cotesPayes(zones, motion.s), motion.elan ?? 0);
+    pasDrift(score, S.dt, motion.drift ?? 0, motion.speed, pilot.contact, cotesPayes(zones, motion.s), motion.elan ?? 0, motion.choc === true);
     pasDepart(etat, S.dt, true, motion.s, rail, motion.finished);
   }
   return { ...bilanDrift(score), temps: arrivee() ? etat.arrivee / 1000 : Infinity, appuis, bord };
