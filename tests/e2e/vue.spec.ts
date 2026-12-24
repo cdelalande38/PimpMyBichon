@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { capture, openApp, openEntry, quick, waitForBench, waitForScene } from './helpers.ts';
+import { backToSections, capture, openApp, openEntry, quick, waitForBench, waitForScene } from './helpers.ts';
 
 // Vue intérieure (§ 5.1) et cadrage de départ par véhicule : le bouton « Intérieur » n'existe que
 // pour un véhicule qui déclare interiorView ; entrer, changer de place par son nom (au-dessus du
@@ -36,6 +36,8 @@ async function chooseVehicle(page: Page, id: string): Promise<void> {
   await chip.tap();
   await expect(stage(page)).toHaveAttribute('data-vehicle', id);
   await waitForBench(page);
+  // Le catalogue s'ouvre d'office en grand : le cadrage de départ se mesure dock replié aux sections.
+  await backToSections(page);
 }
 
 /** Cadre du véhicule à l'écran (boîte projetée), posé par la scène. */

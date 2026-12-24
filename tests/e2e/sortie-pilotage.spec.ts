@@ -29,6 +29,9 @@ const dial = (page: Page) => page.locator('.drive-dial');
 /** Qui conduit : « main » ou « auto » (posé sur la zone des gestes). */
 const conduite = (page: Page) => page.locator('.drive-mid');
 const kmh = async (page: Page) => Number(await stage(page).getAttribute('data-vitesse'));
+const recul = async (page: Page) => (await stage(page).getAttribute('data-recul')) === 'oui';
+/** La vitesse atteint `ok` en moins de 30 s de route (jamais en secondes d'horloge : la CI tombe à une image par seconde). */
+const attendreVitesse = (page: Page, quoi: string, ok: (kmh: number) => boolean) => attendreSurLaRoute(page, quoi, () => kmh(page), ok, { secondes: 30 });
 
 async function shot(page: Page, name: string, dir = 'vague-o-manette'): Promise<void> {
   const path = resolve('captures', dir, `${name}.png`);
@@ -188,9 +191,9 @@ async function nomEntier(page: Page): Promise<void> {
 async function jusquALArret(page: Page, doigts: Doigts, x: number, y: number, glisse = 0): Promise<void> {
   await doigts.poser(1, x, y);
   if (glisse) await doigts.glisser(1, x, y + glisse);
-  await expect.poll(async () => (await kmh(page)) <= 0 || (await stage(page).getAttribute('data-recul')) === 'oui', { timeout: 150_000 }).toBe(true);
+  await attendreSurLaRoute(page, 'le frein arrête le véhicule', async () => (await kmh(page)) <= 0 || (await recul(page)), Boolean, { secondes: 30 });
   await doigts.toutLever();
-  await expect.poll(() => kmh(page), { timeout: 150_000 }).toBeLessThanOrEqual(0);
+  await attendreVitesse(page, 'lâché, il reste arrêté', (v) => v <= 0);
 }
 
 async function sortir(page: Page, errors: string[]): Promise<void> {
@@ -344,7 +347,7 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
     await expect.poll(async () => Number(await manche.getAttribute('data-frein'))).toBeGreaterThan(0.8);
     await expect.poll(async () => Number(await manche.getAttribute('data-placement'))).toBeLessThan(-0.2);
     await shot(page, '05b-manche-bas-gauche');
-    await expect.poll(() => kmh(page), { timeout: 120_000 }).toBeLessThan(fast - 15);
+    await attendreVitesse(page, 'le frein ralentit', (v) => v < fast - 15);
     await expect(conduite(page)).toHaveAttribute('data-conduite', 'main');
     await doigts.toutLever();
 
@@ -359,7 +362,7 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
     await expect(page.locator('.drive-pause')).toHaveAttribute('aria-pressed', 'false');
     await doigts.poser(1, x0, y0);
     await doigts.glisser(1, x0, y0 - 50);
-    await expect.poll(() => kmh(page), { timeout: 120_000 }).toBeGreaterThan(30);
+    await attendreVitesse(page, 'direction assistée : les gaz lancent', (v) => v > 30);
     await releves(page);
     const avant = await ecart(page);
     await doigts.glisser(1, x0 - 70, y0 - 40);
@@ -482,7 +485,7 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
     await expect(page.getByRole('button', { name: 'Gaz', exact: true })).toHaveAttribute('data-appui', 'true');
     await expect(page.locator('.drive-manche')).toHaveAttribute('data-actif', 'true');
     await expect.poll(async () => Number(await page.locator('.drive-manche').getAttribute('data-placement'))).toBeGreaterThan(0.8);
-    await expect.poll(() => kmh(page), { timeout: 120_000 }).toBeGreaterThan(before + 15);
+    await attendreVitesse(page, 'manche et gaz ensemble accélèrent', (v) => v > before + 15);
     await shot(page, '09-paysage-roule');
     // Un seul pouce à droite, sans relâcher le manche gauche.
     const drift = await centre(page, '.drive-drift-btn');
@@ -517,7 +520,7 @@ test.describe('sortie de nuit, pilotage au doigt', () => {
 });
 
 test('paysage, direction indépendante, marche arrière et menu de pause', async ({ page }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(900_000);
   const erreurs: string[] = [];
   page.on('pageerror', (error) => erreurs.push(error.message));
   await page.setViewportSize({ width: 844, height: 390 });
@@ -541,18 +544,18 @@ test('paysage, direction indépendante, marche arrière et menu de pause', async
   await doigts.glisser(1, 120, 330, 2);
   const gaz = await centre(page, '.drive-pave-gaz');
   await doigts.poser(2, gaz.x, gaz.y);
-  await expect.poll(position, delai).toBeGreaterThan(debut + 8);
+  await attendreSurLaRoute(page, 'les gaz font avancer', position, (s) => s > debut + 8, { secondes: 30 });
   await doigts.toutLever();
   const frein = await centre(page, '.drive-pave-btn:not(.drive-pave-gaz)');
   await doigts.poser(1, frein.x, frein.y);
-  await expect(route).toHaveAttribute('data-recul', 'oui', delai);
+  await attendreSurLaRoute(page, 'frein tenu : la marche arrière', () => recul(page), Boolean, { secondes: 30 });
   await expect(page.locator('.ct-rapport')).toHaveText('R');
   const avantRecul = await position();
-  await expect.poll(position, delai).toBeLessThan(avantRecul);
+  await attendreSurLaRoute(page, 'le véhicule recule', position, (s) => s < avantRecul, { secondes: 30 });
   expect(await kmh(page)).toBeLessThanOrEqual(12);
   await shot(page, 'recul', 'decembre');
   await doigts.toutLever();
-  await expect(route).toHaveAttribute('data-recul', 'non', delai);
+  await attendreSurLaRoute(page, 'frein lâché : fin du recul', () => recul(page), (r) => !r, { secondes: 30 });
 
   await page.keyboard.press('Escape');
   const menu = page.getByRole('region', { name: 'Menu de pause' });
@@ -575,12 +578,12 @@ test('paysage, direction indépendante, marche arrière et menu de pause', async
   await expect.poll(position, delai).toBe(debut);
   await expect(route).toHaveAttribute('data-depart', 'parti', delai);
   await page.keyboard.down('ArrowUp');
-  await expect.poll(() => kmh(page), delai).toBeGreaterThan(45);
+  await attendreVitesse(page, 'au clavier, après « Recommencer »', (v) => v > 45);
   await shot(page, 'apres-portrait', 'decembre');
   await page.keyboard.up('ArrowUp');
   await page.keyboard.down('ArrowDown');
-  await expect(route).toHaveAttribute('data-recul', 'oui', delai);
+  await attendreSurLaRoute(page, 'flèche basse tenue : la marche arrière', () => recul(page), Boolean, { secondes: 30 });
   await page.keyboard.up('ArrowDown');
-  await expect(route).toHaveAttribute('data-recul', 'non', delai);
+  await attendreSurLaRoute(page, 'flèche basse lâchée : fin du recul', () => recul(page), (r) => !r, { secondes: 30 });
   expect(erreurs).toEqual([]);
 });

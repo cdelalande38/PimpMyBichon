@@ -5,11 +5,11 @@
 # ils ont fini par dépasser 75 minutes (run annulé le 17 novembre 2026), puis, répartis sur cinq
 # jobs (--shard), ils retenaient encore la publication 35 à 45 minutes. Demande du commanditaire le
 # 18 novembre 2026 : « 45 minutes pour un deploy c'est trop long », en gardant un bon niveau de
-# qualité. (Huit parts depuis le 23 décembre 2026 : à cinq, trois atteignaient les 60 minutes.)
+# qualité. (Onze parts depuis le 24 décembre 2026 : à huit, une dépassait encore 60 minutes.)
 # Depuis, la publication attend deux choses seulement : « Build et contrôles » (types, lint,
 # garde-fous, assets, tests unitaires) et « Parcours essentiels », une vingtaine de parcours marqués
 # @essentiel (l'app s'ouvre, hors ligne, mise à jour, menu, « Jouer », menu de la sortie, peinture,
-# changement de véhicule, achat, la route se charge et ses matières se compilent). Les huit jobs
+# changement de véhicule, achat, la route se charge et ses matières se compilent). Les onze jobs
 # « Parcours complets » jouent tout le reste en parallèle : s'ils échouent, le run est rouge et la
 # correction part avec la publication suivante.
 # Pull request : mêmes contrôles, sans publication.
@@ -162,7 +162,7 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    name: Parcours complets (${{ matrix.part }}/8)
+    name: Parcours complets (${{ matrix.part }}/11)
     runs-on: ubuntu-24.04
     # Les parcours tournent en WebGL logiciel : large, pour ne pas échouer sur une simple lenteur.
     timeout-minutes: 60
@@ -170,7 +170,7 @@ jobs:
       # Une part qui échoue n'arrête pas les autres : on veut voir tous les parcours rouges d'un coup.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     env:
       HAS_ASSETS_KEY: ${{ secrets.ASSETS_DEPLOY_KEY != '' }}
     steps:
@@ -226,8 +226,8 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: Parcours Playwright (390 × 844, hors ligne compris), part ${{ matrix.part }} sur 8
-        run: npx playwright test --shard=${{ matrix.part }}/8
+      - name: Parcours Playwright (390 × 844, hors ligne compris), part ${{ matrix.part }} sur 11
+        run: npx playwright test --shard=${{ matrix.part }}/11
 
       - name: Conserver le rapport Playwright en cas d'échec
         if: failure()

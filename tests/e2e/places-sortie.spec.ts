@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { choisirCamera, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, rentrerAuGarage, waitForBench, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, choisirCamera, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, rentrerAuGarage, waitForBench, waitForScene } from './helpers.ts';
 
 // Sortie de nuit : la caméra « embarquée » se pose à la place du conducteur du manifeste (œil posé
 // sur son siège, comme au garage), pas au-dessus du toit. Séquence de captures de revue :
@@ -33,7 +33,7 @@ test('sortie de nuit : la caméra embarquée est à la place du conducteur de la
   await expect(panneau.getByRole('group', { name: 'Caméra' }).getByRole('button', { name: 'Embarquée', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(panneau.getByRole('button', { name: 'Réalisateur' })).toHaveAttribute('aria-pressed', 'false');
   await fermerReglages(page);
-  await expect.poll(async () => Number(await stage(page).getAttribute('data-vitesse')), { timeout: 90_000 }).toBeGreaterThan(10);
+  await attendreSurLaRoute(page, 'l’aperçu roule', async () => Number(await stage(page).getAttribute('data-vitesse')), (v) => v > 10, { secondes: 30 });
   for (let i = 1; i <= 3; i += 1) {
     await page.waitForTimeout(2500);
     await page.screenshot({ path: resolve(dir, `sortie-embarquee-cox-${i}.png`) });

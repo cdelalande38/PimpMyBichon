@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreRoute, choisirCamera, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, reglerSortie, reloadSaved, rentrerAuGarage, waitForBench, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, attendreRoute, choisirCamera, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, reglerSortie, reloadSaved, rentrerAuGarage, waitForBench, waitForScene, type ModeJeu } from './helpers.ts';
 
 // Caméra embarquée : voir la route depuis l'intérieur (vague U, demande du 18 novembre 2026 : « on voit
 // pas assez la route, il faudrait qu'on puisse prendre un peu plus de hauteur »). Le réglage « Hauteur du
@@ -24,9 +24,9 @@ async function choisirVehicule(page: Page, vehicle: string): Promise<void> {
 }
 
 /** Part la sortie sur la carte de rang `carte` (Monaco, le circuit, pour les captures). */
-async function sortir(page: Page, carte = 0): Promise<void> {
+async function sortir(page: Page, carte = 0, mode?: ModeJeu): Promise<void> {
   await openEntry(page, ENTREE_SORTIE);
-  await pickMap(page, carte);
+  await pickMap(page, carte, mode);
   await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
   await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: 150_000 });
 }
@@ -106,14 +106,15 @@ test.describe('caméra embarquée : captures de revue', () => {
       await waitForScene(page);
       await waitForBench(page);
       await choisirVehicule(page, vehicle);
-      await sortir(page, MONACO_CIRCUIT);
+      // En Balade, l'aperçu roule seul ; une course attendrait les gaz sur la grille.
+      await sortir(page, MONACO_CIRCUIT, 'balade');
       await attendreRoute(page);
       await reglerSortie(page, 'Moment', 'Jour');
       await reglerSortie(page, 'Météo', 'Sec');
       await choisirCamera(page, 'Embarquée');
       await expect(stage(page)).toHaveAttribute('data-camera', 'embarquee');
       if (process.env.PMB_REGARD) await reglerSortie(page, 'Hauteur du regard', process.env.PMB_REGARD);
-      await expect.poll(async () => Number(await stage(page).getAttribute('data-vitesse')), { timeout: 150_000 }).toBeGreaterThan(15);
+      await attendreSurLaRoute(page, 'la route défile', async () => Number(await stage(page).getAttribute('data-vitesse')), (v) => v > 15, { secondes: 30 });
       await page.setViewportSize({ width: 844, height: 390 });
       await page.waitForTimeout(3000);
       await page.screenshot({ path: resolve(dir, `${vehicle}-paysage-${PHASE}.png`) });

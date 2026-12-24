@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { DELAI_ROUTE, preferBalade } from './helpers.ts';
+import { attendreSurLaRoute, DELAI_ROUTE, preferBalade } from './helpers.ts';
 
 test.use({ viewport: { width: 1187, height: 1287 }, isMobile: false, hasTouch: false });
 test('à la souris, corriger la trajectoire sans quitter les gaz ni changer brutalement de côté', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(900_000);
   await page.goto('./#/sortie');
   const zone = page.locator('.drive-mid');
   const scene = page.locator('.drive-stage');
@@ -41,7 +41,9 @@ test('à la souris, corriger la trajectoire sans quitter les gaz ni changer brut
     await expect(gaz).toHaveAttribute('data-appui', 'true');
     await expect(frein).toHaveAttribute('data-appui', 'false');
   }
-  await expect.poll(async () => Number(await scene.getAttribute('data-vitesse')), { timeout: DELAI_ROUTE }).toBeGreaterThan(45);
+  // En secondes de route : à une image par seconde (CI), 150 s d'horloge n'en font qu'une dizaine.
+  const vitesse = async () => Number(await scene.getAttribute('data-vitesse'));
+  await attendreSurLaRoute(page, 'les gaz tenus lancent la voiture', vitesse, (v) => v > 45, { secondes: 30 });
   // Même en passant dans la moitié gauche, le clic reste sur GAZ.
   await page.mouse.move(x - 180, y + 50);
   await expect(direction).toContainText('gauche');
@@ -57,7 +59,8 @@ test('à la souris, corriger la trajectoire sans quitter les gaz ni changer brut
   await page.mouse.move(box.x + box.width * 0.25, y);
   await page.mouse.down();
   await expect(frein).toHaveAttribute('data-appui', 'true');
-  await expect.poll(async () => Number(await scene.getAttribute('data-vitesse')), { timeout: DELAI_ROUTE }).toBe(0);
+  // Frein tenu à l'arrêt, la voiture part en marche arrière : le relevé peut ne voir que le recul.
+  await attendreSurLaRoute(page, 'le frein arrête la voiture', async () => (await vitesse()) === 0 || (await scene.getAttribute('data-recul')) === 'oui', Boolean, { secondes: 30 });
   await page.mouse.up();
 });
 

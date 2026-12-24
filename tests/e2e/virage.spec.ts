@@ -15,6 +15,9 @@ import { attendreSurLaRoute, auSec, choisirDepart, ENTREE_SORTIE, openApp, openE
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const DIR = resolve('captures', 'vague-o-virage');
 
+// Petit écran : le parcours lit des angles, pas des pixels, et en rendu logiciel chaque image coûte sa surface.
+test.use({ viewport: { width: 320, height: 568 } });
+
 /** Un relevé : abscisse (m), braquage montré (°), roulis (°). */
 type Releve = [number, number, number];
 
@@ -25,7 +28,9 @@ async function sortie(page: Page, vehicle: string): Promise<void> {
   await expect(page.locator('.stage')).toHaveAttribute('data-vehicle', vehicle);
   await waitForBench(page);
   await openEntry(page, ENTREE_SORTIE);
-  await pickMap(page);
+  // En Balade : seul mode qui part sur l'aperçu, mené par le pilote automatique ; les autres attendent sur
+  // la grille que le joueur conduise (direction libre).
+  await pickMap(page, 0, 'balade');
   // Au sec : le parcours ne parle pas de météo, et sous la pluie le pilote automatique prend le lacet plus lentement.
   await auSec(page);
   await choisirDepart(page, /rampe/i);
@@ -64,8 +69,10 @@ async function traverse(page: Page, name: string): Promise<Releve[]> {
       }
       return last?.[0] ?? 0;
     },
-    (s) => s > 275,
-    { secondes: 60, horloge: 420_000, intervalle: 500 },
+    // Jusqu'à 300 m : la moto se redresse en repassant par zéro vers 270 m, puis s'y tient à partir de 285 m ;
+    // s'arrêter à 275 ne laissait qu'un relevé à zéro, souvent manqué sur une machine lente.
+    (s) => s > 300,
+    { secondes: 60, horloge: 720_000, intervalle: 500 },
   );
   return releves(page);
 }
@@ -84,9 +91,9 @@ async function garage(page: Page): Promise<string[]> {
   return errors;
 }
 
-// Deux parcours plutôt qu'un : chacun tient en dix minutes sur une machine lente (vague R).
+// Deux parcours plutôt qu'un : chacun tient en un quart d'heure sur une machine lente (vague R).
 test('sortie de nuit : en virage, les roues braquent, la voiture roule', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const errors = await garage(page);
 
   // Voiture : roues braquées à droite dans le lacet, caisse qui roule vers l'extérieur (à gauche).
@@ -102,7 +109,7 @@ test('sortie de nuit : en virage, les roues braquent, la voiture roule', async (
 });
 
 test('sortie de nuit : en virage, la moto penche', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const errors = await garage(page);
 
   // Moto : elle se couche dans le lacet (à droite : roulis positif), sa roue avant braque un peu.

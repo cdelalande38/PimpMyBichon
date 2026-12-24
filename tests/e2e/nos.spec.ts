@@ -65,17 +65,23 @@ async function relever(page: Page, images: number): Promise<Releve & { images: n
 /** Sortie en paysage (ou en portrait), au sec, `moment` choisi, partie à la main et lancée au-delà de 60 km/h. */
 async function lancer(page: Page, vehicule: string, moment: 'Nuit' | 'Jour', { portrait = false }: { portrait?: boolean } = {}): Promise<void> {
   await page.setViewportSize(portrait ? { width: 390, height: 844 } : { width: 844, height: 390 });
+  // Garage immobile le temps d'arriver à la route : en rendu logiciel, chaque image du plateau tournant coûte cher.
+  const reduit = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await waitForScene(page);
   await poserVehicule(page, vehicule);
   await reloadSaved(page);
   await waitForScene(page);
+  if (!reduit) await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#/sortie');
   await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
   await expect(stage(page)).toHaveAttribute('data-vehicule', vehicule);
   await attendreRoute(page);
   await reglerSortie(page, 'Météo', 'Sec', { garder: true });
   await reglerSortie(page, 'Moment', moment);
+  // Le parcours parle du NOS, pas du volant : assisté, les gaz seuls tiennent la route jusqu'à la vitesse voulue.
+  await reglerSortie(page, 'Conduite assistée', 'Oui');
   await commencerCourse(page, { parti: true });
   await page.keyboard.down('ArrowUp');
   await attendreSurLaRoute(page, 'vitesse', () => kmh(page), (v) => v > 60, { secondes: 30 });
@@ -103,7 +109,8 @@ async function envoyer(page: Page, par: 'bouton' | 'espace', nom: string, { trai
 }
 
 test.describe('NOS : dards bleus et effet d’accélération', () => {
-  test.setTimeout(600_000);
+  // Près de 5 minutes par parcours en rendu logiciel sur une machine chargée : la marge de la CI.
+  test.setTimeout(900_000);
 
   test.describe('mouvement normal', () => {
     test.use({ reducedMotion: 'no-preference' });

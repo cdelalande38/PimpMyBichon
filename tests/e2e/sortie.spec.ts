@@ -194,7 +194,7 @@ test.describe('sortie de nuit', () => {
     await page.goto('./#/sortie');
     await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: 150_000 });
     // Quelques secondes de route : enseignes, lumières lointaines, brume au sol, garde des caméras.
-    await expect.poll(() => numberAttr(page, 'data-s'), { timeout: 120_000 }).toBeGreaterThan(20);
+    await attendreSurLaRoute(page, 'route parcourue', () => numberAttr(page, 'data-s'), (s) => s > 20, { secondes: 30, horloge: 200_000 });
     // Les deux autres météos, par le bouton qui passe de l'une à l'autre (celle du joueur est
     // enregistrée : pluie par défaut).
     const seen = new Set([await stage(page).getAttribute('data-meteo')]);
