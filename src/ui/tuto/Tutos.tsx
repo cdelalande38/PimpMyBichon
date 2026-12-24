@@ -15,6 +15,8 @@ import { useDrive } from '../../state/drive.ts';
 import { useTutos } from '../../state/tutos.ts';
 import { useView } from '../../state/view.ts';
 import { ecranCourant, ecranDuGarage, premierPassageActif } from './ecran.ts';
+import { useDuelChoisi } from '../drive/Duel.tsx';
+import { etapeDe } from '../drive/entree/etapes.ts';
 import './tuto.css';
 
 /** L'écran doit rester le même ce temps-là avant que son tutoriel se propose (et qu'un panneau soit posé). */
@@ -34,6 +36,10 @@ function useEcran(): EcranKey | null {
   const menu = useDock((state) => state.menu);
   const chosen = useDock((state) => state.section);
   const remembered = useDock((state) => state.entries);
+  const etape = etapeDe(useDock((state) => state.levels));
+  const duel = useDuelChoisi();
+  const drift = useDrive((state) => state.format === 'drift');
+  const jouer = etape === 'carriere' ? 'carriere' : etape !== 'reglages' ? undefined : duel ? 'duel' : drift ? 'drift' : undefined;
   const hasEngine = resolveVehicle(useBuilds((state) => state.current)).engine !== undefined;
 
   // Comme le dock : une section absente pour ce véhicule (Mécanique sans moteur) retombe sur la première.
@@ -42,7 +48,7 @@ function useEcran(): EcranKey | null {
   const entry = section ? activeEntry(section, remembered[section.id]) : undefined;
 
   if (!section || !entry) return null;
-  return ecranCourant({ route, vue, dock: { closed, section: section.id, entry: entry.id, menu }, sortiAccueil });
+  return ecranCourant({ route, vue, dock: { closed, section: section.id, entry: entry.id, menu }, sortiAccueil, jouer });
 }
 
 /** Rectangle qui englobe les éléments visés (visibles) ; `null` s'il n'y en a aucun à l'écran. */
@@ -91,6 +97,8 @@ function TutoDialog() {
   const texteId = useId();
   const [cible, setCible] = useState<ReturnType<typeof rectCible>>(null);
   const [hauteur, setHauteur] = useState(() => window.innerHeight);
+  // Paysage : la cible est à côté de la carte (le menu, à droite), rien à éviter en hauteur.
+  const [aCote, setACote] = useState(false);
   const paysage = usePaysage();
 
   const tuto = ouvert ? tutoById(ouvert.id) : undefined;
@@ -115,8 +123,13 @@ function TutoDialog() {
 
   // L'élément visé : mesuré à chaque étape et quand l'écran change de taille.
   useLayoutEffect(() => {
+    // Une cible cachée dans un menu qui défile est d'abord ramenée à l'écran.
+    if (etape?.cible) document.querySelector(etape.cible)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const mesurer = () => {
-      setCible(rectCible(etape?.cible));
+      const rect = rectCible(etape?.cible);
+      const carte = dialog.current?.querySelector('.tuto-carte');
+      setCible(rect);
+      setACote(!!rect && !!carte && rect.left >= carte.getBoundingClientRect().right);
       setHauteur(window.innerHeight);
     };
     mesurer();
@@ -131,7 +144,7 @@ function TutoDialog() {
     // bas de l'écran (choix de la place, cadrages de la photo), en bas sinon.
     // Elle s'arrête au-dessus du halo de la cible (6 px de marge du halo, puis 8 px) : le contenu défile
     // dans la carte plutôt que de la recouvrir (écran de 360 px de haut, texte agrandi).
-    if (cible && !liste && cible.top + cible.height / 2 > hauteur / 2) {
+    if (cible && !liste && !aCote && cible.top + cible.height / 2 > hauteur / 2) {
       place = { top: 'calc(var(--gutter) + var(--safe-t))', bottom: 'auto', maxHeight: `calc(${Math.max(0, Math.round(cible.top - 14))}px - var(--gutter) - var(--safe-t))` };
     }
   } else if (cible && !liste && cible.top + cible.height / 2 > hauteur / 2 && cible.top - 24 >= 200) {

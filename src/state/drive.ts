@@ -87,12 +87,9 @@ export const DIRECTIONS: readonly { id: DriveDirection; label: string }[] = [
   { id: 'assistee', label: 'Oui' },
 ];
 
-/**
- * Direction de la sortie : libre d'office au format Drift (retour du 19 novembre 2026 : en assistée, l'aide
- * tient la caisse droite et rien ne glisse), la préférence sinon ; la préférence gardée ne change pas.
- */
-export function directionDe(state: { direction: DriveDirection; format: FormatCourse }): DriveDirection {
-  return state.format === 'drift' ? 'libre' : state.direction;
+/** Direction de la sortie : le format Drift a sa préférence à lui (libre d'origine), les autres partagent la leur. */
+export function directionDe(state: { direction: DriveDirection; directionDrift: DriveDirection; format: FormatCourse }): DriveDirection {
+  return state.format === 'drift' ? state.directionDrift : state.direction;
 }
 
 /** Ce qui est sauvegardé : le moment (nuit, jour, aurore), la météo, la caméra, la commande, la direction et le format préférés. */
@@ -102,12 +99,13 @@ export interface DrivePrefs {
   camera: CameraId;
   commande: DriveCommande;
   direction: DriveDirection;
+  directionDrift: DriveDirection;
   format: FormatCourse;
 }
 
 // Direction libre par défaut dans tous les formats (demande du 23 décembre 2026 : la direction automatique « enlève le
 // plaisir de conduire » ; elle remplace le choix du 19 novembre). L'assistée reste au choix dans les réglages.
-export const DEFAULT_DRIVE_PREFS: Readonly<DrivePrefs> = Object.freeze({ moment: MOMENT_PAR_DEFAUT, weather: 'pluie', camera: 'poursuite', commande: 'manche', direction: 'libre', format: FORMAT_PAR_DEFAUT });
+export const DEFAULT_DRIVE_PREFS: Readonly<DrivePrefs> = Object.freeze({ moment: MOMENT_PAR_DEFAUT, weather: 'pluie', camera: 'poursuite', commande: 'manche', direction: 'libre', directionDrift: 'libre', format: FORMAT_PAR_DEFAUT });
 
 /** Caméra mise en passant « À la main ». */
 export const CAMERA_A_LA_MAIN: CameraId = 'poursuite';
@@ -142,7 +140,7 @@ function appuisDe({ nos, rapport }: DriveInput): Partial<DriveInput> {
 }
 
 /** L'entrée au repos quand on prend le volant. */
-function entreeMain(state: { format: FormatCourse; direction: DriveDirection; input: DriveInput }): DriveInput {
+function entreeMain(state: { format: FormatCourse; direction: DriveDirection; directionDrift: DriveDirection; input: DriveInput }): DriveInput {
   return { auto: false, throttle: 0, brake: 0, lane: 0, ...(directionDe(state) === 'assistee' ? { assist: true } : {}), ...appuisDe(state.input) };
 }
 
@@ -151,7 +149,7 @@ function entreeMain(state: { format: FormatCourse; direction: DriveDirection; in
  * reste qu'en Balade ; une course, un duel, un drift ou un rendez-vous de carrière partent droit sur la
  * grille : à la main, caméra de poursuite, réalisateur coupé, comme après le premier appui de l'aperçu.
  */
-export function debutDeSortie(state: { format: FormatCourse; direction: DriveDirection; input: DriveInput }) {
+export function debutDeSortie(state: { format: FormatCourse; direction: DriveDirection; directionDrift: DriveDirection; input: DriveInput }) {
   if (state.format === 'balade') return { apercu: true, input: { ...AUTO_INPUT }, director: true };
   const input = entreeMain(state);
   return { apercu: false, input, director: false, camera: CAMERA_A_LA_MAIN };
@@ -242,7 +240,8 @@ export function sanitizeDrivePrefs(raw: unknown): DrivePrefs {
   const commande = COMMANDES.some((item) => item.id === source.commande) ? (source.commande as DriveCommande) : DEFAULT_DRIVE_PREFS.commande;
   const direction = DIRECTIONS.some((item) => item.id === source.direction) ? (source.direction as DriveDirection) : DEFAULT_DRIVE_PREFS.direction;
   const format = estFormat(source.format) ? source.format : DEFAULT_DRIVE_PREFS.format;
-  return { moment: momentOf(source.moment), weather, camera, commande, direction, format };
+  const directionDrift = DIRECTIONS.some((item) => item.id === source.directionDrift) ? (source.directionDrift as DriveDirection) : DEFAULT_DRIVE_PREFS.directionDrift;
+  return { moment: momentOf(source.moment), weather, camera, commande, direction, directionDrift, format };
 }
 
 /** Hauteur du regard relue du stockage (vague U) : un cran inconnu retombe sur « normal ». */
@@ -269,6 +268,8 @@ export interface DriveState extends DriveStore {
   commande: DriveCommande;
   /** Direction préférée à la main : libre ou assistée. */
   direction: DriveDirection;
+  /** Celle du format Drift, à part (libre d'origine). */
+  directionDrift: DriveDirection;
   /** Format préféré (gardé) : balade, course en 1 tour, en 3 tours. */
   format: FormatCourse;
   /** Hauteur du regard à la caméra embarquée (gardée, src/data/regard.ts). */
@@ -502,12 +503,13 @@ export const useDrive = create<DriveState>()(
         }),
       setDirection: (direction) =>
         set((state) => {
-          if (!DIRECTIONS.some((item) => item.id === direction) || state.direction === direction) return state;
-          if (state.input.auto) return { direction };
+          if (!DIRECTIONS.some((item) => item.id === direction) || directionDe(state) === direction) return state;
+          const choix = state.format === 'drift' ? { directionDrift: direction } : { direction };
+          if (state.input.auto) return choix;
           const input: DriveInput = { ...state.input };
-          if (directionDe({ direction, format: state.format }) === 'assistee') input.assist = true;
+          if (direction === 'assistee') input.assist = true;
           else delete input.assist;
-          return { direction, input };
+          return { ...choix, input };
         }),
       setThrottle: (throttle) => set((state) => (state.input.auto ? state : { input: { ...state.input, throttle: unit(throttle) } })),
       setBrake: (brake) => set((state) => (state.input.auto ? state : { input: { ...state.input, brake: unit(brake) } })),
@@ -605,13 +607,14 @@ export const useDrive = create<DriveState>()(
       // Les meilleurs temps et la dernière sortie ne sont écrits qu'une fois posés.
       partialize: (state) => {
         // Pendant un rendez-vous, ce sont les choix libres mis de côté qui se gardent, pas l'imposé.
-        const { moment, weather, camera, commande, direction, format, regard, meilleurs, derniere } = { ...state, ...state.rendezVous?.libre };
+        const { moment, weather, camera, commande, direction, directionDrift, format, regard, meilleurs, derniere } = { ...state, ...state.rendezVous?.libre };
         return {
           moment,
           weather,
           camera,
           commande,
           direction,
+          directionDrift,
           format,
           regard,
           ...(Object.keys(meilleurs).length > 0 ? { meilleurs } : {}),

@@ -82,16 +82,20 @@ export const MANETTE_PHYSIQUE = { morte: 0.15, gachette: 0.05 } as const;
 /**
  * Manette physique, disposition standard : manche gauche horizontal (axe 0) le placement, gâchette
  * droite (bouton 7) le gaz, gâchette gauche (bouton 6) le frein, bouton du bas (0) le NOS, bouton de tranche
- * droit (5) le rapport suivant.
+ * droit (5) le rapport suivant, bouton de droite (1) DRIFT. Start (`BOUTON_PAUSE`) met en pause.
  */
-export function lireManettePhysique(pad: ManettePhysique, out: LectureManche & { nos: boolean; rapport: boolean }): LectureManche & { nos: boolean; rapport: boolean } {
+export function lireManettePhysique<T extends LectureManche & { nos: boolean; rapport: boolean; drift: boolean }>(pad: ManettePhysique, out: T): T {
   out.steer = axeManche(pad.axes[0] ?? 0, MANETTE_PHYSIQUE.morte);
   out.throttle = gachette(pad, 7);
   out.brake = gachette(pad, 6);
   out.nos = pad.buttons[0]?.pressed ?? false;
   out.rapport = pad.buttons[5]?.pressed ?? false;
+  out.drift = pad.buttons[1]?.pressed ?? false;
   return out;
 }
+
+/** Start, disposition standard : ouvre et ferme la pause en course. */
+export const BOUTON_PAUSE = 9;
 
 /**
  * Boutons de face (0 à 3) et Start (9) d'une manette physique, disposition standard : n'importe lequel

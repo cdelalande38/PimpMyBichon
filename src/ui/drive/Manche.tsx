@@ -14,7 +14,7 @@
 // - `useAppui` : un bouton qui répond aussi sous un second doigt (le navigateur n'envoie de « click »
 //   qu'au premier doigt posé).
 // - `useManettePhysique` : une manette branchée (API Gamepad) est lue à chaque image, à la main, dans
-//   la même boucle que le compte-tours : gâchettes gaz et frein, manche gauche la direction, NOS.
+//   la même boucle que le compte-tours : gâchettes gaz et frein, manche gauche la direction, NOS, DRIFT, rapport ; Start met en pause (`usePauseManette`).
 // - `useClavier`, `useToucheLancement` : sur un ordinateur, les flèches ou le pavé Z Q S D conduisent,
 //   Espace ou Maj tire le NOS, Entrée lance la course (./clavier.ts ; demande du 19 novembre 2026).
 
@@ -22,13 +22,13 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObje
 import { livePilot, useDrive } from '../../state/drive.ts';
 import { appuyer, avancerClavier, etatClavierVide, relacher, tient, TOUCHES_LANCEMENT, toutRelacher } from './clavier.ts';
 import { useBoucleImage } from './CompteTours.tsx';
-import { boutonDeLancement, boutonManche, directionSouris, driftAuManche, SOURIS, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
+import { BOUTON_PAUSE, boutonDeLancement, boutonManche, directionSouris, driftAuManche, SOURIS, lireManche, lireManettePhysique, MANCHE, type LectureManche } from './manche.ts';
 import { premiereManette } from './manette.ts';
 
 /** Ce que tiennent les doigts, à la main. */
-export const MANUEL: { stick: LectureManche & { drift: boolean }; pad: LectureManche & { nos: boolean; rapport: boolean }; clavier: LectureManche & { drift: boolean; tenu: boolean }; gaz: boolean; frein: boolean; drift: boolean } = {
+export const MANUEL: { stick: LectureManche & { drift: boolean }; pad: LectureManche & { nos: boolean; rapport: boolean; drift: boolean }; clavier: LectureManche & { drift: boolean; tenu: boolean }; gaz: boolean; frein: boolean; drift: boolean } = {
   stick: { throttle: 0, brake: 0, steer: 0, drift: false },
-  pad: { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false },
+  pad: { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false, drift: false },
   clavier: { throttle: 0, brake: 0, steer: 0, drift: false, tenu: false },
   gaz: false,
   frein: false,
@@ -39,7 +39,7 @@ export const MANUEL: { stick: LectureManche & { drift: boolean }; pad: LectureMa
 export function appliquerManuel(): void {
   const m = MANUEL;
   const steer = m.stick.steer !== 0 ? m.stick.steer : m.pad.steer !== 0 ? m.pad.steer : m.clavier.steer;
-  const drift = m.drift || m.stick.drift || m.clavier.drift;
+  const drift = m.drift || m.stick.drift || m.pad.drift || m.clavier.drift;
   useDrive.getState().setManual({
     throttle: Math.max(m.stick.throttle, m.pad.throttle, m.clavier.throttle, m.gaz || drift ? 1 : 0),
     brake: Math.max(m.stick.brake, m.pad.brake, m.clavier.brake, m.frein ? 1 : 0),
@@ -60,6 +60,7 @@ export function lacherManuel(): void {
   MANUEL.pad.steer = 0;
   MANUEL.pad.nos = false;
   MANUEL.pad.rapport = false;
+  MANUEL.pad.drift = false;
   MANUEL.clavier.throttle = 0;
   MANUEL.clavier.brake = 0;
   MANUEL.clavier.steer = 0;
@@ -75,13 +76,13 @@ export function lacherManuel(): void {
  * main ; rien n'est écrit tant qu'elle ne donne rien. Aucune marque n'est nommée.
  */
 export function useManettePhysique(main: boolean): void {
-  const etat = useRef({ branchee: false, vide: true, nos: false, rapport: false });
+  const etat = useRef({ branchee: false, vide: true, nos: false, rapport: false, drift: false });
   useEffect(() => {
     const suivre = () => {
       const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
       etat.current.branchee = pads.some((pad) => pad?.connected);
       if (!etat.current.branchee && !etat.current.vide) {
-        Object.assign(MANUEL.pad, { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false });
+        Object.assign(MANUEL.pad, { throttle: 0, brake: 0, steer: 0, nos: false, rapport: false, drift: false });
         etat.current.vide = true;
         appliquerManuel();
       }
@@ -100,12 +101,13 @@ export function useManettePhysique(main: boolean): void {
     if (!main) {
       // Pas à la main : le bouton qui rend le volant (ou lance la course) ne tire pas le NOS en passant.
       e.nos = premiereManette()?.buttons[0]?.pressed ?? false;
+      e.drift = premiereManette()?.buttons[1]?.pressed ?? false;
       return;
     }
     const pad = premiereManette();
     if (!pad) return;
     const lu = lireManettePhysique(pad, MANUEL.pad);
-    const vide = lu.throttle === 0 && lu.brake === 0 && lu.steer === 0;
+    const vide = lu.throttle === 0 && lu.brake === 0 && lu.steer === 0 && !lu.drift;
     // Écrit tant qu'elle donne quelque chose, et une fois encore quand elle retombe à zéro.
     if (!vide || !e.vide) appliquerManuel();
     e.vide = vide;
@@ -113,7 +115,54 @@ export function useManettePhysique(main: boolean): void {
     e.nos = lu.nos;
     if (lu.rapport && !e.rapport) useDrive.getState().fireRapport();
     e.rapport = lu.rapport;
+    // Comme le bouton à l'écran : l'appui lance la glisse, le bouton tenu la garde (MANUEL.pad.drift).
+    if (lu.drift && !e.drift) livePilot.current?.demanderDrift?.();
+    e.drift = lu.drift;
   });
+}
+
+/**
+ * Start d'une manette physique : ouvre et ferme la pause tant que `actif` est vrai. Sa propre boucle, seulement
+ * manette branchée : celle de `useBoucleImage` s'arrête en pause. Un Start déjà tenu (celui qui a lancé la
+ * course) ne compte pas.
+ */
+export function usePauseManette(actif: boolean): void {
+  const voulu = useRef(actif);
+  useEffect(() => {
+    voulu.current = actif;
+  });
+  useEffect(() => {
+    let frame = 0;
+    let tenu = true;
+    let avant = false;
+    const boucle = () => {
+      const presse = premiereManette()?.buttons[BOUTON_PAUSE]?.pressed ?? false;
+      if (presse && !tenu && avant && voulu.current && !document.querySelector('dialog[open], [role="dialog"]')) {
+        const drive = useDrive.getState();
+        drive.setPaused(!drive.paused);
+      }
+      tenu = presse;
+      avant = voulu.current;
+      frame = requestAnimationFrame(boucle);
+    };
+    const suivre = () => {
+      const branchee = premiereManette() !== null;
+      if (branchee && frame === 0) frame = requestAnimationFrame(boucle);
+      if (!branchee && frame !== 0) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        tenu = true;
+      }
+    };
+    suivre();
+    window.addEventListener('gamepadconnected', suivre);
+    window.addEventListener('gamepaddisconnected', suivre);
+    return () => {
+      window.removeEventListener('gamepadconnected', suivre);
+      window.removeEventListener('gamepaddisconnected', suivre);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 }
 
 /** Vrai si la touche s'adresse à un champ, à un bouton (Espace, Entrée) ou à une fenêtre ouverte : le clavier ne conduit pas. */

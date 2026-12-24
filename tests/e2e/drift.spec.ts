@@ -4,8 +4,8 @@
 // sans couper les gaz : les points du drift en cours s'affichent, puis le score ; en portrait, le manche poussé plus
 // haut que Gaz fait la même chose d'un seul pouce ; à l'arrivée, l'écran de fin donne le score à la place du
 // temps, le meilleur drift ou la phrase qui dit comment faire, la médaille et les gains.
-// Retour du 19 novembre 2026 : parti en direction assistée (sa préférence), le format roule en direction libre d'office
-// (réglage grisé, préférence intacte au retour) ; une ligne dit le geste jusqu'au premier drift compté ; le compteur
+// Retour du 19 novembre 2026 : parti en direction assistée (sa préférence), le format roule en direction libre
+// (le drift a sa préférence, coupée d'origine ; l'autre reste intacte) ; une ligne dit le geste jusqu'au premier drift compté ; le compteur
 // ne clignote pas (il changeait d'état à chaque image le long d'un trottoir).
 // Une course entière est trop longue en rendu logiciel : comme tests/e2e/courses.spec.ts, le parcours sert lui-même
 // la route de Miami Beach avec le départ « Vers la 41e rue » posé au début de la longue courbe à gauche de 113 m de rayon,
@@ -287,14 +287,14 @@ test.describe('format « Drift »', () => {
     await pouce.toutLever();
     await expect(manche).toHaveAttribute('data-drift', 'false');
 
-    // Téléphone couché : la manette (manche à gauche, GAZ, FREIN et NOS à droite). Sa préférence est l'assistée : au
-    // drift, la direction est libre d'office, le choix grisé dit pourquoi.
+    // Téléphone couché : la manette (manche à gauche, GAZ, FREIN et NOS à droite). Sa préférence est l'assistée : le
+    // drift a la sienne, coupée d'origine, qu'il peut remettre.
     await page.setViewportSize({ width: 844, height: 390 });
     const panneau = await ouvrirReglages(page);
     const direction = panneau.getByRole('group', { name: 'Conduite assistée' });
     await expect(direction.getByRole('button', { name: 'Non', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(direction.getByRole('button', { name: 'Oui', exact: true })).toBeDisabled();
-    await expect(panneau).toContainText('Au drift, pas de conduite assistée');
+    await expect(direction.getByRole('button', { name: 'Oui', exact: true })).toBeEnabled();
+    await expect(panneau).toContainText('Au drift, ce réglage est à part');
     // Le téléphone vibre à chaque drift, et ce réglage le coupe.
     await expect(panneau.getByRole('button', { name: 'Vibrations' })).toHaveAttribute('aria-pressed', 'true');
     await fermerReglages(page);

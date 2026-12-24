@@ -68,7 +68,7 @@ import {
   useAppui,
   useBoutonManette,
   useClavier,
-  useManettePhysique,
+  useManettePhysique, usePauseManette,
   useToucheLancement,
   type MancheTenu,
 } from './Manche.tsx';
@@ -77,6 +77,7 @@ import { axeManche, directionSouris } from './manche.ts';
 import { entrerManette, quitterManette, useManette, useManetteBranchee } from './manette.ts';
 import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
+import { brancherPauseCachee, garderEcranAllume } from './veille.ts';
 import { PositionDuel } from './Duel.tsx';
 import { OffreMiseAJour } from './QuitterSortie.tsx';
 
@@ -884,6 +885,7 @@ export function DriveScreen() {
   // Au clavier : Entrée, Espace ou la touche des gaz.
   useToucheLancement(auto && prete && !pause && !reglages.ouvert, reprendre);
   usePauseClavier(!apercu && prete && !reglages.ouvert && !quitter);
+  usePauseManette(!apercu && !auto && prete && !reglages.ouvert && !quitter);
   // Une rotation relâche les contacts tactiles, pas les touches encore enfoncées.
   useClavier(!auto && prete);
   useSecousseTrottoir();
@@ -898,23 +900,9 @@ export function DriveScreen() {
     [],
   );
 
-  // Page cachée (appel, écran éteint) : la sortie se met en pause, et reprend au retour si c'est
-  // nous qui l'avions arrêtée.
-  useEffect(() => {
-    let byUs = false;
-    const onVisibility = () => {
-      const drive = useDrive.getState();
-      if (document.hidden && !drive.paused) {
-        byUs = true;
-        drive.setPaused(true);
-      } else if (!document.hidden && byUs) {
-        byUs = false;
-        drive.setPaused(false);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
+  // Page cachée (appel, écran éteint) : la course revient en pause ; l'écran reste allumé pendant la sortie.
+  useEffect(() => brancherPauseCachee(), []);
+  useEffect(() => garderEcranAllume(), []);
 
   return (
     <>

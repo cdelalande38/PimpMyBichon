@@ -146,7 +146,7 @@ describe('modes de l’écran Jouer', () => {
   });
 
   it('l’aperçu ne reste qu’en balade : le reste part droit sur la grille, à la main', () => {
-    const base = { direction: 'assistee', input: { ...AUTO_INPUT, nos: 2 } } as const;
+    const base = { direction: 'assistee', directionDrift: 'libre', input: { ...AUTO_INPUT, nos: 2 } } as const;
     expect(debutDeSortie({ ...base, format: 'balade' })).toEqual({ apercu: true, input: AUTO_INPUT, director: true });
     for (const format of ['tour1', 'tours3', 'drift'] as const) {
       const debut = debutDeSortie({ ...base, format });

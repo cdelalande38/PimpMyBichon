@@ -14,10 +14,12 @@ export interface EcranFaits {
   dock: { closed: boolean; section: SectionId; entry: EntryId; menu?: MenuLevel };
   /** Vrai dès qu'on a quitté la section « Véhicule » depuis l'ouverture : on n'est plus à l'accueil. */
   sortiAccueil: boolean;
+  /** Étape de « Jouer » qui a son tutoriel à elle (la carrière, les réglages d'un duel ou d'un drift). */
+  jouer?: 'carriere' | 'duel' | 'drift';
 }
 
 /** Écran courant ; `null` : un écran sans tutoriel prévu (lien de build reçu, carnet de commandes…). */
-export function ecranCourant({ route, vue, dock, sortiAccueil }: EcranFaits): EcranKey | null {
+export function ecranCourant({ route, vue, dock, sortiAccueil, jouer }: EcranFaits): EcranKey | null {
   switch (route.name) {
     case 'photo':
       return 'photo';
@@ -42,7 +44,7 @@ export function ecranCourant({ route, vue, dock, sortiAccueil }: EcranFaits): Ec
   if (dock.menu === 'entrees') return null;
   // L'app s'ouvre sur « Véhicule » : tant qu'on n'en est pas sorti, c'est l'accueil.
   if (dock.section === 'vehicule' && !sortiAccueil) return 'accueil';
-  return `entree:${dock.entry}`;
+  return dock.entry === 'sortie' && jouer ? `jouer:${jouer}` : `entree:${dock.entry}`;
 }
 
 /** Les écrans du garage (pas un panneau ni la photo) : l'accueil s'y propose en premier. */

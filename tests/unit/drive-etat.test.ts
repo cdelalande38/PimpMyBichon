@@ -27,13 +27,14 @@ beforeEach(() => {
 
 describe('préférences', () => {
   it('lecture tolérante : une valeur inconnue retombe sur l’origine', () => {
-    expect(sanitizeDrivePrefs({ weather: 'sec', camera: 'orbite' })).toEqual({ moment: 'nuit', weather: 'sec', camera: 'orbite', commande: 'manche', direction: 'libre', format: 'tour1' });
+    expect(sanitizeDrivePrefs({ weather: 'sec', camera: 'orbite' })).toEqual({ moment: 'nuit', weather: 'sec', camera: 'orbite', commande: 'manche', direction: 'libre', directionDrift: 'libre', format: 'tour1' });
     expect(sanitizeDrivePrefs({ moment: 'jour', weather: 'neige', camera: 'orbite', commande: 'pedales', direction: 'assistee', format: 'tours3' })).toEqual({
       moment: 'jour',
       weather: 'neige',
       camera: 'orbite',
       commande: 'pedales',
       direction: 'assistee',
+      directionDrift: 'libre',
       format: 'tours3',
     });
     for (const raw of [
@@ -73,7 +74,7 @@ describe('préférences', () => {
     drive.getState().setSlow(true);
     await vi.waitFor(async () => {
       const raw = await get<string>(DRIVE_KEY, db());
-      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ moment: 'jour', weather: 'sec', camera: 'avant', commande: 'pedales', direction: 'assistee', format: 'tour1', regard: 'haut', derniere: { map: first.id, start: null } });
+      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ moment: 'jour', weather: 'sec', camera: 'avant', commande: 'pedales', direction: 'assistee', directionDrift: 'libre', format: 'tour1', regard: 'haut', derniere: { map: first.id, start: null } });
     });
     const again = await launch();
     const state = again.getState();
@@ -93,8 +94,8 @@ describe('préférences', () => {
   it('une sauvegarde trafiquée ne bloque pas l’ouverture', async () => {
     await set(DRIVE_KEY, JSON.stringify({ state: { moment: ['jour'], weather: '<script>', camera: 12, commande: { a: 1 }, direction: 7, format: 'tours9' }, version: 1 }), db());
     const drive = await launch();
-    const { moment, weather, camera, commande, direction, format } = drive.getState();
-    expect({ moment, weather, camera, commande, direction, format }).toEqual(DEFAULT_DRIVE_PREFS);
+    const { moment, weather, camera, commande, direction, directionDrift, format } = drive.getState();
+    expect({ moment, weather, camera, commande, direction, directionDrift, format }).toEqual(DEFAULT_DRIVE_PREFS);
   });
 });
 
@@ -275,6 +276,12 @@ describe('une sortie', () => {
       expect(drive.getState().input, format).toMatchObject({ auto: false, throttle: 0, brake: 0 });
       expect(drive.getState().input.assist, format).toBe(format === 'drift' ? undefined : true);
     }
+    // Le drift a sa préférence : remettre l'aide en drift ne touche pas l'autre, et inversement.
+    drive.getState().setDirection('assistee');
+    expect(drive.getState()).toMatchObject({ direction: 'assistee', directionDrift: 'assistee', input: { assist: true } });
+    drive.getState().setDirection('libre');
+    expect(drive.getState()).toMatchObject({ direction: 'assistee', directionDrift: 'libre' });
+    expect(drive.getState().input.assist).toBeUndefined();
     // « Réessayer » et « Repartir sur » respectent la même règle.
     drive.getState().setFormat('tour1');
     drive.getState().retry();

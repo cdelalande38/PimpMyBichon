@@ -13,12 +13,14 @@ import type { EntryId } from './dockMenu.ts';
  * - `entree:<id>` : une entrée du dock (src/data/dockMenu.ts) ;
  * - `panneau:<nom>` : un panneau bas ouvert par l'adresse (src/app/router.ts) ;
  * - `photo` : le mode photo ; `vue:interieur` : la vue intérieure (src/state/view.ts) ;
- * - `sortie` : l'écran de la sortie de nuit, sur la route (§ 5.5).
+ * - `sortie` : l'écran de la sortie de nuit, sur la route (§ 5.5) ;
+ * - `jouer:<étape>` : dans « Jouer », la carrière (fiche du rendez-vous), les réglages d'un duel ou d'un drift.
  */
 export type EcranKey =
   | 'accueil'
   | 'photo'
   | 'sortie'
+  | `jouer:${'carriere' | 'duel' | 'drift'}`
   | 'vue:interieur'
   | `entree:${EntryId}`
   | 'panneau:radio'
@@ -293,6 +295,42 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Dernière étape : le départ, le format, et le moment et la météo d’une touche. La balade ne rapporte rien ; la course, oui.' },
       { texte: '« Drift » : braque à l’entrée du virage et tiens DRIFT, ça glisse et ça marque. « Duel » : un adversaire part avec toi aux feux.', cible: 'footer.dock [data-mode="drift"]' },
       { texte: 'Touche « Jouer » : tu pars droit sur la grille, feux au rouge. En balade, la route défile d’abord : touche l’écran pour commencer.' },
+    ],
+  },
+  {
+    id: 'carriere',
+    ecrans: ['jouer:carriere'],
+    titre: 'La carrière',
+    but: 'Des épreuves imposées, saison après saison : prépare ton véhicule, puis va décrocher l’objectif.',
+    etapes: [
+      { texte: 'La fiche dit tout avant de partir : météo, moment, format, lieu et départ. C’est imposé : à toi de préparer le véhicule.', cible: '.carriere-fiche-conditions' },
+      { texte: 'Remplis l’objectif pour passer au suivant : finir, ou décrocher la médaille demandée. La prime tombe une seule fois.', cible: '.carriere-fiche-enjeu' },
+      { texte: '« À préparer » te souffle quoi régler au garage. Une contrainte, comme « Sans NOS », se vérifie à l’arrivée.', cible: '.carriere-fiche-conseil' },
+      { texte: 'Le gros bouton du bas t’envoie sur la grille. « Les saisons » : revois une épreuve et rejoue-la pour faire mieux.', cible: '.carriere-go, .carriere-saisons-bouton' },
+    ],
+  },
+  {
+    id: 'duel',
+    ecrans: ['jouer:duel'],
+    titre: 'Le duel',
+    but: 'Un tour contre un adversaire parti des mêmes feux : passe la ligne avant lui.',
+    etapes: [
+      { texte: 'Choisis ton adversaire. Sous son nom : son véhicule, à ta mesure, plus vif ou moins vif que le tien.', cible: '.duel-adversaires' },
+      { texte: 'Puis la difficulté. En Facile, il court sans forcer ; plus haut, il freine tard et relance au NOS.', cible: '.duel-niveaux' },
+      { texte: 'Gagner rapporte des dollars en plus, davantage si c’est dur, et une prime à ta première victoire de chaque niveau.' },
+      { texte: '« Jouer » t’envoie sur la grille. En course, ta position et l’écart s’affichent sous le chrono.', cible: 'footer.dock .drive-go' },
+    ],
+  },
+  {
+    id: 'drift',
+    ecrans: ['jouer:drift'],
+    titre: 'Le drift',
+    but: 'Fais glisser ton véhicule dans les virages : ici, c’est le score qui compte, pas le chrono.',
+    etapes: [
+      { texte: 'Le geste : braque à l’entrée du virage et tiens DRIFT jusqu’à la sortie. Au clavier, c’est la touche X.' },
+      { texte: 'Garde les gaz : DRIFT tenu les met à fond. Après un appui bref, reste sur les gaz pour que la glisse continue.' },
+      { texte: 'Ce qui paie : le virage, l’angle, la vitesse et la durée. En ligne droite, ça ne paie presque rien et les pneus chauffent.' },
+      { texte: 'Enchaîne les virages sans traîner : le multiplicateur monte. Un vrai choc te fait perdre le drift en cours.' },
     ],
   },
   {

@@ -28,6 +28,9 @@ const ECRANS_ATTENDUS: EcranKey[] = [
   'vue:interieur',
   'entree:sortie',
   'sortie',
+  'jouer:carriere',
+  'jouer:duel',
+  'jouer:drift',
 ];
 
 describe('données des tutos', () => {

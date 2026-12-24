@@ -756,7 +756,7 @@ Tranché le 22 novembre (ses réponses) :
 - la rubrique de l'Atelier s'appelle « Ton compte » ;
 - en paysage, le menu est fermé par défaut ;
 - regroupement des entrées de Custom et ordre des sections : appliquer les recommandations de l'audit (docs/AUDIT_MENUS.md § 5.4) ;
-- le bord de route freine trop (environ 10 g, ne jamais freiner est la meilleure conduite) : le durcir, avec l'élargissement des routes ;
+- le bord de route freine trop (environ 10 g, ne jamais freiner est la meilleure conduite) : le durcir, avec l'élargissement des routes ; **caduc** : le 15 décembre, il a demandé l'inverse pour les trottoirs et les bords (« ça doit juste le ralentir légèrement ») ;
 - le « D'origine » du moteur ne remet que les pièces, pas les niveaux d'optimisation payés ;
 - modèles de véhicules : aucun budget, donc licence ouverte vérifiée seulement (CC0, CC-BY), rien d'acheté ;
 - sons de gain : plus forts (« on n'entend pas trop ») ; lignes d'échappement : plus agressives (« ça fait jouet ») ;

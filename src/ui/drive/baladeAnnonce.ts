@@ -16,7 +16,7 @@ export const BALADE_MONTREE = 7;
 export const MESSAGE_BALADE = 'Pilote automatique : la course est finie pour cette sortie. Tu roules en balade, sans gain.';
 
 /** Phrase courte, sous la commande « Pilote automatique » des réglages, pendant une course. */
-export const PREVENIR_BALADE = 'La course s’arrête : tu finis en balade, sans gain';
+export const PREVENIR_BALADE = 'Finir en balade, sans gain';
 
 /** Ce que l'écran a déjà vu : la course était vivante à la dernière image ; chrono (ms) de l'annonce, -1 sinon. */
 export interface VuBalade {

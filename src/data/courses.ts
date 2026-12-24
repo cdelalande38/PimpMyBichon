@@ -52,7 +52,7 @@ export const AIDES_FORMAT: Readonly<Record<FormatCourse, string>> = {
   balade: 'Pour le plaisir, sans gain',
   tour1: 'Chrono, dollars et hauts faits',
   tours3: 'Chrono, plus de dollars, hauts faits',
-  drift: 'Des points à chaque glisse, sans conduite assistée',
+  drift: 'Des points à chaque glisse dans les virages',
 };
 
 /** Phrase du format grisé sur une route ouverte. */

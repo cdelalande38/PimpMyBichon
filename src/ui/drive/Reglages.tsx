@@ -1,7 +1,7 @@
 // Réglages de la sortie de nuit (demande du 17 novembre 2026 : « on envoie tout ça dans une petite
 // icône de réglages dans le coin »). La petite icône du coin, en haut à droite, ouvre ce panneau ; il
 // range tout ce qui ne sert pas à conduire : caméra et réalisateur, ralenti, météo, commande (manche ou
-// pédales, en portrait), direction (libre ou assistée), mode manette, son (moteur coupé ou non, les
+// pédales, en portrait), direction (libre ou assistée), manette physique branchée (ses boutons), mode manette, son (moteur coupé ou non, les
 // trois curseurs), puis le pilote automatique (ou « Commencer la course » dans l'aperçu, « Prendre le
 // volant » quand le pilote conduit), « Repartir » et « Rentrer au garage » (avec sa confirmation).
 // Ouvert pendant la course, il la met en pause, et la reprend en se fermant (si c'est lui qui l'avait
@@ -20,7 +20,7 @@ import { useEngineSoundPrefs } from '../../state/engineSound.ts';
 import { useSettings } from '../../state/store.ts';
 import { PREVENIR_BALADE } from './baladeAnnonce.ts';
 import { DriveIcon, type DriveIconName } from './icones.tsx';
-import { entrerManette, manettePossible, quitterManette, useManette } from './manette.ts';
+import { entrerManette, manettePossible, quitterManette, useManette, useManetteBranchee } from './manette.ts';
 import { MixageCurseurs } from './Mixage.tsx';
 import { vibrationPossible } from './vibration.ts';
 import { RouteImposee } from '../carriere/EnSortie.tsx';
@@ -172,6 +172,7 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
   const commande = useDrive((state) => state.commande);
   const direction = useDrive((state) => directionDe(state));
   const drift = useDrive((state) => state.format === 'drift');
+  const manetteBranchee = useManetteBranchee();
   // Rendez-vous de carrière : le moment et la météo sont imposés (src/ui/carriere/EnSortie.tsx).
   const impose = useDrive((state) => state.rendezVous !== null);
   const regard = useDrive((state) => state.regard);
@@ -238,8 +239,9 @@ export function ReglagesPanneau({ paysage, fermer }: { paysage: boolean; fermer:
           <Rubrique titre="Conduite">
             {/* En paysage, toujours la manette : le choix du manche ou des pédales vaut en portrait. */}
             {!paysage && <Choix nom="Commande" options={COMMANDES} valeur={commande} onChoix={(id) => drive().setCommande(id)} />}
-            <Choix nom="Conduite assistée" options={DIRECTIONS} valeur={direction} onChoix={(id) => drive().setDirection(id)} impose={drift} />
-            {drift && <p className="drive-impose">Au drift, pas de conduite assistée : elle tiendrait la voiture droite. Ton réglage revient après.</p>}
+            <Choix nom="Conduite assistée" options={DIRECTIONS} valeur={direction} onChoix={(id) => drive().setDirection(id)} />
+            {drift && <p className="drive-impose">Au drift, ce réglage est à part, coupé d’origine. Avec l’aide, la voiture suit la route toute seule et glisse moins en travers.</p>}
+            {manetteBranchee && <p className="drive-impose">Manette : manche gauche pour tourner, gâchettes pour le gaz et le frein. Bouton du bas : NOS. Bouton de droite : Drift. Tranche droite : rapport. Start : pause.</p>}
             <ManetteBascule />
           </Rubrique>
           <Rubrique titre="Son">

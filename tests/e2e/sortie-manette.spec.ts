@@ -1,6 +1,6 @@
 // Manette physique (API Gamepad) à la sortie de nuit : depuis l'aperçu, un bouton de face ou Start lance
 // la course comme l'appui sur l'écran ; sous « Pilote automatique », un bouton rend le volant ;
-// l'invitation le dit quand une manette est branchée. La manette est simulée : navigator.getGamepads est
+// l'invitation le dit quand une manette est branchée ; à la main, Start met en pause et le bouton 1 tient DRIFT. La manette est simulée : navigator.getGamepads est
 // remplacé dans la page (avant tout script), la connexion annoncée par l'événement « gamepadconnected ».
 // Délais larges : en rendu logiciel la scène avance d'un dixième de seconde par image.
 // Captures : captures/vague-r-course/.
@@ -112,6 +112,30 @@ test.describe('sortie de nuit : la manette physique', () => {
     await bouton(page, 9, true);
     await expect(zone).toHaveAttribute('data-conduite', 'main', { timeout: DELAI_ROUTE });
     await bouton(page, 9, false);
+
+    // À la main : Start ouvre la pause et la referme ; le bouton de droite (1) tient DRIFT, plein gaz.
+    await page.setViewportSize({ width: 844, height: 390 });
+    const gaz = page.locator('.drive-pave-gaz');
+    const menu = page.getByRole('region', { name: 'Menu de pause' });
+    await page.waitForTimeout(800);
+    await bouton(page, 1, true);
+    await expect(gaz).toHaveAttribute('data-appui', 'true', { timeout: DELAI_ROUTE });
+    await shot(page, '03-drift-a-la-manette-844x390');
+    await bouton(page, 1, false);
+    await expect(gaz).toHaveAttribute('data-appui', 'false', { timeout: DELAI_ROUTE });
+    await bouton(page, 9, true);
+    await expect(menu).toBeVisible({ timeout: DELAI_ROUTE });
+    await bouton(page, 9, false);
+    await shot(page, '04-pause-a-la-manette-844x390');
+    await page.waitForTimeout(800);
+    await bouton(page, 9, true);
+    await expect(menu).toHaveCount(0, { timeout: DELAI_ROUTE });
+    await bouton(page, 9, false);
+    await expect((await ouvrirReglages(page)).getByText(/^Manette : /)).toBeVisible();
+    await page.getByText(/^Manette : /).scrollIntoViewIfNeeded();
+    await shot(page, '05-reglages-manette-844x390');
+    await fermerReglages(page);
+    await page.setViewportSize({ width: 390, height: 844 });
 
     // Manette débranchée : l'invitation redevient celle de l'écran seul.
     await (await ouvrirReglages(page)).getByRole('button', { name: 'Pilote automatique' }).tap();
