@@ -224,12 +224,14 @@ describe('direction libre dans le pilote', () => {
     }
   });
 
-  it('la stabilité laisse au manche plus de quatre cinquièmes de sa force, et rien quand le cap est droit', () => {
+  it('la stabilité s’efface à mesure que le manche s’engage : en butée, toute la force est au joueur ; rien quand le cap est droit', () => {
     for (const vitesse of [8, 15, 22, 30]) {
-      expect(courbureStable(1, 0, vitesse, false)).toBeCloseTo(0, 9);
-      const fond = Math.abs(courbureVolant(1, vitesse, 6, 'car'));
-      expect(courbureStable(1, 0.1, vitesse, false)).toBeLessThan(0);
-      expect(Math.abs(courbureStable(1, 0.1, vitesse, false))).toBeLessThan(0.2 * fond);
+      expect(courbureStable(0, 0, vitesse, false)).toBeCloseTo(0, 9);
+      const [lache, demi, presque, butee] = [0, 0.5, 0.8, 1].map((volant) => -courbureStable(volant, 0.1, vitesse, false));
+      expect(lache).toBeGreaterThan(demi!);
+      expect(demi).toBeGreaterThan(presque!);
+      expect(presque).toBeGreaterThan(0);
+      expect(butee).toBeCloseTo(0, 9);
     }
   });
 

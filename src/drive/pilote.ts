@@ -197,10 +197,11 @@ export const PILOT = {
     slip: { over: 0.6, tau: 0.08, edge: 0.35, edgeGain: 4, edgeSpeed: 8 },
     /**
      * Stabilité (24 décembre 2026 : « améliorer la stabilité en drift et en virage, sans que ça fasse tout seul ») : le cap
-     * revient de lui-même dans l'axe de la route en `temps` s, manche au neutre ; manche engagé (`plein` de sa course), il
-     * n'en reste que `virage`, et `glisse` caisse en travers. Rien ne suit la courbe : sans braquer, on sort du virage.
+     * revient de lui-même dans l'axe de la route en `temps` s, manche au neutre. L'effet s'efface à mesure que le manche
+     * s'engage : plus rien à `plein` de sa course (en butée, la voiture tourne autant que sans lui) ; caisse en travers, il
+     * n'en perd que `glisse`. Rien ne suit la courbe : sans braquer, on sort du virage.
      */
-    stable: { temps: 0.7, plein: 0.5, virage: 0.55, glisse: 0.7 },
+    stable: { temps: 0.7, plein: 0.9, expo: 3, glisse: 0.3 },
     assist: { lateralTime: 0.6, headingTime: 0.15, yawMax: 0.35 },
     handover: 0.5,
   },
@@ -942,8 +943,8 @@ export function volantPour(courbure: number, speed: number, grip: number, kind: 
  */
 export function courbureStable(volant: number, psi: number, speed: number, glisse: boolean): number {
   const T = PILOT.free.stable;
-  const engage = Math.min(1, Math.abs(volant) / T.plein);
-  return (-psi * (1 + ((glisse ? T.glisse : T.virage) - 1) * engage)) / (T.temps * Math.max(PILOT.free.slowSpeed, speed));
+  const reste = 1 - (glisse ? T.glisse : 1) * Math.min(1, Math.abs(volant) / T.plein) ** T.expo;
+  return (-psi * reste) / (T.temps * Math.max(PILOT.free.slowSpeed, speed));
 }
 
 /** Direction assistée : le placement au manche reste plus doux que le volant autour du neutre. */

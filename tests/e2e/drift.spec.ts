@@ -271,6 +271,7 @@ test.describe('format « Drift »', () => {
     await shot(page, '01a-ligne-d-aide-390x844');
     // Couché aussi, tout de suite : elle s'efface trois secondes après le vert, vite passées sur une machine chargée.
     const affichage = page.locator('.drive-drift');
+    await expect(affichage).toHaveAttribute('data-score', '0');
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(affichage.locator('.drive-drift-aide')).toBeVisible();
     await expect(affichage.locator('.drive-drift-aide')).toContainText('DRIFT');
@@ -307,8 +308,9 @@ test.describe('format « Drift »', () => {
     await expect(panneau.getByRole('button', { name: 'Vibrations' })).toHaveAttribute('aria-pressed', 'true');
     await fermerReglages(page);
     await commencerCourse(page, { parti: true });
-    await expect(affichage).toHaveAttribute('data-score', '0');
     await expect(affichage).toHaveAttribute('data-etat', 'non');
+    // Machine chargée : le vert a pu tomber pendant l'essai de DRIFT au manche, et quelques points avec.
+    const depart = Number(await affichage.getAttribute('data-score'));
     // La prochaine médaille et ce qui manque.
     await expect(affichage.locator('.drive-drift-score')).toContainText(/Encore [\d\s\u202f]+ pour le bronze/);
     await expect(page.getByRole('button', { name: 'Drift', exact: true })).toBeVisible();
@@ -372,7 +374,7 @@ test.describe('format « Drift »', () => {
       'score',
       async () => {
         // L'arrivée est proche : sur une machine lente, l'arrivée peut compter le drift la première.
-        return (await fin.isVisible()) || Number(await affichage.getAttribute('data-score')) > 0;
+        return (await fin.isVisible()) || Number(await affichage.getAttribute('data-score')) > depart;
       },
       (compte) => compte,
       { secondes: 8, horloge: 240_000, intervalle: 100 },

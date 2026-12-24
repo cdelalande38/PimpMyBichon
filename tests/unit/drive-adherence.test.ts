@@ -256,6 +256,8 @@ describe('l’arrière décroche, à la main', () => {
       let maxDrift = 0;
       for (let t = 0; t < 2; t += DT) {
         const m = pilot.step(DT, main(lift ? 0 : 1, -0.9), vehicle.kind);
+        // Sorti, il s'y tient : pas d'aller-retour de la caisse (24 décembre 2026 : « améliorer la stabilité en virage »).
+        if (maxDrift > 0.12) expect(m.drift ?? 0).toBeGreaterThan(0.7 * maxDrift);
         maxDrift = Math.max(maxDrift, m.drift ?? 0);
       }
       return maxDrift;

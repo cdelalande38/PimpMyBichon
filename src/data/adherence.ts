@@ -91,12 +91,13 @@ export const FREINAGE = { avant: 0.4, arriere: 0.3 } as const;
  * - `gazMax` : part de l'adhérence que la poussée prend au plus aux roues motrices : gaz à fond, la voiture tourne presque
  *   autant que gaz lâchés (à 0,75, elle y perdait un quart).
  * - `retenue` : l'aide contre-braque à la place du joueur : passé `de` rad de dérive, l'avant fait pivoter la caisse de moins
- *   en moins, plus du tout à `a` rad.
+ *   en moins, plus du tout à `a` rad. Sans DRIFT, l'arrière sort de 6 ou 7° et s'y tient (24 décembre 2026, stabilité ;
+ *   avant : jusqu'à 24°, avec des allers-retours).
  * - `pivot` : accélération de la dérive, rad/s² par m/s² d'écart entre l'avant et l'arrière.
  * - `raideur` : ce que l'arrière rend en accélération latérale, par radian de dérive (en part de
  *   l'adhérence), tant qu'il tient : la dérive se referme seule quand l'arrière reprend.
  * - `amortissement` : part de l'amortissement critique du retour.
- * - `amortiGlisse` : amortissement de la dérive quand l'arrière glisse (1/s).
+ * - `amortiGlisse` : amortissement de la dérive quand l'arrière glisse (1/s) ; plus bas, la caisse se balance contre `retenue`.
  * - `frottement` : décélération de la caisse en travers, en part de l'adhérence, par sinus de dérive.
  * - `remise` : sous `remise.vitesse` m/s, la caisse se remet dans l'axe de la route en `remise.tau` s
  *   (pas de marche arrière dans le jeu : on repart dans le bon sens).
@@ -108,7 +109,7 @@ export const FREINAGE = { avant: 0.4, arriere: 0.3 } as const;
  *   frôlement : la caisse glisse le long, la glisse continue.
  */
 export const SURVIRAGE = {
-  equilibre: 1.2,
+  equilibre: 1.08,
   report: 0.8,
   reportTau: 0.2,
   reportMax: 0.1,
@@ -117,9 +118,9 @@ export const SURVIRAGE = {
   pivot: 1,
   raideur: 8,
   amortissement: 0.8,
-  amortiGlisse: 1.2,
+  amortiGlisse: 3,
   frottement: 0.7,
-  retenue: { de: 0.15, a: 0.6 },
+  retenue: { de: 0.1, a: 0.2 },
   remise: { vitesse: 2.5, tau: 0.8 },
   moto: { max: 0.3, raideur: 14 },
   glisse: 0.35,
