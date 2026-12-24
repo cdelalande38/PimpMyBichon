@@ -202,6 +202,16 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
       problems.push('glissieres : masque de bord invalide ou incomplet');
     }
   }
+  if (raw.bords !== undefined) {
+    const b = raw.bords;
+    const n = isObject(b) && Array.isArray(b.gauche) ? b.gauche.length : 0;
+    const liste = (v: unknown, max: number) => Array.isArray(v) && v.length === n && v.every((x) => finite(x) && x >= 0 && x <= max);
+    // Assez de valeurs pour tout le parcours : sinon la voiture mordrait dans un mur.
+    if (!isObject(b) || !finite(b.pas) || b.pas <= 0 || (finite(raw.length) && (n + (raw.loop === true ? 0.01 : -0.99)) * b.pas < raw.length) ||
+        !liste(b.gauche, 3) || !liste(b.droite, 3) || !liste(b.bordure, 0.3) || (b.rive !== undefined && !liste(b.rive, 20))) {
+      problems.push('bords : place, bordure ou pas invalides ou incomplets');
+    }
+  }
   if (!Array.isArray(raw.sections) || raw.sections.length === 0) {
     problems.push('sections : au moins une');
   } else {

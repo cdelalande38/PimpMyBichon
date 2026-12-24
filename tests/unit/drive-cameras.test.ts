@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { CAMERA_IDS, type CameraId, type DriveInput, type DriveMotion, type OrbitView, type Rail, type VehicleFrame } from '../../src/drive/contrat.ts';
-import { cameraShot, clampOrbit, createShot, DEFAULT_ORBIT, ORBIT_LIMITS, TRAVELLING, travellingIndex } from '../../src/drive/cameras.ts';
+import { cameraShot, clampOrbit, createShot, DEFAULT_ORBIT, guardShot, ORBIT_LIMITS, TRAVELLING, travellingIndex } from '../../src/drive/cameras.ts';
 import { createPilot } from '../../src/drive/pilote.ts';
 import { createPose, createRail, lateralPoint } from '../../src/drive/rail.ts';
 import { createDirector, DIRECTOR, situationOf } from '../../src/drive/realisateur.ts';
@@ -60,6 +60,39 @@ function roll(route: MapRoute, seconds: number, each: (frame: VehicleFrame, time
 const ROUTE = makeRoute([{ line: 150 }, { arc: 17, turn: 1.5 * Math.PI }, { line: 120 }, { arc: 40, turn: -Math.PI / 2 }, { line: 200 }], 0.04);
 
 describe('caméras', () => {
+  it('rasante : passe à droite quand la gauche serre l’obstacle, revient une fois la place retrouvée', () => {
+    const route = makeRoute([{ line: 100 }]);
+    const n = Math.ceil(route.length / 4) + 1;
+    const plein = (v: number) => Array.from({ length: n }, () => v);
+    const rail = createRail({ ...route, bords: { pas: 4, gauche: plein(1.5), droite: plein(1.5), bordure: plein(0.14) } });
+    const frame: VehicleFrame = { kind: 'car', position: [0, 0, 0], heading: 0, pitch: 0, roll: 0, halfLength: 2.2, halfWidth: 0.9, height: 1.35 };
+    const motion = { ...createPilot(rail).motion, s: 50 };
+    // Marche vers +X : la gauche est −Z. Du milieu au bord gauche, puis retour.
+    const cote = [0, 4.1, 3.2, 0].map((offset, i) => {
+      motion.offset = offset;
+      return Math.sign(cameraShot('rasante', frame, motion, rail, i / 60, DEFAULT_ORBIT, createShot()).position[2]);
+    });
+    expect(cote).toEqual([-1, 1, 1, -1]);
+  });
+
+  it('sur le trottoir, une façade voisine qui déborde dans la sonde ne rapproche pas la poursuite', () => {
+    const route = makeRoute([{ line: 100 }]);
+    const plein = (v: number) => Array.from({ length: Math.ceil(route.length / 4) + 1 }, () => v);
+    const frame: VehicleFrame = { kind: 'car', position: [50, 0, -4], heading: 0, pitch: 0, roll: 0, halfLength: 2.2, halfWidth: 0.9, height: 1.35 };
+    const recul = (libre: number) => {
+      const bords = { pas: 4, gauche: plein(libre), droite: plein(libre), bordure: plein(0.14) };
+      const rail = createRail({ ...route, bords });
+      const shot = cameraShot('poursuite', frame, { ...createPilot(rail).motion, s: 50, offset: 4 }, rail, 0, DEFAULT_ORBIT, createShot());
+      // Toit de 8 m sur les cases à plus de 3 m de l'axe ; la place libre va à 5 m.
+      guardShot(shot, { ground: () => 0, built: (_x, z) => (z < -3 ? 8 : Number.NaN) });
+      return 50 - shot.position[0];
+    };
+    const libre = recul(1.5);
+    expect(libre).toBeGreaterThan(5);
+    // Rien de libre à cet endroit : c'est bien un bâtiment, la caméra s'avance.
+    expect(recul(0)).toBeLessThan(libre - 1);
+  });
+
   it('chaque plan reste au-dessus du sol et ne saute pas d’une image à l’autre', () => {
     const shot = createShot();
     const previous = new Map<CameraId, [number, number, number]>();

@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { countGeometry, imageSize, parseGlb } from '../lib/glb.mjs';
+import { verifierBords } from './bords.mjs';
 import { DOSSIER_MATIERES, MATIERES } from './matieres.mjs';
 import { continuiteChaussee, erreursContinuite, resumerContinuite } from './continuite.mjs';
 import { chausseeCouverte, resumerCouverture, resumerSolSurChaussee, solSurChaussee } from './couverture.mjs';
@@ -178,6 +179,11 @@ export function maillagesTroncon(bytes, origine) {
     const bv = json.bufferViews[acc.bufferView];
     const debut = bin.byteOffset + (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
     const n = acc.count * (acc.type === 'VEC3' ? 3 : 1);
+    // Positions quantifiées du bâti de pierre : trois entiers de 16 bits par sommet, au pas de `byteStride`.
+    if (acc.componentType === 5122) {
+      const v = new DataView(bin.buffer);
+      return Float32Array.from({ length: n }, (_, i) => v.getInt16(debut + Math.floor(i / 3) * (bv.byteStride ?? 6) + (i % 3) * 2, true));
+    }
     const octets = bin.buffer.slice(debut, debut + n * (acc.componentType === 5123 ? 2 : 4));
     if (acc.componentType === 5126) return new Float32Array(octets);
     return acc.componentType === 5123 ? new Uint16Array(octets) : new Uint32Array(octets);
@@ -190,6 +196,27 @@ export function maillagesTroncon(bytes, origine) {
       for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k += 1) positions[i + k] = (positions[i + k] ?? 0) + (origine[k] ?? 0);
       return { role: String(m.name).replace(/^fusion_/, ''), positions, index: prim.indices === undefined ? null : /** @type {Uint32Array | Uint16Array} */ (lire(prim.indices)) };
     }),
+  );
+}
+
+/**
+ * Maillages du décor permanent (nœuds posés et mis à l'échelle, tools/maps/maillage.mjs) dans le repère de la carte.
+ * @param {Uint8Array} bytes @returns {ReturnType<typeof maillagesTroncon>}
+ */
+export function maillagesPermanent(bytes) {
+  const p = parseGlb(bytes);
+  if (!p.ok) return [];
+  const { json } = p.container;
+  const lus = maillagesTroncon(bytes, [0, 0, 0]);
+  let k = 0;
+  const debuts = (json.meshes ?? []).map((/** @type {any} */ m) => (k += (m.primitives ?? []).length) - (m.primitives ?? []).length);
+  return (json.nodes ?? []).flatMap((/** @type {any} */ nd) =>
+    nd.mesh === undefined
+      ? []
+      : (json.meshes[nd.mesh].primitives ?? []).map((/** @type {any} */ prim, /** @type {number} */ i) => {
+          const m = /** @type {ReturnType<typeof maillagesTroncon>[0]} */ (lus[debuts[nd.mesh] + i]);
+          return { role: String(json.materials?.[prim.material]?.name ?? ''), positions: m.positions.map((v, j) => v * (nd.scale?.[j % 3] ?? 1) + (nd.translation?.[j % 3] ?? 0)), index: m.index };
+        }),
   );
 }
 
@@ -325,12 +352,15 @@ export function verifierCarte(id, o = {}) {
       else lointain = maillagesTroncon(octets, [0, 0, 0]);
     }
   }
+  /** @type {ReturnType<typeof maillagesTroncon>} */
+  const fixes = [];
   // Décor permanent (quais, ponts, immeubles de pierre, repères) : un seul fichier, relu comme les autres.
   if (r.permanent) {
     const f = join(dir, r.permanent.file);
     if (!existsSync(f)) erreurs.push(`${r.permanent.file} absent`);
     else {
-      const p = parseGlb(new Uint8Array(readFileSync(f)));
+      const octets = new Uint8Array(readFileSync(f));
+      const p = parseGlb(octets);
       if (!p.ok) erreurs.push(`${r.permanent.file} : ${p.message}`);
       else {
         const { json } = p.container;
@@ -339,6 +369,7 @@ export function verifierCarte(id, o = {}) {
         const noms = new Set((json.nodes ?? []).map((/** @type {any} */ x) => x.name));
         for (const m of json.materials ?? []) if (!ROLES.includes(m.name)) erreurs.push(`${r.permanent.file} : rôle « ${m.name} » inconnu`);
         for (const nom of Object.keys(r.permanent.portees ?? {})) if (!noms.has(nom)) erreurs.push(`${r.permanent.file} : repère « ${nom} » annoncé, absent du fichier`);
+        fixes.push(...maillagesPermanent(octets));
         notes.push(`${id} : décor permanent ${n} triangles, ${noms.size} objets, ${(statSync(f).size / 1e6).toFixed(2)} Mo`);
       }
     }
@@ -384,6 +415,12 @@ export function verifierCarte(id, o = {}) {
       if (v < rmin) [rmin, at] = [v, i * r.step];
     });
     if (rmin < RAYON_RAIL_MIN) erreurs.push(`rail : virage de ${rmin.toFixed(1)} m de rayon à ${Math.round(at)} m (${RAYON_RAIL_MIN} m au moins)`);
+  }
+  // Place où mordre le trottoir : jamais dans un mur, une glissière, un parapet ni un poteau (tools/maps/bords.mjs).
+  if (Array.isArray(r.rail) && Array.isArray(r.sections) && Array.isArray(r.chunks) && maillages.length) {
+    const b = verifierBords(r, [...maillages, ...fixes]);
+    erreurs.push(...b.erreurs);
+    if (b.resume) notes.push(`${id} : ${b.resume}`);
   }
   const total = poids(dir);
   if (total > BUDGETS.octetsCarte) erreurs.push(`dossier de ${(total / 1e6).toFixed(2)} Mo, budget ${BUDGETS.octetsCarte / 1e6} Mo`);

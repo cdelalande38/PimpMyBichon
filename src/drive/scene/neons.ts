@@ -31,6 +31,9 @@ const FONDU = 0.8;
  * n'en sortait que par morceaux. Sous la caisse (garde au sol de 9 cm et plus), elle reste invisible de côté.
  */
 const AU_DESSUS_DU_RAIL = 0.075;
+/** Largeur du trottoir éclairé quand le véhicule y monte, et demi-voie de ses roues (m). */
+const TROTTOIR = 2.2;
+const DEMI_VOIE = 0.8;
 /** Zones dont la lueur atteint les roues arrière. */
 const ZONES_ARRIERE = NEON_ZONES.flatMap((zone, rang) => (zone.id === 'flancs' || zone.id === 'arriere' || zone.id === 'roues' ? [rang] : []));
 
@@ -65,9 +68,11 @@ class LueurSortie {
       this.neons.poserSol(NEON_RENDU.largeurSortie, NEON_RENDU.avanceSortie);
       return;
     }
-    const demi = rail.poseAt(motion.s, this.route).width / 2;
-    // Gauche de la marche : −Z du véhicule ; l'écart latéral est positif vers la gauche.
-    this.neons.poserSol(NEON_RENDU.largeurSortie, NEON_RENDU.avanceSortie, demi - motion.offset, demi + motion.offset);
+    const pose = rail.poseAt(motion.s, this.route);
+    const rive = pose.rive ?? pose.width / 2;
+    // Roues montées sur le trottoir : la lueur y passe avec elles. Gauche de la marche : −Z du véhicule.
+    const bord = (vers: number) => rive - vers + TROTTOIR * Math.min(1, Math.max(0, (vers + DEMI_VOIE - rive + 0.2) / 0.4));
+    this.neons.poserSol(NEON_RENDU.largeurSortie, NEON_RENDU.avanceSortie, bord(motion.offset), bord(-motion.offset));
   }
 
   attach(scene: Object3D): void {

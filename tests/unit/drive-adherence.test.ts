@@ -337,7 +337,7 @@ describe('le pilote automatique tient la route sous les trois météos', () => {
 
 describe('roues qui patinent et son du patinage', () => {
   it('roues motrices selon la transmission : l’arrière d’une propulsion, l’avant d’une traction, toutes en intégrale', () => {
-    const wheel = (front: boolean): Wheel => ({ node: new Object3D(), base: new Quaternion(), axis: new Vector3(0, 0, 1), radius: 0.3, ...(front ? { steer: new Vector3(0, 1, 0) } : {}) });
+    const wheel = (front: boolean): Wheel => ({ node: new Object3D(), base: new Quaternion(), axis: new Vector3(0, 0, 1), radius: 0.3, x: 0, z: 0, repos: new Vector3(), haut: new Vector3(0, 1, 0), ...(front ? { steer: new Vector3(0, 1, 0) } : {}) });
     const wheels = [wheel(true), wheel(true), wheel(false), wheel(false)];
     rouesMotrices(wheels, 'propulsion');
     expect(wheels.map((w) => w.driven)).toEqual([false, false, true, true]);

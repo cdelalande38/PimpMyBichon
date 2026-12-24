@@ -212,9 +212,10 @@ export type MapRoute = {
   /**
    * Place où rouler au-delà du bord de la chaussée (trottoir, accotement), tous les `pas` mètres depuis le départ : à
    * gauche et à droite de la marche, jusqu'au premier obstacle (m ; 0 : mur, glissière ou poteau au bord), et hauteur de
-   * la bordure à monter (m). Absent : la voiture reste sur la chaussée.
+   * la bordure à monter (m). Absent : la voiture reste sur la chaussée. `rive` : demi-largeur de la chaussée dessinée
+   * (m), un peu plus que celle de la section dans les virages et aux changements de largeur : là où est la bordure.
    */
-  bords?: { pas: number; gauche: number[]; droite: number[]; bordure: number[] };
+  bords?: { pas: number; gauche: number[]; droite: number[]; bordure: number[]; rive?: number[] };
   /** Tronçons de décor, dans l'ordre du parcours. */
   chunks: MapChunk[];
   starts: MapStart[];

@@ -45,6 +45,8 @@ export const REGLAGES_VIRAGES = {
     prolongement: 12,
     /** Distance entre le bord dessiné de la chaussée et le pied des panneaux, vers l'extérieur (m). */
     retrait: 0.35,
+    /** Là où l'on peut mordre le trottoir : distance entre la place libre et le pied (demi-panneau de 0,55 m compris, m). */
+    retraitLibre: 0.62,
     /** Les panneaux posés (au plus) : borne la mémoire et le dessin. */
     max: 520,
     /** Portée de pose autour du véhicule : devant (m) et derrière (m). */

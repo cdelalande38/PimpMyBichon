@@ -15,6 +15,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ShapeUtils, Vector2 } from 'three';
 import { apercu } from './apercu.mjs';
+import { ACCOTEMENT, bordsDe, TROTTOIR } from './bords.mjs';
 import { plafonner, semer } from './arbres.mjs';
 import { eclairerAbords, raccorderNormales } from './eclairage.mjs';
 import { preparerPonts } from './ponts.mjs';
@@ -29,6 +30,7 @@ import { batirImmeubles } from './immeubles.mjs';
 import { placer, poserPonts, preparerPermanent, surPont } from './permanent.mjs';
 import { couperTerrain, preparerQuais } from './quais.mjs';
 import { partCouverte } from './reperes.mjs';
+import { maillagesPermanent } from './check.mjs';
 import { continuiteChaussee, LARGEUR_MIN, LARGEUR_MIN_DEUX_VOIES, resumerContinuite } from './continuite.mjs';
 import { adoucirVirages, decouper, dentsDeScie, densifier, largeurAdoucie, lisserSerie, pentes, rayonCercle, rayons, reechantillonnerCorde, sections as faireSections } from './trace.mjs';
 
@@ -345,7 +347,7 @@ export function buildMap(id, o = {}) {
     const se = sec[i] ?? /** @type {typeof sections[0]} */ (sections[0]);
     // La transition trottoir / bas-côté se dessine entre deux profils. La
     // garder du côté rural pour que le talus ne pénètre pas dans le trottoir.
-    const sw = se.urban || sec[i - K]?.urban || sec[i + K]?.urban ? 2.2 : 1.0;
+    const sw = se.urban || sec[i - K]?.urban || sec[i + K]?.urban ? TROTTOIR : ACCOTEMENT;
     const bordure = se.urban ? 0.14 : 0;
     const y = p[1] ?? 0;
     const e = hw + sw;
@@ -1858,6 +1860,15 @@ export function buildMap(id, o = {}) {
   // Contrôle : aucune herbe (terrain, eau, relief lointain) au-dessus de la surface roulée, bas-côtés,
   // tunnels et ponts compris (« npm run maps:check » refuse la carte sinon).
   const solSurRoute = solSurChaussee(route, maillagesEnMemoire, [{ role: 'lointain', positions: far.pos, index: far.idx }]);
+  // Place où mordre le trottoir ou l'accotement, jusqu'au premier obstacle posé ci-dessus (tools/maps/bords.mjs).
+  const { bords } = bordsDe(route, [...maillagesEnMemoire, ...(fixe ? maillagesPermanent(fixe.bytes) : [])], step * K, (s) => {
+    const u = s / (step * K);
+    const a = /** @type {typeof profils[0]} */ (profils[Math.min(NS - 1, Math.floor(u))]);
+    const b = /** @type {typeof profils[0]} */ (profils[Math.min(NS - 1, Math.floor(u) + 1)]);
+    // La dernière travée peut être plus courte que les autres.
+    const t = b.i > a.i ? Math.min(1, ((u - Math.floor(u)) * K) / (b.i - a.i)) : 0;
+    return { rive: mix(a.hw, b.hw, t), bordure: mix(a.bordure, b.bordure, t) };
+  });
   // Contrôle : chaussée continue sous les roues, largeur dessinée, rail au milieu (tools/maps/continuite.mjs).
   const continuite = continuiteChaussee(route, maillagesEnMemoire);
   const largeurs = resumerContinuite(continuite);
@@ -1929,7 +1940,7 @@ export function buildMap(id, o = {}) {
         }
       : null,
   };
-  return { route, fichiers, mesures };
+  return { route: { ...route, bords }, fichiers, mesures };
 }
 
 /** Cartes à fabriquer : dossiers de assets-src/maps/ qui ont carte.json. */

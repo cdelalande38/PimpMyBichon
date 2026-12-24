@@ -58,7 +58,7 @@ import { bodyPoint, STILL_BODY, useBodyPose } from '../../scene/vehicle/wheels.t
 import { TableauVivant } from '../../scene/vehicle/tableau.ts';
 import { cockpit, COCKPIT, cockpitView, type CockpitView } from '../cameras.ts';
 import { creerRefletVoiture } from './refletVoiture.ts';
-import { bikeSteering, follow, liftStands, rollingWheels, steeringWheelPart, steerParts, wheelSteer, type SteeringPart, type Wheel } from './roues.ts';
+import { bikeSteering, creerAssise, follow, liftStands, rollingWheels, steeringWheelPart, steerParts, wheelSteer, type Assise, type SteeringPart, type Wheel } from './roues.ts';
 import { eclairerCaisse, ombrerAccessoires } from './eclairageCaisse.ts';
 import type { NightUniforms } from './materiaux.ts';
 import { PILOT } from '../pilote.ts';
@@ -124,6 +124,10 @@ export interface DriveRig {
   steering: SteeringPart[];
   /** Même braquage pour le moyeu et ses accessoires, rotation du pneu exclue. */
   braquage: number;
+  /** Le véhicule posé sur le sol sous ses roues (`asseoir`). */
+  readonly assise: Assise;
+  /** L'ombre de contact ramenée vers l'œil quand une bordure passe sous la caisse (m ; moteur.ts). */
+  readonly ombreVersOeil: { value: number };
   /** Angle de roulement cumulé, en radians par mètre de rayon (distance parcourue). */
   distance: number;
   /** Distance de plus des roues motrices qui patinent (m, src/drive/scene/roues.ts, `roueEnPlus`). */
@@ -199,6 +203,8 @@ export function createRig(pluie?: { value: number }, eclairage?: NightUniforms):
     wheels: [],
     steering: [],
     braquage: 0,
+    assise: creerAssise(),
+    ombreVersOeil: { value: 0 },
     distance: 0,
     spun: 0,
     measure: null,
@@ -659,7 +665,7 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
   }, [lights, phares.couleur, invalidate]);
 
   // Ombre de contact (src/render/vehicleShadow.ts), rendue une fois, au sol sous la caisse.
-  const shadow = useMemo(() => new VehicleShadowRig(shadowSize({ halfLength, halfWidth, height })), [halfLength, halfWidth, height]);
+  const shadow = useMemo(() => new VehicleShadowRig(shadowSize({ halfLength, halfWidth, height }), rig.ombreVersOeil), [halfLength, halfWidth, height, rig]);
   useEffect(() => () => shadow.dispose(), [shadow]);
   // Ombre portée par le soleil, le jour (src/render/sunShadow.ts ; moteur.ts, castShadow) : la
   // silhouette du véhicule étirée à l'opposé du soleil, cachée la nuit ; cartes de hauteur rendues

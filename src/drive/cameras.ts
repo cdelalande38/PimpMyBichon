@@ -16,7 +16,7 @@
 //
 // - poursuite : derrière, sur le rail quelques mètres en arrière, à la hauteur du toit ; suit la route.
 // - rasante : au ras du sol (0,35 m), le long du flanc gauche (côté axe de la chaussée), regarde vers
-//   l'arrière du véhicule.
+//   l'arrière du véhicule ; par la droite quand la gauche serre un mur, un poteau ou une glissière.
 // - avant : devant, sur le rail, regarde le véhicule arriver.
 // - embarquee : à la place du conducteur du manifeste (œil posé sur son siège par la scène, `cockpit`,
 //   puis œil de conduite : COCKPIT, `cockpitView`), sinon au-dessus du toit (du casque du motard) ;
@@ -106,9 +106,9 @@ export const CHASE = {
 
 /**
  * Mémoire du retard (une seule scène à la fois) : cap et écart latéral de la caméra, temps et abscisse
- * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés.
+ * du dernier plan. `lag` (rad) et `slide` (m) sont les écarts au véhicule, bornés ; `flanc` : 1 la rasante à gauche, −1 à droite.
  */
-export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0 };
+export const chase = { time: Number.NaN, s: Number.NaN, heading: 0, offset: 0, lag: 0, slide: 0, swing: 0, pull: 0, street: 0, speed: 0, lastSpeed: 0, flanc: 1 };
 
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -410,6 +410,8 @@ export function cameraShot(
   guard.x = px;
   guard.z = pz;
   guard.reach = frame.halfLength + CAMERA_GUARD.body;
+  guard.rail = rail;
+  guard.s = motion.s;
 
   switch (id) {
     case 'poursuite': {
@@ -454,10 +456,16 @@ export function cameraShot(
       return out;
     }
     case 'rasante': {
-      const side = frame.halfWidth + 0.45;
+      rail.poseAt(motion.s, scratch);
+      // Sans place connue au-delà de la chaussée : rien à craindre sur les côtés.
+      const place = scratch.libreGauche ? scratch.width / 2 + scratch.libreGauche - motion.offset - frame.halfWidth : Infinity;
+      if (place < 0.6) chase.flanc = -1;
+      else if (place > 1.2) chase.flanc = 1;
+      const side = (frame.halfWidth + 0.45) * chase.flanc;
+      const vise = frame.halfWidth * 0.2 * chase.flanc;
       const fore = frame.halfLength * 0.95;
       set(out.position, px + fx * fore + lx * side, py + 0.35 + shakeY * 0.6, pz + fz * fore + lz * side);
-      set(out.target, px - fx * frame.halfLength * 1.2 + lx * frame.halfWidth * 0.2, py + frame.height * 0.35, pz - fz * frame.halfLength * 1.2 + lz * frame.halfWidth * 0.2);
+      set(out.target, px - fx * frame.halfLength * 1.2 + lx * vise, py + frame.height * 0.35, pz - fz * frame.halfLength * 1.2 + lz * vise);
       // En retard sur le cap : tout le plan tourne autour du véhicule, qui pivote dans le cadre.
       turnAround(out.position, px, pz, chase.lag);
       turnAround(out.target, px, pz, chase.lag);
@@ -638,6 +646,8 @@ export const guard = {
   x: Number.NaN,
   z: Number.NaN,
   reach: 0,
+  rail: null as Rail | null,
+  s: 0,
   lastId: '' as CameraId | '',
   lastTime: Number.NaN,
   lastX: Number.NaN,
@@ -648,13 +658,37 @@ export const guard = {
   approach: 0,
 };
 
+/**
+ * Ce point est au-dessus de la chaussée ou de la place où l'on roule sur le trottoir (`MapRoute.bords`) : aucun bâtiment
+ * n'y est. La sonde des toits, par cases de 2 m, y fait déborder les façades voisines. Appelée si elle dit non, sans allocation.
+ */
+function surPassage(x: number, z: number): boolean {
+  const rail = guard.rail;
+  // La poursuite seule suit le véhicule sur le trottoir ; un poste fixe garde sa marge entière aux façades.
+  if (!rail || guard.id !== 'poursuite') return false;
+  let s = guard.s;
+  let lateral = Infinity;
+  for (let i = 0; i < 3; i += 1) {
+    rail.poseAt(s, scratch);
+    const norm = Math.hypot(scratch.tangent[0], scratch.tangent[2]) || 1;
+    const tx = scratch.tangent[0] / norm;
+    const tz = scratch.tangent[2] / norm;
+    const dx = x - scratch.position[0];
+    const dz = z - scratch.position[2];
+    lateral = dx * tz - dz * tx;
+    s += dx * tx + dz * tz;
+  }
+  const libre = lateral > 0 ? scratch.libreGauche : scratch.libreDroite;
+  return libre !== undefined && libre > 0 && Math.abs(lateral) < scratch.width / 2 + libre;
+}
+
 /** Relevé nécessaire au point (x, y, z) pour passer `margin` au-dessus du sol (et des toits si `built`). */
 function blockedAt(sampler: GroundSampler, x: number, y: number, z: number, margin: number, built: boolean): number {
   const g = sampler.ground(x, z, y);
   let need = g === g ? g + margin - y : -Infinity;
   if (built) {
     const b = sampler.built(x, z);
-    if (b === b && b + margin - y > need) need = b + margin - y;
+    if (b === b && b + margin - y > need && !surPassage(x, z)) need = b + margin - y;
   }
   return need;
 }

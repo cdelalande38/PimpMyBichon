@@ -162,7 +162,8 @@ export class VehicleShadowRig {
   private readonly planeMaterial: MeshBasicMaterial;
   private readonly clearColor = new Color();
 
-  constructor(size: ShadowSize) {
+  /** @param versOeil ramène l'ombre vers l'œil de tant de mètres : sans cela, une bordure sous la caisse la couperait. */
+  constructor(size: ShadowSize, versOeil?: { value: number }) {
     const { resolution, halo } = VEHICLE_SHADOW;
     this.size = size;
     this.target = new WebGLRenderTarget(resolution, resolution);
@@ -178,6 +179,16 @@ export class VehicleShadowRig {
 
     this.root.rotation.x = Math.PI / 2;
     this.planeMaterial = new MeshBasicMaterial({ transparent: true, map: this.output.texture, opacity: VEHICLE_SHADOW.opacity, depthWrite: false });
+    if (versOeil) {
+      this.planeMaterial.onBeforeCompile = (shader) => {
+        shader.uniforms.uVersOeil = versOeil;
+        shader.vertexShader = `uniform float uVersOeil;\n${shader.vertexShader}`.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n\tmvPosition.xyz *= max( 0.0, 1.0 - uVersOeil / max( length( mvPosition.xyz ), 0.5 ) );\n\tgl_Position = projectionMatrix * mvPosition;',
+        );
+      };
+      this.planeMaterial.customProgramCacheKey = () => 'ombre-vers-oeil';
+    }
     this.plane = new Mesh(this.geometry, this.planeMaterial);
     this.plane.scale.set(1, -1, 1);
     this.plane.rotation.set(-Math.PI / 2, 0, 0);

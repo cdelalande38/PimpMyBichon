@@ -83,7 +83,9 @@ export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVira
       if (!virages.boucle && (s < 0 || s > virages.longueur)) continue;
       rail.poseAt(s, pose);
       const cote = virage.sens > 0 ? -1 : 1;
-      const lat = pose.width / 2 + c.retrait;
+      // Au-delà de la place où l'on peut mordre le trottoir : ni panneau ni glissière sur la route d'une glisse.
+      const libre = (cote > 0 ? pose.libreGauche : pose.libreDroite) ?? 0;
+      const lat = pose.width / 2 + (libre > 0 ? libre + c.retraitLibre : c.retrait);
       lateralPoint(pose, cote * lat, 0, point);
       // Il regarde la route à REGARD m derrière lui (la tangente, tout au début d'un parcours ouvert).
       rail.poseAt(s - REGARD, regard);

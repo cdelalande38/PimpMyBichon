@@ -15,6 +15,8 @@
 // tests/unit/conducteur-sortie.test.ts.
 
 import { Box3, Matrix4, Quaternion, Vector3, type Mesh, type Object3D } from 'three';
+import type { RailPose } from '../contrat.ts';
+import { hauteurSol } from '../rail.ts';
 
 export interface Wheel {
   node: Object3D;
@@ -25,6 +27,12 @@ export interface Wheel {
   radius: number;
   /** Roue avant : axe de braquage dans le repère du parent du nœud ; absent pour une roue qui ne braque pas. */
   steer?: Vector3;
+  /** Milieu de la roue dans le repère du véhicule : avant +X, droite +Z (m). */
+  x: number;
+  z: number;
+  /** Position de départ du nœud, et un mètre vers le haut du véhicule, dans le repère de son parent (`asseoir`). */
+  repos: Vector3;
+  haut: Vector3;
   /** Roue motrice (`rouesMotrices`) : quand les roues patinent, elle tourne plus vite que la route. */
   driven?: boolean;
 }
@@ -32,20 +40,26 @@ export interface Wheel {
 const SIDE = new Vector3(0, 0, 1);
 const UP = new Vector3(0, 1, 0);
 
-/** Boîte des maillages sous `node`, dans le repère de `node` (matrices du monde à jour). */
-export function localBox(node: Object3D): Box3 {
+/**
+ * Boîte des maillages sous `node`, dans le repère de `node` ou de `repere` (matrices du monde à jour). `precis` : prise
+ * sur les sommets, donc juste même pour un maillage tourné dans son nœud.
+ */
+export function localBox(node: Object3D, repere = node, precis = false): Box3 {
   const box = new Box3();
-  const inverse = new Matrix4().copy(node.matrixWorld).invert();
+  const inverse = new Matrix4().copy(repere.matrixWorld).invert();
   const m = new Matrix4();
   const part = new Box3();
+  const point = new Vector3();
   node.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh || !mesh.geometry) return;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const bb = mesh.geometry.boundingBox;
     if (!bb) return;
-    part.copy(bb).applyMatrix4(m.multiplyMatrices(inverse, mesh.matrixWorld));
-    box.union(part);
+    m.multiplyMatrices(inverse, mesh.matrixWorld);
+    const sommets = precis ? mesh.geometry.getAttribute('position') : null;
+    if (sommets) for (let i = 0; i < sommets.count; i += 1) box.expandByPoint(point.fromBufferAttribute(sommets, i).applyMatrix4(m));
+    else box.union(part.copy(bb).applyMatrix4(m));
   });
   return box;
 }
@@ -97,7 +111,9 @@ export function rollingWheels(root: Object3D, spins: ReadonlyArray<{ node: Objec
     // Roue avant (centre à l'avant du milieu, repère du véhicule) : elle braque autour de la verticale,
     // ou de l'axe de direction d'une moto.
     const hub = center.clone().applyMatrix4(rootMatrix);
-    const wheel: Wheel = { node, base, axis, radius: Math.max(0.1, radius) };
+    const haut = UP.clone().transformDirection(new Matrix4().multiplyMatrices(rootMatrix, node.parent.matrixWorld).invert());
+    haut.divideScalar(node.parent.getWorldScale(new Vector3()).y || 1);
+    const wheel: Wheel = { node, base, axis, radius: Math.max(0.1, radius), x: hub.x, z: hub.z, repos: node.position.clone(), haut };
     if (hub.x > 0.05) wheel.steer = steeringAxis(root, kind, hub).dir.applyQuaternion(parentInverse).normalize();
     wheels.push(wheel);
   }
@@ -127,6 +143,82 @@ export function wheelSteer(steer: number, speed: number, kind: 'car' | 'bike'): 
   const t = Math.min(1, Math.max(0, ((Number.isFinite(speed) ? speed : 0) - W.slow) / (W.fast - W.slow)));
   const max = k.low + (k.high - k.low) * t;
   return Math.max(-max, Math.min(max, steer * k.gain));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Assise (demande du 23 décembre 2026 : « passer un peu sur les trottoirs ») : chaque roue suit le sol, la caisse suit ses roues.
+
+/** Temps de réponse de la caisse (s), course d'une roue autour d'elle (m), et saut le long de la route où tout se repose d'un coup (m). */
+const ASSISE = { tau: 0.06, course: 0.09, saut: 5 } as const;
+
+/** Pose du véhicule sur le sol : hauteur au-dessus du rail (m), tangage et roulis (rad ; sens de `group.rotation`, roulis positif toit à droite). */
+export interface Assise {
+  y: number;
+  tangage: number;
+  roulis: number;
+  /** Abscisse de l'image d'avant (NaN : rien à lisser). */
+  s: number;
+}
+
+export const creerAssise = (): Assise => ({ y: 0, tangage: 0, roulis: 0, s: Number.NaN });
+
+/**
+ * Pose le véhicule sur le sol sous ses roues (`hauteurSol`, pente comprise) : le plan qui passe au mieux par les quatre
+ * appuis donne la caisse, suivie en `ASSISE.tau` s ; chaque roue garde l'écart qui reste, avec le roulis (`roll`) et la
+ * plongée (`dive`) de la caisse, pour toucher le sol. Rien d'alloué.
+ */
+export function asseoir(a: Assise, wheels: readonly Wheel[], pose: RailPose, offset: number, yaw: number, roll: number, dive: number, dt: number): Assise {
+  const c = Math.cos(yaw);
+  const d = Math.sin(yaw);
+  const pente = Math.tan(pose.pitch);
+  const n = wheels.length;
+  let mx = 0;
+  let mz = 0;
+  let mh = n ? 0 : hauteurSol(pose, offset);
+  for (let i = 0; i < n; i += 1) {
+    const w = wheels[i]!;
+    mx += w.x / n;
+    mz += w.z / n;
+    mh += solSous(w, pose, pente, offset, c, d) / n;
+  }
+  let xx = 0;
+  let zz = 0;
+  let xz = 0;
+  let xh = 0;
+  let zh = 0;
+  for (let i = 0; i < n; i += 1) {
+    const w = wheels[i]!;
+    const x = w.x - mx;
+    const z = w.z - mz;
+    const h = solSous(w, pose, pente, offset, c, d) - mh;
+    xx += x * x;
+    zz += z * z;
+    xz += x * z;
+    xh += x * h;
+    zh += z * h;
+  }
+  // Moindres carrés : pentes de la caisse en long et en travers. Une moto n'a pas d'appui en travers.
+  const det = xx * zz - xz * xz;
+  const long = det > 0.01 ? (xh * zz - zh * xz) / det : xx > 0.01 ? xh / xx : pente * c;
+  const travers = det > 0.01 ? (zh * xx - xh * xz) / det : 0;
+  const k = Math.abs(pose.s - a.s) < ASSISE.saut ? 1 - Math.exp(-Math.max(0, dt) / ASSISE.tau) : 1;
+  a.s = pose.s;
+  a.y += (mh - long * mx - travers * mz - a.y) * k;
+  a.tangage += (Math.atan(long) - a.tangage) * k;
+  a.roulis += (-Math.atan(travers) - a.roulis) * k;
+  const tx = Math.tan(a.tangage + dive);
+  const tz = -Math.tan(a.roulis + (det > 0.01 ? roll : 0));
+  for (let i = 0; i < n; i += 1) {
+    const w = wheels[i]!;
+    const reste = solSous(w, pose, pente, offset, c, d) - a.y - tx * w.x - tz * w.z;
+    w.node.position.copy(w.repos).addScaledVector(w.haut, Math.max(-ASSISE.course, Math.min(ASSISE.course, reste)));
+  }
+  return a;
+}
+
+/** Sol sous une roue, au-dessus du rail au droit du véhicule : pente de la route et profil en travers (`c`, `d` : cosinus et sinus du cap relatif). */
+function solSous(w: Wheel, pose: RailPose, pente: number, offset: number, c: number, d: number): number {
+  return pente * (w.x * c + w.z * d) + hauteurSol(pose, offset + w.x * d - w.z * c);
 }
 
 // ---------------------------------------------------------------------------------------------

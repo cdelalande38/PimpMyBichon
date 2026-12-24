@@ -6,7 +6,6 @@
 // d'eau ou le creux le plus proche, la télémétrie part quatre fois par seconde au plus.
 
 import {
-  Box3,
   Color,
   DirectionalLight,
   FogExp2,
@@ -70,7 +69,7 @@ import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, typ
 import { MovingProbe } from './sonde.ts';
 import { cleanProbePass } from '../../render/probePass.ts';
 import { aimSunShadow } from '../../render/sunShadow.ts';
-import { roueEnPlus, rouesMotrices, wheelSteer } from './roues.ts';
+import { asseoir, localBox, roueEnPlus, rouesMotrices, wheelSteer } from './roues.ts';
 import { liveNos, suivreNos } from '../../data/nos.ts';
 import { createRig, rollWheels, TAIL_LIGHT, type DriveModel, type DriveRig } from './vehicule.tsx';
 import { devant } from '../adversaire/contact.ts';
@@ -136,12 +135,14 @@ const MIST_BASE = { waterReach: 30, hollow: 6, rate: 0.6 } as const;
 function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig, essieu?: Vector3): { halfLength: number; halfWidth: number; height: number } {
   const m = { ...model.measure };
   rig.body.updateWorldMatrix(true, false);
-  const inverse = new Matrix4().copy(rig.body.matrixWorld).invert();
-  const box = new Box3();
   let rouesArriere = 0;
   for (const w of model.wheels) {
+    // Redressée : dans certains fichiers, les roues avant sont livrées braquées.
+    w.node.quaternion.copy(w.base);
     w.node.updateWorldMatrix(true, true);
-    box.setFromObject(w.node, true).applyMatrix4(inverse);
+    // Dans le repère de la caisse : une boîte prise dans celui du monde grossit avec le cap de la route, et la voiture
+    // butait jusqu'à 45 cm trop tôt.
+    const box = localBox(w.node, rig.body, true);
     if (box.isEmpty()) continue;
     if (essieu && !w.steer) {
       const centre = (box.min.z + box.max.z) * 0.5;
@@ -605,12 +606,16 @@ export class DriveEngine {
     const tz = pose.tangent[2];
     const hl = Math.hypot(tx, tz) || 1;
     const px = pose.position[0] + (tz / hl) * motion.offset;
-    const py = pose.position[1];
+    // Posé sur le sol sous ses roues : chaussée bombée, bordure, trottoir ou accotement (roues.ts).
+    const assise = asseoir(rig.assise, rig.wheels, pose, motion.offset, motion.yaw ?? 0, motion.roll, motion.dive, dt);
+    const py = pose.position[1] + assise.y;
+    // À cheval sur une bordure (caisse penchée), le trottoir passe au-dessus du plan de l'ombre.
+    rig.ombreVersOeil.value = 0.3 * Math.min(1, Math.max(0, (Math.abs(assise.roulis) - 0.02) / 0.04));
     const pz = pose.position[2] - (tx / hl) * motion.offset;
     rig.group.position.set(px, py, pz);
     // Cap : celui de la route, plus celui que donne un changement de place (le véhicule pivote).
     const heading = pose.heading + (motion.yaw ?? 0);
-    rig.group.rotation.set(0, heading, pose.pitch);
+    rig.group.rotation.set(assise.roulis, heading, assise.tangage);
     // Roulis (contrat) : rotation autour de l'avant +X, positive toit vers la droite (+Z) ; plongée
     // autour de l'axe latéral, de même sens que la pente (négative au freinage).
     rig.body.rotation.set(motion.roll, 0, motion.dive);
@@ -637,8 +642,8 @@ export class DriveEngine {
     frame.position[1] = py;
     frame.position[2] = pz;
     frame.heading = heading;
-    frame.pitch = pose.pitch + motion.dive;
-    frame.roll = motion.roll;
+    frame.pitch = assise.tangage + motion.dive;
+    frame.roll = assise.roulis + motion.roll;
     if (rig.measure) {
       frame.halfLength = rig.measure.halfLength;
       frame.halfWidth = rig.measure.halfWidth;

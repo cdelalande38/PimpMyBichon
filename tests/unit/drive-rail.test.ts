@@ -2,7 +2,7 @@
 // signée, sections, bornes d'un parcours ouvert et rebouclage d'un parcours fermé.
 import { describe, expect, it } from 'vitest';
 import type { MapRoute, RailSection } from '../../src/data/mapTypes.ts';
-import { createPose, createRail, headingOf, lateralPoint } from '../../src/drive/rail.ts';
+import { createPose, createRail, hauteurSol, headingOf, lateralPoint } from '../../src/drive/rail.ts';
 
 type Segment = { line: number } | { arc: number; turn: number };
 
@@ -183,6 +183,19 @@ describe('rail', () => {
     const position = pose.position;
     expect(rail.poseAt(10, pose)).toBe(pose);
     expect(pose.position).toBe(position);
+  });
+
+  it('sol sous une roue : bombé, bordure montée sans marche, trottoir plat ; accotement un peu plus bas', () => {
+    const ville = { width: 6, rive: 3.1, bordure: 0.14 };
+    expect(hauteurSol(ville, 0)).toBeCloseTo(0.06, 6);
+    expect(hauteurSol(ville, 2)).toBeCloseTo(hauteurSol(ville, -2), 9);
+    expect(hauteurSol(ville, 3.2)).toBeCloseTo(0.14, 6);
+    expect(hauteurSol(ville, 5)).toBeCloseTo(0.14, 6);
+    const campagne = { width: 6, bordure: 0 };
+    expect(hauteurSol(campagne, 3)).toBeCloseTo(0, 6);
+    expect(hauteurSol(campagne, 4)).toBeCloseTo(-0.05, 6);
+    // Aucun saut : un centimètre de côté ne change jamais la hauteur de plus de 1,1 cm.
+    for (const p of [ville, campagne]) for (let u = 0; u < 5; u += 0.01) expect(Math.abs(hauteurSol(p, u + 0.01) - hauteurSol(p, u))).toBeLessThan(0.011);
   });
 
   it('point latéral : positif vers la gauche de la marche', () => {

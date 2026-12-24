@@ -46,6 +46,27 @@ export function lateralPoint(pose: RailPose, offset: number, height: number, out
   return out;
 }
 
+/** Profil en travers dessiné par tools/maps/build.mjs : bombé de la chaussée, chute de l'accotement sur son mètre (m). */
+const PROFIL = { bombe: 0.06, chute: 0.05, trottoir: 0.14 } as const;
+/** Montée de la bordure par le pneu, avant et après l'arête (m) : sa bande de roulement y arrive avant son milieu. */
+const MONTEE = { avant: 0.15, apres: 0.05 } as const;
+
+/**
+ * Hauteur du sol sous une roue à `offset` mètres de l'axe (positif : à gauche), au-dessus du rail : chaussée bombée,
+ * bordure montée en douceur, trottoir ou accotement. La seule mesure du sol roulé : la scène y pose tout le véhicule.
+ */
+export function hauteurSol(pose: Pick<RailPose, 'width' | 'rive' | 'bordure'>, offset: number): number {
+  const rive = pose.rive ?? pose.width / 2;
+  const bordure = pose.bordure ?? 0;
+  const u = Math.abs(offset);
+  const t = Math.min(1, Math.max(0, (u - rive + MONTEE.avant) / (MONTEE.avant + MONTEE.apres)));
+  return (
+    PROFIL.bombe * Math.max(0, 1 - u / rive) +
+    bordure * t * t * (3 - 2 * t) -
+    PROFIL.chute * Math.max(0, 1 - bordure / PROFIL.trottoir) * Math.min(1, Math.max(0, u - rive))
+  );
+}
+
 /** Cap (rotation autour de Y) qui amène l'avant +X d'un objet sur la direction (x, z). */
 export function headingOf(x: number, z: number): number {
   return Math.atan2(-z, x);
@@ -189,6 +210,7 @@ export function createRail(route: MapRoute): Rail {
     out.libreGauche = bords ? auBord(bords.gauche, s) : 0;
     out.libreDroite = bords ? auBord(bords.droite, s) : 0;
     out.bordure = bords ? auBord(bords.bordure, s) : 0;
+    out.rive = bords?.rive ? auBord(bords.rive, s) : section.width / 2;
     return out;
   }
 

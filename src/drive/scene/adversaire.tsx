@@ -39,7 +39,7 @@ import type { RailPose } from '../contrat.ts';
 import { createGlare } from './ciel.ts';
 import { AU_DESSUS_DU_RAIL, creerDard, creerLueur } from './nos.ts';
 import { creerRefletVoiture } from './refletVoiture.ts';
-import { rollingWheels, wheelSteer, type Wheel } from './roues.ts';
+import { asseoir, rollingWheels, wheelSteer, type Wheel } from './roues.ts';
 import { prepareForDrive, rollWheels, useLiberationModele, type DriveRig } from './vehicule.tsx';
 
 /** Chargeur propre à l'adversaire : son cache est distinct de celui du joueur (même véhicule : deux copies). */
@@ -78,8 +78,9 @@ export function poserAdversaire(rig: DriveRig, duel: DuelEnCourse, pose: RailPos
   const tx = pose.tangent[0];
   const tz = pose.tangent[2];
   const hl = Math.hypot(tx, tz) || 1;
-  rig.group.position.set(pose.position[0] + (tz / hl) * duel.offset, pose.position[1], pose.position[2] - (tx / hl) * duel.offset);
-  rig.group.rotation.set(0, pose.heading + (motion.yaw ?? 0), pose.pitch);
+  const assise = asseoir(rig.assise, rig.wheels, pose, duel.offset, motion.yaw ?? 0, motion.roll, motion.dive, dt);
+  rig.group.position.set(pose.position[0] + (tz / hl) * duel.offset, pose.position[1] + assise.y, pose.position[2] - (tx / hl) * duel.offset);
+  rig.group.rotation.set(assise.roulis, pose.heading + (motion.yaw ?? 0), assise.tangage);
   rig.body.rotation.set(motion.roll, 0, motion.dive);
   const vitesse = duel.pilote.vitesse;
   rollWheels(rig, vitesse * dt, wheelSteer(motion.steer ?? 0, vitesse, duel.vehicule.kind));
