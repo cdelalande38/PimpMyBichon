@@ -111,6 +111,14 @@ import type { DriveInput, DriveMotion, DrivePerformance, DriveTrain, Pilot, Rail
 import { createPose } from './rail.ts';
 
 export const PILOT = {
+  /**
+   * Allure sur une route à virages : le véhicule avance moins vite que ne le dit le cadran, et d'autant moins qu'il va vite
+   * (retour du 24 décembre 2026 : « réduire la vitesse à laquelle le véhicule avance pour mieux gérer les virages tout en
+   * gardant une impression de vitesse »). À cette vitesse-ci au cadran (m/s), il avance deux fois moins vite ; à 50 km/h,
+   * presque pareil. Moteur, rapports, motricité, son et caméra vivent à la vitesse du cadran ; la route, les pneus en
+   * virage et les bords, à la vraie. Pas en Rodéo (`performanceDe`) : une ligne droite n'a pas de virage.
+   */
+  allure: 70,
   /** Croisière en agglomération, km/h. */
   urbanKmh: 50,
   /** Croisière hors agglomération : chaussée large (≥ wideWidth m, deux voies et plus), courante, étroite (< narrowWidth m). */
@@ -139,8 +147,9 @@ export const PILOT = {
   /**
    * Conduite à la main : frein (m/s²), roue libre (frein moteur, m/s²), vitesse de pointe et
    * adhérence d'un véhicule sans performances déclarées, freinage prévu par l'enveloppe, à-coups.
+   * Le frein moteur est fort exprès (24 décembre 2026) : lever le pouce doit suffire à préparer un virage.
    */
-  manual: { brake: 10, coast: 0.45, topKmh: 120, lateral: 4.5, jerk: 24 },
+  manual: { brake: 10, coast: 3, topKmh: 120, lateral: 4.5, jerk: 24 },
   /** Grille sans contact : distance observée (m), part de l'adhérence latérale, dosage des gaz (s). */
   departPropre: { distance: 60, marge: 0.92, dosage: 0.38 },
   // Délai à l'arrêt (s), vitesse de recul (m/s), accélération et arrêt (m/s²).
@@ -315,6 +324,11 @@ export function performanceDe(
     transmission: kind === 'bike' ? 'propulsion' : (spec?.transmission ?? TRANSMISSION_PAR_DEFAUT[kind]),
     preparation: preparationDe({ kind, wheels: vehicle.wheels }, build),
   };
+}
+
+/** Les mêmes sur une route à virages, à l'allure réduite : course, drift, duel, balade, temps de référence. */
+export function performanceRoute(vehicle: Parameters<typeof performanceDe>[0], build?: Partial<Build>): PerformanceRoute {
+  return { ...performanceDe(vehicle, build), allure: PILOT.allure };
 }
 
 /** Préparation d'un véhicule pour la route (absente : celle d'origine, rien ne change). */
@@ -687,7 +701,8 @@ export function createSpeedProfile(rail: Rail, performance: PerformanceRoute = D
     rail.poseAt(Math.min(rail.length, i * step), pose);
     // Courbure de la trajectoire suivie quand on la connaît (plus douce que celle de la route).
     const k = Math.max(Math.abs(line ? sampleLine(line.curvature, line, i * step) : pose.curvature), Math.abs(pose.curvature) * margeAxe, 1e-6);
-    auto[i] = Math.min(cruiseSpeed(pose, performance.topKmh) * meteo.croisiere, Math.sqrt(autoLateral / k));
+    // La croisière se lit au cadran, comme les panneaux de la route.
+    auto[i] = Math.min(vitesseVraie(cruiseSpeed(pose, performance.topKmh), performance.allure) * meteo.croisiere, Math.sqrt(autoLateral / k));
   }
   const backward = (values: Float64Array, brake: number) => {
     if (!rail.loop) values[n - 1] = 0;
@@ -730,8 +745,23 @@ export interface PilotWithProfile extends Pilot {
   readonly glisse: number;
 }
 
-function newMotion(): DriveMotion {
-  return { s: 0, speed: 0, accel: 0, offset: 0, roll: 0, dive: 0, braking: false, finished: false, pull: 0, boost: 0, steer: 0, yaw: 0, slip: 0, drift: 0, spin: 0 };
+function newMotion(allure?: number): DriveMotion {
+  return { s: 0, speed: 0, get cadran() { return vitesseCadran(this.speed, allure); }, accel: 0, offset: 0, roll: 0, dive: 0, braking: false, finished: false, pull: 0, boost: 0, steer: 0, yaw: 0, slip: 0, drift: 0, spin: 0 };
+}
+
+/** La vitesse vraie (m/s) d'un véhicule dont le cadran dit `cadran` (m/s), à cette allure (`PILOT.allure` ; infinie : la même). */
+export function vitesseVraie(cadran: number, allure = Infinity): number {
+  return cadran / (1 + cadran / allure);
+}
+
+/** Ce que dit le cadran (m/s) à cette vitesse vraie (m/s) : l'inverse de `vitesseVraie`. */
+export function vitesseCadran(vraie: number, allure = Infinity): number {
+  return vraie / Math.max(0.05, 1 - vraie / allure);
+}
+
+/** Ce que vaut sur la route une accélération du cadran, à cette vitesse vraie (m/s) : la pente de `vitesseVraie`. */
+function echelleAllure(vraie: number, allure = Infinity): number {
+  return Math.max(0.05, 1 - vraie / allure) ** 2;
 }
 
 /** Accélération du moteur à plein gaz, avant la résistance de l'air (m/s²), et ce qui freine (m/s²). */
@@ -772,7 +802,7 @@ export function engineModel(performance: DrivePerformance): EngineModel {
   const launch = E.launch[performance.kind] * Math.min(1.12, Math.cbrt(rapport));
   const boxTop = kmh(vitesseMaxBoite(box));
   const cap = (nos: boolean) => Math.min(boxTop, top * (nos ? PILOT.nos.topRatio : 1));
-  return {
+  const modele: EngineModel = {
     cap,
     resist: (v) => Math.max(0, drag) * v * v + (v > 0.05 ? E.rolling : 0),
     thrust(v, nos, rpm, motricite = Infinity) {
@@ -792,6 +822,17 @@ export function engineModel(performance: DrivePerformance): EngineModel {
       const band = limit * E.limiter;
       if (v > limit - band) a *= Math.min(1, Math.max(0, (limit - v) / band));
       return a;
+    },
+  };
+  const { allure } = performance;
+  if (allure === undefined) return modele;
+  // Allure réduite : tout se calcule à la vitesse du cadran, puis se rend à l'échelle de la route.
+  return {
+    cap: (nos) => vitesseVraie(modele.cap(nos), allure),
+    resist: (v) => echelleAllure(v, allure) * modele.resist(vitesseCadran(v, allure)),
+    thrust(v, nos, rpm, motricite = Infinity) {
+      const e = echelleAllure(v, allure);
+      return e * modele.thrust(vitesseCadran(v, allure), nos, rpm, motricite / e);
     },
   };
 }
@@ -1003,7 +1044,10 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
   const engine = engineModel(performance);
   const box = performance.gearbox;
   const kind0 = performance.kind;
-  const motion = newMotion();
+  const { allure } = performance;
+  /** Ce que dit le cadran (km/h) à une vitesse vraie (m/s) : les rapports et le régime en vivent. */
+  const auCadran = (v: number) => 3.6 * vitesseCadran(v, allure);
+  const motion = newMotion(allure);
   const pose = createPose();
   const sample: [number, number] = [0, 0];
   const gearOut: SortieBoite = { rapport: 1, regime: box.ralenti, passage: 0, charge: 0 };
@@ -1220,7 +1264,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     perteDepart *= Math.exp(-h / DEPART_MAIN.reprise);
     rouge = regime > main.passage.correct[1] && gearState.passage <= 0 ? rouge + h : 0;
     if (appuye || rouge >= PASSAGE_MAIN.secours) {
-      const note = monterALaMain(gearState, box, main.passage, speed * 3.6);
+      const note = monterALaMain(gearState, box, main.passage, auCadran(speed));
       if (note) {
         noter('passage', note, regime - main.passage.cible);
         main.seul = !appuye;
@@ -1228,7 +1272,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         rouge = 0;
       }
     }
-    const souffle = gearState.rapport < train.gears ? essoufflement(regimeRoues(speed * 3.6, box, gearState.rapport), box) : 1;
+    const souffle = gearState.rapport < train.gears ? essoufflement(regimeRoues(auCadran(speed), box, gearState.rapport), box) : 1;
     return souffle * (1 - perteDepart);
   }
 
@@ -1246,7 +1290,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
 
   /** La boîte avance d'un sous-pas : régime, rapport, passage. */
   function stepGearbox(h: number, speed: number, load: number, brake: boolean): void {
-    gearIn.vitesseKmh = speed * 3.6;
+    gearIn.vitesseKmh = auCadran(speed);
     gearIn.charge = load;
     gearIn.frein = brake;
     pasBoite(gearState, gearIn, box, box.ralenti, h, gearOut);
@@ -1272,7 +1316,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       nosPart = 1;
       if (gearIn.manuelle) {
         // Juste après un passage, l'aiguille finit de tomber : ce sont les roues qui disent le régime.
-        const regime = Math.min(gearState.regime, regimeRoues(motion.speed * 3.6, box, gearState.rapport));
+        const regime = Math.min(gearState.regime, regimeRoues(auCadran(motion.speed), box, gearState.rapport));
         const note = gearState.rapport === 1 || gearState.passage > 0 ? 'rate' : noteRegime(regime, main.nos);
         noter('nos', note, regime - main.nos.cible);
         nosPart = NOS_MAIN.part[note];
@@ -1511,11 +1555,12 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       gazMain = 0;
     } else if (input.auto) {
       const thrust = engine.thrust(v, false, train.rpm);
+      const echelle = echelleAllure(v, allure);
       const resist = engine.resist(v);
       // Freinage et reprise bornés par ce que les pneus tiennent sous la météo (au sec, les plafonds d'avant).
       const target = Math.max(-Math.min(PILOT.maxBrake, PILOT.autoBrake * wetGrip * PRUDENCE_AUTO.frein), track(profile.auto, motion.s, v));
       // Reprise : une part de ce que le moteur donne (une Cox reprend en douceur, une voiture de course franchement).
-      wanted = Math.min(PILOT.accel, PILOT.autoShare * (thrust * cut - resist), traction * PRUDENCE_AUTO.reprise, target);
+      wanted = Math.min(PILOT.accel, PILOT.autoShare * (thrust * cut - resist), echelle * traction * PRUDENCE_AUTO.reprise, target);
       jerk = PILOT.jerk;
       braking = wanted <= -0.6;
       // Charge : ce qu'il faut de moteur pour tenir l'accélération voulue (un filet en croisière).
@@ -1527,7 +1572,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       const resist = engine.resist(v);
       const mu = tenueMain();
       const latUse = Math.min(0.95, Math.abs(lateralNow) / mu);
-      const tenue = traction * Math.sqrt(1 - latUse * latUse);
+      // Poussée et motricité se jugent à la même échelle : une roue ne patine ni plus ni moins à l'allure réduite.
+      const echelle = echelleAllure(v, allure);
+      const tenue = echelle * traction * Math.sqrt(1 - latUse * latUse);
       // Boîte à la main : en première, le NOS ne fait que patiner.
       const nosPerdu = nos && gearIn.manuelle && gearState.rapport === 1;
       let force = engine.thrust(v, nos && !nosPerdu, train.rpm, tenue);
@@ -1552,16 +1599,16 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
       // Excès de poussée sur la motricité (part, lissé) : il fait le patinage (plein à `MOTRICITE.plein`) et
       // la poussée perdue, qui croît avec lui sans plafond avant `perteMax` (plus de puissance sur la neige :
       // plus de roues qui patinent, moins de poussée transmise).
-      const pousse = Math.min(push, throttle * torquePush * (nos ? 1 + (performance.nosBoost ?? PILOT.nos.boost) : 1));
+      const pousse = Math.min(push, throttle * echelle * torquePush * (nos ? 1 + (performance.nosBoost ?? PILOT.nos.boost) : 1));
       const lisse = Math.min(1, h / MOTRICITE.tau);
       spin += (Math.max(patinageDe(pousse, tenue), nosPerdu ? 1 : surregime ? Math.min(1, 1.5 * perteDepart) : 0) - spin) * lisse;
       if (spin < 1e-4) spin = 0;
       // Boîte à la main : la glisse d'un moteur à plein régime, sans NOS. Sinon, là où les pneus ne passent pas la
       // puissance, un moteur mal tenu irait plus vite qu'un moteur bien mené.
-      const glisse = gearIn.manuelle ? throttle * Math.min(engine.thrust(v, false), torquePush) : pousse;
+      const glisse = gearIn.manuelle ? throttle * Math.min(engine.thrust(v, false), echelle * torquePush) : pousse;
       exces += (excesDe(glisse, tenue) - exces) * lisse;
       if (exces < 1e-4) exces = 0;
-      driveUse = push / traction;
+      driveUse = push / (echelle * traction);
       brakeUse = brake;
       wanted = passe * Math.min(push, tenue * (1 - Math.min(MOTRICITE.perteMax, (MOTRICITE.perte * exces) / MOTRICITE.plein))) - resist - brake * PILOT.manual.brake * wetGrip;
       if (chocsConsecutifs >= 2) {

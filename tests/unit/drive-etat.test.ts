@@ -201,9 +201,14 @@ describe('une sortie', () => {
     await set(DRIVE_KEY, JSON.stringify({ state: { meilleurs: { 'score|miami-beach|ocean-drive': 69799, 'drift2|miami-beach|ocean-drive': 9000, 'course|miami-beach|nord|tour1': 61000 } }, version: 2 }), db());
     const drive = await launch();
     const { ancienRecordDrift, cleScore } = await import('../../src/data/drift.ts');
+    const { cleRecord } = await import('../../src/data/courses.ts');
     expect(drive.getState().meilleurs[cleScore('miami-beach', 'ocean-drive', 'sec')]).toBeUndefined();
-    // Le record d'avant, sans sa météo : il se lit encore au menu.
-    expect(ancienRecordDrift(drive.getState().meilleurs, 'miami-beach', 'ocean-drive')).toBe(9000);
+    // Le record d'avant, sans sa météo : il se lit encore au menu ; celui d'hier, avec sa météo, passe devant.
+    expect(ancienRecordDrift(drive.getState().meilleurs, 'miami-beach', 'ocean-drive', 'sec')).toBe(9000);
+    expect(ancienRecordDrift({ 'drift2|c|d': 9000, 'drift3|c|d|sec': 8000 }, 'c', 'd', 'sec')).toBe(8000);
+    expect(ancienRecordDrift({ 'drift2|c|d': 9000, 'drift3|c|d|sec': 8000 }, 'c', 'd', 'pluie')).toBe(9000);
+    // Un temps d'avant l'allure réduite ne se compare plus : il serait imbattable.
+    expect(drive.getState().meilleurs[cleRecord('miami-beach', 'nord', 'tour1', 'concept')]).toBeUndefined();
     drive.getState().terminerCourse({
       carte: 'miami-beach', depart: 'ocean-drive', format: 'drift', temps: 140, tours: [140], moment: 'jour', meteo: 'sec', vehicule: 'concept',
       stats: { distance: 4700, vitesseMax: 98, glisse: 6, nos: 0, chocs: 0 },

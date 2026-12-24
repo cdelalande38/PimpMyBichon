@@ -20,7 +20,7 @@
 // réserve se vide et se recharge comme celle du joueur : il n'en a pas pour toutes les lignes droites.
 
 import type { DriveInput, DriveMotion, RailPose } from '../contrat.ts';
-import { PILOT, type PilotWithProfile } from '../pilote.ts';
+import { PILOT, vitesseVraie, type PilotWithProfile } from '../pilote.ts';
 import { createPose } from '../rail.ts';
 import { SIMULATION, vitesseTenable } from '../simulationCourse.ts';
 import type { NiveauDuel, ReglagePilotage } from '../../data/adversaires.ts';
@@ -178,7 +178,7 @@ export function pasAdversaire(p: PiloteAdversaire, dt: number, tenu: boolean): D
     const audace = p.lane === 0 ? n.audace : Math.min(1, n.audace);
     const tenable = vitesseTenable(pilot, s, v, grip, frein * SIMULATION.frein, p.pose, audace, frein * n.freinage);
     const freine = v > tenable;
-    const pointe = a < 1 && v >= (a * pilot.performance.topKmh) / 3.6;
+    const pointe = a < 1 && v >= vitesseVraie((a * pilot.performance.topKmh) / 3.6, pilot.performance.allure);
     // Sous son allure, il accélère moins fort (le gaz à a).
     p.input.throttle = freine || pointe ? 0 : a;
     // À fond quand il freine, comme la référence (le frein monte en une demi-seconde : à coups d'un dixième, il

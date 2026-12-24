@@ -10,7 +10,7 @@
 // celui du catalogue, sans préparation : un véhicule préparé (plus de puissance) ne peut que gagner du temps.
 // La nuit ne change rien à la conduite simulée. « Sans toucher le bord » : la conduite à la main frôle les
 // bords (elle vise 92 % de l'adhérence) ; c'est donc le pilote automatique qui sert de référence, et il doit
-// finir sans un seul contact. Rien n'est écrit ; sortie en erreur si un rendez-vous passe sous la marge.
+// finir sans un seul contact, sous le seuil (sans marge de plus : il respecte les panneaux, un joueur va deux fois plus vite). Rien n'est écrit ; sortie en erreur si un rendez-vous passe sous la marge.
 //
 // Options : --saison <id> (une seule saison), --marge <part> (marge minimale, 0,05 par défaut).
 
@@ -37,7 +37,7 @@ let echecs = 0;
 try {
   const sim = await server.ssrLoadModule('/src/drive/simulationCourse.ts');
   const { VEHICLES } = await server.ssrLoadModule('/src/data/vehicles.ts');
-  const { performanceDe } = await server.ssrLoadModule('/src/drive/pilote.ts');
+  const { performanceRoute } = await server.ssrLoadModule('/src/drive/pilote.ts');
   const { MAPS, validateRoute } = await server.ssrLoadModule('/src/data/maps.ts');
   const { indulgence, seuilsMedailles, tempsReference } = await server.ssrLoadModule('/src/data/courses.ts');
   const { SAISONS, PROBLEMES_CARRIERE } = await server.ssrLoadModule('/src/data/carriere.ts');
@@ -57,7 +57,7 @@ try {
   };
   const piloteDe = (/** @type {string} */ carte, /** @type {any} */ vehicle) => {
     const cle = `${carte}|${vehicle.id}`;
-    if (!pilotes.has(cle)) pilotes.set(cle, sim.piloteDeSimulation(routeDe(carte), performanceDe(vehicle)));
+    if (!pilotes.has(cle)) pilotes.set(cle, sim.piloteDeSimulation(routeDe(carte), performanceRoute(vehicle)));
     return pilotes.get(cle);
   };
   const s1 = (/** @type {number} */ t) => (Number.isFinite(t) ? `${t.toFixed(1)} s` : '—');
@@ -92,7 +92,7 @@ try {
         if (!pire || marge < pire.marge) pire = { id: vehicle.id, temps: r.temps, seuil, marge, contacts: r.contacts };
       }
       const conditions = [rdv.meteo, rdv.moment, rdv.format === 'tours3' ? '3 tours' : '1 tour'].join(', ');
-      const ok = pire !== null && pire.marge >= MARGE_MIN && !(rdv.contraintes.includes('sans-choc') && contacts > 0);
+      const ok = pire !== null && pire.marge >= (conduite === 'auto' ? 0 : MARGE_MIN) && !(rdv.contraintes.includes('sans-choc') && contacts > 0);
       if (!ok) echecs += 1;
       console.log(
         `| ${s + 1} | ${i + 1} | ${rdv.titre} | ${rdv.carte} · ${rdv.depart} | ${conditions} | ${rdv.contraintes.join(', ') || '—'} | ${rdv.objectif} | ${pire ? `${s1(pire.seuil)} (${pire.id})` : '—'} | ${pire ? s1(pire.temps) : '—'}${conduite === 'auto' ? ' (auto)' : ''} | ${pire ? pct(pire.marge) : '—'}${ok ? '' : ' ✗'} | ${contacts} |`,

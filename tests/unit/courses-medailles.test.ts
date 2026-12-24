@@ -9,7 +9,7 @@ import { formatCouru, formatPossible, FORMATS, indulgence, INDULGENCE_METEO, lir
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { MAPS, validateRoute } from '../../src/data/maps.ts';
 import { vehicleById } from '../../src/data/vehicles.ts';
-import { performanceDe } from '../../src/drive/pilote.ts';
+import { performanceRoute } from '../../src/drive/pilote.ts';
 import { piloteDeSimulation, simulerCourse } from '../../src/drive/simulationCourse.ts';
 
 describe('formats', () => {
@@ -94,7 +94,7 @@ describe('temps de référence versionnés', () => {
         const vehicle = vehicleById(id);
         const ref = REFERENCES[map.id]?.departs[start.id]?.tour1?.vehicules[id];
         if (!vehicle || !ref) continue;
-        const pilot = piloteDeSimulation(r, performanceDe(vehicle));
+        const pilot = piloteDeSimulation(r, performanceRoute(vehicle));
         const auto = simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours: 1, meteo: 'sec', conduite: 'auto' });
         const main = simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours: 1, meteo: 'sec', conduite: 'main' });
         expect(auto.temps / ref.auto, `${map.id}/${start.id}/${id} auto`).toBeCloseTo(1, 2);

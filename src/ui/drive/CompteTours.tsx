@@ -8,7 +8,7 @@
 // boucle requestAnimationFrame, arrêtée en pause et page cachée (`useBoucleImage`).
 
 import { useEffect, useRef, useState } from 'react';
-import type { DriveTrain, Pilot, TrainMain } from '../../drive/contrat.ts';
+import { vitesseLue, type DriveTrain, type Pilot, type TrainMain } from '../../drive/contrat.ts';
 import { zoneDe } from '../../drive/boite.ts';
 import { liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 
@@ -127,7 +127,7 @@ export function CompteTours({ main = false }: { main?: boolean }) {
 
   useBoucleImage((pilot) => {
     const train = pilot?.train;
-    const kmh = Math.max(0, Math.round((pilot?.motion.speed ?? 0) * 3.6));
+    const kmh = Math.max(0, Math.round((pilot ? vitesseLue(pilot.motion) : 0) * 3.6));
     const memo = shown.current;
     if (train && train.zones !== memo.zones) {
       memo.zones = train.zones;

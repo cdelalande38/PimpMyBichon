@@ -262,7 +262,10 @@ export function medailleDe(temps: number, seuils: SeuilsMedailles | null): Medai
   return null;
 }
 
-/** Clé d'un record : carte, départ et format, tous véhicules confondus ; en rodéo, par véhicule. */
+/**
+ * Clé d'un record : carte, départ et format, tous véhicules confondus ; en rodéo, par véhicule. Les temps d'avant l'allure
+ * réduite (`PILOT.allure`, 24 décembre 2026) restent sous `course|…` dans la sauvegarde : imbattables, ils ne se comparent plus.
+ */
 export function cleRecord(carte: string, depart: string, format: FormatCourse, vehicule: string): string {
-  return `course|${carte}|${depart}|${format}${format === 'rodeo' ? `|${vehicule}` : ''}`;
+  return format === 'rodeo' ? `course|${carte}|${depart}|${format}|${vehicule}` : `course2|${carte}|${depart}|${format}`;
 }

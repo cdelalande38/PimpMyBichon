@@ -15,8 +15,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { vehicleById } from '../../src/data/vehicles.ts';
-import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
-import { createPilot, performanceDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { vitesseLue, type DriveInput, type Weather } from '../../src/drive/contrat.ts';
+import { createPilot, performanceRoute, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createRail } from '../../src/drive/rail.ts';
 
 const FILE = 'public/assets/maps/plateau-matheysin/route.json';
@@ -31,7 +31,7 @@ describe.skipIf(!existsSync(FILE))('temps de route des étapes guettées par les
   function pilote(id: string, weather: Weather, at = 0): { pilot: PilotWithProfile; kind: 'car' | 'bike' } {
     const vehicle = vehicleById(id);
     if (!vehicle || !rail) throw new Error(id);
-    const pilot = createPilot(rail, performanceDe(vehicle));
+    const pilot = createPilot(rail, performanceRoute(vehicle));
     pilot.setWeather(weather);
     pilot.reset(at);
     return { pilot, kind: vehicle.kind };
@@ -47,7 +47,8 @@ describe.skipIf(!existsSync(FILE))('temps de route des étapes guettées par les
     return t;
   }
 
-  const kmh = (p: { pilot: PilotWithProfile }) => p.pilot.motion.speed * 3.6;
+  // Ce que lisent les parcours : le cadran (`data-vitesse`).
+  const kmh = (p: { pilot: PilotWithProfile }) => vitesseLue(p.pilot.motion) * 3.6;
 
   it('à la main, plein gaz depuis l’arrêt : orange, deuxième et + 30 km/h (sortie-pilotage, au sec) ; pluie à peine plus lente', () => {
     for (const weather of ['sec', 'pluie'] as const) {

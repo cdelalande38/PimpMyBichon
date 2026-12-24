@@ -13,7 +13,7 @@
 import type { MapRoute } from '../data/mapTypes.ts';
 import type { DriveInput, DrivePerformance, Weather } from './contrat.ts';
 import { armerDepart, createDepart, distanceArrivee, pasDepart } from './depart.ts';
-import { createPilot, PILOT, sampleLine, type PilotWithProfile } from './pilote.ts';
+import { createPilot, PILOT, sampleLine, vitesseCadran, type PilotWithProfile } from './pilote.ts';
 import { createPose, createRail } from './rail.ts';
 
 export type Conduite = 'auto' | 'main';
@@ -113,7 +113,8 @@ export function conseilFreinage(pilot: PilotWithProfile, pose: ReturnType<typeof
   const frein = PILOT.manual.brake * pilot.adherence * SIMULATION.frein;
   const limite = vitesseTenable(pilot, s, speed, grip, frein, pose, SIMULATION.audace, frein, conseil, restant);
   if (speed < limite - (precedent ? 1.6 : 0) || speed - conseil.cible < (precedent ? 0.4 : 2)) return 0;
-  return Math.max(5, Math.round(conseil.cible * 3.6 / 5) * 5);
+  // Le conseil se compare au cadran que le joueur a sous les yeux.
+  return Math.max(5, Math.round(vitesseCadran(conseil.cible, pilot.performance.allure) * 3.6 / 5) * 5);
 }
 
 /** Une course simulée, du vert à l'arrivée. */

@@ -151,6 +151,14 @@ describe('règles de la progression', () => {
     expect(rendezVousCourant(p, suite)).toBeNull();
   });
 
+  it('un temps d’avant l’allure réduite ne se compare plus : la course suivante pose le sien, relu de la sauvegarde', () => {
+    let p = nettoyerProgression({ resultats: { a: { reussi: true, essais: 4, meilleurTemps: 80, medaille: 'or' } } });
+    p = enregistrerCourse(p, suite[0]!, resultat(110), true);
+    expect(p.resultats.a).toMatchObject({ essais: 5, meilleurTemps: 110, medaille: 'or' });
+    p = enregistrerCourse(nettoyerProgression(JSON.parse(JSON.stringify(p))), suite[0]!, resultat(120), true);
+    expect(p.resultats.a).toMatchObject({ essais: 6, meilleurTemps: 110 });
+  });
+
   it('juge l’objectif : finir passe à la ligne ; le bronze veut une médaille, et dit de combien il manquait', () => {
     expect(jugerRendezVous(suite[0]!, resultat(500), 100)).toMatchObject({ reussi: true, raison: 'fini' });
     expect(jugerRendezVous(suite[1]!, resultat(95, 'bronze'), 100)).toMatchObject({ reussi: true, raison: 'medaille' });

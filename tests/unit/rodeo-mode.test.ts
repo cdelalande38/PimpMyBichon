@@ -265,7 +265,7 @@ describe('temps, médailles, records, gains', () => {
     const meilleurs = { [cleRecord(carte, depart, 'rodeo', vehicule)]: 15_000, [cleRecord(carte, depart, 'rodeo', 'autre')]: 9_000 };
     expect(resultatDe(finie(16), meilleurs).ancienRecord).toBe(15);
     // Ailleurs, la clé n'a pas bougé : les records gardés restent.
-    expect(cleRecord('c', 'd', 'tour1', vehicule)).toBe('course|c|d|tour1');
+    expect(cleRecord('c', 'd', 'tour1', vehicule)).toBe('course2|c|d|tour1');
   });
 
   it('un rodéo paie à la minute comme un duel, jamais de prime « sans choc »', () => {

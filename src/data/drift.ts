@@ -61,15 +61,16 @@ export const POINTS_DRIFT = {
 
 /**
  * Clé d'un record de drift dans `meilleurs`, par météo : toutes catégories, ou celui d'un véhicule. Les scores d'avant le
- * barème du 23 décembre 2026 (clés `score|…`, dont certains au martelage) restent dans la sauvegarde sans plus être proposés.
+ * barème du 23 décembre 2026 (clés `score|…`, dont certains au martelage) restent dans la sauvegarde sans plus être proposés,
+ * comme ceux d'avant l'allure réduite du 24 (`drift3|…`).
  */
 export function cleScore(carte: string, depart: string, meteo: Weather, vehicule?: string): string {
-  return `drift3|${carte}|${depart}|${meteo}${vehicule ? `|${vehicule}` : ''}`;
+  return `drift4|${carte}|${depart}|${meteo}${vehicule ? `|${vehicule}` : ''}`;
 }
 
-/** Le record gardé avant le 24 décembre 2026, sans sa météo et d’avant les pneus cuits : il se lit encore, à part, sans être à battre. */
-export function ancienRecordDrift(meilleurs: Readonly<Record<string, number>>, carte: string, depart: string): number | undefined {
-  return meilleurs[`drift2|${carte}|${depart}`];
+/** Le record d'avant la conduite d'aujourd'hui (à défaut, celui d'avant encore, sans sa météo) : il se lit à part, sans être à battre. */
+export function ancienRecordDrift(meilleurs: Readonly<Record<string, number>>, carte: string, depart: string, meteo: Weather): number | undefined {
+  return meilleurs[`drift3|${carte}|${depart}|${meteo}`] ?? meilleurs[`drift2|${carte}|${depart}`];
 }
 
 /**

@@ -37,7 +37,7 @@
 import { liveNos } from '../data/nos.ts';
 import { CAMERA_RODEO } from '../data/rodeo.ts';
 import type { DriveEyeSpec } from '../data/vehicleTypes.ts';
-import type { CameraId, CameraShot, DriveMotion, OrbitView, Rail, RailPose, Vec3, VehicleFrame } from './contrat.ts';
+import { vitesseLue, type CameraId, type CameraShot, type DriveMotion, type OrbitView, type Rail, type RailPose, type Vec3, type VehicleFrame } from './contrat.ts';
 import { createPose, lateralPoint } from './rail.ts';
 
 export const TRAVELLING = {
@@ -131,19 +131,19 @@ export function followChase(frame: VehicleFrame, motion: DriveMotion, rail: Rail
     chase.offset = motion.offset;
     chase.lag = 0;
     chase.slide = 0;
-    chase.lastSpeed = chase.speed = motion.speed;
+    chase.lastSpeed = chase.speed = vitesseLue(motion);
     return Number.NaN;
   }
   if (dt === 0) {
     // Une pose d’essai peut changer la vitesse sans avancer l’horloge.
-    if (motion.speed !== chase.lastSpeed) chase.lastSpeed = chase.speed = motion.speed;
+    if (vitesseLue(motion) !== chase.lastSpeed) chase.lastSpeed = chase.speed = vitesseLue(motion);
     return 0;
   }
-  chase.lastSpeed = motion.speed;
+  chase.lastSpeed = vitesseLue(motion);
   chase.time = time;
   chase.s = motion.s;
   // La focale et la hauteur suivent la même vitesse filtrée, y compris au contact.
-  chase.speed += (motion.speed - chase.speed) * (1 - Math.exp(-dt / 0.22));
+  chase.speed += (chase.lastSpeed - chase.speed) * (1 - Math.exp(-dt / 0.22));
   chase.heading += wrap(heading - chase.heading) * (1 - Math.exp(-dt / C.tau));
   chase.lag = Math.max(-C.max, Math.min(C.max, wrap(chase.heading - heading)));
   chase.heading = heading + chase.lag;
@@ -398,10 +398,10 @@ export function cameraShot(
   const boost = Math.min(1, Math.max(0, motion.boost ?? 0));
   // NOS (src/data/nos.ts) : le champ s'ouvre d'un coup doux à l'envoi ; rien en moins de mouvement.
   const nosFov = cameraFeel.reducedMotion ? 0 : F.fovBoost * boost + liveNos.fov;
-  const extraFov = speedFov(motion.speed) + nosFov;
+  const extraFov = speedFov(vitesseLue(motion)) + nosFov;
   const pull = Number.isFinite(motion.pull) ? (motion.pull as number) : 0;
   // Tremblement : trois sinus de périodes premières entre elles, en mètres.
-  const shake = shakeAmplitude(motion.speed) + liveNos.tremble;
+  const shake = shakeAmplitude(vitesseLue(motion)) + liveNos.tremble;
   const shakeY = shake * (0.6 * Math.sin(time * 31.3) + 0.4 * Math.sin(time * 17.9));
   const shakeX = shake * 0.5 * Math.sin(time * 23.7);
   const marche = marchYaw(motion);

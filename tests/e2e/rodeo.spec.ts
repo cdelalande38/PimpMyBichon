@@ -33,14 +33,16 @@ function lieuxDeRodeo(): string[] {
   return [...new Set(avec.map((carte) => carte.zone))];
 }
 
-/** Le bouton rond tient dans l'écran, offre 48 px au doigt, et rien n'est posé dessus. */
+/** Le bouton rond tient dans l'écran, offre 48 px au doigt, et rien n'est posé dessus (une fois l'écran remis en place : la CI le tourne à une image par seconde). */
 async function auPouce(page: Page, nom: string): Promise<void> {
   const bouton = page.getByRole('button', { name: nom, exact: true });
-  const b = (await bouton.boundingBox())!;
   const vue = page.viewportSize()!;
-  expect(Math.min(b.width, b.height), nom).toBeGreaterThanOrEqual(48);
-  expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vue.width && b.y + b.height <= vue.height, `« ${nom} » dans l’écran`).toBe(true);
-  expect(await bouton.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [b.x + b.width / 2, b.y + b.height / 2]), `« ${nom} » dégagé`).toBe(true);
+  await expect(async () => {
+    const b = (await bouton.boundingBox())!;
+    expect(Math.min(b.width, b.height), nom).toBeGreaterThanOrEqual(48);
+    expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vue.width && b.y + b.height <= vue.height, `« ${nom} » dans l’écran`).toBe(true);
+    expect(await bouton.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [b.x + b.width / 2, b.y + b.height / 2]), `« ${nom} » dégagé`).toBe(true);
+  }).toPass({ timeout: 15_000 });
 }
 
 /** Deux doigts, de vrais événements tactiles : GAZ tenu, puis RAPPORT touché. */

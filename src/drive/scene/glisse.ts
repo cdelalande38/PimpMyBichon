@@ -6,7 +6,7 @@
 // mouvement » : les traces seulement. Rien d'alloué par image.
 
 import { Group, Vector3, type Object3D } from 'three';
-import type { DriveMotion } from '../contrat.ts';
+import { vitesseLue, type DriveMotion } from '../contrat.ts';
 import type { WeatherAmounts } from './abri.ts';
 import { Fumee } from './fumee.ts';
 import type { NightUniforms } from './materiaux.ts';
@@ -22,8 +22,8 @@ const GLISSEMENT = { debut: 2, plein: 13, patinage: 0.6 } as const;
  * Ce que glissent les pneus arrière, de 0 (ils roulent) à 1 : leur vitesse de travers, donc l'angle et l'allure
  * ensemble ; et le patinage quand l'arrière est moteur.
  */
-export function doseGlisse(motion: Pick<DriveMotion, 'speed' | 'drift' | 'spin'>, motrices: boolean): number {
-  const travers = motion.speed * Math.sin(Math.min(Math.PI / 2, Math.abs(motion.drift ?? 0)));
+export function doseGlisse(motion: Pick<DriveMotion, 'speed' | 'cadran' | 'drift' | 'spin'>, motrices: boolean): number {
+  const travers = vitesseLue(motion) * Math.sin(Math.min(Math.PI / 2, Math.abs(motion.drift ?? 0)));
   const patine = motrices ? roueEnPlus(motion.spin ?? 0) * GLISSEMENT.patinage : 0;
   const t = Math.min(1, Math.max(0, (Math.hypot(travers, patine) - GLISSEMENT.debut) / (GLISSEMENT.plein - GLISSEMENT.debut)));
   return t * t * (3 - 2 * t);

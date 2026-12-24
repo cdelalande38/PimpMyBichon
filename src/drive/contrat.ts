@@ -106,6 +106,8 @@ export interface DriveMotion {
   s: number;
   /** Module de la vitesse en m/s, y compris pendant une manœuvre. */
   speed: number;
+  /** Vitesse lue au cadran, en m/s : celle du moteur, du son et des sensations. Plus haute que `speed` quand l'allure est réduite (`DrivePerformance.allure`) ; absente : `speed`. */
+  cadran?: number;
   /** Sens de déplacement, distinct du cap du véhicule. */
   reversing?: boolean;
   /** Accélération, en m/s² ; négative au freinage. */
@@ -271,6 +273,8 @@ export interface DrivePerformance {
   topKmh: number;
   /** Accélération latérale la plus forte à la main, en m/s². */
   grip: number;
+  /** Vitesse au cadran (m/s) où le véhicule avance vraiment deux fois moins vite (`PILOT.allure`) ; absente : le cadran dit vrai. */
+  allure?: number;
   gearbox: BoiteSpec;
   /** Demi-largeur et demi-longueur hors tout, en mètres (avant que le modèle soit posé : celles du genre de véhicule). */
   halfWidth: number;
@@ -282,6 +286,9 @@ export interface DrivePerformance {
 }
 
 export type CreatePilot = (rail: Rail, performance?: DrivePerformance) => Pilot;
+
+/** Vitesse lue au cadran, en m/s : ce que montrent, font entendre et ressentir l'écran, le son et la caméra. */
+export const vitesseLue = (motion: Pick<DriveMotion, 'speed' | 'cadran'>): number => motion.cadran ?? motion.speed;
 
 /** Les six caméras du § 5.5. */
 export type CameraId = 'poursuite' | 'rasante' | 'avant' | 'embarquee' | 'travelling' | 'orbite';

@@ -37,7 +37,7 @@ export class RodeoEnCourse extends DuelEnCourse {
   private appuisVus = -1;
 
   constructor(adversaire: Adversaire, vehicule: VehicleManifest, rail: Rail, niveau: NiveauDuel, graine: number) {
-    super(adversaire, vehicule, rail, niveau);
+    super(adversaire, vehicule, rail, niveau, undefined, undefined, performanceDe(vehicule));
     this.graine = graine;
     this.droite = createPiloteDroite(this.pilote.pilot, NIVEAUX_DROITE[niveau.id] ?? NIVEAUX_DROITE.normal!);
   }

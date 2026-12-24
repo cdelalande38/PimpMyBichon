@@ -49,7 +49,7 @@ let ecarts = 0;
 try {
   const sim = await server.ssrLoadModule('/src/drive/simulationCourse.ts');
   const { VEHICLES } = await server.ssrLoadModule('/src/data/vehicles.ts');
-  const { performanceDe } = await server.ssrLoadModule('/src/drive/pilote.ts');
+  const { performanceDe, performanceRoute } = await server.ssrLoadModule('/src/drive/pilote.ts');
   const { MAPS, validateRoute } = await server.ssrLoadModule('/src/data/maps.ts');
   const { CONDUITE_PARFAITE, departsRodeo, VOIE_RODEO } = await server.ssrLoadModule('/src/data/rodeo.ts');
   const { chronoDroite, createPiloteDroite } = await server.ssrLoadModule('/src/drive/adversaire/droite.ts');
@@ -111,7 +111,7 @@ try {
     const entiers = route.starts.filter((/** @type {{ arrivee?: number }} */ start) => start.arrivee === undefined);
     const debut = Date.now();
     for (const vehicle of VEHICLES) {
-      const pilot = sim.piloteDeSimulation(route, performanceDe(vehicle));
+      const pilot = sim.piloteDeSimulation(route, performanceRoute(vehicle));
       for (const start of route.starts) {
         for (const [format, tours] of formats(start)) {
           const parDepart = (brut[start.id] ??= {});

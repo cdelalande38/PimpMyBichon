@@ -15,7 +15,7 @@ import { MAPS, validateRoute } from '../../src/data/maps.ts';
 import { vehicleById, VEHICLES } from '../../src/data/vehicles.ts';
 import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
 import { armerDepart, createDepart, pasDepart } from '../../src/drive/depart.ts';
-import { createPilot, laneLimits, performanceDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { createPilot, laneLimits, performanceRoute, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 import { piloteDeSimulation, SIMULATION, simulerCourse } from '../../src/drive/simulationCourse.ts';
 import { hautFaitDuel } from '../../src/drive/adversaire/cloture.ts';
@@ -120,7 +120,7 @@ function plusCourt(id: string) {
 }
 
 function adversaireSimule(mapId: string, vehicule: string, niveau: NiveauDuel, id = 'test') {
-  const pilot = createPilot(createRail(route(mapId)), performanceDe(vehicleById(vehicule)!));
+  const pilot = createPilot(createRail(route(mapId)), performanceRoute(vehicleById(vehicule)!));
   return createPiloteAdversaire(pilot, niveau, PILOTAGE_ADVERSAIRE, graineDe(id));
 }
 
@@ -130,7 +130,7 @@ describe('il court : niveaux mesurés hors navigateur', () => {
       const start = plusCourt(map.id);
       for (const v of VEHICLES) {
         const sim = simulerAdversaire(adversaireSimule(map.id, v.id, { ...plusDur(), nos: 0 }), start.at, 1, 'sec');
-        const ref = simulerCourse(piloteDeSimulation(route(map.id), performanceDe(v)), { at: start.at, tours: 1, meteo: 'sec', conduite: 'main' });
+        const ref = simulerCourse(piloteDeSimulation(route(map.id), performanceRoute(v)), { at: start.at, tours: 1, meteo: 'sec', conduite: 'main' });
         const ici = `${map.id}/${start.id}/${v.id}`;
         // Il ne freine que là où elle freinerait, et seulement si sa trajectoire l'exige ; il frotte le bord à dessein.
         expect(sim.temps, ici).toBeLessThanOrEqual(ref.temps + 0.1);
@@ -240,8 +240,8 @@ function premiersVirages(r: { d: number[]; v: number[] }, n: number): { d: numbe
   return out;
 }
 
-/** Le joueur qui ne freine jamais : direction assistée, plein gaz, sans NOS ; temps du vert à l'arrivée (s). */
-function pleinGaz(pilot: PilotWithProfile, at: number, meteo: Weather = 'sec'): number {
+/** Le joueur qui ne freine jamais : direction assistée, plein gaz, sans NOS ; temps du vert à l'arrivée (s) et pas passés contre un bord. */
+function pleinGaz(pilot: PilotWithProfile, at: number, meteo: Weather = 'sec'): { temps: number; contacts: number } {
   pilot.setWeather(meteo);
   pilot.setHold(false);
   pilot.reset(at);
@@ -250,25 +250,30 @@ function pleinGaz(pilot: PilotWithProfile, at: number, meteo: Weather = 'sec'): 
   etat.vert = true;
   etat.depuisVert = Infinity;
   const input: DriveInput = { auto: false, throttle: 1, brake: 0, lane: 0, assist: true };
+  let contacts = 0;
   for (let t = 0; t < 3600 && (etat.phase as string) !== 'arrive'; t += SIMULATION.dt) {
     const m = pilot.step(SIMULATION.dt, input, pilot.performance.kind);
+    if (pilot.contact !== 0) contacts += 1;
     pasDepart(etat, SIMULATION.dt, true, m.s, pilot.rail, m.finished);
   }
-  return (etat.phase as string) === 'arrive' ? etat.arrivee / 1000 : Infinity;
+  return { temps: (etat.phase as string) === 'arrive' ? etat.arrivee / 1000 : Infinity, contacts };
 }
 
 describe('il freine juste', () => {
   it.skipIf(built.length === 0)('la moto en Difficile anticipe les virages comme la référence et relance sans s’arrêter', { timeout: 300_000 }, () => {
+    let vus = 0;
     for (const map of built) {
       const start = route(map.id).starts[0]!;
       for (const v of VEHICLES.filter((x) => x.kind === 'bike')) {
-        const pilot = piloteDeSimulation(route(map.id), performanceDe(v));
-        const ref = releve(pilot, () => simulerCourse(pilot, { at: start.at, tours: 1, meteo: 'sec', conduite: 'main', max: 90 }));
+        const pilot = piloteDeSimulation(route(map.id), performanceRoute(v));
+        const ref = releve(pilot, () => simulerCourse(pilot, { at: start.at, tours: 1, meteo: 'sec', conduite: 'main', max: 180 }));
         const virages = premiersVirages(ref, 2);
-        expect(virages.length, map.id).toBe(2);
+        // À l'allure réduite, une moto passe tout le début du plateau sans ralentir.
+        if (virages.length < 2) continue;
+        vus += 1;
         // Sans poussée supplémentaire, mêmes pneus, même trajectoire et même vitesse de passage.
         const p = adversaireSimule(map.id, v.id, { ...plusDur(), nos: 0 });
-        const adv = releve(p.pilot, () => simulerAdversaire(p, start.at, 1, 'sec', SIMULATION.dt, 90));
+        const adv = releve(p.pilot, () => simulerAdversaire(p, start.at, 1, 'sec', SIMULATION.dt, 180));
         const ici = `${map.id}/${v.id}`;
         expect(premiersVirages(adv, 2), ici).toEqual(virages);
         expect(adv.frein.some((frein) => frein > 0), ici).toBe(true);
@@ -278,46 +283,46 @@ describe('il freine juste', () => {
         }
       }
     }
+    expect(vus).toBeGreaterThan(built.length / 2);
   });
 
-  it.skipIf(built.length === 0)('anticiper les virages bat le plein gaz sur le premier départ de chaque carte au sec', { timeout: 300_000 }, () => {
+  // Depuis l'allure réduite (24 décembre 2026), tout le monde passe plus de virages à fond : freiner sert à ne pas
+  // toucher, et coûte au plus un dixième du temps.
+  it.skipIf(built.length === 0)('anticiper les virages touche bien moins que le plein gaz sur le premier départ de chaque carte au sec, sans traîner', { timeout: 300_000 }, () => {
     // Mesure facultative sur les autres grilles et par tous les temps.
     const fichier = process.env.PMB_MESURES_FREINAGE;
     const temps: Weather[] = fichier ? ['sec', 'pluie', 'neige'] : ['sec'];
-    // Un véhicule lent passe presque partout à fond (le van au plateau, la Cox au circuit) : deux cas tolérés, à 3 % près.
-    const egalites: string[] = [];
     for (const map of built) {
       const r = route(map.id);
       for (const v of VEHICLES) {
-        const pilot = piloteDeSimulation(r, performanceDe(v));
+        const pilot = piloteDeSimulation(r, performanceRoute(v));
         for (const start of fichier ? r.starts : r.starts.slice(0, 1)) {
           for (const meteo of temps) {
             const ref = simulerCourse(pilot, { at: start.at, tours: 1, meteo, conduite: 'main' });
             const gaz = pleinGaz(pilot, start.at, meteo);
             const ici = [map.id, start.id, v.id, meteo].join('/');
-            expect(Number.isFinite(gaz) && Number.isFinite(ref.temps), ici).toBe(true);
+            expect(Number.isFinite(gaz.temps) && Number.isFinite(ref.temps), ici).toBe(true);
             if (start === r.starts[0] && meteo === 'sec') {
-              expect(ref.temps, ici).toBeLessThan(gaz * 1.03);
-              if (ref.temps >= gaz) egalites.push(ici);
+              expect(ref.temps, ici).toBeLessThan(gaz.temps * 1.1);
+              expect(ref.contacts, ici).toBeLessThan(gaz.contacts);
             }
-            if (fichier) appendFileSync(fichier, [map.id, start.id, v.id, meteo, ref.temps, gaz, (gaz - ref.temps).toFixed(3)].join(';') + '\n');
+            if (fichier) appendFileSync(fichier, [map.id, start.id, v.id, meteo, ref.temps, gaz.temps, ref.contacts, gaz.contacts].join(';') + '\n');
           }
         }
       }
     }
-    expect(egalites.length, egalites.join(', ')).toBeLessThanOrEqual(2);
   });
 
   const OCEAN = { map: 'miami-beach', start: 'ocean-drive' };
-  it.skipIf(!built.some((m) => m.id === OCEAN.map))('en Difficile, il bat le joueur qui ne freine jamais sur Ocean Drive, à chaque véhicule ; le Facile reste derrière la conduite de référence', { timeout: 300_000 }, () => {
+  it.skipIf(!built.some((m) => m.id === OCEAN.map))('en Difficile, il tient le joueur qui ne freine jamais sur Ocean Drive (à 3 % près : la Cox passe tout à fond) ; le Facile reste derrière la conduite de référence', { timeout: 300_000 }, () => {
     const at = route(OCEAN.map).starts.find((s) => s.id === OCEAN.start)!.at;
     for (const v of VEHICLES) {
-      const joueur = pleinGaz(piloteDeSimulation(route(OCEAN.map), performanceDe(v)), at);
+      const joueur = pleinGaz(piloteDeSimulation(route(OCEAN.map), performanceRoute(v)), at).temps;
       const difficile = simulerAdversaire(adversaireSimule(OCEAN.map, v.id, plusDur()), at, 1, 'sec');
       const facile = simulerAdversaire(adversaireSimule(OCEAN.map, v.id, NIVEAUX_DUEL[0]!), at, 1, 'sec');
       const ref = tempsReference(OCEAN.map, OCEAN.start, 'tour1', v.id)!;
       if (process.env.PMB_MESURES_VIRAGES) appendFileSync(process.env.PMB_MESURES_VIRAGES, `| ocean-drive/${v.id} | plein gaz ${joueur.toFixed(1)} s | Difficile ${difficile.temps.toFixed(1)} s | Facile ${facile.temps.toFixed(1)} s | référence ${ref.main.toFixed(1)} s |\n`);
-      expect(difficile.temps, v.id).toBeLessThan(joueur);
+      expect(difficile.temps, v.id).toBeLessThan(joueur * 1.03);
       expect(difficile.dehors, v.id).toBe(0);
       expect(facile.temps, v.id).toBeGreaterThan(ref.main);
     }
@@ -356,7 +361,7 @@ describe('la grille de départ', () => {
       for (const start of route(map.id).starts) {
         for (const [nom, J, A] of PAIRES) {
           const ici = `${map.id}/${start.id}/${nom}`;
-          const pilot = createPilot(rail, performanceDe(VEHICLES.find((v) => v.kind === J.kind)!));
+          const pilot = createPilot(rail, performanceRoute(VEHICLES.find((v) => v.kind === J.kind)!));
           pilot.setSize(J.demiLargeur, J.demiLongueur);
           pilot.reset(start.at);
           const g: Grille = grilleDepart(rail, pilot.motion.s, pilot.motion.offset, J, A, 0.3, {} as Grille);
@@ -406,7 +411,7 @@ describe('la grille de départ', () => {
           const vehiculeA = VEHICLES.find((v) => v.kind === A.kind)!;
           const duel = new DuelEnCourse(ADVERSAIRES.find((a) => a.vehicule === vehiculeA.id)!, vehiculeA, rail, plusDur());
           duel.mesurer(A.demiLargeur, A.demiLongueur);
-          const joueur = createPilot(rail, performanceDe(VEHICLES.find((v) => v.kind === J.kind)!));
+          const joueur = createPilot(rail, performanceRoute(VEHICLES.find((v) => v.kind === J.kind)!));
           joueur.setSize(J.demiLargeur, J.demiLongueur);
           joueur.reset(start.at);
           const depart = armerDepart(createDepart(), joueur.motion.s, rail.loop, false, 1);
@@ -507,7 +512,7 @@ describe('contact', () => {
     const start = r.starts[0]!;
     const a = ADVERSAIRES.find((x) => vehicleById(x.vehicule)?.kind === 'car')!;
     const duel = new DuelEnCourse(a, vehicleById(a.vehicule)!, rail, NIVEAUX_DUEL[0]!);
-    const joueur = createPilot(rail, performanceDe(vehicleById('concept')!));
+    const joueur = createPilot(rail, performanceRoute(vehicleById('concept')!));
     joueur.reset(start.at);
     const depart = armerDepart(createDepart(), joueur.motion.s, rail.loop, false, 1);
     duel.depart(joueur, 'car', joueur.motion.s, joueur.motion.offset, 0.95, 2.2, 1, true);
@@ -552,7 +557,7 @@ interface MesureDuel {
   temps: number;
 }
 
-function duelSimule(o: { map: string; start: string; vJ: string; nJ: NiveauDuel; adversaire: string; nA: NiveauDuel; avanceJoueur: number; avanceAdversaire: number; dims?: CorpsGrille; max?: number; steerJoueur?: (t: number, cote: number) => number | undefined }): MesureDuel {
+function duelSimule(o: { map: string; start: string; vJ: string; nJ: NiveauDuel; adversaire: string; nA: NiveauDuel; avanceJoueur: number; avanceAdversaire: number; dt?: number; dims?: CorpsGrille; max?: number; steerJoueur?: (t: number, cote: number) => number | undefined }): MesureDuel {
   const r = route(o.map);
   const rail = createRail(r);
   const start = r.starts.find((x) => x.id === o.start)!;
@@ -560,7 +565,7 @@ function duelSimule(o: { map: string; start: string; vJ: string; nJ: NiveauDuel;
   const duel = new DuelEnCourse(adv, vehicleById(adv.vehicule)!, rail, o.nA);
   const dims = o.dims ?? { demiLargeur: 0.95, demiLongueur: 2.2, kind: 'car' };
   duel.mesurer(dims.demiLargeur, dims.demiLongueur);
-  const pj = createPiloteAdversaire(createPilot(rail, performanceDe(vehicleById(o.vJ)!)), { ...o.nJ, nos: 0 }, PILOTAGE_ADVERSAIRE, 7);
+  const pj = createPiloteAdversaire(createPilot(rail, performanceRoute(vehicleById(o.vJ)!)), { ...o.nJ, nos: 0 }, PILOTAGE_ADVERSAIRE, 7);
   const joueur = pj.pilot;
   joueur.setSize(dims.demiLargeur, dims.demiLongueur);
   joueur.reset(start.at);
@@ -574,7 +579,7 @@ function duelSimule(o: { map: string; start: string; vJ: string; nJ: NiveauDuel;
   depart.depuisVert = Infinity;
   const longueurs = 2 * dims.demiLongueur;
   const out: MesureDuel = { depassementsJoueur: 0, depassementsAdversaire: 0, blocages: 0, recouvrements: 0, sauts: 0, nos: 0, temps: 0 };
-  const dt = 0.1;
+  const dt = o.dt ?? 0.1;
   let etat = Math.sign(devant(joueur.motion.s, duel.pilote.pilot.motion.s, rail.length, rail.loop));
   let retenu = 0;
   let sJ = joueur.motion.s;
@@ -637,7 +642,7 @@ describe('le contact en course : plus de saut, on double', () => {
     for (const map of built) {
       const start = plusCourt(map.id);
       for (const steer of [0.35, 1]) {
-        const m = duelSimule({ map: map.id, start: start.id, vJ: 'sportive', nJ: plusDur(), adversaire: 'comete', nA: plusDur(), avanceJoueur: 0, avanceAdversaire: 0, max: 12, steerJoueur: (t, cote) => (t < 6 ? -cote * steer : undefined) });
+        const m = duelSimule({ map: map.id, start: start.id, vJ: 'sportive', nJ: plusDur(), adversaire: 'comete', nA: plusDur(), avanceJoueur: 0, avanceAdversaire: 0, max: 12, dt: 1 / 30, steerJoueur: (t, cote) => (t < 6 ? -cote * steer : undefined) });
         const ici = `${map.id}/${start.id}/braque ${steer}`;
         expect(m.sauts, ici).toBe(0);
         expect(m.recouvrements, ici).toBe(0);
@@ -725,7 +730,7 @@ function arriveeSerree(cas: (typeof ARRIVEES)[number], devantQui: 'joueur' | 'ad
   const vehicule = vehicleById(adv.vehicule)!;
   const duel = new DuelEnCourse(adv, vehicule, rail, plusDur());
   duel.mesurer(dl, dL);
-  const joueur = createPilot(rail, performanceDe(vehicule));
+  const joueur = createPilot(rail, performanceRoute(vehicule));
   joueur.setSize(dl, dL);
   joueur.reset(ligne);
   duel.depart(joueur, 'car', ligne, joueur.motion.offset, dl, dL, 1, true);

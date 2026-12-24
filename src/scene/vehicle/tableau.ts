@@ -12,7 +12,7 @@
 // (`Rafraichisseur`). Aucune allocation par image : l'appel de `LiveInstrument.update` ne manipule que des nombres.
 
 import { CanvasTexture, CircleGeometry, Color, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
-import type { Pilot } from '../../drive/contrat.ts';
+import { vitesseLue, type Pilot } from '../../drive/contrat.ts';
 import type { CabinPanel, PanelInstrument } from '../../data/vehicleTypes.ts';
 
 /** Densité de la toile : pixels par mètre, bornés entre 128 et 512 sur la plus grande dimension. */
@@ -72,7 +72,7 @@ export function segmentsDe(digit: number): number {
 
 /** Valeur lue sur le pilote pour un instrument : km/h entiers ou tr/min (0 sans pilote ni moteur). */
 export function mesureDe(mesure: PanelInstrument['mesure'], pilot: Pilot | null): number {
-  if (mesure === 'vitesse') return kmhAffiche(pilot?.motion.speed ?? 0);
+  if (mesure === 'vitesse') return kmhAffiche(pilot ? vitesseLue(pilot.motion) : 0);
   const rpm = pilot?.train?.rpm ?? 0;
   return Number.isFinite(rpm) ? Math.max(0, rpm) : 0;
 }
@@ -359,7 +359,7 @@ export class LiveInstrument {
    * CADENCE_MS. Sans allocation : que des nombres.
    */
   update(pilot: Pilot | null, now: number): boolean {
-    const kmh = kmhAffiche(pilot?.motion.speed ?? 0);
+    const kmh = kmhAffiche(pilot ? vitesseLue(pilot.motion) : 0);
     let rpm = 0;
     let max = this.instrument.max ?? VITESSE_MAX;
     if (this.usesRpm) {

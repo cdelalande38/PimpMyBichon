@@ -24,7 +24,7 @@ import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import { vehicleById } from '../../data/vehicles.ts';
 import type { Pilot, Rail, RailPose } from '../contrat.ts';
 import { tenuSurLaLigne, type EtatDepart } from '../depart.ts';
-import { createPilot, laneLimits, performanceDe, PILOT, sampleLine } from '../pilote.ts';
+import { createPilot, laneLimits, performanceRoute, PILOT, sampleLine } from '../pilote.ts';
 import { createPose } from '../rail.ts';
 import { createContact, devant, laneDuCote, pasContact, reculer, remettreContact, type CorpsRoute, type Retenue } from './contact.ts';
 import { armerDuel, createDuel, pasDuel, type EtatDuel } from './duel.ts';
@@ -181,14 +181,14 @@ export class DuelEnCourse {
   private tours = 1;
   protected aCourir = 0;
 
-  constructor(adversaire: Adversaire, vehicule: VehicleManifest, rail: Rail, niveau: NiveauDuel, pilotage: ReglagePilotage = PILOTAGE_ADVERSAIRE, contact: ReglageContact = CONTACT_ADVERSAIRE) {
+  constructor(adversaire: Adversaire, vehicule: VehicleManifest, rail: Rail, niveau: NiveauDuel, pilotage: ReglagePilotage = PILOTAGE_ADVERSAIRE, contact: ReglageContact = CONTACT_ADVERSAIRE, performance = performanceRoute(vehicule)) {
     this.adversaire = adversaire;
     this.niveau = niveau;
     this.vehicule = vehicule;
     this.rail = rail;
     this.reglage = contact;
     // Le véhicule tel qu'il sort du catalogue (pas de build, pas de pièces) : celui des temps de référence.
-    const pilot = createPilot(rail, performanceDe(vehicule));
+    const pilot = createPilot(rail, performance);
     this.pilote = createPiloteAdversaire(pilot, niveau, pilotage, graineDe(adversaire.id));
     const kind = vehicule.kind;
     this.corpsA.demiLargeur = PILOT.halfWidth[kind];

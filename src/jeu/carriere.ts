@@ -28,7 +28,12 @@ export interface ResultatRendezVous {
   meilleurTemps: number | null;
   /** Meilleure médaille ; `null` sans médaille. */
   medaille: Medaille | null;
+  /** Conduite du meilleur temps (`CONDUITE`) ; absente : une conduite d'avant, plus rapide. */
+  conduite?: number;
 }
+
+/** Version de la conduite : l'allure réduite du 24 décembre 2026 rallonge les courses, un temps d'avant ne serait plus jamais battu. */
+const CONDUITE = 2;
 
 export interface ProgressionCarriere {
   /** Par identifiant de rendez-vous (src/data/carriere.ts). */
@@ -66,7 +71,7 @@ export function nettoyerProgression(brut: unknown): ProgressionCarriere {
     const v = r as Record<string, unknown>;
     const temps = typeof v.meilleurTemps === 'number' && Number.isFinite(v.meilleurTemps) && v.meilleurTemps > 0 ? v.meilleurTemps : null;
     const essais = typeof v.essais === 'number' && Number.isFinite(v.essais) && v.essais > 0 ? Math.min(ESSAIS_MAX, Math.floor(v.essais)) : 0;
-    sortie[id] = { reussi: v.reussi === true, essais, meilleurTemps: temps, medaille: medailleOuNull(v.medaille) };
+    sortie[id] = { reussi: v.reussi === true, essais, meilleurTemps: temps, medaille: medailleOuNull(v.medaille), ...(v.conduite === CONDUITE && { conduite: CONDUITE }) };
     n += 1;
   }
   return { resultats: sortie };
@@ -196,13 +201,14 @@ export function jugerRendezVous(rdv: RendezVous, resultat: ResultatCourse, seuil
 export function enregistrerCourse(progression: ProgressionCarriere, rdv: RendezVous, resultat: Pick<ResultatCourse, 'temps' | 'medaille'>, reussi: boolean): ProgressionCarriere {
   const avant = progression.resultats[rdv.id];
   const temps = Number.isFinite(resultat.temps) && resultat.temps > 0 ? resultat.temps : null;
-  const meilleurTemps = avant?.meilleurTemps != null && temps !== null ? Math.min(avant.meilleurTemps, temps) : (temps ?? avant?.meilleurTemps ?? null);
+  const comparable = temps === null || avant?.conduite === CONDUITE;
+  const meilleurTemps = comparable && avant?.meilleurTemps != null ? Math.min(avant.meilleurTemps, temps ?? Infinity) : temps;
   const medailles = [avant?.medaille ?? null, resultat.medaille].filter((m): m is Medaille => m !== null);
   const medaille = medailles.sort((a, b) => RANG[b] - RANG[a])[0] ?? null;
   return {
     resultats: {
       ...progression.resultats,
-      [rdv.id]: { reussi: reussi || avant?.reussi === true, essais: Math.min(ESSAIS_MAX, (avant?.essais ?? 0) + 1), meilleurTemps, medaille },
+      [rdv.id]: { reussi: reussi || avant?.reussi === true, essais: Math.min(ESSAIS_MAX, (avant?.essais ?? 0) + 1), meilleurTemps, medaille, ...((temps !== null || avant?.conduite === CONDUITE) && { conduite: CONDUITE }) },
     },
   };
 }

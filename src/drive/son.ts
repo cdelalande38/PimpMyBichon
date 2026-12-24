@@ -34,6 +34,7 @@ import { livePilot, useDrive } from '../state/drive.ts';
 import { soundFamilyOf, useEngineSound, useEngineSoundPrefs } from '../state/engineSound.ts';
 import { useMixage } from '../state/mixage.ts';
 import { brancherSonAdversaire } from './adversaire/son.ts';
+import { vitesseLue } from './contrat.ts';
 import { etatInitial, pasBoite, regimeJoue, type EtatBoite } from './boite.ts';
 import { arretFinal, chargeDe, etatAffiche, lisserAccel, melangeSortie, moteurVoulu, RAMPE_RADIO, type ConditionsSon, type EtatSonSortie } from './mixage.ts';
 
@@ -173,11 +174,11 @@ export function brancherSonSortie(): () => void {
     if (pilote) {
       const motion = pilote.motion;
       const train = pilote.train;
-      etatRoute.vitesseKmh = motion.speed * 3.6;
+      etatRoute.vitesseKmh = vitesseLue(motion) * 3.6;
       etatRoute.nos = train?.nos === true;
       const angle = motion.drift ?? 0;
       const libre = !pilote.contact && !motion.reversing;
-      etatRoute.glisse = libre ? intensiteDrift(angle, motion.speed) : 0;
+      etatRoute.glisse = libre ? intensiteDrift(angle, vitesseLue(motion)) : 0;
       etatRoute.enAppui = libre && virageSerre(motion.speed, pilote.lateral ?? 0, pilote.gripDisponible ?? Infinity, angle);
       // Patinage des roues motrices (boucle `burnout`).
       etatRoute.patinage = motion.spin ?? 0;

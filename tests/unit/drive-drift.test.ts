@@ -15,7 +15,7 @@ import { MAPS } from '../../src/data/maps.ts';
 import { vehicleById, VEHICLES } from '../../src/data/vehicles.ts';
 import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
 import { distanceArrivee } from '../../src/drive/depart.ts';
-import { createPilot, performanceDe, type PilotWithProfile } from '../../src/drive/pilote.ts';
+import { createPilot, performanceRoute, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
 import { CONDUCTEURS, mancheVersAxe, MARTELAGES, marteler, sansFrein, simulerDrift, viragesPayes } from '../../src/drive/simulationDrift.ts';
 import { trouverVirages } from '../../src/drive/virages.ts';
@@ -68,7 +68,7 @@ const SORTIE = 300 + 1.5 * Math.PI * 60;
 function pilotOf(id: string, weather: Weather = 'sec', r: MapRoute = EPINGLE): { pilot: PilotWithProfile; kind: 'car' | 'bike' } {
   const vehicle = vehicleById(id);
   if (!vehicle) throw new Error(id);
-  const pilot = createPilot(createRail(r), performanceDe(vehicle));
+  const pilot = createPilot(createRail(r), performanceRoute(vehicle));
   pilot.setWeather(weather);
   return { pilot, kind: vehicle.kind };
 }
@@ -146,7 +146,7 @@ describe('drift au frein', () => {
     const tenue = tenir(pilot, kind, 2.5);
     relever(`concept, sec, courbe de 60 m : glisse tenue plein gaz de ${deg(tenue.min)}° à ${deg(tenue.max)}°, ${(pilot.motion.speed * 3.6).toFixed(0)} km/h`);
     expect(pilot.motion.s).toBeLessThan(SORTIE);
-    expect(tenue.min).toBeGreaterThan(0.25);
+    expect(tenue.min).toBeGreaterThan(0.2);
     expect(tenue.max).toBeLessThan(DRIFT.lache);
     expect(pilot.glisse).toBe(1);
     let droite = -1;

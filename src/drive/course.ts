@@ -16,7 +16,7 @@
 // automatique »), la course devient une balade (pas d'arrivée de course, pas de résultat).
 
 import type { FormatCourse, MeteoCourse, MomentCourse, ResultatCourse, StatsCourse } from '../jeu/contrat.ts';
-import type { DriveInput, DriveMotion } from './contrat.ts';
+import { vitesseLue, type DriveInput, type DriveMotion } from './contrat.ts';
 import { enCourse, type EtatDepart } from './depart.ts';
 import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, remettreDrift, zonesDrift, type EtatDrift, type ZonesDrift } from '../jeu/drift.ts';
 import { liveVirages } from './virages.ts';
@@ -59,13 +59,14 @@ export function remettreMesures(m: MesuresCourse): MesuresCourse {
  * Un pas de `dt` s : `motion` du pilote après ce pas, `contact` (bord touché pendant le pas, ≠ 0),
  * `nosAllume` (le NOS pousse).
  */
-export function pasMesures(m: MesuresCourse, dt: number, motion: Pick<DriveMotion, 'speed' | 'slip' | 'drift'>, contact: number, nosAllume: boolean): MesuresCourse {
+export function pasMesures(m: MesuresCourse, dt: number, motion: Pick<DriveMotion, 'speed' | 'cadran' | 'slip' | 'drift'>, contact: number, nosAllume: boolean): MesuresCourse {
   const pas = Number.isFinite(dt) && dt > 0 ? dt : 0;
   if (pas <= 0) return m;
   const v = Number.isFinite(motion.speed) ? Math.max(0, motion.speed) : 0;
   const d = v * pas;
   m.distance += d;
-  const kmh = v * 3.6;
+  const lue = vitesseLue(motion);
+  const kmh = Number.isFinite(lue) ? lue * 3.6 : 0;
   if (kmh > m.vitesseMax) m.vitesseMax = kmh;
   if ((motion.slip ?? 0) >= MESURES.glisse || Math.abs(motion.drift ?? 0) >= MESURES.derive) m.glisse += d;
   const touche = contact !== 0 && Number.isFinite(contact);

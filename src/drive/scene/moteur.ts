@@ -43,14 +43,14 @@ import { useBuilds } from '../../state/builds.ts';
 import { useTutos } from '../../state/tutos.ts';
 import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.ts';
 import { cameraFeel, cameraShot, guardShot } from '../cameras.ts';
-import type { CameraId, CameraShot, Director, DriveTelemetry, Rail, RailPose, VehicleFrame } from '../contrat.ts';
+import { vitesseLue, type CameraId, type CameraShot, type Director, type DriveTelemetry, type Rail, type RailPose, type VehicleFrame } from '../contrat.ts';
 import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, distanceArrivee, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
 import { rendezVousParId } from '../../data/carriere.ts';
 import { echecEnCourse } from '../../jeu/carriere.ts';
 import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { courseFinie, SuiviCourse } from '../course.ts';
 import { formatCouru, toursDuFormat } from '../../data/courses.ts';
-import { createPilot, performanceDe, type PilotWithProfile } from '../pilote.ts';
+import { createPilot, performanceDe, performanceRoute, type PilotWithProfile } from '../pilote.ts';
 import { conseilFreinage } from '../simulationCourse.ts';
 import { createPose, createRail } from '../rail.ts';
 import { createDirector } from '../realisateur.ts';
@@ -385,7 +385,7 @@ export class DriveEngine {
     liveDuel.current = this.duel;
     // Performances du véhicule (manifeste, préparation du build) ; le pilote est publié pour le
     // compte-tours et le son (src/state/drive.ts, livePilot).
-    this.pilot = createPilot(this.rail, performanceDe(vehicle, useBuilds.getState().builds[vehicle.id]));
+    this.pilot = createPilot(this.rail, (this.rodeo ? performanceDe : performanceRoute)(vehicle, useBuilds.getState().builds[vehicle.id]));
     livePilot.current = this.pilot;
     this.director = createDirector();
     this.vehicleId = vehicle.id;
@@ -744,10 +744,11 @@ export class DriveEngine {
     meteoSon.neige = here.snow;
     meteoSon.mouille = here.wet;
     meteoSon.abri = shelteredAt(decor.spans, motion.s);
-    this.speedFactor = Math.min(1, motion.speed / 36);
+    const lue = vitesseLue(motion);
+    this.speedFactor = Math.min(1, lue / 36);
     this.defilement = cameraId === 'poursuite' && !this.reducedMotion && !this.degraded
       && !drive.paused && !drive.slow && !motion.reversing && !cut
-      ? intensiteDefilement(motion.speed) : 0;
+      ? intensiteDefilement(lue) : 0;
     uniforms.pmbTime.value = elapsed;
     uniforms.pmbVent.value = this.reducedMotion || this.level === 'eco' ? 0 : this.time;
     uniforms.pmbWet.value = off?.mouille ? 0 : sky0.wet;
@@ -820,7 +821,7 @@ export class DriveEngine {
     (far.uTime as { value: number }).value = elapsed;
     (far.uPixel as { value: number }).value = gl.getPixelRatio();
     // Poussière au sec, en roulant vite : quelques grains qui filent dans les phares.
-    const dust = this.reducedMotion || this.level === 'eco' ? 0 : (1 - wet) * Math.min(1, Math.max(0, (motion.speed - 14) / 20)) * 0.6;
+    const dust = this.reducedMotion || this.level === 'eco' ? 0 : (1 - wet) * Math.min(1, Math.max(0, (lue - 14) / 20)) * 0.6;
     const pluiePneus = this.reducedMotion || motion.reversing || off?.mouille ? 0 : here.rain;
     // Pneus qui glissent (glisse.ts) : fumée ou poudre et traces, pour le joueur et l'adversaire ; sur le mouillé, la gerbe grossit.
     const { glisse } = this;
@@ -829,13 +830,13 @@ export class DriveEngine {
     glisse.avancer(dt, look, rig, motion.braking);
     glisse.suivre(dt, glisse.joueur, rig.group, motion, here);
     if (this.duel && this.duelRig) glisse.suivre(dt, glisse.rival, this.duelRig.group, this.duel.pilote.pilot.motion, here);
-    this.sillage?.suivre(this.time, motion.speed, pluiePneus, look.phares * (motion.braking ? 1 : 0.68), off?.glisse ? 0 : glisse.joueur.dose, motion.drift ?? 0);
+    this.sillage?.suivre(this.time, lue, pluiePneus, look.phares * (motion.braking ? 1 : 0.68), off?.glisse ? 0 : glisse.joueur.dose, motion.drift ?? 0);
     this.rain.visible = (wet > 0.03 || dust > 0.02) && !off?.gouttes && this.density > 0.02;
     if (this.rain.visible) {
       const rain = this.rain.material.uniforms;
       (rain.uTime as { value: number }).value = elapsed;
       (rain.uCenter as { value: Vector3 }).value.copy(camera.position);
-      (rain.uWind as { value: Vector3 }).value.set(-(tx / hl) * motion.speed * 0.7, 0, -(tz / hl) * motion.speed * 0.7);
+      (rain.uWind as { value: Vector3 }).value.set(-(tx / hl) * lue * 0.7, 0, -(tz / hl) * lue * 0.7);
       (rain.uRain as { value: number }).value = sky0.rain;
       (rain.uSnow as { value: number }).value = sky0.snow;
       (rain.uDust as { value: number }).value = dust;
@@ -923,7 +924,7 @@ export class DriveEngine {
       const telemetry: DriveTelemetry = {
         ready: ready && !broken,
         failed: broken,
-        speedKmh: Math.round(motion.speed * 3.6),
+        speedKmh: Math.round(lue * 3.6),
         s: motion.s,
         progress: progressionSortie(depart, this.rail),
         relance: this.pilot.relance,
@@ -963,7 +964,7 @@ export class DriveEngine {
         putData(stage, 'duelGrille', this.duel.grille.mode);
         putData(stage, 'duelDevant', String(Math.round(devant(motion.s, this.duel.pilote.pilot.motion.s, this.rail.length, this.rail.loop) * 10) / 10));
         putData(stage, 'duelCote', String(Math.round((this.duel.offset - motion.offset) * 10) / 10));
-        putData(stage, 'duelVitesse', String(Math.round(this.duel.pilote.vitesse * 3.6)));
+        putData(stage, 'duelVitesse', String(Math.round(vitesseLue(this.duel.pilote.pilot.motion) * 3.6)));
       }
     }
   }

@@ -39,7 +39,7 @@ export function PlanDepart(props: Props) {
   const record = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, meteo)] : undefined));
   const recordVehicule = useDrive((state) => (format === 'drift' ? state.meilleurs[cleScore(route.id, start.id, meteo, vehicule)] : undefined));
   const recordRodeo = useDrive((state) => (format === 'rodeo' ? state.meilleurs[cleRecord(route.id, start.id, format, vehicule)] : undefined));
-  const ancien = useDrive((state) => (format === 'drift' && !record ? ancienRecordDrift(state.meilleurs, route.id, start.id) : undefined));
+  const ancien = useDrive((state) => (format === 'drift' && !record ? ancienRecordDrift(state.meilleurs, route.id, start.id, meteo) : undefined));
   // Une balade ignore l'arrivée d'une course : elle va au bout de la route, ou tourne sans fin.
   const arrivee = format === 'balade' ? undefined : start.arrivee;
   const plan = useMemo(() => traceDepart(format === 'rodeo' ? { ...route, starts: [] } : route, start.at, arrivee), [route, start.at, arrivee, format]);
@@ -84,7 +84,7 @@ export function PlanDepart(props: Props) {
       {ancien && (
         <span className="plan-record">
           Ancien record<b>{points(ancien)}</b>
-          <small>météo non notée</small>
+          <small>avant la nouvelle conduite</small>
         </span>
       )}
     </div>

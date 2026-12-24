@@ -245,9 +245,9 @@ describe('conseilPreparation(build, vehicule, meteo)', () => {
 });
 
 // Course simulée (conduite à la main appliquée) : la grande avenue (départ Collins), la Cox.
-const CARTE = { map: 'miami-beach', start: 'collins' } as const;
+const CARTE = { map: 'monaco-circuit', start: 'port' } as const;
 describe.skipIf(routeDe(CARTE.map) === null)('au chrono : le bon choix fait gagner, le mauvais perdre', () => {
-  it('pneus et assiette selon la météo (Cox, Miami, départ Collins)', { timeout: 120_000 }, () => {
+  it('pneus et assiette selon la météo (Cox, une course à virages : le circuit de Monaco)', { timeout: 120_000 }, () => {
     const t = (meteo: Weather, build?: Build) => tempsCourse('cox', build, CARTE.map, CARTE.start, meteo);
     const origine = { sec: t('sec'), pluie: t('pluie'), neige: t('neige') };
     expect(t('sec', buildDe({ pneu: 'piste' }))).toBeLessThan(origine.sec * 0.995);

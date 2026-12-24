@@ -9,7 +9,7 @@ import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import { vehicleById } from '../../src/data/vehicles.ts';
 import { WHEEL_SLOTS, WHEEL_TUNE } from '../../src/data/wheels.ts';
 import type { Weather } from '../../src/drive/contrat.ts';
-import { performanceDe } from '../../src/drive/pilote.ts';
+import { performanceRoute } from '../../src/drive/pilote.ts';
 import { piloteDeSimulation, simulerCourse, type Conduite } from '../../src/drive/simulationCourse.ts';
 
 const routes = new Map<string, MapRoute | null>();
@@ -46,6 +46,6 @@ export function tempsCourse(vehicleId: string, build: Build | undefined, mapId: 
   if (!route) return Number.NaN;
   const start = route.starts.find((item) => item.id === startId);
   if (!start) throw new Error(`départ ${startId} absent de ${mapId}`);
-  const pilot = piloteDeSimulation(route, performanceDe(vehicule(vehicleId), build));
+  const pilot = piloteDeSimulation(route, performanceRoute(vehicule(vehicleId), build));
   return simulerCourse(pilot, { at: start.at, arrivee: start.arrivee, tours: 1, meteo, conduite }).temps;
 }

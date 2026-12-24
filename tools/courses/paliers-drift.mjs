@@ -55,7 +55,7 @@ try {
   const { PARTS_DRIFT, paliersDrift, VIRAGES_MIN } = await server.ssrLoadModule('/src/data/drift.ts');
   const { piloteDeSimulation } = await server.ssrLoadModule('/src/drive/simulationCourse.ts');
   const { VEHICLES } = await server.ssrLoadModule('/src/data/vehicles.ts');
-  const { performanceDe } = await server.ssrLoadModule('/src/drive/pilote.ts');
+  const { performanceRoute } = await server.ssrLoadModule('/src/drive/pilote.ts');
   const { MAPS, validateRoute } = await server.ssrLoadModule('/src/data/maps.ts');
 
   /** Graines du maladroit : vingt parcours pour caler le bronze, dix autres pour le contrôler. */
@@ -75,7 +75,7 @@ try {
     const controles = [];
     const lignes = [];
     const debut = Date.now();
-    const pilotes = VEHICLES.map((/** @type {any} */ v) => ({ id: v.id, pilot: piloteDeSimulation(route, performanceDe(v)) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.id.localeCompare(b.id));
+    const pilotes = VEHICLES.map((/** @type {any} */ v) => ({ id: v.id, pilot: piloteDeSimulation(route, performanceRoute(v)) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.id.localeCompare(b.id));
     for (const start of route.starts) {
       const virages = viragesPayes(pilotes[0].pilot.rail, start);
       if (virages < VIRAGES_MIN) {
