@@ -14,6 +14,7 @@ import { pavillon } from '../../tools/maps/pavillons.mjs';
 import { Assembleur } from '../../tools/maps/maillage.mjs';
 import { batirRempart, piedDuMur, placerTours, profilRoulant, REMPART, rempartLointain, tourDeGuet, UV_REMPART } from '../../tools/maps/crete.mjs';
 import { Volumes } from '../../tools/maps/volumes.mjs';
+import { departsBouches } from '../../tools/maps/check.mjs';
 
 const points = (m: { pos: number[] }) => Array.from({ length: m.pos.length / 3 }, (_, i) => m.pos.slice(3 * i, 3 * i + 3) as [number, number, number]);
 
@@ -162,4 +163,15 @@ describe('scène du chemin de ronde', () => {
     expect(poses(1.2)).toBeGreaterThan(0);
     expect(poses(1.2)).toBeLessThan(poses(0) / 2);
   });
+});
+
+it('au départ, rien entre le véhicule et la caméra : une porte derrière la ligne est vue, ouverte ou trop loin elle passe', () => {
+  const rail = Array.from({ length: 60 }, (_, i) => [i * 2, 0, 0]).flat();
+  const route = (at: number, loop = false) => ({ rail, step: 2, loop, starts: [{ id: 'essai', at }] });
+  // Une porte de 8 m de large et 6 m de haut, en travers à 5,7 m derrière le début de la route.
+  const porte = (role: string) => [{ role, positions: Float64Array.from([-5.7, 0, -4, -5.7, 0, 4, -5.7, 6, 4, -5.7, 6, -4]), index: Uint16Array.from([0, 1, 2, 0, 2, 3]) }];
+  expect(departsBouches(route(0), porte('pierre'))).toHaveLength(1);
+  expect(departsBouches(route(20), porte('pierre'))).toEqual([]);
+  expect(departsBouches(route(0), porte('terrain'))).toEqual([]);
+  expect(departsBouches(route(0), [])).toEqual([]);
 });

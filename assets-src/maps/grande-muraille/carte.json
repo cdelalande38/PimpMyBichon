@@ -3376,7 +3376,7 @@
     { "debut": 5750, "fin": 7350, "largeur": 11.25 }
   ],
   "departs": [
-    { "id": "integrale", "label": "Toute la muraille", "debut": true },
+    { "id": "integrale", "label": "Toute la muraille", "debut": true, "decalage": 20 },
     { "id": "cretes", "label": "Le long des crêtes", "debut": true, "decalage": 100, "arrivee": 1900 },
     { "id": "oubliee", "label": "La muraille oubliée", "debut": true, "decalage": 2450, "arrivee": 2000 },
     { "id": "drift", "label": "Les lacets entre les créneaux", "debut": true, "decalage": 5740, "arrivee": 1550, "drift": true },

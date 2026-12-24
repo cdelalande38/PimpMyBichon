@@ -10,28 +10,28 @@
   "departs": {
     "integrale": {
       "tour1": {
-        "auto": 758.9,
-        "main": 369.9,
+        "auto": 757.2,
+        "main": 369.8,
         "vehicules": {
           "bobber": {
-            "auto": 758.9,
-            "main": 369.9
+            "auto": 757.2,
+            "main": 369.8
           },
           "concept": {
-            "auto": 758.7,
-            "main": 305.3
+            "auto": 757,
+            "main": 305.5
           },
           "cox": {
-            "auto": 767.2,
-            "main": 451.5
+            "auto": 765.5,
+            "main": 451.8
           },
           "sportive": {
-            "auto": 758.4,
-            "main": 303.6
+            "auto": 756.7,
+            "main": 303.2
           },
           "van": {
-            "auto": 762.7,
-            "main": 433.1
+            "auto": 761,
+            "main": 433.2
           }
         }
       }

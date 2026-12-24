@@ -304,6 +304,63 @@ export function nomsInterdits(id, root) {
   return { erreurs, noms: noms.size };
 }
 
+/** Recul de la caméra de poursuite derrière la ligne de départ, le plus long véhicule compris, m (src/drive/cameras.ts). */
+const RECUL_CAMERA = 11;
+/** Rôles posés au sol : la garde de la caméra les évite déjà. */
+const AU_SOL = new Set(['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'voie']);
+
+/**
+ * Départs où un mur, une porte ou un ouvrage passe entre le véhicule et la caméra de poursuite : sur un parcours ouvert,
+ * elle recule au-delà du bout de la route (la porte rouge de la muraille remplissait l'écran, 25 décembre 2026).
+ * @param {any} r route @param {ReturnType<typeof maillagesTroncon>} maillages @returns {string[]}
+ */
+export function departsBouches(r, maillages) {
+  const n = r.rail.length / 3;
+  const point = (/** @type {number} */ i) => [0, 1, 2].map((k) => Number(r.rail[3 * i + k]));
+  /** Point du rail à l'abscisse s, prolongé tout droit avant le début d'un parcours ouvert ; côté (m) et hauteur (m). @param {number} s @param {number} cote @param {number} h */
+  const place = (s, cote, h) => {
+    const u = s / r.step;
+    const i = r.loop ? ((Math.floor(u) % n) + n) % n : Math.max(0, Math.min(n - 2, Math.floor(u)));
+    const t = r.loop ? u - Math.floor(u) : u - i;
+    const [a, b] = [point(i), point((i + 1) % n)];
+    const d = a.map((v, k) => (b[k] ?? 0) - v);
+    const l = Math.hypot(d[0] ?? 0, d[2] ?? 0) || 1;
+    return [(a[0] ?? 0) + (d[0] ?? 0) * t - ((d[2] ?? 0) / l) * cote, (a[1] ?? 0) + (d[1] ?? 0) * t + h, (a[2] ?? 0) + (d[2] ?? 0) * t + ((d[0] ?? 0) / l) * cote];
+  };
+  return r.starts.flatMap((/** @type {any} */ depart) => {
+    const roles = new Set();
+    for (const cote of [-1, 0, 1]) {
+      const [ox = 0, oy = 0, oz = 0] = place(depart.at - 2, cote, 1.3);
+      const [dx = 0, dy = 0, dz = 0] = place(depart.at - RECUL_CAMERA, cote, 2.4).map((v, k) => v - ([ox, oy, oz][k] ?? 0));
+      for (const m of maillages) if (!AU_SOL.has(m.role) && !roles.has(m.role) && segmentCoupe(m, ox, oy, oz, dx, dy, dz)) roles.add(m.role);
+    }
+    return roles.size ? [`départ « ${depart.id} » : ${[...roles].join(', ')} entre le véhicule et la caméra, à moins de ${RECUL_CAMERA} m derrière la ligne (carte.json : \`decalage\`)`] : [];
+  });
+}
+
+/** Un triangle du maillage coupe-t-il le segment o → o + d ? (Möller et Trumbore) @param {ReturnType<typeof maillagesTroncon>[number]} m @param {number} ox @param {number} oy @param {number} oz @param {number} dx @param {number} dy @param {number} dz */
+function segmentCoupe({ positions: p, index }, ox, oy, oz, dx, dy, dz) {
+  const n = index ? index.length : p.length / 3;
+  for (let i = 0; i + 2 < n; i += 3) {
+    const [a, b, c] = index ? [3 * (index[i] ?? 0), 3 * (index[i + 1] ?? 0), 3 * (index[i + 2] ?? 0)] : [3 * i, 3 * i + 3, 3 * i + 6];
+    const [ax = 0, ay = 0, az = 0] = [p[a], p[a + 1], p[a + 2]];
+    const [ux, uy, uz] = [(p[b] ?? 0) - ax, (p[b + 1] ?? 0) - ay, (p[b + 2] ?? 0) - az];
+    const [vx, vy, vz] = [(p[c] ?? 0) - ax, (p[c + 1] ?? 0) - ay, (p[c + 2] ?? 0) - az];
+    const [hx, hy, hz] = [dy * vz - dz * vy, dz * vx - dx * vz, dx * vy - dy * vx];
+    const det = ux * hx + uy * hy + uz * hz;
+    if (Math.abs(det) < 1e-9) continue;
+    const [sx, sy, sz] = [ox - ax, oy - ay, oz - az];
+    const u = (sx * hx + sy * hy + sz * hz) / det;
+    if (u < 0 || u > 1) continue;
+    const [qx, qy, qz] = [sy * uz - sz * uy, sz * ux - sx * uz, sx * uy - sy * ux];
+    const v = (dx * qx + dy * qy + dz * qz) / det;
+    if (v < 0 || u + v > 1) continue;
+    const t = (vx * qx + vy * qy + vz * qz) / det;
+    if (t >= 0 && t <= 1) return true;
+  }
+  return false;
+}
+
 /**
  * Contrôle complet d'une carte.
  * @param {string} id @param {{ root?: string }} [o]
@@ -428,6 +485,7 @@ export function verifierCarte(id, o = {}) {
     });
     if (rmin < RAYON_RAIL_MIN) erreurs.push(`rail : virage de ${rmin.toFixed(1)} m de rayon à ${Math.round(at)} m (${RAYON_RAIL_MIN} m au moins)`);
   }
+  if (Array.isArray(r.rail) && Array.isArray(r.starts) && maillages.length) erreurs.push(...departsBouches(r, [...maillages, ...fixes]));
   // Place où mordre le trottoir : jamais dans un mur, une glissière, un parapet ni un poteau (tools/maps/bords.mjs).
   if (Array.isArray(r.rail) && Array.isArray(r.sections) && Array.isArray(r.chunks) && maillages.length) {
     const b = verifierBords(r, [...maillages, ...fixes]);
