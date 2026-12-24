@@ -8,11 +8,11 @@ import type { Medaille } from '../../jeu/contrat.ts';
 import type { EtatDrift } from '../../jeu/drift.ts';
 
 /**
- * Jauge d'angle (rad) : son bout, le tête-à-queue ; `perdu`, où l'arrière ne se rattrape plus tout seul ; le début du
- * rouge, avant (d'un tiers de ce qui sépare les deux). Une moto est bornée et ne part jamais en toupie : pas de rouge.
+ * Jauge d'angle (rad) : son bout, l'angle le plus fort ; `perdu`, où l'arrière ne se rattrape plus tout seul ; le début du
+ * rouge. L'angle est borné, en voiture comme à moto (retour du 24 décembre 2026) : ni toupie, ni rouge.
  */
 export const JAUGES = {
-  car: { bout: SURVIRAGE.teteAQueue, perdu: DRIFT.lache, rouge: DRIFT.lache - (SURVIRAGE.teteAQueue - DRIFT.lache) / 3 },
+  car: { bout: DRIFT.assiste, perdu: Infinity, rouge: Infinity },
   bike: { bout: SURVIRAGE.moto.max, perdu: Infinity, rouge: Infinity },
 } as const;
 

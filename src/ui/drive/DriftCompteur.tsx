@@ -1,6 +1,6 @@
 // Le drift en cours, à l'écran (format « Drift », vague V ; demande du 18 novembre 2026 : « Les drift donnent
 // des points ») : pendant la glisse, les points du drift en cours et le multiplicateur, en gros ; à côté, l'angle de
-// la caisse sur sa jauge (vert : la bonne plage ; rouge : elle va partir en tête-à-queue) ; dessous, une ligne qui dit
+// la caisse sur sa jauge (vert : la bonne plage, jusqu'à l'angle le plus fort) ; dessous, une ligne qui dit
 // quoi faire (plein tarif dans le virage, enchaîner, redresser) et sa barre (le prochain cran, ou le temps qui
 // reste) ; puis le score et ce qui manque pour la prochaine médaille (src/ui/drive/driftSignes.ts). Le drift fini
 // s'affiche « + 1 240 » un instant ; perdu (bord, tête-à-queue), « Perdu » ; sous

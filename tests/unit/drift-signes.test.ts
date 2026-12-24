@@ -12,28 +12,15 @@ import { vibrer } from '../../src/ui/drive/vibration.ts';
 
 describe('jauge d’angle', () => {
   const { car, bike } = JAUGES;
-  it('vert dès que la glisse compte, rouge avant que l’arrière soit perdu', () => {
+  it('vert dès que la glisse compte, jusqu’à l’angle le plus fort', () => {
     expect(zoneAngle(0.05, 0, car, 'droit')).toBe('droit');
     expect(zoneAngle(POINTS_DRIFT.angleMin, 0, car, 'droit')).toBe('bon');
-    expect(zoneAngle(-DRIFT.angle, 0, car, 'bon')).toBe('bon');
-    expect(zoneAngle(-DRIFT.lache, 0, car, 'bon')).toBe('rouge');
-    expect(car.rouge).toBeGreaterThan(DRIFT.angle);
-    expect(car.rouge).toBeLessThan(DRIFT.lache);
-    expect(car.bout).toBe(SURVIRAGE.teteAQueue);
+    expect(car.bout).toBe(DRIFT.assiste);
+    expect(bike.bout).toBe(SURVIRAGE.moto.max);
   });
 
-  it('l’alerte prend de l’avance quand l’angle s’ouvre vite, d’un côté comme de l’autre, et tient un peu', () => {
-    for (const cote of [1, -1]) {
-      expect(zoneAngle(cote * DRIFT.angle, cote * 2, car, 'bon')).toBe('rouge');
-      // Il se referme : plus de danger.
-      expect(zoneAngle(cote * DRIFT.angle, cote * -2, car, 'rouge')).toBe('bon');
-      expect(zoneAngle(cote * DRIFT.angle, cote * 0.8, car, 'bon')).toBe('bon');
-      expect(zoneAngle(cote * DRIFT.angle, cote * 0.8, car, 'rouge')).toBe('rouge');
-    }
-  });
-
-  it('une moto ne part pas en toupie : jamais de rouge', () => {
-    expect(zoneAngle(bike.bout, 5, bike, 'bon')).toBe('bon');
+  it('ni voiture ni moto ne part en toupie : jamais de rouge', () => {
+    for (const jauge of [car, bike]) for (const cote of [1, -1]) expect(zoneAngle(cote * jauge.bout, cote * 5, jauge, 'bon')).toBe('bon');
   });
 });
 

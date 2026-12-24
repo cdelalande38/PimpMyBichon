@@ -70,9 +70,9 @@
 // freinages s'allongent ; la poussée au-delà de la motricité fait patiner les roues motrices
 // (`DriveMotion.spin`) ; chaque essieu tient en courbe ce que la poussée, le frein et le report de
 // charge lui laissent (ellipse d'adhérence) : quand l'arrière tient moins que l'avant ne tire, la caisse
-// pivote (`DriveMotion.drift`, comprise dans `yaw`), rattrapable en contre-braquant, jusqu'au
-// tête-à-queue si l'on insiste ; une traction sous-vire sous la poussée ; une moto glisse un peu de
-// l'arrière, sans tête-à-queue. Jamais de frein posé par l'app : la caisse en travers frotte et perd de
+// pivote (`DriveMotion.drift`, comprise dans `yaw`), rattrapable en contre-braquant, et l'aide la
+// retient avant le tête-à-queue ; une traction sous-vire sous la poussée ; une moto glisse un peu de
+// l'arrière. Jamais de frein posé par l'app : la caisse en travers frotte et perd de
 // la vitesse, comme au bord. Le pilote automatique règle sa vitesse sur la météo et ne glisse jamais.
 //
 // Préparation (src/data/preparation.ts, demande du 18 novembre 2026) : les pneus, leur largeur et
@@ -86,9 +86,9 @@
 // angle visé, que le gaz ouvre selon la courbe prise (et les roues motrices, la météo) et que le manche règle
 // (braqué dans le virage au-delà de ce que demande la route, plus d'angle ; contre-braqué, moins) ; la marche,
 // elle, suit le volant dans la limite de l'avant. Gaz relâché ou virage fini, la caisse se remet droite et la
-// conduite d'avant reprend ; le bord ou un freinage tenu l'arrêtent aussi ; trop d'angle, la conduite d'avant
-// reprend la main (plein gaz : tête-à-queue). En direction assistée, l'aide tient l'angle sous le tête-à-queue. Une moto ne glisse que
-// peu, sans tête-à-queue. Un freinage tenu, ou sans braquer, freine comme avant ; le pilote automatique ne
+// conduite d'avant reprend ; le bord ou un freinage tenu l'arrêtent aussi. L'angle ne dépasse jamais `DRIFT.assiste` :
+// pas de tête-à-queue, quel que soit le geste (retour du 24 décembre 2026). Une moto ne glisse que
+// peu. Un freinage tenu, ou sans braquer, freine comme avant ; le pilote automatique ne
 // drifte jamais (les temps de référence ne changent pas).
 //
 // Le bouton DRIFT (`demanderDrift`, puis `DriveInput.drift` tant que le doigt reste dessus) lance la même glisse sans
@@ -146,7 +146,7 @@ export const PILOT = {
   // Délai à l'arrêt (s), vitesse de recul (m/s), accélération et arrêt (m/s²).
   reverse: { delay: 0.42, maxSpeed: 3.3, accel: 2.4, stop: 5.5 },
   /**
-   * Direction à la main. En courbe, les pneus tiennent `tenue` fois l'adhérence du catalogue (retour du 23 décembre
+   * Direction à la main. En courbe, les pneus tiennent `tenue` fois l'adhérence du catalogue (retours des 23 et 24 décembre
    * 2026 : « elle tourne pas assez même en braquant à fond ») ; manche à fond, le volant demande `fullGrip` fois cette
    * adhérence (au plus le braquage le plus fort du véhicule ; sous `slowSpeed` m/s, la sensibilité ne monte plus) : au-delà
    * de ce qu'ils tiennent, les pneus frottent et ralentissent la voiture, de `perte` m/s² au plus au sec. Réponse du volant :
@@ -159,11 +159,11 @@ export const PILOT = {
    * de mise en cap (s), cap visé le plus fort (rad), cap rendu au pilote automatique : lissage (s).
    */
   free: {
-    tenue: 1.4,
-    fullGrip: 1.82,
+    tenue: 2,
+    fullGrip: 2.45,
     perte: 2,
     slowSpeed: 4,
-    expo: { vif: 1.15, calme: 2.3, de: 110 / 3.6, a: 180 / 3.6 },
+    expo: { vif: 1.15, calme: 2.5, de: 110 / 3.6, a: 180 / 3.6 },
     tauIn: 0.08,
     tauOut: 0.12,
     yawMax: 0.6,
@@ -1341,7 +1341,9 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     // La marche serre plus, la caisse ne part pas plus vite en tête-à-queue : son élan reste à l'échelle de `mu`.
     const pivot = S.pivot / PILOT.free.tenue;
     const damping = sliding ? S.amortiGlisse : 2 * S.amortissement * Math.sqrt(pivot * stiff);
-    driftRate += (pivot * (aF - aR) - damping * driftRate) * h;
+    // Passé `retenue`, l'aide contre-braque : l'arrière glisse, sans demi-tour.
+    const retenu = aF * drift > 0 ? Math.min(1, Math.max(0, (Math.abs(drift) - S.retenue.de) / (S.retenue.a - S.retenue.de))) : 0;
+    driftRate += (pivot * (aF * (1 - retenu) - aR) - damping * driftRate) * h;
     drift += driftRate * h;
     if (bike && Math.abs(drift) > S.moto.max) {
       drift = Math.sign(drift) * S.moto.max;
@@ -1463,7 +1465,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
     const virage = Math.min(1, Math.max(0, (D.virage * glisseCote * speed * speed * free.curvature) / Math.max(0.5, performance.grip * wetGrip)));
     let cible = D.angle * D.transmission[transmission] * D.meteo[weather] * Math.pow(gazMain, D.expo) * Math.max(0, virage + D.braquage * dansLeVirage);
     if (bike) cible *= D.moto;
-    if (assist || tenu) cible = Math.min(cible, D.assiste);
+    cible = Math.min(cible, D.assiste);
     if (amorce > 0 || tenu) {
       if (amorce <= 0) glisseTenue = true;
       amorce -= h;

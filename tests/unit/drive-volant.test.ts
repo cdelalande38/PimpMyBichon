@@ -107,6 +107,29 @@ describe('volant : à fond', () => {
     });
   });
 
+  // Retour du 24 décembre 2026 : « j'ai encore pour moi le véhicule qui tourne pas assez ». Gaz ou frein enfoncés (tout ou rien à
+  // l'écran), une propulsion puissante perdait un quart de sa tenue et prenait 75 m de rayon à 100 km/h.
+  it.each(VEHICLES.map((v) => v.id))('%s : gaz ou frein à fond, la voiture tourne presque autant que pédales lâchées', (id) => {
+    const vehicule = vehicleById(id)!;
+    const pilot = createPilot(createRail(PLAINE), performanceDe(vehicule));
+    for (const kmh of [50, 100]) {
+      const v = kmh / 3.6;
+      const [libre, gaz, frein] = [[0, 0], [1, 0], [0, 1]].map(([throttle, brake]) => {
+        pilot.reset(200);
+        let somme = 0;
+        for (let i = 0; i < 60; i += 1) {
+          pilot.motion.speed = v;
+          pilot.step(DT, { auto: false, throttle: throttle!, brake: brake!, lane: 0, steer: 1 }, vehicule.kind);
+          if (i >= 30) somme += Math.abs(pilot.lateral) / 30;
+        }
+        return somme;
+      });
+      expect(gaz!, `gaz, ${kmh} km/h`).toBeGreaterThan(0.85 * libre!);
+      expect(frein!, `frein, ${kmh} km/h`).toBeGreaterThan(0.9 * libre!);
+      if (id === 'concept' && kmh === 100) expect((v * v) / gaz!).toBeLessThan(50);
+    }
+  });
+
   it('les pneus au-delà de leur limite ralentissent un peu, sans freiner à la place du joueur', () => {
     for (const vehicule of VEHICLES) {
       const pilot = createPilot(createRail(PLAINE), performanceDe(vehicule));

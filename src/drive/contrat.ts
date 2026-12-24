@@ -145,7 +145,7 @@ export interface DriveMotion {
    * `RailPose.heading`) ; la scène et les caméras l'ajoutent au cap de la route. Pilote automatique :
    * celui que donne un changement de place, atan(vitesse latérale / vitesse), de quelques degrés au plus,
    * nul à l'arrêt. À la main : le cap de la caisse, celui de la marche (borné à ±0,6 rad, ≈ 34°) plus
-   * la dérive (`drift`) ; il peut dépasser ±0,6 rad en survirage, jusqu'au tête-à-queue.
+   * la dérive (`drift`) ; il peut dépasser ±0,6 rad en survirage ou en drift.
    */
   yaw?: number;
   /** Cap de déplacement relatif à la route, avant la rotation visuelle de la caisse. */

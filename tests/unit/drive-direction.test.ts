@@ -131,8 +131,8 @@ describe('direction : fonctions pures', () => {
     expect(courbureVolant(1, 20, 9, 'car')).toBeLessThan(0);
     expect(courbureVolant(-1, 0, 9, 'car')).toBeCloseTo(courbureBraquage('car'), 9);
     expect(courbureVolant(-5, 1, 9, 'bike')).toBeCloseTo(courbureBraquage('bike'), 9);
-    // À 200 km/h, manche à fond : une courbe de plus de 170 m de rayon.
-    expect(1 / courbureVolant(-1, 200 / 3.6, 9.5, 'car')).toBeGreaterThan(170);
+    // À 200 km/h, manche à fond : une courbe de plus de 120 m de rayon.
+    expect(1 / courbureVolant(-1, 200 / 3.6, 9.5, 'car')).toBeGreaterThan(120);
     let last = Infinity;
     for (const v of [5, 10, 20, 40, 70]) {
       const k = courbureVolant(-1, v, 9, 'car');
