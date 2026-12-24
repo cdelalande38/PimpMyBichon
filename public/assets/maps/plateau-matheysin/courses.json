@@ -11,27 +11,27 @@
     "laffrey": {
       "tour1": {
         "auto": 846,
-        "main": 378.1,
+        "main": 377.2,
         "vehicules": {
           "bobber": {
             "auto": 845.2,
-            "main": 378.1
+            "main": 377.2
           },
           "concept": {
             "auto": 846,
-            "main": 269.2
+            "main": 267.5
           },
           "cox": {
             "auto": 858.2,
-            "main": 456.7
+            "main": 455.6
           },
           "sportive": {
             "auto": 844.7,
-            "main": 264.1
+            "main": 260.7
           },
           "van": {
             "auto": 851.1,
-            "main": 420.2
+            "main": 418.6
           }
         }
       }
@@ -39,27 +39,27 @@
     "rampe": {
       "tour1": {
         "auto": 1134.7,
-        "main": 535.1,
+        "main": 534.6,
         "vehicules": {
           "bobber": {
             "auto": 1134.7,
-            "main": 535.1
+            "main": 534.6
           },
           "concept": {
             "auto": 1134.5,
-            "main": 391.8
+            "main": 389.6
           },
           "cox": {
             "auto": 1167.5,
-            "main": 646.3
+            "main": 647.6
           },
           "sportive": {
             "auto": 1132.2,
-            "main": 384.8
+            "main": 380.4
           },
           "van": {
             "auto": 1150.4,
-            "main": 602.5
+            "main": 601.7
           }
         }
       }
@@ -75,7 +75,7 @@
           },
           "concept": {
             "auto": 97.6,
-            "main": 30.5
+            "main": 30.3
           },
           "cox": {
             "auto": 99.2,
@@ -103,19 +103,19 @@
           },
           "concept": {
             "auto": 518.3,
-            "main": 175.1
+            "main": 174.2
           },
           "cox": {
             "auto": 526.6,
-            "main": 307.8
+            "main": 308.7
           },
           "sportive": {
             "auto": 517,
-            "main": 171.5
+            "main": 169.2
           },
           "van": {
             "auto": 521.4,
-            "main": 277.2
+            "main": 276.9
           }
         }
       }
@@ -123,27 +123,27 @@
     "pierre-chatel": {
       "tour1": {
         "auto": 393.8,
-        "main": 191.6,
+        "main": 191.3,
         "vehicules": {
           "bobber": {
             "auto": 392.8,
-            "main": 191.6
+            "main": 191.3
           },
           "concept": {
             "auto": 393.8,
-            "main": 135.8
+            "main": 134.7
           },
           "cox": {
             "auto": 404.1,
-            "main": 239.6
+            "main": 238.3
           },
           "sportive": {
             "auto": 392.5,
-            "main": 132.3
+            "main": 129.9
           },
           "van": {
             "auto": 398.2,
-            "main": 217.1
+            "main": 216.6
           }
         }
       }
@@ -151,15 +151,15 @@
     "la-mure": {
       "tour1": {
         "auto": 114,
-        "main": 46.4,
+        "main": 46.1,
         "vehicules": {
           "bobber": {
             "auto": 114,
-            "main": 46.4
+            "main": 46.1
           },
           "concept": {
             "auto": 114,
-            "main": 35.6
+            "main": 35.3
           },
           "cox": {
             "auto": 117.9,
@@ -167,7 +167,7 @@
           },
           "sportive": {
             "auto": 113.9,
-            "main": 35.3
+            "main": 34.4
           },
           "van": {
             "auto": 115.8,
@@ -179,11 +179,11 @@
     "grimpe": {
       "tour1": {
         "auto": 107.3,
-        "main": 67.7,
+        "main": 67.9,
         "vehicules": {
           "bobber": {
             "auto": 107.3,
-            "main": 67.7
+            "main": 67.9
           },
           "concept": {
             "auto": 106.3,
@@ -195,11 +195,11 @@
           },
           "sportive": {
             "auto": 105.6,
-            "main": 55.1
+            "main": 54.6
           },
           "van": {
             "auto": 114.8,
-            "main": 81.7
+            "main": 81.8
           }
         }
       }
@@ -215,7 +215,7 @@
           },
           "concept": {
             "auto": 110,
-            "main": 40.8
+            "main": 40.7
           },
           "cox": {
             "auto": 114.8,
@@ -223,7 +223,7 @@
           },
           "sportive": {
             "auto": 110,
-            "main": 40.1
+            "main": 40
           },
           "van": {
             "auto": 112.7,

@@ -191,14 +191,23 @@ describe('drift au frein', () => {
     expect(droite).toBeLessThan(1.5);
   });
 
-  it('braqué à fond dans le virage, plein gaz : trop d’angle, tête-à-queue', () => {
-    const { pilot, kind } = pilotOf('concept');
-    amener(pilot, kind, 60, ENTREE + 15);
-    coup(pilot, kind);
-    const toupie = tenir(pilot, kind, 4, 1, -2).max;
-    relever(`concept, sec : braqué à fond plein gaz → ${deg(toupie)}°`);
-    expect(toupie).toBeGreaterThan(SURVIRAGE.teteAQueue);
-    expect(pilot.glisse).toBe(0);
+  // Retour du 24 décembre 2026 : « le drift part un peu trop, le véhicule fait un demi-tour complet » (DRIFT tapé, manche à fond).
+  it('manche à fond, plein gaz, DRIFT tapé ou tenu, frein pulsé : l’angle reste borné, jamais de tête-à-queue', () => {
+    for (const id of ['concept', 'cox', 'van']) {
+      for (const meteo of ['sec', 'pluie', 'neige'] as const) {
+        for (const [nom, duree] of [['frein pulsé', 0], ['DRIFT tapé', 0.1], ['DRIFT tapé', 0.3], ['DRIFT tenu 1 s', 1], ['DRIFT tenu', 9]] as const) {
+          for (const kmh of [50, 80]) {
+            const { pilot, kind } = pilotOf(id, meteo);
+            amener(pilot, kind, kmh, ENTREE + 15);
+            if (duree === 0) coup(pilot, kind, 0.15, -1);
+            else pilot.demanderDrift!();
+            let max = 0;
+            for (let t = 0; t < 4; t += DT) max = Math.max(max, Math.abs(pilot.step(DT, { auto: false, throttle: 1, brake: 0, lane: 0, steer: -1, drift: t < duree || undefined }, kind).drift ?? 0));
+            expect(max, `${id}, ${meteo}, ${nom}, ${kmh} km/h`).toBeLessThanOrEqual(DRIFT.assiste * 1.1);
+          }
+        }
+      }
+    }
   });
 
   it('direction assistée : l’aide tient l’angle, sous le tête-à-queue', () => {

@@ -7,7 +7,7 @@
 // - `auto` : le pilote automatique (le conducteur de balade de src/drive/pilote.ts) ;
 // - `main` : une conduite à la main appliquée, simulée : direction assistée (l'aide suit la route), plein
 //   gaz, et frein à fond dès que la vitesse dépasse ce qui permet encore de s'arrêter à la vitesse que
-//   tient le prochain virage (92 % de l'adhérence du véhicule, 80 % de son freinage le plus fort), sans
+//   tient le prochain virage (`SIMULATION.marge` de ce que tiennent les pneus, 80 % de son freinage le plus fort), sans
 //   NOS. Un joueur appliqué fait aussi bien ; un joueur qui use du NOS, mieux.
 
 import type { MapRoute } from '../data/mapTypes.ts';
@@ -21,8 +21,12 @@ export type Conduite = 'auto' | 'main';
 export const SIMULATION = {
   /** Pas imposé, en s (celui d'une image en rendu logiciel). */
   dt: 0.1,
-  /** Conduite à la main : part de l'adhérence visée en courbe, part du freinage le plus fort. */
-  marge: 0.92,
+  /**
+   * Conduite à la main : part visée en courbe de ce que tiennent les pneus, part du freinage le plus fort. 0,92 jusqu'au
+   * 24 décembre 2026 : les pneus du joueur tiennent plus depuis (`PILOT.free.tenue` de 1,4 à 2), les médailles et
+   * l'adversaire gardent leur allure.
+   */
+  marge: 0.644,
   /** Sur la trajectoire arrondie, accepter un léger glissement. */
   audace: 1.2,
   frein: 0.8,

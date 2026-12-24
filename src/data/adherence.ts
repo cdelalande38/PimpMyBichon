@@ -71,31 +71,34 @@ export const MOTRICITE = {
 /**
  * Freinage à la main, au sec, en m/s² (PILOT.manual.brake) : multiplié par l'adhérence de la météo.
  * Part de l'adhérence d'un essieu prise par un freinage plein : à l'avant, à l'arrière (répartiteur
- * vers l'avant : l'arrière garde de quoi tenir la courbe).
+ * vers l'avant : l'arrière garde de quoi tenir la courbe). Peu : les pédales de l'écran sont tout ou rien, et
+ * freiner ne doit pas empêcher de tourner (retour du 24 décembre 2026 : « le véhicule qui tourne pas assez »).
  */
-export const FREINAGE = { avant: 0.7, arriere: 0.45 } as const;
+export const FREINAGE = { avant: 0.4, arriere: 0.3 } as const;
 
 /**
  * Survirage, à la main seulement (bicyclette simplifiée, dans le repère de la route) : chaque essieu
  * tient une accélération latérale jusqu'à l'adhérence, moins ce que la poussée ou le frein lui prend
  * (ellipse d'adhérence), plus ou moins le report de charge. Quand l'arrière tient moins que l'avant ne
  * tire, la caisse pivote (`dérive`, angle entre la caisse et la marche) ; contre-braquer la rattrape,
- * insister la mène au tête-à-queue.
+ * insister ne la met plus en tête-à-queue (retour du 24 décembre 2026 : « le véhicule fait un demi-tour complet »).
  * - `equilibre` : ce que l'arrière tient de plus que l'avant, à charge égale (réglage de série : le
  *   véhicule sous-vire à la limite tant qu'on ne lève pas le pied ni n'écrase la pédale en appui).
  * - `report` : report de charge par g d'accélération longitudinale (lissée en `reportTau` s), borné à
  *   `reportMax` (part de la charge) : en levant le pied ou en freinant l'arrière perd, en accélérant
  *   l'avant perd (sous-virage) et l'arrière ne gagne que `gainArriere` du report (la poussée lui prend
  *   plus qu'elle ne lui donne : survirage de puissance).
- * - `gazMax` : part de l'adhérence que la poussée prend au plus aux roues motrices : à fond, braqué, la voiture tourne encore.
- *   Au-dessus de 0,8, une propulsion puissante part en tête-à-queue en une seconde ; sous 0,74, plus jamais, même en insistant.
+ * - `gazMax` : part de l'adhérence que la poussée prend au plus aux roues motrices : gaz à fond, la voiture tourne presque
+ *   autant que gaz lâchés (à 0,75, elle y perdait un quart).
+ * - `retenue` : l'aide contre-braque à la place du joueur : passé `de` rad de dérive, l'avant fait pivoter la caisse de moins
+ *   en moins, plus du tout à `a` rad.
  * - `pivot` : accélération de la dérive, rad/s² par m/s² d'écart entre l'avant et l'arrière.
  * - `raideur` : ce que l'arrière rend en accélération latérale, par radian de dérive (en part de
  *   l'adhérence), tant qu'il tient : la dérive se referme seule quand l'arrière reprend.
  * - `amortissement` : part de l'amortissement critique du retour.
  * - `amortiGlisse` : amortissement de la dérive quand l'arrière glisse (1/s).
  * - `frottement` : décélération de la caisse en travers, en part de l'adhérence, par sinus de dérive.
- * - `teteAQueue` : au-delà de cette dérive (rad), le véhicule part en toupie : plus rien ne le tient,
+ * - `teteAQueue` : garde-fou, plus aucun geste n'y mène. Au-delà de cette dérive (rad), le véhicule part en toupie : plus rien ne le tient,
  *   il tourne sur lui-même en glissant jusqu'à presque s'arrêter.
  * - `remise` : sous `remise.vitesse` m/s, la caisse se remet dans l'axe de la route en `remise.tau` s
  *   (pas de marche arrière dans le jeu : on repart dans le bon sens).
@@ -110,14 +113,15 @@ export const SURVIRAGE = {
   equilibre: 1.08,
   report: 0.8,
   reportTau: 0.2,
-  reportMax: 0.2,
+  reportMax: 0.1,
   gainArriere: 0.25,
-  gazMax: 0.75,
+  gazMax: 0.6,
   pivot: 1,
   raideur: 8,
   amortissement: 0.8,
   amortiGlisse: 1.2,
   frottement: 0.7,
+  retenue: { de: 0.15, a: 0.6 },
   teteAQueue: 1.35,
   remise: { vitesse: 2.5, tau: 0.8 },
   moto: { max: 0.3, raideur: 14 },
@@ -133,8 +137,8 @@ export const SURVIRAGE = {
  * part du côté du manche ; la glisse se tient ensuite au gaz, tant que le véhicule tourne : l'angle tenu
  * suit le gaz et ce que la courbe demande aux pneus, et le manche le règle (braqué dans le virage au-delà de
  * ce que demande la route, plus d'angle ; contre-braqué, moins). Sans gaz, ou en sortant du virage, la caisse
- * se remet droite et la conduite d'avant reprend ; au-delà de `lache`, l'arrière ne se rattrape plus de
- * lui-même (la conduite d'avant reprend la main, plein gaz : tête-à-queue). Le pilote automatique ne drifte jamais.
+ * se remet droite et la conduite d'avant reprend. L'angle visé ne dépasse jamais `assiste`, quel que soit le geste.
+ * Le pilote automatique ne drifte jamais.
  * - `coup` : un appui franc sur le frein (`franc` atteint, de 0 à 1, dans les `montee` s qui suivent le début de
  *   l'appui) relâché avant ce temps (s) est un coup de frein à main ; plus long, c'est un freinage, comme avant
  *   (et il arrête la glisse en cours) ; plus léger ou plus lent à venir (le manche tiré peu à peu, un freinage
@@ -157,7 +161,7 @@ export const SURVIRAGE = {
  * - `transmission` : part de l'angle que le gaz tient selon les roues motrices (une propulsion drifte, une
  *   traction se redresse vite).
  * - `meteo` : facteur sur l'angle tenu (sur le mouillé, l'arrière décroche plus).
- * - `assiste` : angle le plus fort en direction assistée, ou DRIFT tenu (rad) : l'aide tient l'angle, sous le tête-à-queue.
+ * - `assiste` : angle le plus fort (rad), DRIFT tapé ou tenu, manche à fond ou non : la caisse reste sous le tête-à-queue.
  * - `moto` : part de l'angle d'une moto, bornée par `SURVIRAGE.moto.max` : une glisse courte de l'arrière.
  */
 export const DRIFT = {

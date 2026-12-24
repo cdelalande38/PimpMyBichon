@@ -184,20 +184,21 @@ describe('l’arrière décroche, à la main', () => {
     return { pilot, kind: vehicle.kind };
   }
 
-  it('propulsion puissante plein gaz en appui : la caisse se met en travers, rattrapée en contre-braquant ; sans frein posé par l’app', () => {
+  it('propulsion puissante plein gaz en appui : l’arrière sort un peu, rattrapé en contre-braquant ; sans frein posé par l’app', () => {
     const { pilot, kind } = appui('concept', 'sec', 60);
     expect(Math.abs(pilot.motion.drift ?? 0)).toBeLessThan(0.03);
     let maxDrift = 0;
     let t = 0;
-    for (; t < 3 && maxDrift < 0.35; t += DT) {
-      const m = pilot.step(DT, main(1, -0.7), kind);
+    for (; t < 3; t += DT) {
+      const m = pilot.step(DT, main(1, -1), kind);
       maxDrift = Math.max(maxDrift, m.drift ?? 0);
       expect(m.braking).toBe(false);
     }
     relever(`concept, sec, 60 km/h en appui puis plein gaz : dérive ${((maxDrift * 180) / Math.PI).toFixed(0)}° en ${t.toFixed(2)} s, glissement ${(pilot.motion.slip ?? 0).toFixed(2)}`);
-    // Dérive franche, vers l'intérieur du virage (à gauche), entendue par le son de dérapage.
-    expect(maxDrift).toBeGreaterThan(0.3);
-    expect(pilot.motion.slip ?? 0).toBeGreaterThan(0.6);
+    // Vers l'intérieur du virage (à gauche), entendue par le son de dérapage ; jamais plus : la voiture tourne, elle ne part pas.
+    expect(maxDrift).toBeGreaterThan(0.1);
+    expect(maxDrift).toBeLessThan(0.35);
+    expect(pilot.motion.slip ?? 0).toBeGreaterThan(0.3);
     // Le cap de la caisse comprend la dérive.
     expect((pilot.motion.yaw ?? 0) - (pilot.motion.drift ?? 0)).toBeLessThanOrEqual(0.6 + 1e-9);
     // Contre-braquer (à droite) et lever un peu le pied : la caisse se remet dans l'axe de la marche.
@@ -215,19 +216,34 @@ describe('l’arrière décroche, à la main', () => {
     expect(caught).toBeLessThan(2.5);
   });
 
-  it('en insistant (braqué dans le virage, plein gaz), tête-à-queue ; puis la caisse se remet dans l’axe au pas', () => {
-    const { pilot, kind } = appui('concept', 'sec', 60);
-    let maxDrift = 0;
-    let t = 0;
-    for (; t < 6 && maxDrift < 2.5; t += DT) {
-      const m = pilot.step(DT, main(1, -1), kind);
-      maxDrift = Math.max(maxDrift, Math.abs(m.drift ?? 0));
+  // Retour du 24 décembre 2026 : « le véhicule fait un demi-tour complet ». Les pédales de l'écran sont tout ou rien, le
+  // pouce va vite au bout : aucun de ces gestes, sans DRIFT, ne met une voiture en travers.
+  it('manche à fond, quoi que fassent les pédales : l’arrière sort, jamais de tête-à-queue', () => {
+    const pedales: Record<string, (t: number) => [number, number]> = {
+      'plein gaz': () => [1, 0],
+      'gaz lâchés d’un coup': (t) => [t < 1.5 ? 1 : 0, 0],
+      'gaz puis frein': (t) => (t < 1.5 ? [1, 0] : [0, 1]),
+      'frein puis plein gaz': (t) => (t < 1 ? [0, 1] : [1, 0]),
+    };
+    let pire = 0;
+    for (const vehicle of VEHICLES.filter((v) => v.kind === 'car')) {
+      for (const w of WEATHERS) {
+        for (const [nom, pedale] of Object.entries(pedales)) {
+          for (const kmh of [40, 60, 90, 130]) {
+            const pilot = pilotOf(vehicle.id, w);
+            lancer(pilot, 'car', kmh);
+            let max = 0;
+            for (let t = 0; t < 4; t += DT) {
+              const [gaz, frein] = pedale(t);
+              max = Math.max(max, Math.abs(pilot.step(DT, main(gaz, -1, frein), 'car').drift ?? 0));
+            }
+            pire = Math.max(pire, max);
+            expect(max, `${vehicle.id}, ${w}, ${nom}, ${kmh} km/h`).toBeLessThan(0.45);
+          }
+        }
+      }
     }
-    relever(`concept, insiste : dérive ${((maxDrift * 180) / Math.PI).toFixed(0)}° en ${t.toFixed(2)} s, ${(pilot.motion.speed * 3.6).toFixed(0)} km/h`);
-    expect(maxDrift).toBeGreaterThan(Math.PI / 2);
-    for (let k = 0; k < 15 / DT; k += 1) pilot.step(DT, main(0, 0), kind);
-    expect(pilot.motion.speed).toBeLessThan(3);
-    expect(Math.abs(pilot.motion.drift ?? 0)).toBeLessThan(0.05);
+    relever(`manche à fond, toutes pédales, toutes météos : dérive de ${((pire * 180) / Math.PI).toFixed(0)}° au plus`);
   });
 
   it('lever de pied brutal en courbe : l’arrière de la Cox décroche ; au gaz tenu, rien', () => {
