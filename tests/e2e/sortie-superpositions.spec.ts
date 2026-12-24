@@ -19,6 +19,8 @@ for (const mode of ['drift', 'duel', 'rodeo'] as const) {
     await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
     await expect(page.locator(`.${DRIVE_STAGE_CLASS}`)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
     await commencerCourse(page, { parti: true });
+    // Le chrono prend la place des feux une fois qu'ils sont éteints : mesurer après.
+    if (mode !== 'rodeo') await expect(page.locator('.drive-feux')).toHaveAttribute('data-visible', 'non', { timeout: DELAI_ROUTE });
     // Aucune aide ne reste après le départ.
     if (mode === 'rodeo') await expect(page.locator('.rodeo-annonce[data-note="conseil"]:not(:empty)')).toHaveCount(0, { timeout: 3_000 });
     for (const [width, height, texte = 'normal'] of TAILLES) {
