@@ -375,8 +375,9 @@ vue des captures). Aucun identifiant de carte dans le code.
 10. **Temps et scores** : `npm run courses:temps -- --carte <id>`, puis `npm run courses:drift -- --carte <id>`.
     Ils écrivent `courses.json` et `drift.json` à côté du manifeste : sans eux, pas de médailles. À refaire
     chaque fois que le tracé, la largeur ou un départ change.
-11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>`.
-12. **Verser** : `carte.json`, `donnees.json`, `map.json`, `courses.json`, `drift.json` et les deux fonds. `brut/`,
+11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>`. La
+    vignette du menu en sort : `node tools/captures/catalogue.mjs` écrit `src/ui/catalogue/lieu-<id>.webp`.
+12. **Verser** : `carte.json`, `donnees.json`, `map.json`, `courses.json`, `drift.json`, les deux fonds et la vignette. `brut/`,
     `route.json`, `apercu.json`, `chunks/` et `lointain.glb` ne sont jamais versionnés.
 
 ### Relief (`relief` dans `carte.json`, `tools/maps/fournisseurs/relief.mjs`)
@@ -413,9 +414,29 @@ vue des captures). Aucun identifiant de carte dans le code.
 - **Fabrication** : `pasRail`, `pasProfil` (un profil en travers tous les N points, 2 par défaut),
   `lissagePlan`, `lissageAltitude`, `longueurTroncon`, `hauteurMax` des bâtiments (40 m par défaut),
   `pasLampadaires` (15 m), `porteeEau` (1 200 m : l'eau visible depuis un tronçon y est entière),
-  `glissieres` (`"partout"` : un circuit en ville).
+  `glissieres` (`"partout"` : un circuit en ville ; `"rares"` : au dehors des virages serrés seulement, le vide
+  reste ouvert ailleurs).
+  `virages` (`"nets"` : pour une route à épingles, la bande de terrain s'arrête au cœur de l'épingle au lieu de le
+  traverser et d'y dresser des lames ; les cartes sans ce champ ne changent pas).
   `vitesseMin` (km/h) : plancher des vitesses limites, pour une ville limitée à 30.
 - **Massifs** : `"massifs": false` retire les bosquets du bord de route.
+- **Habillage du lieu** (`tools/maps/habillage.mjs`) : tout est facultatif, une carte qui n'en déclare rien ne
+  change pas. L'app lit le style, jamais le nom de la carte.
+  - `climat` : `"aride"` (sable, roche rouge, plantes sans fleurs, ciel violet la nuit) ou `"brumeux"` (brume
+    couchée dans les creux). Teintes et brume par moment dans `src/data/climats.ts`.
+  - `modeles` : `arbre` (`"platane"`, `"cedre"`, `"yucca"`), `lampadaire: "lanterne"`, `glissiere: "blanche"`,
+    `axe: "jaune"` (double ligne pleine dans les virages, tirets ailleurs), `virage: "panneaux"` (chevrons aux virages serrés seulement, sans
+    la lisse que l'app ajoute aux virages ouverts).
+  - `semis` : `espece` (`arbre`, `massif`, `cactus`, `rocher`), `parHectare`, bande `de`…`a` en mètres depuis le
+    bord de l'accotement, `taille` (deux échelles). Posé sur le terrain seulement, loin des chaussées, de l'eau et
+    des murs ; en agglomération, au-delà de 17 m.
+  - `mobilier` : `miroirs: true` (un miroir rond au dehors de chaque épingle, trouvée d'après le tracé) et `objets`
+    (`nature` : `distributeur` ou `lanterne`, `s`, `cote`, `ecart` au-delà de l'accotement, `nombre`, `pas`).
+  - `aires` : `debut`, `fin`, `largeur` ; la chaussée s'élargit sur ce tronçon (parking, belvédère).
+  - `bati: "bois"` : maisons de planches ; `devantures` (`debut`, `fin`, `cote`) bâtit des rangées de façades à
+    fronton le long de la rue, à la place des bâtiments de la donnée qu'elles recouvrent.
+  - `enseignes` : `mots` (nature de commerce → mot de l'enseigne, pris dans `SIGN_ITEMS`,
+    `src/drive/scene/enseignes.ts`, mots génériques seulement) et `poses` (`s`, `cote`, `genre`).
 - **Ville à fleuve et à monuments** : tout ce qui suit est facultatif, placé en longitude et latitude,
   et part dans un seul fichier, `permanent.glb`, chargé une fois pour toute la sortie.
   - `quais` (`berge` : hauteur en mètres de la berge basse au-dessus de l'eau) : murs verticaux, berge
@@ -441,7 +462,7 @@ vue des captures). Aucun identifiant de carte dans le code.
   d'une étape de l'itinéraire) ou `rue` (première entrée dans la rue), plus `decalage` en mètres.
   `arrivee`, en mètres depuis ce départ, lui donne sa propre ligne d'arrivée : une course courte sur la
   même carte, sans décor de plus (sur une boucle, elle peut passer la ligne qui boucle, un tour au plus).
-  Sans elle, la course va au bout de la route, ou boucle. Choisir l'endroit d'après le profil et les
+  Sans elle, la course va au bout de la route, ou boucle. `"drift": true` : proposé en premier en mode Drift. Choisir l'endroit d'après le profil et les
   virages de `route.json`, avec la place de ralentir après la ligne (100 m au moins sur une route
   ouverte), puis relancer `npm run courses:temps` et `npm run courses:drift`.
 

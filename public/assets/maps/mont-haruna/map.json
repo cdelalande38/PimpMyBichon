@@ -1,0 +1,26 @@
+{
+  "id": "mont-haruna",
+  "name": "Mont Haruna, la descente",
+  "hint": "La nuit entre les cèdres : dix-sept épingles, du lac à la vallée",
+  "kind": "route",
+  "order": 6,
+  "zone": {
+    "id": "japon",
+    "label": "Japon",
+    "circuit": "La route 33"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-daa597f6.webp", "portrait": "fond-portrait-b0cf6464.webp" },
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "国土地理院 (GSI), tuiles d’altitude, données traitées (maps.gsi.go.jp/development/ichiran.html)",
+      "licence": "Libre avec mention de la source",
+      "date": "2026-12"
+    }
+  ]
+}

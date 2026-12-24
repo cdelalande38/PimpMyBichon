@@ -45,13 +45,16 @@ const ALLOWED_KEYS = new Set(ALLOWED_LICENSES.map(cellKey));
  * « son généré par le commanditaire » : bruitages et sons de moteur qu'il fabrique avec un outil de
  * génération sonore et dont il a les droits d'usage (tools/sons/, licence « genere-commanditaire »
  * du dossier privé) ; admise sous les dossiers des sons fabriqués par sons:build seulement. Une
- * licence peut avoir plusieurs dossiers : une entrée par dossier.
+ * licence peut avoir plusieurs dossiers : une entrée par dossier. Reliefs publics hors de France
+ * (24 décembre 2026) : tuiles d'altitude du Japon (GSI) et relevés des États-Unis (USGS), par carte.
  * @type {ReadonlyArray<Readonly<{ license: string, scope: string }>>}
  */
 export const SCOPED_LICENSES = Object.freeze([
   Object.freeze({ license: 'droits du commanditaire', scope: 'public/assets/audio/radio/accueil/' }),
   Object.freeze({ license: 'son généré par le commanditaire', scope: 'public/assets/audio/engines/' }),
   Object.freeze({ license: 'son généré par le commanditaire', scope: 'public/assets/audio/sfx/' }),
+  Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/mont-haruna/' }),
+  Object.freeze({ license: 'domaine public', scope: 'public/assets/maps/route-66/' }),
 ]);
 
 /**

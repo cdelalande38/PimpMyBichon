@@ -25,6 +25,16 @@
       "vehicule": "sportive", "peinture": "metallise:e34513", "moment": "jour", "meteo": "sec", "s": 250, "camera": "orbite",
       "orbite": { "yaw": -1.15, "pitch": 0.18, "distance": 5.7 },
       "portrait": { "s": 241, "orbite": { "yaw": -0.84, "pitch": 0.10, "distance": 10.2 } }
+    },
+    "mont-haruna": {
+      "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "sec", "s": 1888, "camera": "orbite",
+      "orbite": { "yaw": 2.6, "pitch": 0.06, "distance": 7 },
+      "portrait": { "orbite": { "yaw": 2.62, "pitch": 0.08, "distance": 14.5 } }
+    },
+    "route-66": {
+      "vehicule": "bobber", "peinture": "candy:ff8a00", "moment": "aurore", "meteo": "sec", "s": 10200, "camera": "orbite",
+      "orbite": { "yaw": 0.4, "pitch": 0.05, "distance": 6 },
+      "portrait": { "s": 60, "orbite": { "yaw": 2.75, "pitch": 0.05, "distance": 9 } }
     }
   }
 }

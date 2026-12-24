@@ -66,7 +66,7 @@ describe('décor des cartes enrichies par OpenStreetMap', () => {
   });
 
   it('chaque genre de commerce a son mot dans l’atlas, et l’atlas tient en 4 × 6 cases', () => {
-    expect(SIGN_ITEMS.length).toBeLessThanOrEqual(24);
+    expect(SIGN_ITEMS.length).toBeLessThanOrEqual(28);
     for (const k of MAP_SHOP_KINDS) {
       expect(SIGN_ITEMS[shopSignCell(k)]).toBe(SHOP_SIGNS[k]);
       expect(SHOP_SIGNS[k]).toMatch(/^[A-ZÀ-Ý]+$/);

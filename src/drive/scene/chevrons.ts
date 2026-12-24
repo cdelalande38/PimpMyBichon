@@ -120,7 +120,7 @@ function couperLisse(rail: Rail, cote: 1 | -1, c: ReglagesVirages['chevrons'], s
  * l'avance du cran jusqu'à la fin plus le prolongement. Écart à l'axe : demi-largeur de la chaussée
  * dessinée plus `retrait` (le pied reste dehors, au bord, jamais sur l'enrobé).
  */
-export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVirages = REGLAGES_VIRAGES): PlanBalises {
+export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVirages = REGLAGES_VIRAGES, cranMin: number = reglages.chevrons.cranMin): PlanBalises {
   const c = reglages.chevrons;
   const pose = createPose();
   const regard = createPose();
@@ -134,7 +134,7 @@ export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVira
   const lissesDe: number[] = [0];
   for (let v = 0; v < n; v += 1) {
     const virage = virages.liste[v]!;
-    if (virage.cran < c.cranMin) continue;
+    if (virage.cran < cranMin) continue;
     const ecart = c.ecart[virage.cran - 1] ?? 20;
     const avance = c.avance[virage.cran - 1] ?? 0;
     const from = virage.debut - avance;
@@ -318,6 +318,8 @@ export class Chevrons {
   readonly plan: PlanBalises;
   private readonly reglages: ReglagesVirages;
   private readonly rail: Rail;
+  /** Panneaux seuls : la carte laisse voir le vide (route.json, « modeles »). */
+  private readonly sansLisse: boolean;
   private readonly gauche: InstancedMesh;
   private readonly droite: InstancedMesh;
   private readonly lisses: InstancedMesh;
@@ -343,11 +345,13 @@ export class Chevrons {
   /** Virages posés (premier, nombre) : change quand la fenêtre change. */
   private fenetre: number[] = [];
 
-  constructor(uniforms: NightUniforms, rail: Rail, virages?: Virages, reglages: ReglagesVirages = REGLAGES_VIRAGES) {
+  constructor(uniforms: NightUniforms, rail: Rail, virages?: Virages, reglages: ReglagesVirages = REGLAGES_VIRAGES, sansLisse = false) {
     this.rail = rail;
+    this.sansLisse = sansLisse;
     this.reglages = reglages;
     this.virages = virages ?? trouverVirages(rail, reglages);
-    this.plan = planBalises(rail, this.virages, reglages);
+    // Route ouverte : des panneaux aux virages serrés seulement (rayon sous 90 m), le paysage reste dégagé.
+    this.plan = planBalises(rail, this.virages, reglages, sansLisse ? 3 : undefined);
     this.group.name = 'balises-virage';
     this.hauteurs = new Float32Array(this.plan.count);
     this.poses = new Uint8Array(this.plan.count);
@@ -447,7 +451,7 @@ export class Chevrons {
         this.placer(i, sol);
       }
       // Glissière entre deux panneaux voisins, quand la carte n'en a pas déjà derrière eux.
-      for (let k = 0; k + 1 < nombre; k += 1) {
+      for (let k = 0; k + 1 < nombre && !this.sansLisse; k += 1) {
         this.lisse(debut + k, debut + k + 1);
       }
     }

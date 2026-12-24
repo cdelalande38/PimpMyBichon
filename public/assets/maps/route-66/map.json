@@ -1,0 +1,26 @@
+{
+  "id": "route-66",
+  "name": "Route 66, le col d’Oatman",
+  "hint": "Du village de bois au désert, par un col sans barrière",
+  "kind": "route",
+  "order": 7,
+  "zone": {
+    "id": "arizona",
+    "label": "Arizona",
+    "circuit": "La vieille route 66"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-f4eab216.webp", "portrait": "fond-portrait-1119e4b4.webp" },
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
+      "licence": "Domaine public",
+      "date": "2026-12"
+    }
+  ]
+}

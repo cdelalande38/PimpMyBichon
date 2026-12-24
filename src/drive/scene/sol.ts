@@ -178,6 +178,16 @@ vec3 pmbDayGrass( vec2 q ) {
   float m4 = pmbNoise( q * 0.7 + 3.3 );
   return tint * ( 0.54 + 0.46 * m2 + 0.32 * m3 + 0.22 * m4 );
 }
+#ifdef PMB_ARIDE
+// Sable : plaques pâles, plaques rouges et cailloutis, de jour comme de nuit.
+vec3 pmbSable( vec2 q ) {
+  float m1 = pmbNoise( q * 0.014 + 3.1 );
+  float m2 = pmbNoise( q * 0.06 + 9.2 );
+  float m3 = pmbNoise( q * 0.43 + 1.7 );
+  float grain = mix( pmbNoise( q * 5.1 ), 0.5, smoothstep( 0.05, 0.25, length( fwidth( q ) ) ) );
+  return mix( vec3( 1.02, 0.84, 0.7 ), vec3( 1.1, 1.08, 1.02 ), smoothstep( 0.3, 0.72, 0.6 * m1 + 0.4 * m2 ) ) * ( 0.74 + 0.22 * m2 + 0.2 * m3 + 0.16 * grain );
+}
+#endif
 `;
 
 /**
@@ -311,7 +321,11 @@ export const SOL_SURFACE = /* glsl */ `
       vec3 gravelC = vec3( lum ) * vec3( 1.9, 1.8, 1.65 ) * ( 0.4 + 1.2 * g.b );
       // Le gravier se fond dans la prairie avec la même teinte au bord du terrain.
       vec3 grassC = pmbPrairie * ( 0.4 + 1.2 * t.b );
+      #ifdef PMB_ARIDE
+      grassC *= pmbSable( q );
+      #else
       if ( pmbJour > 0.0 ) grassC = mix( grassC, grassC * pmbDayGrass( q ), pmbJour );
+      #endif
       diffuseColor.rgb = mix( grassC, gravelC, gravel );
       vec2 n = ( mix( t.xy, g.xy, gravel ) - 0.5 ) * 2.0;
       pmbSolN = vec3( n.x, 0.0, n.y ) * 0.4 * reliefNear;
@@ -336,10 +350,18 @@ export const SOL_SURFACE = /* glsl */ `
     vec3 base = diffuseColor.rgb;
     float lum = dot( base, vec3( 0.3, 0.59, 0.11 ) );
     vec3 grass = base * mix( vec3( 1.12, 1.0, 0.8 ), vec3( 0.9, 1.04, 1.15 ), macro ) * ( 0.4 + 1.2 * t.b );
+    #ifdef PMB_ARIDE
+    // Désert : sable ocre semé de gravier, ravines plus rouges, bancs de roche rouille et crème.
+    grass = base * pmbSable( q ) * ( 0.5 + t.b );
+    vec3 dirt = base * vec3( 1.02, 0.83, 0.7 ) * ( 0.45 + 1.1 * t.a );
+    float banc = pmbNoise( vec2( vPmbWorld.y * 0.55 + macro * 1.7, dot( q, vec2( 0.011, 0.007 ) ) ) );
+    vec3 rock = base * mix( vec3( 0.78, 0.5, 0.38 ), vec3( 1.22, 1.02, 0.84 ), smoothstep( 0.35, 0.68, banc ) ) * ( 0.62 + 0.5 * strate ) * ( 0.4 + 1.2 * t.a );
+    #else
     if ( pmbJour > 0.0 ) grass = mix( grass, grass * pmbDayGrass( q ), pmbJour );
     vec3 dirt = vec3( lum ) * vec3( 1.45, 1.1, 0.78 ) * ( 0.4 + 1.2 * t.a );
     vec3 rock = vec3( lum ) * vec3( 1.5, 1.48, 1.45 ) * ( 0.4 + 1.2 * t.a );
     rock *= (0.68+0.58*strate)*mix(vec3(1.06,0.97,0.84),vec3(0.84,0.95,1.09),macro);
+    #endif
     diffuseColor.rgb = mix( mix( grass, dirt, dirtM ), rock, rockM );
     if (pmbParc.y > pmbParc.x) {
       // Même repère qu'au montage des postes de plage (littoral.ts).

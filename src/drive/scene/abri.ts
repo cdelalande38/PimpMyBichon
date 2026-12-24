@@ -163,11 +163,12 @@ export function roadAttribute(
  * Genre d'un bâtiment (0 ordinaire, 1 annexe, 2 hangar, 3 muret, 4 édifice), porté par la hauteur du
  * pied de ses murs sans un octet de plus dans la carte : tools/maps/build.mjs (piedCode) pose le pied
  * sur une grille de 10 cm, le relève de 10 cm, puis l'abaisse d'autant de centimètres que le genre
- * (le pied est sous le sol : rien ne se voit). Hors de 0 à 4 (carte d'avant ce codage), ordinaire.
+ * (le pied est sous le sol : rien ne se voit). 5 et 6 : devanture et planches d'un bâti de bois. Hors de 0 à 6
+ * (carte d'avant ce codage), ordinaire.
  */
 export function genreDuPied(y: number): number {
   const g = ((Math.round(-y * 100) % 10) + 10) % 10;
-  return g <= 4 ? g : 0;
+  return g <= 6 ? g : 0;
 }
 
 /**
@@ -190,7 +191,9 @@ export function facadeAttribute(positions: ArrayLike<number>, origin: readonly n
     }
     const v = Math.sin(lo * 12.9898 + hi * 78.233) * 43758.5453;
     // Graine bornée sous 0,999 : la partie entière (le genre) ne déborde jamais en 32 bits.
-    const seed = Math.min(0.999, v - Math.floor(v)) + genreDuPied(lo);
+    // Le bois prend 11 et 12 : 5 à 10 sont les reliefs ajoutés aux façades (corniches.ts).
+    const genre = genreDuPied(lo);
+    const seed = Math.min(0.999, v - Math.floor(v)) + (genre > 4 ? genre + 6 : genre);
     for (let k = 0; k < 3; k += 1) {
       out[t * 9 + k * 3] = lo;
       out[t * 9 + k * 3 + 1] = hi;

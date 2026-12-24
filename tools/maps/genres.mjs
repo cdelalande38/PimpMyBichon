@@ -10,8 +10,8 @@
 // abaissé d'autant de centimètres que le genre. src/drive/scene/abri.ts (genreDuPied) le relit.
 // Fonctions pures, testées par tests/unit/cartes-genres.test.ts.
 
-/** Genres des façades (même numérotation que src/drive/scene/abri.ts, genreDuPied). */
-export const GENRES = /** @type {const} */ ({ ordinaire: 0, annexe: 1, hangar: 2, muret: 3, edifice: 4 });
+/** Genres des façades (même numérotation que src/drive/scene/abri.ts, genreDuPied) ; bois : devanture, planche : le reste d'une bâtisse de bois. */
+export const GENRES = /** @type {const} */ ({ ordinaire: 0, annexe: 1, hangar: 2, muret: 3, edifice: 4, bois: 5, planche: 6 });
 
 /**
  * Genre d'un bâtiment d'après la donnée.
@@ -38,7 +38,7 @@ export function genreBatiment(bt, h, surface) {
  * Pied des murs portant le genre : sur la grille de 10 cm, relevé de 10 cm, abaissé de `genre` cm
  * (toujours au-dessus de `y`, de 1 à 20 cm). Relu par genreDuPied (src/drive/scene/abri.ts).
  * @param {number} y pied voulu (m, sous le sol)
- * @param {number} genre 0 à 4
+ * @param {number} genre 0 à 6
  */
 export function piedCode(y, genre) {
   return Math.round((Math.ceil(y * 10 - 1e-9) / 10 + 0.1 - genre / 100) * 1000) / 1000;
@@ -47,5 +47,5 @@ export function piedCode(y, genre) {
 /** Relecture du genre (même calcul que genreDuPied de src/drive/scene/abri.ts). @param {number} y */
 export function genreDuPied(y) {
   const g = ((Math.round(-y * 100) % 10) + 10) % 10;
-  return g <= 4 ? g : 0;
+  return g <= 6 ? g : 0;
 }

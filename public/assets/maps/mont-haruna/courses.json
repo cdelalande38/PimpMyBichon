@@ -1,0 +1,124 @@
+{
+  "format": "pmb-courses",
+  "version": 1,
+  "meteo": "sec",
+  "outil": "npm run courses:temps",
+  "ecartsMeteo": {
+    "pluie": 1.2,
+    "neige": 1.75
+  },
+  "departs": {
+    "lac": {
+      "tour1": {
+        "auto": 727.4,
+        "main": 380.2,
+        "vehicules": {
+          "bobber": {
+            "auto": 727.4,
+            "main": 380.2
+          },
+          "concept": {
+            "auto": 722.3,
+            "main": 311.2
+          },
+          "cox": {
+            "auto": 782.5,
+            "main": 476.9
+          },
+          "sportive": {
+            "auto": 723.5,
+            "main": 315.4
+          },
+          "van": {
+            "auto": 756.3,
+            "main": 455.9
+          }
+        }
+      }
+    },
+    "drift": {
+      "tour1": {
+        "auto": 127.2,
+        "main": 70.9,
+        "vehicules": {
+          "bobber": {
+            "auto": 127.2,
+            "main": 70.9
+          },
+          "concept": {
+            "auto": 126.1,
+            "main": 59.9
+          },
+          "cox": {
+            "auto": 139.8,
+            "main": 88.7
+          },
+          "sportive": {
+            "auto": 126.4,
+            "main": 61.1
+          },
+          "van": {
+            "auto": 133.7,
+            "main": 85.1
+          }
+        }
+      }
+    },
+    "lacets": {
+      "tour1": {
+        "auto": 141.2,
+        "main": 77.3,
+        "vehicules": {
+          "bobber": {
+            "auto": 141.2,
+            "main": 77.3
+          },
+          "concept": {
+            "auto": 139,
+            "main": 64.9
+          },
+          "cox": {
+            "auto": 155.3,
+            "main": 96.8
+          },
+          "sportive": {
+            "auto": 140.4,
+            "main": 66.4
+          },
+          "van": {
+            "auto": 148.4,
+            "main": 94.1
+          }
+        }
+      }
+    },
+    "descente": {
+      "tour1": {
+        "auto": 612.6,
+        "main": 344.2,
+        "vehicules": {
+          "bobber": {
+            "auto": 612.6,
+            "main": 344.2
+          },
+          "concept": {
+            "auto": 607.4,
+            "main": 284.9
+          },
+          "cox": {
+            "auto": 668.6,
+            "main": 428.7
+          },
+          "sportive": {
+            "auto": 608.6,
+            "main": 290
+          },
+          "van": {
+            "auto": 642.3,
+            "main": 412.6
+          }
+        }
+      }
+    }
+  }
+}

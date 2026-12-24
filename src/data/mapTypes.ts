@@ -11,6 +11,8 @@
 // three.js) ; origine au départ du parcours, à son altitude. Le parcours (le « rail ») est l'axe de
 // la chaussée ; on s'y repère par l'abscisse s, en mètres depuis le départ.
 
+import type { ClimatId } from './climats.ts';
+
 export type MapId = string;
 
 /** Route ouverte (aller simple), ville (boucle dans les rues) ou circuit (boucle fermée). */
@@ -104,6 +106,8 @@ export type MapStart = {
    * ou le tour complet sur une boucle.
    */
   arrivee?: number;
+  /** Départ choisi pour la glisse : proposé en premier en mode drift. */
+  drift?: true;
 };
 
 /**
@@ -130,9 +134,10 @@ export type MapMaterialRole =
 
 /**
  * Objets répétés, posés par l'app à partir d'une seule géométrie par nature. Feux tricolores et
- * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui).
+ * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui) ; cactus, roches, miroirs,
+ * distributeurs et lanternes, des choix de carte.json (« semis », « mobilier »).
  */
-export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal';
+export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne';
 
 /** Nombres par instance dans `MapChunk.instances` : x, y, z, échelle, cap (radians autour de Y). */
 export const MAP_INSTANCE_STRIDE = 5;
@@ -229,6 +234,13 @@ export type MapRoute = {
   permanent?: { file: string; triangles: number; portees: Record<string, number> };
   /** Niveau du fleuve (m, repère de la carte) : son eau prend le miroir planaire. */
   fleuve?: number;
-  /** Modèle d'un objet répété, quand la ville n'a pas celui de tous les jours. */
-  modeles?: { arbre?: 'platane'; lampadaire?: 'lanterne' };
+  /**
+   * Modèle d'un objet répété, quand le lieu n'a pas celui de tous les jours. `axe` : ligne centrale jaune ;
+   * `virage: 'panneaux'` : chevrons sans glissière ajoutée ; `bati: 'bois'` : devantures de planches.
+   */
+  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca'; lampadaire?: 'lanterne'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux'; bati?: 'bois' };
+  /** Climat du lieu (src/data/climats.ts) : sol, ciel et brume. Absent : celui de tous les jours. */
+  climat?: ClimatId;
+  /** Mot de l'enseigne d'un commerce, par nature, quand le pays n'a pas celui de tous les jours. */
+  enseignes?: Partial<Record<MapShopKind, string>>;
 };

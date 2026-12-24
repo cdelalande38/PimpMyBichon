@@ -22,7 +22,7 @@ import { empreinteNom, MAP_SHOP_KINDS, normaliserNom } from './enrichissement.mj
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie', 'pierre', 'treillis'];
-export const INSTANCES = ['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal'];
+export const INSTANCES = /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal', 'cactus', 'rocher', 'miroir', 'distributeur', 'lanterne']);
 export const BUDGETS = Object.freeze({
   trianglesVisibles: 150_000,
   tronconsVisibles: 5,
@@ -121,7 +121,7 @@ export function validerRoute(r, id) {
       if (!Array.isArray(c.box) || c.box.length !== 6 || !c.box.every(nombre) || c.box[0] > c.box[3] || c.box[1] > c.box[4] || c.box[2] > c.box[5]) e.push(`route : ${c.file} box`);
       if (!Number.isInteger(c.triangles)) e.push(`route : ${c.file} triangles`);
       for (const [k, v] of Object.entries(c.instances ?? {})) {
-        if (!INSTANCES.includes(k)) e.push(`route : ${c.file} instance « ${k} » inconnue`);
+        if (!(/** @type {readonly string[]} */ (INSTANCES)).includes(k)) e.push(`route : ${c.file} instance « ${k} » inconnue`);
         if (!Array.isArray(v) || v.length % 5 !== 0 || !v.every(nombre)) e.push(`route : ${c.file} instances ${k}, cinq nombres chacune`);
       }
       if (c.shops !== undefined) {
@@ -271,7 +271,7 @@ export function nomsInterdits(id, root) {
   }
   const fr = join(pub, 'route.json');
   if (existsSync(fr)) {
-    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.file$|^modeles\.|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
+    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.file$|^modeles\.|^climat$|^enseignes\.|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
   }
   for (const f of [join(src, 'carte.json'), join(pub, 'map.json')]) if (existsSync(f)) parcourir(JSON.parse(readFileSync(f, 'utf8')), '', () => true, f);
   if (existsSync(join(src, 'carte.json'))) toponymes.push(readFileSync(join(src, 'carte.json'), 'utf8'));

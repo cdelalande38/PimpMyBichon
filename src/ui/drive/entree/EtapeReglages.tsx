@@ -46,7 +46,9 @@ export function EtapeReglages() {
   const setLevels = useDock((state) => state.setLevels);
   const starts = useDeparts(map);
   const propose = (item: MapStart) => format !== 'drift' || !map || driftPropose(map.id, item.id);
-  const conseil = format === 'drift' ? starts?.list.find((item) => item.id === 'drift' && propose(item)) : undefined;
+  // En drift : les départs que la carte réserve à la glisse d'abord (route.json), le premier conseillé.
+  const glisse = format === 'drift' ? (starts?.list.filter((item) => (item.drift ?? item.id === 'drift') && propose(item)) ?? []) : [];
+  const conseil = glisse[0];
   const start = starts?.list.find((item) => item.id === chosen && propose(item)) ?? conseil ?? starts?.list.find(propose);
   // Un départ qui a sa propre arrivée se court en un passage, même sur un circuit.
   const boucle = starts?.loop === true && start?.arrivee === undefined;
@@ -72,7 +74,7 @@ export function EtapeReglages() {
   const aide = AIDES_FORMAT[couru];
   const redit = (duel ? reditDuel() : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
   const departs = starts?.status === 'pret' && starts.list.length > 1 ? starts.list : [];
-  const choix = conseil ? [conseil, ...departs.filter(d => d !== conseil)] : departs;
+  const choix = [...glisse, ...departs.filter((d) => !glisse.includes(d))];
   const meteo = WEATHERS.find((item) => item.id === weather)?.label ?? '';
   const momentLabel = MOMENTS.find((item) => item.id === moment)?.label ?? '';
 

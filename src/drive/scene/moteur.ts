@@ -30,6 +30,7 @@ import { feuxSon } from '../../audio/sfx/feux.ts';
 import { intensiteDefilement } from './defilement.ts';
 import { meteoSon } from '../../audio/sfx/meteo.ts';
 import { resolveStart } from '../../data/maps.ts';
+import { CLIMATS } from '../../data/climats.ts';
 import { momentCourse, MATIERES_DU_JOUR, type MatiereDuJour } from '../../data/moments.ts';
 import type { MapRoute } from '../../data/mapTypes.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
@@ -326,6 +327,8 @@ export class DriveEngine {
   private slowFrames = 0;
   private readonly slowDeltas = new Float32Array(60);
   private degraded = false;
+  /** Profondeur sous la route où se couche la brume (m). */
+  private readonly creuxBrume: number;
   private onDegrade: (() => void) | null = null;
   /** Duel (src/drive/adversaire/) : l'adversaire et son véhicule ; `null` sans duel (rien de plus n'est calculé). */
   readonly duel: DuelEnCourse | null;
@@ -338,8 +341,8 @@ export class DriveEngine {
     this.kind = vehicle.kind;
     this.profile = DRIVE_PROFILES[level];
     this.uniforms = createNightUniforms();
-    this.roles = createRoleMaterials(this.uniforms, route.terrasses, route.fleuve !== undefined && this.profile.reflection > 0);
-    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles);
+    this.roles = createRoleMaterials(this.uniforms, route.terrasses, route.fleuve !== undefined && this.profile.reflection > 0, route);
+    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles, route.climat);
     this.decor = new Decor(base, route, this.roles, this.kit, this.profile);
     this.rain = createRain(this.profile.rainDrops, this.uniforms);
     // La pluie ne va ni dans la sonde ni dans le reflet : calque de l'atmosphère.
@@ -377,7 +380,7 @@ export class DriveEngine {
     this.vehicleId = vehicle.id;
     this.halfLengthHint = vehicle.halfLengthHint;
     this.lignes = new LignesDepart(this.uniforms);
-    this.chevrons = new Chevrons(this.uniforms, this.rail);
+    this.chevrons = new Chevrons(this.uniforms, this.rail, undefined, undefined, route.modeles?.virage === 'panneaux');
     liveDepart.current = this.depart;
     // Lumières lointaines : les lampadaires de toute la carte, la lueur des villages.
     this.farLights = createFarLights(routeLampHeads(route), this.uniforms.pmbLampColor.value);
@@ -394,7 +397,8 @@ export class DriveEngine {
       this.momentMaterials.push([m, material]);
       nuit[m] = material.color.clone();
     }
-    this.moment = new MomentMelange(nuit);
+    this.moment = new MomentMelange(nuit, route.climat);
+    this.creuxBrume = (route.climat && CLIMATS[route.climat].creux) ?? MIST_BASE.hollow;
     this.glisse = new Glisse(this.uniforms, this.moment.etat, level === 'eco', this.reducedMotion);
     this.sun.name = 'sortie_astre';
     this.hemi.name = 'sortie_ambiance';
@@ -737,7 +741,7 @@ export class DriveEngine {
     uniforms.pmbDemiCaisse.value.set(frame.halfLength, frame.halfWidth);
     // Brume au sol : plan d'eau proche sous la route, sinon les creux.
     const water = decor.relief.waterNear(py - 4);
-    const mistGoal = water === water && water < py + 2 && water > py - MIST_BASE.waterReach ? water : py - MIST_BASE.hollow;
+    const mistGoal = water === water && water < py + 2 && water > py - MIST_BASE.waterReach ? water : py - this.creuxBrume;
     // Elle glisse vers sa base, sauf après un saut (départ choisi, retour en arrière) où elle s'y pose ;
     // et jamais au-dessus de la route : la base au-dessus de la caméra noierait toute l'image.
     const glide = this.mistBase === this.mistBase && Math.abs(mistGoal - this.mistBase) < 12;

@@ -25,7 +25,7 @@ describe('genres des façades', () => {
 
   it('le pied des murs porte le genre, relevé de 1 à 20 cm, relu à l’identique par l’app', () => {
     for (const y of [-12.37, -0.04, 0, 3.999, 104.21, 961.55]) {
-      for (let g = 0; g <= 4; g += 1) {
+      for (let g = 0; g <= 6; g += 1) {
         const p = piedCode(y, g);
         expect(p).toBeGreaterThan(y);
         expect(p - y).toBeLessThanOrEqual(0.2 + 1e-9);

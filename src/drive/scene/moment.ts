@@ -6,6 +6,7 @@
 
 import { Color, Vector3 } from 'three';
 import { LOOKS, MATIERES_DU_JOUR, type Look, type MatiereDuJour } from '../../data/moments.ts';
+import { lookDuClimat, type ClimatId } from '../../data/climats.ts';
 import type { Weather } from '../contrat.ts';
 
 const METEOS: readonly Weather[] = ['sec', 'pluie', 'neige'];
@@ -111,8 +112,8 @@ export class MomentMelange {
   private readonly poids = new Float32Array(9);
   private cle = new Float64Array(4).fill(Number.NaN);
 
-  constructor(nuit: Readonly<Record<MatiereDuJour, Color | string>>) {
-    for (const moment of ['nuit', 'jour', 'aurore'] as const) for (const meteo of METEOS) this.looks.push(resoudre(LOOKS[moment][meteo], nuit));
+  constructor(nuit: Readonly<Record<MatiereDuJour, Color | string>>, climat?: ClimatId) {
+    for (const moment of ['nuit', 'jour', 'aurore'] as const) for (const meteo of METEOS) this.looks.push(resoudre(lookDuClimat(LOOKS[moment][meteo], moment, meteo, climat), nuit));
   }
 
   /** Vrai si l'état a changé (rien n'est recalculé quand le moment et la météo sont posés). */

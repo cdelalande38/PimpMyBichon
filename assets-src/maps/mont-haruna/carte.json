@@ -3,7 +3,7 @@
   "nom": "Mont Haruna, la descente",
   "fournisseur": "osm",
   "relief": "japon",
-  "note": "Japon, préfecture de Gunma : la route 33, du plateau du lac Haruna aux premières rues d'Ikaho, 9,9 km : une montée douce jusqu'au bord du plateau (1 173 m vers 1 300 m), puis la descente et 17 à 19 épingles selon la façon de compter. C'est la carte de drift. EMPRISE : le parcours et 700 m autour ; le bord est s'arrête avant la partie droite qui traverse la ville. ÉTAPES : deux suffisent, la route 33 se suit par son numéro sans demi-tour (essai du 24/12/2026 sur les données d'OpenStreetMap : 9,886 km). Le départ est au bord du plateau, au bout de la ligne droite du lac ; l'arrivée est un carrefour, choisi dans les données. COULOIR : 120 m de part et d'autre, pour garder dans le terrain fin les branches voisines d'un même lacet ; relief à 10 m, tiré d'un sol nu relevé à 5 m. LOINTAIN : 4 km fins pour le cône du mont Haruna et le lac, 12 km larges pour la plaine. FABRICATION : l'épingle la plus serrée de la donnée fait 10,4 m de rayon et ses branches sont à 22 m : rayonMin 10 n'y touche pas, plus grand les ouvrirait l'une dans l'autre. Chaussée de jeu élargie à 9 m, 11 m dans les virages (la donnée ne dit que deux voies). lissageAltitude 30 : sur les 2 km contrôlés avec le relief réel, la pente garde 5 % au milieu et 8,4 % au plus ; à 0, l'écart entre la route dessinée et la vraie sur un versant raide fait des bosses à 33 %. DÉPARTS : placés d'après les épingles de la donnée, à recaler sur route.json après la fabrication : 2040, 2510, 3105, 3250, 4670, 5575, 6340, 6435, 6560, 6660, 6935, 7040, 7275, 7485, 8595, 8830 et 9020 m.",
+  "note": "Japon, préfecture de Gunma : la route 33, du plateau du lac Haruna aux premières rues d'Ikaho, 9,9 km : une montée douce jusqu'au bord du plateau (1 173 m vers 1 300 m), puis la descente et 17 à 19 épingles selon la façon de compter. C'est la carte de drift. EMPRISE : le parcours et 700 m autour ; le bord est s'arrête avant la partie droite qui traverse la ville. ÉTAPES : deux suffisent, la route 33 se suit par son numéro sans demi-tour (essai du 24/12/2026 sur les données d'OpenStreetMap : 9,886 km). Le départ est au bord du plateau, au bout de la ligne droite du lac ; l'arrivée est un carrefour, choisi dans les données. COULOIR : 120 m de part et d'autre, pour garder dans le terrain fin les branches voisines d'un même lacet ; relief à 10 m, tiré d'un sol nu relevé à 5 m. LOINTAIN : 4 km fins pour le cône du mont Haruna et le lac, 12 km larges pour la plaine. FABRICATION : l'épingle la plus serrée de la donnée fait 10,4 m de rayon et ses branches sont à 22 m : rayonMin 10 n'y touche pas, plus grand les ouvrirait l'une dans l'autre. Chaussée de jeu élargie à 9 m, 11 m dans les virages (la donnée ne dit que deux voies). lissageAltitude 30 : sur les 2 km contrôlés avec le relief réel, la pente garde 5 % au milieu et 8,4 % au plus ; à 0, l'écart entre la route dessinée et la vraie sur un versant raide fait des bosses à 33 %. DÉPARTS : calés sur route.json, dont les épingles sont à 2081, 2536, 3127, 3278, 4688, 5591, 6355, 6452, 6578, 6670, 6936, 7042, 7263, 7484, 8589, 8822 et 9009 m. HABILLAGE : cèdres serrés au bord, brume dans les creux, glissières blanches, un miroir par épingle ; le parking du bord du plateau (1842 à 1925 m) sert d'aire de départ, avec ses distributeurs et ses lanternes.",
   "emprise": { "lonMin": 138.879, "latMin": 36.468, "lonMax": 138.932, "latMax": 36.508 },
   "itineraire": {
     "routes": ["33"],
@@ -18,15 +18,31 @@
     "rayonMin": 10,
     "largeurMin": { "uneVoie": 9, "plusieursVoies": 9, "virage": 11 },
     "pasRail": 2,
-    "pasProfil": 3,
+    "pasProfil": 2,
+    "virages": "nets",
     "lissagePlan": 5,
     "lissageAltitude": 30,
     "longueurTroncon": 400
   },
+  "climat": "brumeux",
+  "modeles": { "arbre": "cedre", "glissiere": "blanche" },
+  "aires": [{ "debut": 1842, "fin": 1925, "largeur": 17 }],
+  "semis": [{ "espece": "arbre", "parHectare": 230, "de": 3.2, "a": 30, "taille": [0.8, 1.35] }],
+  "mobilier": {
+    "miroirs": true,
+    "objets": [
+      { "nature": "distributeur", "s": 1886, "nombre": 6, "pas": 2, "cote": "droite", "ecart": 1.3 },
+      { "nature": "lanterne", "s": 1880, "nombre": 2, "pas": 22, "cote": "droite", "ecart": 1.6 },
+      { "nature": "lanterne", "s": 1868, "nombre": 5, "pas": 12, "cote": "gauche", "ecart": 1.6 },
+      { "nature": "distributeur", "s": 34, "nombre": 2, "pas": 2, "cote": "droite", "ecart": 1.6 },
+      { "nature": "distributeur", "s": 6168, "nombre": 2, "pas": 2, "cote": "droite", "ecart": 1.6 },
+      { "nature": "lanterne", "s": 9040, "nombre": 14, "pas": 30, "cote": "gauche", "ecart": 0.7 }
+    ]
+  },
   "departs": [
     { "id": "lac", "label": "Le lac", "debut": true },
-    { "id": "drift", "label": "Les quatre premières", "debut": true, "decalage": 1850, "arrivee": 1600 },
-    { "id": "lacets", "label": "Huit épingles d’affilée", "debut": true, "decalage": 6150, "arrivee": 1550 },
+    { "id": "drift", "label": "Les quatre premières", "debut": true, "decalage": 1865, "arrivee": 1600, "drift": true },
+    { "id": "lacets", "label": "Huit épingles d’affilée", "debut": true, "decalage": 6150, "arrivee": 1550, "drift": true },
     { "id": "descente", "label": "La grande descente", "debut": true, "decalage": 1300, "arrivee": 8300 }
   ],
   "captures": [

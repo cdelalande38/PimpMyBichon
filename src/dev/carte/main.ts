@@ -109,6 +109,11 @@ const enCours = new Map<string, Promise<void>>();
 
 // Géométries de remplacement des instances, une par nature (l'app posera les siennes).
 const GEOS: Record<MapInstanceKind, Array<[BufferGeometry, Material]>> = {
+  cactus: [[new CylinderGeometry(0.25, 0.25, 4, 6).translate(0, 2, 0), new MeshLambertMaterial({ color: '#5d7a48' })]],
+  rocher: [[new BoxGeometry(2, 0.9, 1.6).translate(0, 0.3, 0), new MeshLambertMaterial({ color: '#a8714c' })]],
+  miroir: [[new BoxGeometry(0.8, 3, 0.1).translate(0, 1.5, 0), new MeshLambertMaterial({ color: '#e2620f' })]],
+  distributeur: [[new BoxGeometry(1.1, 1.9, 0.7).translate(0, 0.95, 0), new MeshLambertMaterial({ color: '#cfe6ff' })]],
+  lanterne: [[new BoxGeometry(0.4, 1.7, 0.4).translate(0, 0.85, 0), new MeshLambertMaterial({ color: '#ffb45c' })]],
   etal: [[new BoxGeometry(8.6, 0.6, 0.76).translate(0, 0.3, 0), new MeshLambertMaterial({ color: '#1c3f2d' })]],
   massif: [[new CylinderGeometry(0.65, 1, 1, 7).scale(1.7, 1, 1).translate(0, 0.4, 0), new MeshLambertMaterial({ color: '#48632b' })]],
   arbre: [

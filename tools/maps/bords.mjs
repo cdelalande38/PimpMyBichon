@@ -26,7 +26,7 @@ export const BORDS = Object.freeze({
 /** Ce qui arrête la caisse ; le terrain et les autres passes ne couvrent jamais le trottoir (tools/maps/couverture.mjs). */
 const DURS = new Set(['mur', 'ouvrage', 'glissiere', 'pierre', 'treillis']);
 /** Rayon au sol des objets posés en instances (src/drive/scene/decor.ts, quais.ts), à l'échelle 1, m. */
-const RAYONS = Object.freeze({ arbre: 0.3, lampadaire: 0.1, balise: 0.08, feu: 0.1, palmier: 0.25, massif: 1.4 });
+const RAYONS = Object.freeze({ arbre: 0.3, lampadaire: 0.1, balise: 0.08, feu: 0.1, palmier: 0.25, massif: 1.4, cactus: 0.3, rocher: 1.2, miroir: 0.06, distributeur: 0.85, lanterne: 0.35 });
 const RAYON_LANTERNE = 0.24;
 /** Étal posé sur un parapet : demi-longueur (x) et demi-profondeur (z), m. */
 const ETAL = { long: 4.3, large: 0.4 };

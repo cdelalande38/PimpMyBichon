@@ -90,7 +90,7 @@ const japon = {
     }
     return out;
   },
-  credits: (date) => [{ source: '国土地理院 (GSI), tuiles d’altitude, données traitées (https://maps.gsi.go.jp/development/ichiran.html)', licence: 'Libre avec mention de la source', date }],
+  credits: (date) => [{ source: '国土地理院 (GSI), tuiles d’altitude, données traitées (maps.gsi.go.jp/development/ichiran.html)', licence: 'Libre avec mention de la source', date }],
 };
 
 const LOT_3DEP = 200;

@@ -33,6 +33,7 @@ export const SIGN_ITEMS: readonly string[] = [
   'ATELIER', 'GARAGE', 'PNEUS', 'OUVERT', 'CAFÉ', 'BAR', 'HÔTEL', 'CHROME',
   'VIDANGE', 'LAVAGE', 'PIÈCES', 'NUIT', '→', '←', '>>>', '★',
   'RESTO', 'GLACES', 'CLUB', 'PHARMACIE', 'STATION', 'PAIN', 'CINÉMA', 'BOUTIQUE',
+  'MOTEL', 'DINER', 'ESSENCE', 'SALOON',
 ];
 
 /** Enseignes posées au jugé (cartes sans commerces connus) : les seize premières cases. */
@@ -44,9 +45,10 @@ export const SHOP_SIGNS: Readonly<Record<MapShopKind, string>> = {
   garage: 'GARAGE', lavage: 'LAVAGE', pneus: 'PNEUS', pieces: 'PIÈCES', pain: 'PAIN', cinema: 'CINÉMA', boutique: 'BOUTIQUE',
 };
 
-/** Case de l'atlas d'un commerce. */
-export function shopSignCell(kind: MapShopKind): number {
-  return Math.max(0, SIGN_ITEMS.indexOf(SHOP_SIGNS[kind]));
+/** Case de l'atlas d'un commerce ; `mots` : ceux du pays (route.json, « enseignes »), s'il a les siens. */
+export function shopSignCell(kind: MapShopKind, mots: Partial<Record<MapShopKind, string>> = {}): number {
+  const choisi = SIGN_ITEMS.indexOf(mots[kind] ?? '');
+  return choisi >= 0 ? choisi : Math.max(0, SIGN_ITEMS.indexOf(SHOP_SIGNS[kind]));
 }
 
 /** Cases des enseignes d'ambiance quand les commerces sont connus : rien qui se fasse passer pour un commerce. */
@@ -56,7 +58,7 @@ export const DECOR_SIGN_CELLS: readonly number[] = ['OUVERT', 'NUIT', 'CHROME', 
 export const SIGN_COLORS: readonly string[] = ['#ff2bd6', '#22e4ff', '#ff3340', '#3b6dff', '#ffb02e', '#7dff4a', '#b04bff'];
 
 const COLS = 4;
-const ROWS = 6;
+const ROWS = 7;
 /** Cases de l'atlas (colonnes, rangées) : les caissons de jour y lisent leurs tubes (src/drive/scene/decor.ts). */
 export const SIGN_ATLAS = { cols: COLS, rows: ROWS } as const;
 const CW = 256;
@@ -119,7 +121,7 @@ function drawItem(ctx: CanvasRenderingContext2D, item: string, cx: number, cy: n
 }
 
 /**
- * Atlas des enseignes : 4 × 6 cases de 256 × 128 px. Rouge : les tubes ; vert : leur lueur. Fabriqué
+ * Atlas des enseignes : 4 × 7 cases de 256 × 128 px. Rouge : les tubes ; vert : leur lueur. Fabriqué
  * par le navigateur (canvas 2D), une fois par sortie.
  */
 export function createSignAtlas(): DataTexture {

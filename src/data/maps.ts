@@ -6,6 +6,7 @@
 // La route (route.json) n'entre pas dans le bundle : elle se charge à la première sortie
 // (`fetchRoute`), validée par `validateRoute`.
 
+import { CLIMATS } from './climats.ts';
 import { MAP_RAIL_STRIDE, type MapId, type MapKind, type MapManifest, type MapRoute, type MapStart, type MapZone, type RailGround } from './mapTypes.ts';
 
 /** Dossier des cartes, sous le socle de l'app. */
@@ -227,6 +228,7 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
     });
   }
   if (raw.terrasses !== undefined && typeof raw.terrasses !== 'boolean') problems.push('terrasses doit être un booléen');
+  if (raw.climat !== undefined && !(typeof raw.climat === 'string' && Object.hasOwn(CLIMATS, raw.climat))) problems.push('climat inconnu');
   const parc = raw.promenade;
   if (parc !== undefined) {
     const vecteur = (v: unknown, n: number): v is number[] => Array.isArray(v) && v.length === n && v.every(finite);

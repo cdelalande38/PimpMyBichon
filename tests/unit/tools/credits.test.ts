@@ -35,6 +35,8 @@ describe('CREDITS.md — licence admise sur un seul dossier', () => {
       { license: 'droits du commanditaire', scope: 'public/assets/audio/radio/accueil/' },
       { license: 'son généré par le commanditaire', scope: 'public/assets/audio/engines/' },
       { license: 'son généré par le commanditaire', scope: 'public/assets/audio/sfx/' },
+      { license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/mont-haruna/' },
+      { license: 'domaine public', scope: 'public/assets/maps/route-66/' },
     ]);
     expect(isAllowedLicense('droits du commanditaire')).toBe(false);
     expect(licenseScope('Droits du commanditaire')).toBe('public/assets/audio/radio/accueil/');
