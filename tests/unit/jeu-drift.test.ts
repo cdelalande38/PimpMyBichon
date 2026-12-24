@@ -22,7 +22,8 @@ import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, pointsEnCours, point
 import { etatVide } from '../../src/jeu/etat.ts';
 import { calculerGains } from '../../src/jeu/gains.ts';
 import { resultatDe } from '../../src/state/drive.ts';
-import { FinCourseVue, formatPoints, ligneRecordDrift } from '../../src/ui/drive/FinCourseVue.tsx';
+import { formatPoints } from '../../src/data/drift.ts';
+import { FinCourseVue, ligneRecordDrift } from '../../src/ui/drive/FinCourseVue.tsx';
 
 const DT = 1 / 30;
 const P = POINTS_DRIFT;

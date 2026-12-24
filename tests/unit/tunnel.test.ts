@@ -62,7 +62,7 @@ describe('Tunnel sans une égratignure', () => {
     expect(echecEnCourse(mission, propre, 60000, 60)).toBeNull();
     expect(echecEnCourse(mission, propre, 60001, 60)).toBe('temps');
     expect(echecEnCourse(mission, { ...propre, chocs: 1 }, 12, 60)).toBe('bord');
-    const finir = { objectif: 'finir', contraintes: ['sans-nos'] } as const;
+    const finir = { objectif: 'finir', format: 'tour1', contraintes: ['sans-nos'] } as const;
     expect(echecEnCourse(finir, { ...propre, chocs: 1 }, 80000, null)).toBeNull();
     expect(echecEnCourse(finir, { ...propre, nos: 1 }, 100, null)).toBe('nos');
   });

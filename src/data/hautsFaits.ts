@@ -124,4 +124,6 @@ export const HAUTS_FAITS: readonly HautFaitDef[] = [
   // `hautFait`, `hautFaitOr`). Des stickers plutôt que des dollars (le total des dollars des hauts faits est plafonné).
   { id: 'saison-2-bouclee', label: 'Les choses sérieuses', description: 'Boucle la deuxième saison de la carrière.', recompense: { articles: ['sticker-couronne-laurier'] }, quand: [egal('carriere.bouclee', 1)] },
   { id: 'saison-2-en-or', label: 'Une saison en or', description: 'Décroche l’or sur les douze épreuves de la deuxième saison.', recompense: { articles: ['sticker-coupe-or'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'saison-3-bouclee', label: 'Le tour du monde', description: 'Boucle la troisième saison de la carrière.', recompense: { articles: ['sticker-bande-fleche-rallye'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'saison-3-en-or', label: 'De l’or plein la valise', description: 'Décroche l’or sur les douze épreuves de la troisième saison.', recompense: { articles: ['sticker-carte-as-pique'] }, quand: [egal('carriere.bouclee', 1)] },
 ];

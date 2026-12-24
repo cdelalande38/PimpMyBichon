@@ -61,6 +61,9 @@ export const TROPHEES: readonly ArticleBoutique[] = [
   { id: 'sticker-etoile-laurier', famille: 'sticker', label: 'Étoile aux lauriers', prix: null, description: 'Gagné avec l’or en drift.' },
   { id: 'sticker-couronne-laurier', famille: 'sticker', label: 'Couronne de laurier', prix: null, description: 'Gagnée en bouclant la deuxième saison de la carrière.' },
   { id: 'sticker-coupe-or', famille: 'sticker', label: 'Coupe d’or', prix: null, description: 'Gagnée avec l’or sur toute la deuxième saison.' },
+  // La troisième saison : deux motifs d'un pack à vendre, gagnés seuls.
+  { id: 'sticker-bande-fleche-rallye', famille: 'sticker', label: 'Bande flèche', prix: null, description: 'Gagnée en bouclant la troisième saison de la carrière.' },
+  { id: 'sticker-carte-as-pique', famille: 'sticker', label: 'As de pique', prix: null, description: 'Gagné avec l’or sur toute la troisième saison.' },
   // Le duel (vague V) : un motif d'un pack à vendre, gagné seul à la première victoire à un niveau de difficulté.
   { id: 'sticker-sponsor-turbo-mamie', famille: 'sticker', label: 'Turbo Mamie', prix: null, description: 'Gagné à ta première victoire en duel, en Facile.' },
   { id: 'sticker-damier-dissous', famille: 'sticker', label: 'Damier dissous', prix: null, description: 'Gagné à ta première victoire en duel, en Normal.' },

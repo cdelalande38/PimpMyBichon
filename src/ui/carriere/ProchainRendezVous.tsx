@@ -11,10 +11,12 @@
 // Le verdict accompagne le bilan (src/jeu/carriereCloture.ts) : la vue reste sans état propre.
 
 import { CONTRAINTE_LABEL, OBJECTIF_LABEL, SAISONS } from '../../data/carriere.ts';
+import { formatPoints } from '../../data/drift.ts';
 import { formatChrono } from '../../drive/depart.ts';
 import { verdictDe, type VerdictRendezVous } from '../../jeu/carriereCloture.ts';
-import type { Bilan } from '../../jeu/contrat.ts';
+import type { Bilan, ResultatCourse } from '../../jeu/contrat.ts';
 import { useDrive } from '../../state/drive.ts';
+import { secondesRodeo } from '../../data/rodeo.ts';
 import { dollars } from '../jeu/libelles.ts';
 import { FicheRendezVous } from './FicheRendezVous.tsx';
 import './carriere.css';
@@ -30,7 +32,7 @@ function secondes(s: number): string {
 }
 
 /** Titre et phrase du verdict. */
-export function texteVerdict(v: VerdictRendezVous, temps: number): { titre: string; phrase: string } {
+export function texteVerdict(v: VerdictRendezVous, { temps, duel }: Pick<ResultatCourse, 'temps' | 'duel'>): { titre: string; phrase: string } {
   const n = v.saisonNumero > 1 ? `${v.numero} (saison ${v.saisonNumero})` : `${v.numero}`;
   if (v.bouclee) return { titre: 'Carrière bouclée', phrase: `Tu as terminé la saison ${v.saisonNumero}, « ${v.saison.titre} ». Une suite viendra. D’ici là, tu peux améliorer tes chronos.` };
   if (v.saisonBouclee) {
@@ -43,7 +45,8 @@ export function texteVerdict(v: VerdictRendezVous, temps: number): { titre: stri
   switch (v.raison) {
     case 'fini':
     case 'medaille':
-      if (v.dejaReussi) return { titre: `Rendez-vous ${n} : encore réussi`, phrase: 'Déjà réussi avant : pas de nouvelle prime, mais ton temps est gardé.' };
+    case 'devant':
+      if (v.dejaReussi) return { titre: `Rendez-vous ${n} : encore réussi`, phrase: 'Déjà réussi avant : pas de nouvelle prime, mais ta meilleure marque est gardée.' };
       return { titre: `Rendez-vous ${n} réussi`, phrase: v.prime > 0 ? `${OBJECTIF_LABEL[v.rendezVous.objectif]} : c’est fait. La prime de ${dollars(v.prime)} est dans tes gains.` : `${OBJECTIF_LABEL[v.rendezVous.objectif]} : c’est fait.` };
     case 'trop-lent':
       return {
@@ -53,8 +56,15 @@ export function texteVerdict(v: VerdictRendezVous, temps: number): { titre: stri
             ? `Il fallait ${VISEE[v.rendezVous.objectif]}, sous ${formatChrono(v.seuil * 1000)}. Tu as mis ${formatChrono(temps * 1000)} : ${secondes(v.ecart)} de trop.`
             : `Il fallait ${VISEE[v.rendezVous.objectif]} : pas assez vite cette fois.`,
       };
+    case 'score':
+      return {
+        titre: `Rendez-vous ${n} manqué`,
+        phrase: v.seuil !== null && v.ecart !== null ? `Il fallait ${VISEE[v.rendezVous.objectif]}, à ${formatPoints(v.seuil)}. Il te manquait ${formatPoints(v.ecart)}.` : `Il fallait ${VISEE[v.rendezVous.objectif]} : pas assez de points cette fois.`,
+      };
+    case 'derriere':
+      return { titre: `Rendez-vous ${n} manqué`, phrase: duel ? `Il fallait finir devant : ${duel.adversaire} a passé la ligne ${v.rendezVous.format === 'rodeo' ? secondesRodeo(duel.ecart) : secondes(duel.ecart)} avant toi.` : 'Il fallait finir devant ton adversaire.' };
     case 'contrainte':
-      return { titre: `Rendez-vous ${n} manqué`, phrase: `${v.manquees.map((c) => CONTRAINTE_LABEL[c].court).join(', ')} : ${v.manquees.map((c) => CONTRAINTE_LABEL[c].manque).join(', ')}. Le temps ne compte pas pour ce rendez-vous.` };
+      return { titre: `Rendez-vous ${n} manqué`, phrase: `${v.manquees.map((c) => CONTRAINTE_LABEL[c].court).join(', ')} : ${v.manquees.map((c) => CONTRAINTE_LABEL[c].manque).join(', ')}. ${v.rendezVous.format === 'drift' ? 'Le score' : 'Le temps'} ne compte pas pour ce rendez-vous.` };
     case 'non-conforme':
       return { titre: `Rendez-vous ${n} pas couru`, phrase: `La course n’était pas celle du rendez-vous (${v.ecarts.map((e) => ECARTS[e] ?? e).join(', ')}) : elle compte comme une course libre.` };
     case 'pas-encore':
@@ -67,7 +77,7 @@ export function ProchainRendezVous({ bilan }: { bilan?: Bilan }) {
   const source = bilan ?? fin;
   const v = verdictDe(source);
   if (!v || !source) return null;
-  const { titre, phrase } = texteVerdict(v, source.resultat.temps);
+  const { titre, phrase } = texteVerdict(v, source.resultat);
   const podium = v.podium;
   const annonce = v.reussi && !v.bouclee && v.suivant;
   const prochain = v.saisonBouclee ? `Saison ${v.suivantSaison}, premier rendez-vous` : 'Prochain rendez-vous';

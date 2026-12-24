@@ -17,6 +17,7 @@ import { tempsRodeo } from '../../data/courses.ts';
 import type { MapStart } from '../../data/mapTypes.ts';
 import { PHRASES_DROITE, secondesRodeo } from '../../data/rodeo.ts';
 import { enCourse } from '../../drive/depart.ts';
+import { verdictDe } from '../../jeu/carriereCloture.ts';
 import type { Bilan, MeteoCourse } from '../../jeu/contrat.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { liveDepart, useDrive } from '../../state/drive.ts';
@@ -194,9 +195,9 @@ export function VerdictDuelFin({ bilan }: { bilan: Bilan }) {
   );
 }
 
-/** Les boutons de fin d'un duel : « Revanche » à la place de « Rejouer », toujours en principal. */
+/** Les boutons de fin d'un duel : « Revanche » à la place de « Rejouer », toujours en principal. En carrière, ceux du rendez-vous restent. */
 export function boutonsDuel(boutons: BoutonFin[], bilan: Bilan): BoutonFin[] {
-  if (!verdictDuelDe(bilan)) return boutons;
+  if (!verdictDuelDe(bilan) || verdictDe(bilan)) return boutons;
   const autres = boutons.filter((b) => b.acte !== 'rejouer' && b.acte !== 'retenter' && b.acte !== 'suivante');
   return [{ acte: 'rejouer', label: 'Revanche', principal: true }, ...autres.map((b) => ({ ...b, principal: false }))];
 }

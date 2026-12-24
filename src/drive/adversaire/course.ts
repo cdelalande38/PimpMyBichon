@@ -361,11 +361,12 @@ export function duelChoisi(choix: { adversaire: string | null; niveau: string | 
 }
 
 /**
- * Le duel de la sortie qui s'ouvre, d'après le choix du menu : `null` sans duel choisi, en balade, en
- * carrière, ou si l'adversaire ou son véhicule manquent au catalogue.
+ * Le duel de la sortie qui s'ouvre, d'après le choix du menu, ou celui qu'un rendez-vous de carrière impose
+ * (src/jeu/carriere.ts, `duelImpose`) : `null` sans duel choisi, en balade, ou si l'adversaire ou son véhicule
+ * manquent au catalogue.
  */
-export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, carriere: boolean, rail: Rail, vehiculeJoueur: string): DuelEnCourse | null {
-  if (!choix.actif || carriere || format === 'balade' || format === 'rodeo') return null;
+export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, rail: Rail, vehiculeJoueur: string): DuelEnCourse | null {
+  if (!choix.actif || format === 'balade' || format === 'rodeo') return null;
   const c = duelChoisi(choix, adversaireAMesure(vehiculeJoueur));
   const vehicule = c ? vehicleById(c.adversaire.vehicule) : undefined;
   if (!c || !vehicule) return null;

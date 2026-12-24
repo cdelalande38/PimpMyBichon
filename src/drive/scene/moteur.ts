@@ -46,7 +46,7 @@ import { cameraFeel, cameraShot, chase, guardShot } from '../cameras.ts';
 import { vitesseLue, type CameraId, type CameraShot, type Director, type DriveTelemetry, type Rail, type RailPose, type VehicleFrame } from '../contrat.ts';
 import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, distanceArrivee, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
 import { rendezVousParId } from '../../data/carriere.ts';
-import { echecEnCourse } from '../../jeu/carriere.ts';
+import { duelImpose, echecEnCourse } from '../../jeu/carriere.ts';
 import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { courseFinie, SuiviCourse } from '../course.ts';
 import { formatCouru, toursDuFormat } from '../../data/courses.ts';
@@ -370,11 +370,14 @@ export class DriveEngine {
     this.rail = createRail(route);
     // Duel choisi au menu : l'adversaire (son pilote, sa course), caché de la sonde comme le joueur.
     const drive0 = useDrive.getState();
-    if (drive0.format === 'rodeo' && !drive0.rendezVous) {
-      const mesure = mesureDuRodeo(vehicle, useBuilds.getState().builds[vehicle.id], route.id, this.departDe(drive0.start), drive0.weather);
-      this.rodeo = rodeoDeLaSortie(useDuel.getState(), this.rail, mesure.adversaire, Math.floor(Math.random() * 1e6));
+    const rdv = rendezVousParId(drive0.rendezVous?.id);
+    // En carrière, l'adversaire est à la mesure du véhicule de série : la préparation y donne l'avantage, comme en duel.
+    const choix = rdv ? duelImpose(rdv) : useDuel.getState();
+    if (drive0.format === 'rodeo') {
+      const mesure = mesureDuRodeo(vehicle, rdv ? undefined : useBuilds.getState().builds[vehicle.id], route.id, this.departDe(drive0.start), drive0.weather);
+      this.rodeo = rodeoDeLaSortie(choix, this.rail, mesure.adversaire, Math.floor(Math.random() * 1e6));
     }
-    this.duel = this.rodeo ?? duelDeLaSortie(useDuel.getState(), formatCouru(drive0.format, route.loop), drive0.rendezVous !== null, this.rail, vehicle.id);
+    this.duel = this.rodeo ?? duelDeLaSortie(choix, formatCouru(drive0.format, route.loop), this.rail, vehicle.id);
     this.duelRig = this.duel ? createRig(this.rig.pluie, this.uniforms) : null;
     if (this.duelRig) {
       this.duelRig.group.name = 'sortie_adversaire';
@@ -602,7 +605,7 @@ export class DriveEngine {
     this.suivi.pas(depart, dt, drive.input, motion, this.pilot.contact ?? 0, this.pilot.train?.nos === true);
     pasDepart(depart, dt, this.chaude(this.vehicleReady && decor.status.loaded > 0) && !this.vehicleFailed && (this.duel?.pret ?? true), motion.s, this.rail, motion.finished);
     if (this.mission && !drive.objectifRate && depart.phase === 'parti' && enCourse(depart)) {
-      const objectifRate = echecEnCourse(this.mission, this.suivi.mesures, depart.chrono, this.seuilMission);
+      const objectifRate = echecEnCourse(this.mission, this.suivi.mesures, depart.chrono, this.seuilMission, !this.rodeo && this.duel?.duel.adv.phase === 'arrive');
       if (objectifRate) useDrive.setState({ objectifRate });
     }
     // Duel : l'adversaire avance avec le joueur ; le contact le range ou retient celui de derrière.
@@ -613,7 +616,14 @@ export class DriveEngine {
     if (!arrived && depart.phase === 'arrive' && drive.map && !depart.lance) {
       const format = formatCouru(drive.format, depart.boucle);
       const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, format, meteo: drive.weather, moment: momentCourse(drive.moment) }) : null;
-      if (finie) drive.terminerCourse(this.rodeo ? { ...finie, rodeo: this.rodeo.bilanJoueur(motion.speed) } : finie);
+      const verdict = this.duel?.duel.verdict;
+      if (finie) {
+        drive.terminerCourse({
+          ...finie,
+          ...(this.rodeo && { rodeo: this.rodeo.bilanJoueur(motion.speed) }),
+          ...(this.duel && verdict && { duel: { gagne: verdict.gagne, ecart: verdict.ecart, adversaire: this.duel.adversaire.nom } }),
+        });
+      }
       else {
         drive.noterArrivee(cleTemps(drive.map, this.startId, this.vehicleId), depart.arrivee);
         // Course rendue en balade, puis reprise à la main : à l'arrivée propre, le pilote automatique ralentit, comme après une course.
@@ -621,7 +631,7 @@ export class DriveEngine {
       }
       // Duel : le verdict s'ajoute au bilan (gains du duel, prime d'une première victoire, hauts faits).
       const fin = useDrive.getState().fin;
-      if (finie && fin && this.duel?.duel.verdict) useDrive.setState({ fin: conclureDuel(this.duel.adversaire, this.duel.niveau, this.duel.duel.verdict, fin) });
+      if (finie && fin && this.duel && verdict) useDrive.setState({ fin: conclureDuel(this.duel.adversaire, this.duel.niveau, verdict, fin) });
     }
     feuxSon.rouges = depart.rouges;
     feuxSon.vert = depart.vert;

@@ -2,7 +2,7 @@
 // sans toucher un bord, ses temps face aux médailles, le déterminisme). Même machine du départ que la scène.
 
 import type { Weather } from '../contrat.ts';
-import { armerDepart, createDepart, pasDepart, type EtatDepart } from '../depart.ts';
+import { armerDepart, createDepart, distanceArrivee, pasDepart, type EtatDepart } from '../depart.ts';
 import { laneLimits } from '../pilote.ts';
 import { createPose } from '../rail.ts';
 import { pasAdversaire, remettreAdversaire, type PiloteAdversaire } from './pilotage.ts';
@@ -18,13 +18,13 @@ export interface SimulationAdversaire {
   vitesseMax: number;
 }
 
-/** Une course de l'adversaire, départ arrêté en `at`, `tours` tours, sous `meteo`, au pas de `dt` s. */
-export function simulerAdversaire(p: PiloteAdversaire, at: number, tours: number, meteo: Weather, dt = 0.1, max = 3600): SimulationAdversaire {
+/** Une course de l'adversaire, départ arrêté en `at` (jusqu'à `arrivee`, s'il a la sienne), `tours` tours, sous `meteo`, au pas de `dt` s. */
+export function simulerAdversaire(p: PiloteAdversaire, at: number, tours: number, meteo: Weather, dt = 0.1, max = 3600, arrivee?: number): SimulationAdversaire {
   const rail = p.pilot.rail;
   p.pilot.setWeather(meteo);
   remettreAdversaire(p, at, p.pilot.motion.offset);
   p.pilot.reset(at);
-  const etat = armerDepart(createDepart(), p.pilot.motion.s, rail.loop, false, rail.loop ? tours : 1);
+  const etat = armerDepart(createDepart(), p.pilot.motion.s, rail.loop, false, rail.loop ? tours : 1, distanceArrivee(rail, { at, arrivee }));
   etat.phase = 'parti';
   etat.vert = true;
   etat.depuisVert = Infinity;

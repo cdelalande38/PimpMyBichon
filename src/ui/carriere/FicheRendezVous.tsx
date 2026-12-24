@@ -9,37 +9,40 @@
 // l'écran n'est pas de la famille imposée.
 
 import { useMemo } from 'react';
-import { conseilDe, CONSEILS, CONTRAINTE_LABEL, METEO_LABEL, MOMENT_LABEL, OBJECTIF_LABEL, placeDe, type RendezVous } from '../../data/carriere.ts';
+import { conseilDe, conseilsEpreuve, CONTRAINTE_LABEL, epreuveDe, METEO_LABEL, MOMENT_LABEL, OBJECTIF_LABEL, placeDe, type RendezVous } from '../../data/carriere.ts';
 import { Apercu } from '../catalogue/Apercu.tsx';
 import { familleRequise } from '../../jeu/carriere.ts';
-import { formatSpec } from '../../data/courses.ts';
 import { mapById } from '../../data/maps.ts';
 import { resolveVehicle, vehicleById } from '../../data/vehicles.ts';
-import { formatChrono } from '../../drive/depart.ts';
 import { possedeDans } from '../../jeu/achats.ts';
-import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { conseilPreparation } from '../../jeu/preparation.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useJeu } from '../../state/jeu.ts';
 import { DriveIcon, type DriveIconName } from '../drive/icones.tsx';
 import { dollars } from '../jeu/libelles.ts';
 import { PictoCarte } from '../pictos/Pictos.tsx';
-import { useLibelleDepart, useVehiculeCourant, zoneDe } from './useCarriere.ts';
+import { cibleDe, useLibelleDepart, useRival, useVehiculeCourant, zoneDe } from './useCarriere.ts';
 
 /** Icône de la météo : le soleil au sec de jour, la lune au sec de nuit (comme au menu de la sortie). */
 export function iconeMeteo(rdv: Pick<RendezVous, 'meteo' | 'moment'>): DriveIconName {
   return rdv.meteo === 'sec' && rdv.moment === 'jour' ? 'soleil' : rdv.meteo;
 }
 
-/** « Miami Beach, le front de mer · au sec · de jour » : la zone (ou la carte), la météo, le moment. */
+/** « Miami Beach, le front de mer · au sec · de jour » : la zone (ou la carte), la météo, le moment ; devant, l'épreuve quand ce n'est pas une course (« Drift · … »). */
 export function resumeRendezVous(rdv: RendezVous): string {
   const map = mapById(rdv.carte);
-  return [zoneDe(map) ?? map?.name ?? rdv.carte, METEO_LABEL[rdv.meteo].toLowerCase(), MOMENT_LABEL[rdv.moment].toLowerCase()].join(' · ');
+  const epreuve = epreuveSpeciale(rdv);
+  return [...(epreuve ? [epreuve] : []), zoneDe(map) ?? map?.name ?? rdv.carte, METEO_LABEL[rdv.meteo].toLowerCase(), MOMENT_LABEL[rdv.moment].toLowerCase()].join(' · ');
+}
+
+/** « Drift », « Duel », « Rodéo » ; `null` pour une course contre la montre. */
+export function epreuveSpeciale(rdv: Pick<RendezVous, 'format' | 'objectif'>): string | null {
+  return rdv.format === 'tours3' || (rdv.format === 'tour1' && rdv.objectif !== 'devant') ? null : epreuveDe(rdv);
 }
 
 /**
  * La ligne « À préparer » : ce que la conduite dit du véhicule à l'écran sous la météo imposée (pneus,
- * assiette, puissance : src/jeu/preparation.ts), puis la nuit et les trois tours. Sans phrase : le conseil
+ * assiette, puissance : src/jeu/preparation.ts), puis la nuit et l'épreuve. Sans phrase : le conseil
  * général de la météo (src/data/carriere.ts).
  */
 function useConseil(rdv: RendezVous): string {
@@ -50,9 +53,7 @@ function useConseil(rdv: RendezVous): string {
     const vehicule = resolveVehicle(current);
     const phrases = conseilPreparation(builds[vehicule.id], vehicule, rdv.meteo, { possede: (id) => possedeDans({ articles }, id) });
     if (phrases.length === 0) return conseilDe(rdv);
-    if (rdv.moment === 'nuit') phrases.push(CONSEILS.nuit);
-    if (rdv.format === 'tours3') phrases.push(CONSEILS.tours3);
-    return phrases.join(' ');
+    return [...phrases, ...conseilsEpreuve(rdv)].join(' ');
   }, [current, builds, articles, rdv]);
 }
 
@@ -76,7 +77,8 @@ export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: 
   const depart = useLibelleDepart(rdv.carte, rdv.depart);
   const vehicule = useVehiculeCourant();
   const famille = avertissementFamille(rdv, vehicule);
-  const seuil = famille ? null : seuilObjectif(rdv.objectif, { ...rdv, vehicule });
+  const rival = useRival(rdv);
+  const cible = famille ? null : cibleDe(rdv, vehicule, rival);
   const lieu = (
     <div className="carriere-fiche-lieu">
       <PictoCarte id={rdv.carte} />
@@ -101,7 +103,7 @@ export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: 
           {METEO_LABEL[rdv.meteo]}
         </li>
         <li data-moment={rdv.moment}>{MOMENT_LABEL[rdv.moment]}</li>
-        <li data-format={rdv.format}>{formatSpec(rdv.format).label}</li>
+        <li data-format={rdv.format}>{epreuveDe(rdv)}</li>
         {rdv.contraintes.map((c) => (
           <li key={c} data-contrainte={c}>
             {CONTRAINTE_LABEL[c].court}
@@ -119,7 +121,7 @@ export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: 
           <dt>Objectif</dt>
           <dd data-objectif={rdv.objectif}>
             {OBJECTIF_LABEL[rdv.objectif]}
-            {seuil !== null && <small> : sous {formatChrono(seuil * 1000)}</small>}
+            {cible && <small>{rival ? ' ' : ' : '}{cible}</small>}
           </dd>
         </div>
         <div>

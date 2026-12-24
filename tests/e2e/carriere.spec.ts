@@ -12,7 +12,8 @@
 // - « Course suivante » (lot « fin », retour du 18 novembre 2026) : un seul jeu de boutons en bas de l'écran de
 //   fin ; en paysage, le résultat et les boutons à gauche, la suite à droite qui défile seule (aucune moitié
 //   vide) ; « Course suivante » recharge la sortie sur le rendez-vous suivant, tout imposé, et Précédent
-//   ramène au garage, pas à la course d'avant.
+//   ramène au garage, pas à la course d'avant ;
+// - la saison 3 : un duel (la liste, la fiche, le rival passé devant, puis gagné), un drift manqué, points comptés, et un rodéo perdu.
 // Une course entière est trop longue en rendu logiciel : comme tests/e2e/courses.spec.ts, le parcours sert
 // lui-même la route de la carte avec le départ du rendez-vous posé 120 m avant le bout (données servies au
 // seul test ; l'app n'a aucune porte dérobée). La suite des rendez-vous est lue dans le fichier de données.
@@ -91,13 +92,13 @@ async function poserJeu(page: Page, etat: Record<string, unknown>): Promise<void
   await waitForScene(page);
 }
 
-/** Sert la route de la carte du rendez-vous avec son départ posé 120 m avant le bout. */
-async function departPresDuBout(page: Page, rdv: Rdv): Promise<void> {
+/** Sert la route de la carte du rendez-vous avec son départ posé `reste` m avant son arrivée (le bout de la route, s'il n'en a pas). */
+async function departPresDuBout(page: Page, rdv: Rdv, reste = 120): Promise<void> {
   await page.route(`**/assets/maps/${rdv.carte}/route.json`, async (route) => {
     const response = await route.fetch();
-    const json = (await response.json()) as { length: number; starts: { id: string; at: number }[] };
+    const json = (await response.json()) as { length: number; starts: { id: string; at: number; arrivee?: number }[] };
     const depart = json.starts.find((start) => start.id === rdv.depart);
-    if (depart) depart.at = json.length - 120;
+    if (depart) depart.at = (depart.arrivee ?? json.length) - reste;
     await route.fulfill({ response, json });
   });
 }
@@ -539,6 +540,151 @@ test.describe('carrière : les saisons', () => {
     await fermerReglages(page);
     await rentrerAuGarage(page);
     await expect(stage(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+// La saison 3 : drift, duel et rodéo entrent dans la carrière. Les rendez-vous sont pris dans les données : le premier duel,
+// le premier drift ; aucune épreuve nommée ici.
+test.describe('carrière, saison 3 : drift, duel et rodéo', () => {
+  test.use({ serviceWorkers: 'block' });
+  const S3 = SAISONS[2]!.rendezVous;
+  const avant = [...SAISONS[0]!.rendezVous, ...SAISONS[1]!.rendezVous];
+
+  /** La sauvegarde où ce rendez-vous de la saison 3 est le courant, puis sa fiche à l'écran. */
+  async function ouvrir(page: Page, rdv: Rdv, reste?: number): Promise<Locator> {
+    await departPresDuBout(page, rdv, reste);
+    await openApp(page);
+    await waitForScene(page);
+    const faits = [...avant, ...S3.slice(0, S3.indexOf(rdv))];
+    await poserJeu(page, { solde: 500, articles: {}, hautsFaits: {}, cumuls: {}, carriere: { resultats: Object.fromEntries(faits.map((r) => [r.id, { reussi: true, essais: 1, meilleurTemps: 60, medaille: 'argent', ...(r.format === 'drift' ? { meilleurScore: 12450 } : {}) }])) } });
+    await (await carteCarriere(page)).tap();
+    return menuCarriere(page);
+  }
+
+  /** « Jouer », la grille prête, la course partie. */
+  async function partir(page: Page, panneau: Locator): Promise<void> {
+    await panneau.getByRole('button', { name: 'Jouer', exact: true }).tap();
+    await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
+  }
+
+  /** Une photo dans chaque sens (`vers` : ce qu'on y amène à l'écran) ; revient en portrait. */
+  async function deuxSens(page: Page, nom: string, vers?: Locator): Promise<void> {
+    if (!CAPTURES) return;
+    await vers?.scrollIntoViewIfNeeded();
+    await photo(page, `${nom}-390x844`);
+    await page.setViewportSize(PAYSAGE);
+    await page.waitForTimeout(400);
+    await vers?.scrollIntoViewIfNeeded();
+    await photo(page, `${nom}-844x390`);
+    await page.setViewportSize(PORTRAIT);
+    await page.waitForTimeout(400);
+  }
+
+  test('un duel : la fiche nomme le rival ; il passe la ligne le premier, manqué ; « Retenter », devant lui, réussi', async ({ page }) => {
+    test.setTimeout(900_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const rdv = S3.find((r) => r.format === 'tour1' && r.objectif === 'devant')!;
+    const numero = S3.indexOf(rdv) + 1;
+    // De quoi remonter le rival : sur 120 m, le retard du premier geste ne se rattrape pas.
+    const panneau = await ouvrir(page, rdv, 500);
+    const fiche = panneau.locator(`.carriere-fiche[data-rendez-vous="${rdv.id}"]`);
+    await expect(fiche.locator('[data-format]')).toHaveText('Duel');
+    await expect(fiche.locator('[data-objectif]')).toHaveText(/^Finir devant .+, en Facile$/);
+    const rival = /Finir devant (.+), en Facile/.exec(await fiche.locator('[data-objectif]').innerText())![1]!;
+    await entiere(page, panneau.getByRole('button', { name: 'Jouer', exact: true }), 'Jouer');
+    await deuxSens(page, 's3-01-fiche-duel');
+    const saisons = panneau.getByRole('region', { name: 'Les saisons' });
+    await saisons.scrollIntoViewIfNeeded();
+    await saisons.getByRole('button', { name: /^Les saisons/ }).tap();
+    await saisons.getByRole('button', { name: /Saison 3/ }).tap();
+    const liste = page.locator('footer.dock').getByRole('region', { name: 'Carrière, saison 3' });
+    await expect(liste.locator('.carriere-ligne')).toHaveCount(S3.length);
+    await expect(liste.locator(`[data-rendez-vous="${rdv.id}"]`)).toContainText('Duel · À faire maintenant');
+    await expect(liste.locator('.carriere-ligne', { hasText: 'Drift · Réussi' }).first()).toContainText(/record 12\s450 points/);
+    await deuxSens(page, 's3-02-liste');
+    await page.locator('footer.dock .dock-back').tap();
+
+    await partir(page, panneau);
+    await reglerSortie(page, 'Conduite assistée', 'Oui');
+    const etiquette = page.locator('.drive-rendez-vous');
+    await expect(etiquette).toContainText(`Saison 3 · rendez-vous ${numero} sur ${S3.length}`);
+    await expect(etiquette).toContainText(`Objectif : devant ${rival}, en Facile`);
+    await commencerCourse(page, { parti: true });
+    await deuxSens(page, 's3-03-route-duel');
+    // Resté sur la ligne : le rival passe l'arrivée, l'objectif est raté et l'écran dit pourquoi.
+    const rate = page.locator('.drive-echec');
+    await attendreSurLaRoute(page, 'rival arrivé', () => rate.isVisible(), (vu) => vu, { secondes: 60, horloge: 300_000, intervalle: 300 });
+    await expect(rate.locator('[role="alert"]')).toContainText(`${rival} a fini devant`);
+    await deuxSens(page, 's3-04-devance');
+    const fin = page.locator('.fin-course');
+    let lacher = await tenirLeGaz(page);
+    await attendreSurLaRoute(page, 'écran de fin', () => fin.isVisible(), (vu) => vu, { secondes: 60, horloge: 300_000, intervalle: 300 });
+    await lacher();
+    await expect(fin.locator('.carriere-fin')).toHaveAttribute('data-verdict', 'manque');
+    await expect(fin.locator('.carriere-fin')).toContainText(new RegExp(`Il fallait finir devant : ${rival} a passé la ligne [\\d,]+ s avant toi\\.`));
+    await boutonsDeFin(page, ['Retenter', 'Rentrer au garage préparer le véhicule']);
+    await deuxSens(page, 's3-05-duel-manque', fin.locator('.carriere-fin'));
+    await fin.getByRole('button', { name: 'Retenter' }).tap();
+    await expect(fin).toHaveCount(0);
+    // Les gaz tenus dès les feux, comme un joueur.
+    await expect(stage(page)).toHaveAttribute('data-depart', /^(attente|feux|parti)$/, { timeout: DELAI_ROUTE });
+    lacher = await tenirLeGaz(page);
+    await attendreSurLaRoute(page, 'écran de fin', () => fin.isVisible(), (vu) => vu, { secondes: 60, horloge: 300_000, intervalle: 300 });
+    await lacher();
+    await expect(fin.locator('.carriere-fin')).toHaveAttribute('data-verdict', 'reussi');
+    await expect(fin.locator('.duel-verdict')).toHaveAttribute('data-duel', 'gagne');
+    await expect(fin.locator('.fin-course-gains')).toContainText(`+ ${rdv.prime} $`);
+    await boutonsDeFin(page, [new RegExp(`^Course suivante Saison 3 · rendez-vous ${numero + 1} · |^Course suivante Rendez-vous ${numero + 1} · `), 'Rejouer', 'Rentrer au garage préparer le véhicule']);
+    await deuxSens(page, 's3-06-duel-reussi', fin.locator('.carriere-fin'));
+    expect(errors).toEqual([]);
+  });
+
+  test('un drift : l’objectif en points de la fiche à la route ; arrivé sans glisse, il dit les points qui manquent', async ({ page }) => {
+    test.setTimeout(600_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const rdv = S3.find((r) => r.format === 'drift')!;
+    const panneau = await ouvrir(page, rdv);
+    const fiche = panneau.locator(`.carriere-fiche[data-rendez-vous="${rdv.id}"]`);
+    await expect(fiche.locator('[data-format]')).toHaveText('Drift');
+    const cible = /: ([\d\s]+ points)$/.exec(await fiche.locator('[data-objectif]').innerText())?.[1];
+    expect(cible, 'le score visé').toBeTruthy();
+    await deuxSens(page, 's3-07-fiche-drift');
+    await partir(page, panneau);
+    await expect(page.locator('.drive-rendez-vous')).toContainText(cible!);
+    await commencerCourse(page, { parti: true });
+    await deuxSens(page, 's3-08-route-drift');
+    const fin = page.locator('.fin-course');
+    const lacher = await tenirLeGaz(page);
+    await attendreSurLaRoute(page, 'écran de fin', () => fin.isVisible(), (vu) => vu, { secondes: 90, horloge: 400_000, intervalle: 300 });
+    await lacher();
+    await expect(fin.locator('.carriere-fin')).toHaveAttribute('data-verdict', 'manque');
+    await expect(fin.locator('.carriere-fin')).toContainText(/Il fallait le bronze, à [\d\s]+ points\. Il te manquait [\d\s]+ points\./);
+    await deuxSens(page, 's3-09-drift-manque', fin.locator('.carriere-fin'));
+    expect(errors).toEqual([]);
+  });
+
+  test('un rodéo : la ligne droite imposée, le gaz tenu sans passer ses rapports : le rival est devant, de combien', async ({ page }) => {
+    test.setTimeout(600_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const rdv = S3.find((r) => r.format === 'rodeo')!;
+    const panneau = await ouvrir(page, rdv);
+    const fiche = panneau.locator(`.carriere-fiche[data-rendez-vous="${rdv.id}"]`);
+    await expect(fiche.locator('[data-format]')).toHaveText('Rodéo');
+    await expect(fiche.locator('.carriere-fiche-depart')).toContainText(/ m$/);
+    await partir(page, panneau);
+    await expect(page.locator('.rodeo-pave')).toBeVisible();
+    await commencerCourse(page);
+    await page.keyboard.down('ArrowUp');
+    const fin = page.locator('.fin-course');
+    await attendreSurLaRoute(page, 'écran de fin', () => fin.isVisible(), (vu) => vu, { secondes: 75, horloge: 300_000, intervalle: 400 });
+    await page.keyboard.up('ArrowUp');
+    await expect(fin.locator('.carriere-fin')).toHaveAttribute('data-verdict', 'manque');
+    await expect(fin.locator('.carriere-fin')).toContainText(/Il fallait finir devant : .+ a passé la ligne \d+,\d\d s avant toi\./);
+    await deuxSens(page, 's3-10-rodeo-manque', fin.locator('.carriere-fin'));
     expect(errors).toEqual([]);
   });
 });

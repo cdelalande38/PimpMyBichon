@@ -11,6 +11,7 @@
 
 import { placeDe, SAISONS, type ObjectifRendezVous, type RendezVous, type Saison } from '../data/carriere.ts';
 import { seuilsDe } from '../data/courses.ts';
+import { paliersDrift, scoreReference } from '../data/drift.ts';
 import { HAUTS_FAITS } from '../data/hautsFaits.ts';
 import { vehicleById } from '../data/vehicles.ts';
 import { etatDe, useJeu } from '../state/jeu.ts';
@@ -45,16 +46,21 @@ export interface VerdictRendezVous extends Jugement {
   bouclee: boolean;
 }
 
-const verdicts = new WeakMap<Bilan, VerdictRendezVous>();
+/** Rangés par résultat : le duel complète le bilan après la carrière (src/drive/adversaire/cloture.ts), le résultat ne change pas. */
+const verdicts = new WeakMap<ResultatCourse, VerdictRendezVous>();
 
 /** Le verdict de carrière qui accompagne ce bilan ; `null` pour une course libre. */
 export function verdictDe(bilan: Bilan | null | undefined): VerdictRendezVous | null {
-  return bilan ? (verdicts.get(bilan) ?? null) : null;
+  return bilan ? (verdicts.get(bilan.resultat) ?? null) : null;
 }
 
-/** Seuil (s) de la médaille visée par un objectif pour cette course, véhicule et météo compris ; `null` pour « finir » ou sans temps de référence. */
+/** Seuil de la médaille visée par un objectif pour cette course (s ; au drift, des points), véhicule et météo compris ; `null` pour « finir », « devant » ou sans référence. */
 export function seuilObjectif(objectif: ObjectifRendezVous, resultat: Pick<ResultatCourse, 'carte' | 'depart' | 'format' | 'vehicule' | 'meteo'>): number | null {
-  if (objectif === 'finir') return null;
+  if (objectif === 'finir' || objectif === 'devant') return null;
+  if (resultat.format === 'drift') {
+    const ref = scoreReference(resultat.carte, resultat.depart, resultat.meteo, resultat.vehicule);
+    return ref && paliersDrift(ref)[objectif];
+  }
   return seuilsDe(resultat.carte, resultat.depart, resultat.format, resultat.vehicule, resultat.meteo)?.[objectif] ?? null;
 }
 
@@ -114,7 +120,7 @@ export function conclureRendezVous(id: string, bilan: Bilan, saisons: readonly S
     if (saisonFinie) {
       for (const epreuve of place.saison.rendezVous) podium[apres.resultats[epreuve.id]?.medaille ?? 'sans'] += 1;
     }
-    verdicts.set(complet, {
+    verdicts.set(complet.resultat, {
       ...jugement,
       rendezVous: rdv,
       numero: place.rang + 1,

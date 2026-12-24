@@ -7,7 +7,8 @@
 // - Une course de carrière finie se juge sur l'objectif : « finir » passe dès la ligne franchie ; « bronze »,
 //   « argent », « or » veulent cette médaille au moins (les seuils de src/data/courses.ts, véhicule et météo
 //   compris). Elle doit avoir été courue telle que le rendez-vous l'impose (carte, départ, format, météo,
-//   moment, famille du véhicule) ; sinon elle ne compte pas. Une contrainte manquée (NOS poussé, bord
+//   moment, famille du véhicule) ; sinon elle ne compte pas. Au drift, la médaille se prend au score ;
+//   « devant » veut avoir passé la ligne avant l'adversaire (`ResultatCourse.duel`), en duel ou en rodéo. Une contrainte manquée (NOS poussé, bord
 //   touché) fait manquer le rendez-vous : l'essai compte, ni le temps ni la médaille.
 // - Saisons (vague V) : la progression suit la suite de TOUS les rendez-vous, saison après saison ; une
 //   saison s'ouvre quand la précédente est bouclée. Elle reste rangée par identifiant de rendez-vous :
@@ -30,6 +31,8 @@ export interface ResultatRendezVous {
   medaille: Medaille | null;
   /** Conduite du meilleur temps (`CONDUITE`) ; absente : une conduite d'avant, plus rapide. */
   conduite?: number;
+  /** Meilleur score, en points, sur un rendez-vous au drift ; absent ailleurs. */
+  meilleurScore?: number;
 }
 
 /** Version de la conduite : l'allure réduite du 24 décembre 2026 rallonge les courses, un temps d'avant ne serait plus jamais battu. */
@@ -70,8 +73,9 @@ export function nettoyerProgression(brut: unknown): ProgressionCarriere {
     if (!IDENTIFIANT.test(id) || typeof r !== 'object' || r === null || Array.isArray(r)) continue;
     const v = r as Record<string, unknown>;
     const temps = typeof v.meilleurTemps === 'number' && Number.isFinite(v.meilleurTemps) && v.meilleurTemps > 0 ? v.meilleurTemps : null;
+    const score = typeof v.meilleurScore === 'number' && Number.isFinite(v.meilleurScore) && v.meilleurScore > 0 ? { meilleurScore: v.meilleurScore } : {};
     const essais = typeof v.essais === 'number' && Number.isFinite(v.essais) && v.essais > 0 ? Math.min(ESSAIS_MAX, Math.floor(v.essais)) : 0;
-    sortie[id] = { reussi: v.reussi === true, essais, meilleurTemps: temps, medaille: medailleOuNull(v.medaille), ...(v.conduite === CONDUITE && { conduite: CONDUITE }) };
+    sortie[id] = { reussi: v.reussi === true, essais, meilleurTemps: temps, medaille: medailleOuNull(v.medaille), ...(v.conduite === CONDUITE && { conduite: CONDUITE }), ...score };
     n += 1;
   }
   return { resultats: sortie };
@@ -118,9 +122,6 @@ export function indexSaisonCourante(progression: ProgressionCarriere, saisons: r
   return index < 0 ? Math.max(0, saisons.length - 1) : index;
 }
 
-/** Rang (0 pour la plus basse) de ce qu'exige un objectif ; « finir » : 0. */
-const RANG_OBJECTIF = { finir: 0, bronze: 1, argent: 2, or: 3 } as const;
-
 export type EcartRendezVous = 'carte' | 'depart' | 'format' | 'meteo' | 'moment' | 'vehicule';
 
 /** Famille d'un véhicule : `kind` de son manifeste (`null` : inconnu, la contrainte de famille n'est pas tenue). */
@@ -154,23 +155,24 @@ export function contraintesManquees(rdv: Pick<RendezVous, 'contraintes'>, result
   return manquees;
 }
 
-export type EchecEnCourse = 'bord' | 'nos' | 'temps';
+export type EchecEnCourse = 'bord' | 'nos' | 'temps' | 'devance';
 
-/** Même chrono et mêmes compteurs que le bilan. L’égalité donne encore la médaille. */
-export function echecEnCourse(rdv: Pick<RendezVous, 'contraintes' | 'objectif'>, stats: Pick<ResultatCourse['stats'], 'chocs' | 'nos'>, chronoMs: number, seuil: number | null): EchecEnCourse | null {
+/** Même chrono et mêmes compteurs que le bilan. L’égalité donne encore la médaille. `devance` : l'adversaire a déjà passé la ligne. Au drift, le score peut monter jusqu'à l'arrivée : rien ne s'y rate en route. */
+export function echecEnCourse(rdv: Pick<RendezVous, 'contraintes' | 'objectif' | 'format'>, stats: Pick<ResultatCourse['stats'], 'chocs' | 'nos'>, chronoMs: number, seuil: number | null, devance = false): EchecEnCourse | null {
   if (stats.chocs && rdv.contraintes.includes('sans-choc')) return 'bord';
   if (stats.nos && rdv.contraintes.includes('sans-nos')) return 'nos';
-  return rdv.objectif !== 'finir' && seuil !== null && chronoMs / 1000 > seuil ? 'temps' : null;
+  if (rdv.objectif === 'devant') return devance ? 'devance' : null;
+  return rdv.objectif !== 'finir' && rdv.format !== 'drift' && seuil !== null && chronoMs / 1000 > seuil ? 'temps' : null;
 }
 
-export type RaisonVerdict = 'fini' | 'medaille' | 'trop-lent' | 'contrainte' | 'non-conforme' | 'pas-encore';
+export type RaisonVerdict = 'fini' | 'medaille' | 'devant' | 'trop-lent' | 'score' | 'derriere' | 'contrainte' | 'non-conforme' | 'pas-encore';
 
 export interface Jugement {
   reussi: boolean;
   raison: RaisonVerdict;
-  /** Objectif de médaille manqué : le seuil de la médaille visée, en secondes ; `null` sinon. */
+  /** Objectif de médaille manqué : le seuil de la médaille visée, en secondes (raison « score » : en points) ; `null` sinon. */
   seuil: number | null;
-  /** Objectif de médaille manqué : secondes de trop (positif) ; `null` sinon. */
+  /** Objectif manqué : secondes de trop, points qui manquent (« score ») ou secondes de retard sur l'adversaire (« derriere ») ; `null` sinon. */
   ecart: number | null;
   /** Course non conforme : ce qui ne correspondait pas. */
   ecarts: readonly EcartRendezVous[];
@@ -179,8 +181,8 @@ export interface Jugement {
 }
 
 /**
- * Juge une course finie au regard d'un rendez-vous. `seuilObjectif` (s) : le seuil de la médaille visée pour
- * cette course (véhicule et météo compris), `null` sans temps de référence ; `rang` : le rang du rendez-vous
+ * Juge une course finie au regard d'un rendez-vous. `seuilObjectif` (s, ou points au drift) : le seuil de la médaille visée pour
+ * cette course (véhicule et météo compris), `null` sans référence ; `rang` : le rang du rendez-vous
  * dans la suite, `courant` : celui du rendez-vous courant (un rendez-vous plus loin ne se valide pas) ;
  * `famille` : celle du véhicule couru (contraintes « moto », « voiture »).
  */
@@ -192,25 +194,33 @@ export function jugerRendezVous(rdv: RendezVous, resultat: ResultatCourse, seuil
   const manquees = contraintesManquees(rdv, resultat);
   if (manquees.length > 0) return { ...rien, reussi: false, raison: 'contrainte', manquees };
   if (rdv.objectif === 'finir') return { ...rien, reussi: true, raison: 'fini' };
-  if (resultat.medaille !== null && RANG[resultat.medaille] >= RANG_OBJECTIF[rdv.objectif]) return { ...rien, reussi: true, raison: 'medaille' };
+  if (rdv.objectif === 'devant') return resultat.duel?.gagne ? { ...rien, reussi: true, raison: 'devant' } : { ...rien, reussi: false, raison: 'derriere', ecart: resultat.duel?.ecart ?? null };
+  if (resultat.medaille !== null && RANG[resultat.medaille] >= RANG[rdv.objectif]) return { ...rien, reussi: true, raison: 'medaille' };
   const seuil = seuilObjectif !== null && Number.isFinite(seuilObjectif) && seuilObjectif > 0 ? seuilObjectif : null;
+  if (rdv.format === 'drift') return { ...rien, reussi: false, raison: 'score', seuil, ecart: seuil === null ? null : Math.max(0, seuil - (resultat.drift?.score ?? 0)) };
   return { ...rien, reussi: false, raison: 'trop-lent', seuil, ecart: seuil === null ? null : Math.max(0, resultat.temps - seuil) };
 }
 
-/** La progression après une course de carrière finie (essai compté, meilleur temps et meilleure médaille gardés). */
-export function enregistrerCourse(progression: ProgressionCarriere, rdv: RendezVous, resultat: Pick<ResultatCourse, 'temps' | 'medaille'>, reussi: boolean): ProgressionCarriere {
+/** La progression après une course de carrière finie (essai compté ; meilleur temps, meilleur score au drift et meilleure médaille gardés). */
+export function enregistrerCourse(progression: ProgressionCarriere, rdv: RendezVous, resultat: Pick<ResultatCourse, 'temps' | 'medaille' | 'drift'>, reussi: boolean): ProgressionCarriere {
   const avant = progression.resultats[rdv.id];
   const temps = Number.isFinite(resultat.temps) && resultat.temps > 0 ? resultat.temps : null;
   const comparable = temps === null || avant?.conduite === CONDUITE;
   const meilleurTemps = comparable && avant?.meilleurTemps != null ? Math.min(avant.meilleurTemps, temps ?? Infinity) : temps;
   const medailles = [avant?.medaille ?? null, resultat.medaille].filter((m): m is Medaille => m !== null);
   const medaille = medailles.sort((a, b) => RANG[b] - RANG[a])[0] ?? null;
+  const meilleurScore = Math.max(avant?.meilleurScore ?? 0, resultat.drift?.score ?? 0);
   return {
     resultats: {
       ...progression.resultats,
-      [rdv.id]: { reussi: reussi || avant?.reussi === true, essais: Math.min(ESSAIS_MAX, (avant?.essais ?? 0) + 1), meilleurTemps, medaille, ...((temps !== null || avant?.conduite === CONDUITE) && { conduite: CONDUITE }) },
+      [rdv.id]: { reussi: reussi || avant?.reussi === true, essais: Math.min(ESSAIS_MAX, (avant?.essais ?? 0) + 1), meilleurTemps, medaille, ...((temps !== null || avant?.conduite === CONDUITE) && { conduite: CONDUITE }), ...(meilleurScore > 0 ? { meilleurScore } : {}) },
     },
   };
+}
+
+/** Le duel qu'un rendez-vous impose, à la place du choix du menu : l'adversaire à la mesure du joueur, à la difficulté dite par les données. */
+export function duelImpose(rdv: Pick<RendezVous, 'objectif' | 'niveau'>): { actif: boolean; adversaire: null; niveau: string | null } {
+  return { actif: rdv.objectif === 'devant', adversaire: null, niveau: rdv.niveau ?? null };
 }
 
 /** Prime due pour cette course : celle du rendez-vous, au premier passage réussi seulement. */

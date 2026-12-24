@@ -166,3 +166,8 @@ export function medailleDrift(score: number, reference: SeuilsDrift | null): Med
   const paliers = paliersDrift(reference);
   return MEDAILLES.find((id) => score >= paliers[id]) ?? null;
 }
+
+/** « 12 450 points ». */
+export function formatPoints(n: number): string {
+  return `${Math.round(Number.isFinite(n) ? n : 0).toLocaleString('fr-FR')} points`;
+}

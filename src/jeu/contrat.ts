@@ -59,6 +59,17 @@ export interface ResultatCourse {
   drift?: StatsDrift;
   /** Format « Rodéo » : les passages et la vitesse à la ligne ; absent dans les autres formats. */
   rodeo?: StatsRodeo;
+  /** Duel et rodéo : qui a passé la ligne en premier ; absent sans adversaire. */
+  duel?: StatsDuel;
+}
+
+/** L'issue d'une course contre un adversaire (src/drive/adversaire/duel.ts, `VerdictDuel`). */
+export interface StatsDuel {
+  gagne: boolean;
+  /** Écart à l'arrivée, en secondes (≥ 0). */
+  ecart: number;
+  /** Son nom d'atelier. */
+  adversaire: string;
 }
 
 /** Ce que le joueur a fait de sa boîte en ligne droite (src/drive/adversaire/rodeo.ts). */

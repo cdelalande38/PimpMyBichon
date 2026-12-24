@@ -14,17 +14,25 @@
 //
 // La suite vit en données, dans public/assets/carriere/carriere.json (aucun identifiant de carte dans
 // src/), lue au build et validée ici contre le catalogue des cartes (src/data/maps.ts) et leurs temps de
-// référence (courses.json, src/data/courses.ts) : une carte, un départ ou un format inconnus, et c'est
-// toute la carrière qui est refusée (`PROBLEMES_CARRIERE`, relu par tests/unit/carriere.test.ts), plutôt
-// qu'une suite trouée. Les règles de la progression sont dans src/jeu/carriere.ts.
+// référence (courses.json, src/data/courses.ts) : une carte, un départ ou un format inconnus, et la suite
+// s'arrête avant sa saison (`PROBLEMES_CARRIERE`, relu par tests/unit/carriere.test.ts), plutôt que d'être
+// trouée. Les règles de la progression sont dans src/jeu/carriere.ts.
+//
+// Saison 3 : un rendez-vous peut aussi se courir au drift (la médaille se prend au score, src/data/drift.ts),
+// ou contre un adversaire (`objectif: "devant"` et sa difficulté, `niveau`) : en duel, sur un tour, ou en
+// rodéo, sur une ligne droite de la carte (src/data/rodeo.ts). L'adversaire est toujours celui à la mesure du
+// véhicule du joueur : aucun nom dans les données.
 
 import type { MeteoCourse, MomentCourse } from '../jeu/contrat.ts';
-import { REFERENCES, type FichierCourses } from './courses.ts';
+import { NIVEAUX_DUEL, type NiveauDuel } from './adversaires.ts';
+import { formatSpec, REFERENCES, type FichierCourses } from './courses.ts';
+import { REFERENCES_DRIFT, type FichierDrift } from './drift.ts';
 import { MAPS } from './maps.ts';
 import type { MapManifest } from './mapTypes.ts';
+import { departsRodeo } from './rodeo.ts';
 
-/** Ce qu'il faut pour passer au rendez-vous suivant : finir la course, ou finir avec cette médaille au moins. */
-export type ObjectifRendezVous = 'finir' | 'bronze' | 'argent' | 'or';
+/** Ce qu'il faut pour passer au rendez-vous suivant : finir la course, finir avec cette médaille au moins, ou finir devant l'adversaire. */
+export type ObjectifRendezVous = 'finir' | 'bronze' | 'argent' | 'or' | 'devant';
 
 /**
  * Contraintes d'un rendez-vous, vérifiées à l'arrivée sur ce que la course a mesuré (src/jeu/contrat.ts,
@@ -41,12 +49,14 @@ export interface RendezVous {
   titre: string;
   /** Carte (dossier de public/assets/maps/). */
   carte: string;
-  /** Départ de la carte (MapStart.id). */
+  /** Départ de la carte (MapStart.id) ; en rodéo, sa ligne droite et sa distance (`departsRodeo`). */
   depart: string;
-  format: 'tour1' | 'tours3';
+  format: 'tour1' | 'tours3' | 'drift' | 'rodeo';
   meteo: MeteoCourse;
   moment: MomentCourse;
   objectif: ObjectifRendezVous;
+  /** Objectif « devant » : la difficulté de l'adversaire (`NiveauDuel.id`) ; absent sinon. */
+  niveau?: string;
   /** Prime du rendez-vous réussi, en dollars, payée une seule fois. */
   prime: number;
   /** Contraintes (deux au plus) ; vide : aucune. */
@@ -67,32 +77,36 @@ export interface Saison {
   hautFaitOr?: string;
 }
 
-/** Bornes de la prime d'un rendez-vous (consigne du 18 novembre 2026 : de 40 $ à 150 $ ; vague V, saison 2 plus dure : jusqu'à 250 $). */
+/** Bornes de la prime d'un rendez-vous (consigne du 18 novembre 2026 : de 40 $ à 150 $ ; vague V, saison 2 plus dure : jusqu'à 250 $ ; saison 3 : jusqu'à 350 $). */
 export const PRIME_MIN = 40;
-export const PRIME_MAX = 250;
+export const PRIME_MAX = 350;
 /** Rendez-vous au plus, toutes saisons comprises (taille de la sauvegarde). */
 export const RENDEZ_VOUS_MAX = 60;
 /** Saisons au plus. */
 export const SAISONS_MAX = 5;
 
 const ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
-const FORMATS = ['tour1', 'tours3'] as const;
+const FORMATS: readonly RendezVous['format'][] = ['tour1', 'tours3', 'drift', 'rodeo'];
 const METEOS: readonly MeteoCourse[] = ['sec', 'pluie', 'neige'];
 const MOMENTS_COURSE: readonly MomentCourse[] = ['jour', 'nuit'];
-const OBJECTIFS: readonly ObjectifRendezVous[] = ['finir', 'bronze', 'argent', 'or'];
+const OBJECTIFS: readonly ObjectifRendezVous[] = ['finir', 'bronze', 'argent', 'or', 'devant'];
 export const CONTRAINTES: readonly ContrainteRendezVous[] = ['sans-nos', 'sans-choc', 'moto', 'voiture'];
 
 export interface ContexteCarriere {
-  cartes: readonly Pick<MapManifest, 'id'>[];
+  cartes: readonly Pick<MapManifest, 'id' | 'droites'>[];
   /** Temps de référence par carte : ils disent les départs connus et les formats qui s'y courent. */
   references: Readonly<Record<string, FichierCourses>>;
+  /** Scores de référence du drift par carte. */
+  drift: Readonly<Record<string, FichierDrift>>;
+  /** Difficultés de l'adversaire. */
+  niveaux: readonly Pick<NiveauDuel, 'id'>[];
 }
 
 export interface LectureCarriere {
   saisons: readonly Saison[];
   /** Tous les rendez-vous, saison après saison. */
   rendezVous: readonly RendezVous[];
-  /** Problèmes trouvés ; non vide : la carrière est refusée en entier (`saisons` et `rendezVous` vides). */
+  /** Problèmes trouvés. Une saison qui en a un ferme la suite : elle et les suivantes sont écartées, celles d'avant se jouent. */
   problemes: readonly string[];
 }
 
@@ -102,7 +116,8 @@ const texte = (value: unknown, max: number): value is string => typeof value ===
  * Valide le fichier de la carrière. Refuse une carte absente du catalogue, un départ que ses temps de
  * référence ne connaissent pas, un format qui ne s'y court pas (trois tours : sur une boucle seulement),
  * une météo, un moment, un objectif ou une contrainte inconnus, une prime hors bornes, un identifiant de
- * rendez-vous ou de saison en double, une saison vide.
+ * rendez-vous ou de saison en double, une saison vide ; un drift sans palier, une ligne droite que la carte
+ * n'a pas, un adversaire sans difficulté connue. Un fichier d'un autre format ou d'une autre version est refusé en entier.
  */
 export function lireCarriere(raw: unknown, contexte: ContexteCarriere): LectureCarriere {
   const problemes: string[] = [];
@@ -145,6 +160,8 @@ export function lireCarriere(raw: unknown, contexte: ContexteCarriere): LectureC
       const lu = lireRendezVous(item, `${laSaison}, rendez-vous n° ${rendezVous.length + 1}`, contexte, vus, problemes);
       if (lu) rendezVous.push(lu);
     }
+    // Au premier problème, la suite s'arrête : ni cette saison, ni celles d'après.
+    if (problemes.length > 0) return;
     saisons.push({
       id: String(sa.id),
       titre: typeof sa.titre === 'string' ? sa.titre.trim() : '',
@@ -154,7 +171,6 @@ export function lireCarriere(raw: unknown, contexte: ContexteCarriere): LectureC
       ...(typeof sa.hautFaitOr === 'string' ? { hautFaitOr: sa.hautFaitOr } : {}),
     });
   });
-  if (problemes.length > 0) return { saisons: [], rendezVous: [], problemes };
   return { saisons, rendezVous: saisons.flatMap((saison) => saison.rendezVous), problemes };
 }
 
@@ -171,16 +187,26 @@ function lireRendezVous(item: unknown, ici: string, contexte: ContexteCarriere, 
   if (!texte(r.titre, 60)) problemes.push(`${ici} : titre manquant (60 signes au plus)`);
   const carte = typeof r.carte === 'string' ? r.carte : '';
   const references = contexte.references[carte];
-  if (!contexte.cartes.some((map) => map.id === carte)) problemes.push(`${ici} : carte « ${String(r.carte)} » inconnue du catalogue`);
+  const map = contexte.cartes.find((m) => m.id === carte);
+  const depart = String(r.depart);
+  const connu = r.format === 'rodeo' ? departsRodeo(map).some((d) => d.id === depart) : references?.departs[depart];
+  if (!map) problemes.push(`${ici} : carte « ${String(r.carte)} » inconnue du catalogue`);
   else if (!references) problemes.push(`${ici} : la carte « ${carte} » n’a pas de temps de référence (npm run courses:temps)`);
-  else if (typeof r.depart !== 'string' || !references.departs[r.depart]) problemes.push(`${ici} : départ « ${String(r.depart)} » inconnu sur « ${carte} »`);
-  if (!FORMATS.includes(r.format as (typeof FORMATS)[number])) problemes.push(`${ici} : format « ${String(r.format)} » inconnu (tour1 ou tours3)`);
-  else if (references && typeof r.depart === 'string' && references.departs[r.depart] && !references.departs[r.depart]?.[r.format as (typeof FORMATS)[number]]) {
-    problemes.push(`${ici} : le format « ${String(r.format)} » ne se court pas depuis « ${r.depart} » sur « ${carte} »`);
+  else if (!connu) problemes.push(`${ici} : départ « ${depart} » inconnu sur « ${carte} »`);
+  if (!FORMATS.includes(r.format as RendezVous['format'])) problemes.push(`${ici} : format « ${String(r.format)} » inconnu (${FORMATS.join(', ')})`);
+  else if (connu) {
+    const seCourt =
+      r.format === 'drift' ? contexte.drift[carte]?.departs[depart]?.[r.meteo as MeteoCourse]
+      : r.format === 'rodeo' ? references?.rodeo?.[depart]
+      : references?.departs[depart]?.[r.format as 'tour1' | 'tours3'];
+    if (!seCourt) problemes.push(`${ici} : le format « ${String(r.format)} » ne se court pas depuis « ${depart} » sur « ${carte} »`);
   }
   if (!METEOS.includes(r.meteo as MeteoCourse)) problemes.push(`${ici} : météo « ${String(r.meteo)} » inconnue`);
   if (!MOMENTS_COURSE.includes(r.moment as MomentCourse)) problemes.push(`${ici} : moment « ${String(r.moment)} » inconnu`);
   if (!OBJECTIFS.includes(r.objectif as ObjectifRendezVous)) problemes.push(`${ici} : objectif « ${String(r.objectif)} » inconnu (${OBJECTIFS.join(', ')})`);
+  // Un adversaire en duel (un tour) et en rodéo ; le rodéo ne se court que pour finir devant.
+  else if (r.format === 'rodeo' ? r.objectif !== 'devant' : r.objectif === 'devant' && r.format !== 'tour1') problemes.push(`${ici} : l’objectif « ${String(r.objectif)} » ne va pas avec le format « ${String(r.format)} »`);
+  if (r.objectif === 'devant' ? !contexte.niveaux.some((n) => n.id === r.niveau) : r.niveau !== undefined) problemes.push(`${ici} : niveau « ${String(r.niveau)} » inconnu, ou sans adversaire à battre`);
   if (typeof r.prime !== 'number' || !Number.isInteger(r.prime) || r.prime < PRIME_MIN || r.prime > PRIME_MAX) problemes.push(`${ici} : prime entre ${PRIME_MIN} et ${PRIME_MAX} $ attendue`);
   const contraintes = r.contraintes === undefined ? [] : Array.isArray(r.contraintes) ? (r.contraintes as unknown[]) : null;
   if (!contraintes || contraintes.length > 2) problemes.push(`${ici} : contraintes : une liste de deux au plus`);
@@ -198,13 +224,14 @@ function lireRendezVous(item: unknown, ici: string, contexte: ContexteCarriere, 
     meteo: r.meteo as MeteoCourse,
     moment: r.moment as MomentCourse,
     objectif: r.objectif as ObjectifRendezVous,
+    ...(r.objectif === 'devant' ? { niveau: r.niveau as string } : {}),
     prime: r.prime as number,
     contraintes: (contraintes ?? []) as ContrainteRendezVous[],
   };
 }
 
 const FICHIERS = import.meta.glob<unknown>('../../public/assets/carriere/carriere.json', { eager: true, import: 'default' });
-const LECTURE = lireCarriere(Object.values(FICHIERS)[0] ?? null, { cartes: MAPS, references: REFERENCES });
+const LECTURE = lireCarriere(Object.values(FICHIERS)[0] ?? null, { cartes: MAPS, references: REFERENCES, drift: REFERENCES_DRIFT, niveaux: NIVEAUX_DUEL });
 
 /** Les saisons, dans l'ordre ; vide si le fichier manque ou s'il est refusé. */
 export const SAISONS: readonly Saison[] = LECTURE.saisons;
@@ -240,7 +267,13 @@ export const OBJECTIF_LABEL: Readonly<Record<ObjectifRendezVous, string>> = {
   bronze: 'Le bronze au moins',
   argent: 'L’argent au moins',
   or: 'L’or',
+  devant: 'Finir devant',
 };
+
+/** Ce qu'on y court, en clair : un tour contre un adversaire est un duel. */
+export function epreuveDe(rdv: Pick<RendezVous, 'format' | 'objectif'>): string {
+  return rdv.format === 'tour1' && rdv.objectif === 'devant' ? 'Duel' : formatSpec(rdv.format).label;
+}
 
 /** Contraintes, en clair : le libellé court (fiche, étiquette en course) et ce qui la fait manquer (écran de fin). */
 export const CONTRAINTE_LABEL: Readonly<Record<ContrainteRendezVous, { court: string; manque: string }>> = {
@@ -266,12 +299,21 @@ export const CONSEILS = {
   },
   nuit: 'De nuit, des phares qui portent loin.',
   tours3: 'Trois tours : garde du NOS pour la fin.',
-} as const satisfies { meteo: Readonly<Record<MeteoCourse, string>>; nuit: string; tours3: string };
+  drift: 'Au drift, freine avant le virage, puis tiens DRIFT jusqu’à la sortie.',
+  rodeo: 'Au rodéo, passe tes rapports dans le vert et le NOS dans le bleu.',
+  devant: 'En duel, garde du NOS pour repasser devant.',
+} as const satisfies { meteo: Readonly<Record<MeteoCourse, string>> } & Record<'nuit' | 'tours3' | 'drift' | 'rodeo' | 'devant', string>;
+
+/** Ce qui s'ajoute au conseil de la météo : la nuit, puis l'épreuve. */
+export function conseilsEpreuve(rdv: Pick<RendezVous, 'moment' | 'format' | 'objectif' | 'contraintes'>): string[] {
+  const parts: string[] = [];
+  if (rdv.moment === 'nuit') parts.push(CONSEILS.nuit);
+  if (rdv.format !== 'tour1') parts.push(CONSEILS[rdv.format]);
+  else if (rdv.objectif === 'devant' && !rdv.contraintes.includes('sans-nos')) parts.push(CONSEILS.devant);
+  return parts;
+}
 
 /** La ligne de conseil d'un rendez-vous. */
-export function conseilDe(rdv: Pick<RendezVous, 'meteo' | 'moment' | 'format'>): string {
-  const parts: string[] = [CONSEILS.meteo[rdv.meteo]];
-  if (rdv.moment === 'nuit') parts.push(CONSEILS.nuit);
-  if (rdv.format === 'tours3') parts.push(CONSEILS.tours3);
-  return parts.join(' ');
+export function conseilDe(rdv: Pick<RendezVous, 'meteo' | 'moment' | 'format' | 'objectif' | 'contraintes'>): string {
+  return [CONSEILS.meteo[rdv.meteo], ...conseilsEpreuve(rdv)].join(' ');
 }

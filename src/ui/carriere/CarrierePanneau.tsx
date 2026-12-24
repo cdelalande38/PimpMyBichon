@@ -14,17 +14,19 @@
 import { useState } from 'react';
 import { MEDAILLES } from '../../data/courses.ts';
 import { SAISONS, type RendezVous, type Saison } from '../../data/carriere.ts';
+import { formatPoints } from '../../data/drift.ts';
+import { secondesRodeo } from '../../data/rodeo.ts';
 import { formatChrono } from '../../drive/depart.ts';
 import { modelPresent, resolveVehicle, VEHICLES } from '../../data/vehicles.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { Apercu } from '../catalogue/Apercu.tsx';
-import { familleRequise, indexCourant, saisonBouclee, saisonOuverte, type ProgressionCarriere } from '../../jeu/carriere.ts';
+import { familleRequise, indexCourant, saisonBouclee, saisonOuverte, type ProgressionCarriere, type ResultatRendezVous } from '../../jeu/carriere.ts';
 import type { Medaille } from '../../jeu/contrat.ts';
 import { useDock } from '../../state/dock.ts';
 import { useJeu } from '../../state/jeu.ts';
 import { sortirSurRendezVous } from './actions.ts';
 import { Padlock } from '../paint/Padlock.tsx';
-import { FicheRendezVous } from './FicheRendezVous.tsx';
+import { epreuveSpeciale, FicheRendezVous } from './FicheRendezVous.tsx';
 import { useCarriere } from './useCarriere.ts';
 import './carriere.css';
 
@@ -49,6 +51,13 @@ function Jalons({ saison, progression, courant }: { saison: Saison; progression:
       ))}
     </ol>
   );
+}
+
+/** « record 1:05.7 », au drift « record 12 450 points », en rodéo au centième ; `null` sans course finie. */
+function recordDe(rdv: RendezVous, r: ResultatRendezVous): string | null {
+  if (rdv.format === 'drift') return r.meilleurScore ? `record ${formatPoints(r.meilleurScore)}` : null;
+  if (r.meilleurTemps === null) return null;
+  return `record ${rdv.format === 'rodeo' ? secondesRodeo(r.meilleurTemps) : formatChrono(r.meilleurTemps * 1000)}`;
 }
 
 /** « Saison 2 · Les choses sérieuses » */
@@ -173,6 +182,7 @@ function VueSaison({ index, progression }: { index: number; progression: Progres
         {saison.rendezVous.map((rdv, i) => {
           const r = progression.resultats[rdv.id];
           const etat = r?.reussi ? 'reussi' : rdv === courant ? 'courant' : 'a-venir';
+          const suite = r?.reussi ? ['Réussi', recordDe(rdv, r)] : [etat === 'courant' ? 'À faire maintenant' : 'Après le précédent'];
           return (
             <li key={rdv.id}>
               <button
@@ -186,11 +196,7 @@ function VueSaison({ index, progression }: { index: number; progression: Progres
                 <span className="carriere-ligne-texte">
                   <b>{rdv.titre}</b>
                   <small>
-                    {r?.reussi
-                      ? `Réussi${r.meilleurTemps !== null ? ` · record ${formatChrono(r.meilleurTemps * 1000)}` : ''}`
-                      : etat === 'courant'
-                        ? 'À faire maintenant'
-                        : 'Après le précédent'}
+                    {[epreuveSpeciale(rdv), ...suite].filter(Boolean).join(' · ')}
                   </small>
                 </span>
                 {r?.medaille ? (
@@ -223,7 +229,7 @@ function VueRendezVous({ index, rdv, progression }: { index: number; rdv: Rendez
         {r?.reussi && (
           <p className="carriere-resultat">
             Réussi{r.medaille ? `, ${NOM_MEDAILLE[r.medaille].toLowerCase()}` : ''}
-            {r.meilleurTemps !== null && ` · record ${formatChrono(r.meilleurTemps * 1000)}`} · prime déjà touchée
+            {recordDe(rdv, r) && ` · ${recordDe(rdv, r)}`} · prime déjà touchée
           </p>
         )}
         <FicheRendezVous panneau rdv={rdv} numero={numero} total={total} />
@@ -235,7 +241,7 @@ function VueRendezVous({ index, rdv, progression }: { index: number; rdv: Rendez
           numero={numero}
           total={total}
           label={r?.reussi ? 'Rejouer' : 'Y aller'}
-          aide={r?.reussi ? 'Pour la médaille ou le temps · tout est imposé' : `Rendez-vous ${numero} · tout est imposé`}
+          aide={r?.reussi ? 'Pour faire mieux · tout est imposé' : `Rendez-vous ${numero} · tout est imposé`}
         />
       )}
     </>

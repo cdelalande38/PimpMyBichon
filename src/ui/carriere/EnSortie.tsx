@@ -1,16 +1,14 @@
 // La carrière pendant la sortie :
 // - `EtiquetteRendezVous`, sous le nom de la carte (une ligne dans src/ui/drive/DriveScreen.tsx) : c'est un
-//   rendez-vous, son numéro, son objectif (le temps du bronze pour ce véhicule) ;
+//   rendez-vous, son numéro, son objectif (le temps, les points ou l'adversaire de ce véhicule) ;
 // - `RouteImposee`, dans les réglages (src/ui/drive/Reglages.tsx) à la place des choix du moment et de la
 //   météo : ils se lisent, grisés, sans se changer ; ça se prépare au garage, avant de partir.
 
 import { CONTRAINTE_LABEL, METEO_LABEL, MOMENT_LABEL, rendezVousParId } from '../../data/carriere.ts';
 import { momentCourse, MOMENTS } from '../../data/moments.ts';
-import { formatChrono } from '../../drive/depart.ts';
-import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { useDrive, WEATHERS } from '../../state/drive.ts';
 import { numeroRendezVous } from './FicheRendezVous.tsx';
-import { useVehiculeCourant } from './useCarriere.ts';
+import { cibleDe, useRival, useVehiculeCourant } from './useCarriere.ts';
 import './carriere.css';
 
 export function EtiquetteRendezVous() {
@@ -18,9 +16,10 @@ export function EtiquetteRendezVous() {
   const vehicule = useVehiculeCourant();
   const echec = useDrive((state) => state.fin ? null : state.objectifRate);
   const rdv = rendezVousParId(enCours?.id);
+  const rival = useRival(rdv);
   if (!enCours || !rdv) return null;
   if (echec) {
-    const motif = echec === 'bord' ? 'Bord touché' : echec === 'nos' ? 'NOS utilisé' : 'Temps dépassé';
+    const motif = echec === 'bord' ? 'Bord touché' : echec === 'nos' ? 'NOS utilisé' : echec === 'devance' ? `${rival?.nom ?? 'Ton rival'} a fini devant` : 'Temps dépassé';
     return (
       <div className="drive-echec">
         <span role="alert"><b>Objectif raté</b> {motif}</span>
@@ -28,9 +27,9 @@ export function EtiquetteRendezVous() {
       </div>
     );
   }
-  const seuil = seuilObjectif(rdv.objectif, { ...rdv, vehicule });
-  // Les identifiants des objectifs sont des mots : « Objectif : or, sous 1:05.7 ».
-  const objectif = `Objectif : ${rdv.objectif}${seuil !== null ? `, sous ${formatChrono(seuil * 1000)}` : ''}`;
+  const cible = cibleDe(rdv, vehicule, rival);
+  // Les identifiants des objectifs sont des mots : « Objectif : or, sous 1:05.7 », « Objectif : devant Nova, en Normal ».
+  const objectif = `Objectif : ${rdv.objectif}${cible ? `${rival ? '' : ','} ${cible}` : ''}`;
   return (
     <span className="drive-rendez-vous" data-objectif={rdv.objectif}>
       <b>{numeroRendezVous(rdv.id, enCours.numero, enCours.total)}</b>

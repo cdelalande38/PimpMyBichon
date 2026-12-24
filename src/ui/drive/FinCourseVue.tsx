@@ -24,7 +24,7 @@ import { formatChrono } from '../../drive/depart.ts';
 import type { SonInterface } from '../../data/bruitages.ts';
 import { METEO_LABEL, type RendezVous } from '../../data/carriere.ts';
 import { formatSpec, seuilsDe } from '../../data/courses.ts';
-import { paliersDrift, scoreReference } from '../../data/drift.ts';
+import { formatPoints, paliersDrift, scoreReference } from '../../data/drift.ts';
 import { secondesRodeo } from '../../data/rodeo.ts';
 import { verdictDe, type VerdictRendezVous } from '../../jeu/carriereCloture.ts';
 import type { Bilan, Medaille, MeteoCourse } from '../../jeu/contrat.ts';
@@ -56,11 +56,6 @@ export function ligneRecord(temps: number, ancien: number | null, rodeo = false)
   if (temps < ancien) return { texte: `Nouveau record, ${ecart(ancien - temps)} de mieux ! L’ancien : ${duree(ancien)}.`, record: true };
   if (temps === ancien) return { texte: `Pile ton record : ${duree(ancien)}.`, record: false };
   return { texte: `Ton record : ${duree(ancien)}, ${ecart(temps - ancien)} plus vite.`, record: false };
-}
-
-/** « 12 450 points ». */
-export function formatPoints(n: number): string {
-  return `${Math.round(Number.isFinite(n) ? n : 0).toLocaleString('fr-FR')} points`;
 }
 
 /**

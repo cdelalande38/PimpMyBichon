@@ -12,8 +12,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARRIERE, conseilDe, lireCarriere, PRIME_MAX, PRIME_MIN, PROBLEMES_CARRIERE, SAISONS, type RendezVous } from '../../src/data/carriere.ts';
 import type { FichierCourses } from '../../src/data/courses.ts';
-import { MAPS } from '../../src/data/maps.ts';
-import { carriereBouclee, enregistrerCourse, indexCourant, jugerRendezVous, nettoyerProgression, primeDue, progressionVide, rendezVousCourant } from '../../src/jeu/carriere.ts';
+import type { FichierDrift } from '../../src/data/drift.ts';
+import { mapById, MAPS } from '../../src/data/maps.ts';
+import { departsRodeo } from '../../src/data/rodeo.ts';
+import { carriereBouclee, duelImpose, echecEnCourse, enregistrerCourse, indexCourant, jugerRendezVous, nettoyerProgression, primeDue, progressionVide, rendezVousCourant } from '../../src/jeu/carriere.ts';
 import type { Bilan, ResultatCourse } from '../../src/jeu/contrat.ts';
 
 const db = () => createStore('pimpmybichon', 'kv');
@@ -70,6 +72,10 @@ describe('le fichier de la carrière (public/assets/carriere/carriere.json)', ()
 
   it('chaque départ existe dans la carte (sources versionnées, et route fabriquée quand elle est là) ; trois tours sur une boucle seulement', () => {
     for (const r of CARRIERE) {
+      if (r.format === 'rodeo') {
+        expect(departsRodeo(mapById(r.carte)).map((d) => d.id), r.id).toContain(r.depart);
+        continue;
+      }
       const source = JSON.parse(readFileSync(resolve('assets-src/maps', r.carte, 'carte.json'), 'utf8')) as { departs: { id: string }[] };
       expect(source.departs.map((d) => d.id), r.id).toContain(r.depart);
       const route = resolve('public/assets/maps', r.carte, 'route.json');
@@ -81,8 +87,8 @@ describe('le fichier de la carrière (public/assets/carriere/carriere.json)', ()
   });
 
   it('les conseils de préparation suivent la météo, la nuit et les trois tours, sans chiffre promis', () => {
-    expect(conseilDe({ meteo: 'pluie', moment: 'jour', format: 'tour1' })).toContain('pense aux pneus et à l’assiette');
-    expect(conseilDe({ meteo: 'neige', moment: 'nuit', format: 'tours3' })).toMatch(/Neige.*nuit.*Trois tours/);
+    expect(conseilDe({ meteo: 'pluie', moment: 'jour', format: 'tour1', objectif: 'finir', contraintes: [] })).toContain('pense aux pneus et à l’assiette');
+    expect(conseilDe({ meteo: 'neige', moment: 'nuit', format: 'tours3', objectif: 'finir', contraintes: [] })).toMatch(/Neige.*nuit.*Trois tours/);
     for (const r of CARRIERE) expect(conseilDe(r), r.id).not.toMatch(/\d/);
   });
 });
@@ -90,9 +96,11 @@ describe('le fichier de la carrière (public/assets/carriere/carriere.json)', ()
 describe('le contrôle refuse ce qui ne se court pas', () => {
   const references: Record<string, FichierCourses> = {
     boucle: { format: 'pmb-courses', version: 1, meteo: 'sec', departs: { ligne: { tour1: { auto: 100, main: 60, vehicules: {} }, tours3: { auto: 300, main: 180, vehicules: {} } } } },
-    route: { format: 'pmb-courses', version: 1, meteo: 'sec', departs: { debut: { tour1: { auto: 100, main: 60, vehicules: {} } } } },
+    route: { format: 'pmb-courses', version: 1, meteo: 'sec', departs: { debut: { tour1: { auto: 100, main: 60, vehicules: {} } } }, rodeo: { 'droite-400': { sec: { main: 12, vehicules: {} } } } } as unknown as FichierCourses,
   };
-  const contexte = { cartes: [{ id: 'boucle' }, { id: 'route' }, { id: 'sans-temps' }], references };
+  const drift: Record<string, FichierDrift> = { route: { format: 'pmb-drift', version: 3, departs: { debut: { sec: { or: 1000, bronze: 300, vehicules: {} } } } } as unknown as FichierDrift };
+  const droites = [{ id: 'droite', label: 'La droite', at: 0, longueur: 900 }];
+  const contexte = { cartes: [{ id: 'boucle' }, { id: 'route', droites }, { id: 'sans-temps' }], references, drift, niveaux: [{ id: 'facile' }, { id: 'normal' }] as never };
   const bon = { id: 'un', titre: 'Un', carte: 'boucle', depart: 'ligne', format: 'tours3', meteo: 'pluie', moment: 'nuit', objectif: 'bronze', prime: 100 };
   const lire = (...rendezVous: unknown[]) => lireCarriere({ format: 'pmb-carriere', version: 2, saisons: [{ id: 'une', titre: 'Une', sousTitre: 'La seule.', rendezVous }] }, contexte);
 
@@ -111,15 +119,38 @@ describe('le contrôle refuse ce qui ne se court pas', () => {
     ['une météo inconnue', { meteo: 'grele' }, /météo « grele » inconnue/],
     ['un moment inconnu', { moment: 'aube' }, /moment « aube » inconnu/],
     ['un objectif inconnu', { objectif: 'platine' }, /objectif « platine » inconnu/],
-    ['une prime trop forte', { prime: 400 }, /prime entre 40 et 250/],
-    ['une prime trop faible', { prime: 10 }, /prime entre 40 et 250/],
+    ['une prime trop forte', { prime: 400 }, /prime entre 40 et 350/],
+    ['une prime trop faible', { prime: 10 }, /prime entre 40 et 350/],
     ['une contrainte inconnue', { contraintes: ['sans-volant'] }, /contrainte « sans-volant » inconnue/],
     ['trois contraintes', { contraintes: ['sans-nos', 'sans-choc', 'moto'] }, /deux au plus/],
     ['des contraintes contradictoires', { contraintes: ['moto', 'voiture'] }, /contradictoires/],
+    ['finir devant sans difficulté', { format: 'tour1', objectif: 'devant' }, /niveau/],
+    ['finir devant à une difficulté inconnue', { format: 'tour1', objectif: 'devant', niveau: 'titan' }, /niveau/],
+    ['une difficulté sans adversaire', { niveau: 'facile' }, /niveau/],
+    ['finir devant en trois tours', { objectif: 'devant', niveau: 'facile' }, /devant/],
+    ['un drift sans score de référence', { format: 'drift' }, /drift/],
+    ['un drift sans score sous cette météo', { carte: 'route', depart: 'debut', format: 'drift' }, /drift/],
+    ['un rodéo hors d’une ligne droite', { carte: 'route', depart: 'debut', format: 'rodeo', objectif: 'devant', niveau: 'facile' }, /départ « debut » inconnu/],
+    ['un rodéo à la médaille', { carte: 'route', depart: 'droite-400', format: 'rodeo' }, /ne va pas avec le format « rodeo »/],
   ])('refuse %s, et toute la carrière avec', (_nom, change, motif) => {
     const lu = lire({ ...bon, id: 'zero', carte: 'route', depart: 'debut', format: 'tour1' }, { ...bon, ...change });
     expect(lu.rendezVous).toEqual([]);
     expect(lu.problemes.join(' | ')).toMatch(motif);
+  });
+
+  it('accepte un drift, un duel et un rodéo bien écrits', () => {
+    const route = { ...bon, carte: 'route', depart: 'debut', meteo: 'sec' };
+    const lu = lire({ ...route, format: 'drift', objectif: 'argent' }, { ...route, id: 'duel', format: 'tour1', objectif: 'devant', niveau: 'facile' }, { ...route, id: 'rodeo', depart: 'droite-400', format: 'rodeo', objectif: 'devant', niveau: 'normal' });
+    expect(lu.problemes).toEqual([]);
+    expect(lu.rendezVous.map((r) => r.niveau)).toEqual([undefined, 'facile', 'normal']);
+  });
+
+  it('une saison que cette version ne sait pas lire : les saisons d’avant restent jouables', () => {
+    const saison = (id: string, rdv: unknown) => ({ id, titre: id, sousTitre: 'Une.', rendezVous: [rdv] });
+    const lu = lireCarriere({ format: 'pmb-carriere', version: 2, saisons: [saison('une', bon), saison('deux', { ...bon, id: 'futur', format: 'remorquage' }), saison('trois', { ...bon, id: 'apres' })] }, contexte);
+    expect(lu.saisons.map((s) => s.id)).toEqual(['une']);
+    expect(lu.rendezVous.map((r) => r.id)).toEqual(['un']);
+    expect(lu.problemes.join()).toMatch(/remorquage/);
   });
 
   it('refuse un identifiant en double, une liste vide, un format de fichier inconnu', () => {
@@ -166,6 +197,31 @@ describe('règles de la progression', () => {
     expect(manque).toMatchObject({ reussi: false, raison: 'trop-lent', seuil: 100 });
     expect(manque.ecart).toBeCloseTo(4.4, 5);
     expect(jugerRendezVous(suite[1]!, resultat(104.4), null)).toMatchObject({ reussi: false, raison: 'trop-lent', seuil: null, ecart: null });
+  });
+
+  it('drift : la médaille au score, les points qui manquent, le meilleur score gardé, rien de perdu en route', () => {
+    const glisse = { ...rdv('g', 'argent'), format: 'drift' as const };
+    const course = (score: number, medaille: ResultatCourse['medaille']) => resultat(100, medaille, { format: 'drift', drift: { score } as ResultatCourse['drift'] });
+    expect(jugerRendezVous(glisse, course(11250, 'bronze'), 12450)).toMatchObject({ reussi: false, raison: 'score', seuil: 12450, ecart: 1200 });
+    expect(jugerRendezVous(glisse, course(12450, 'argent'), 12450)).toMatchObject({ reussi: true, raison: 'medaille' });
+    expect(echecEnCourse(glisse, { chocs: 0, nos: 0 }, 9e6, 12450)).toBeNull();
+    let p = enregistrerCourse(progressionVide(), glisse, course(12450, 'argent'), true);
+    p = enregistrerCourse(p, glisse, course(900, null), false);
+    expect(p.resultats.g).toMatchObject({ reussi: true, meilleurScore: 12450 });
+    expect(nettoyerProgression(p)).toEqual(p);
+  });
+
+  it('duel et rodéo : finir devant l’adversaire que le rendez-vous impose ; derrière, de combien ; en route, il a déjà passé la ligne', () => {
+    for (const format of ['tour1', 'rodeo'] as const) {
+      const face = { ...rdv('d', 'devant'), format, niveau: 'normal' };
+      expect(duelImpose(face)).toEqual({ actif: true, adversaire: null, niveau: 'normal' });
+      expect(jugerRendezVous(face, resultat(60, null, { format, duel: { gagne: true, ecart: 2, adversaire: 'Nova' } }), null)).toMatchObject({ reussi: true, raison: 'devant' });
+      expect(jugerRendezVous(face, resultat(60, 'or', { format, duel: { gagne: false, ecart: 1.2, adversaire: 'Nova' } }), null)).toMatchObject({ reussi: false, raison: 'derriere', ecart: 1.2 });
+      expect(jugerRendezVous(face, resultat(60, 'or', { format }), null).reussi).toBe(false);
+      expect(echecEnCourse(face, { chocs: 0, nos: 0 }, 9e6, null)).toBeNull();
+      expect(echecEnCourse(face, { chocs: 0, nos: 0 }, 100, null, true)).toBe('devance');
+    }
+    expect(duelImpose(rdv('a'))).toEqual({ actif: false, adversaire: null, niveau: null });
   });
 
   it('une course courue autrement que le rendez-vous, ou un rendez-vous pas encore ouvert, ne valide rien', () => {

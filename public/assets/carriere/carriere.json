@@ -42,6 +42,27 @@
         { "id": "la-mure-dans-le-blizzard", "titre": "La Mure dans le blizzard", "carte": "plateau-matheysin", "depart": "la-mure", "format": "tour1", "meteo": "neige", "moment": "nuit", "objectif": "or", "prime": 220, "contraintes": ["sans-nos"] },
         { "id": "la-grande-finale", "titre": "La grande finale", "carte": "monaco-circuit", "depart": "port", "format": "tours3", "meteo": "pluie", "moment": "nuit", "objectif": "or", "prime": 250, "contraintes": ["sans-nos"] }
       ]
+    },
+    {
+      "id": "tour-du-monde",
+      "titre": "Le tour du monde",
+      "sousTitre": "Du drift, des duels et des rodéos, de Paris au Japon. Fais ta valise.",
+      "hautFait": "saison-3-bouclee",
+      "hautFaitOr": "saison-3-en-or",
+      "rendezVous": [
+        { "id": "bonjour-paris", "titre": "Bonjour Paris", "carte": "paris-seine", "depart": "louvre", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "argent", "prime": 120 },
+        { "id": "premieres-glisses", "titre": "Première glisse à la Concorde", "carte": "paris-seine", "depart": "concorde", "format": "drift", "meteo": "sec", "moment": "jour", "objectif": "bronze", "prime": 130 },
+        { "id": "a-deux-sur-la-plage", "titre": "À deux sur le front de mer", "carte": "miami-beach", "depart": "front-de-mer", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "devant", "niveau": "facile", "prime": 150 },
+        { "id": "droit-sur-collins", "titre": "Tout droit sur Collins", "carte": "miami-beach", "depart": "collins-400", "format": "rodeo", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 160 },
+        { "id": "les-lacets-du-col", "titre": "Les lacets du col", "carte": "route-66", "depart": "drift", "format": "drift", "meteo": "sec", "moment": "jour", "objectif": "argent", "prime": 180 },
+        { "id": "le-bout-droit", "titre": "Personne à des kilomètres", "carte": "route-66", "depart": "plein-gaz", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "devant", "niveau": "normal", "prime": 200 },
+        { "id": "quatre-premieres-de-nuit", "titre": "Quatre épingles sous la lune", "carte": "mont-haruna", "depart": "drift", "format": "drift", "meteo": "sec", "moment": "nuit", "objectif": "argent", "prime": 220 },
+        { "id": "un-kilometre-au-lac", "titre": "Un kilomètre au bord du lac", "carte": "mont-haruna", "depart": "lac-1000", "format": "rodeo", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 230 },
+        { "id": "grand-lac-propre", "titre": "Le Grand Lac sans une égratignure", "carte": "plateau-matheysin", "depart": "grand-lac", "format": "tour1", "meteo": "pluie", "moment": "nuit", "objectif": "argent", "prime": 250, "contraintes": ["sans-choc"] },
+        { "id": "epingle-et-tunnel", "titre": "L’épingle et le tunnel, en glisse", "carte": "monaco-circuit", "depart": "epingle-tunnel", "format": "drift", "meteo": "pluie", "moment": "nuit", "objectif": "argent", "prime": 270 },
+        { "id": "la-degringolade", "titre": "La dégringolade dans la neige", "carte": "monaco-ville", "depart": "degringolade", "format": "tour1", "meteo": "neige", "moment": "nuit", "objectif": "or", "prime": 300, "contraintes": ["sans-nos"] },
+        { "id": "retour-a-paris", "titre": "Retour à Paris, de nuit", "carte": "paris-seine", "depart": "boucle", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "normal", "prime": 350 }
+      ]
     }
   ]
 }

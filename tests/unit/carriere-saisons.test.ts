@@ -35,6 +35,7 @@ const ORIGINE = [
 
 const S1 = SAISONS[0]!.rendezVous;
 const S2 = SAISONS[1]!.rendezVous;
+const S3 = SAISONS[2]!.rendezVous;
 
 const resultat = (r: RendezVous, autre: Partial<ResultatCourse> = {}): ResultatCourse => ({
   carte: r.carte,
@@ -77,18 +78,34 @@ describe('le fichier : deux saisons, la première inchangée', () => {
   });
 
   it('les primes de la saison 2 : de 80 à 250 $, sans jamais baisser, 1 780 $ en tout', () => {
-    expect(PRIME_MAX).toBe(250);
     for (let i = 1; i < S2.length; i += 1) expect(S2[i]!.prime).toBeGreaterThanOrEqual(S2[i - 1]!.prime);
     expect(S2[0]!.prime).toBe(80);
     expect(S2.at(-1)!.prime).toBe(250);
     expect(S2.reduce((t, r) => t + r.prime, 0)).toBe(1780);
   });
 
+  it('la saison 3 : douze rendez-vous sur toutes les cartes, quatre drifts, trois duels, deux rodéos au moins ; un duel pour finir', () => {
+    expect(S3).toHaveLength(12);
+    expect(new Set(S3.map((r) => r.carte))).toEqual(new Set(MAPS.map((m) => m.id)));
+    const duels = S3.filter((r) => r.format === 'tour1' && r.objectif === 'devant');
+    expect(S3.filter((r) => r.format === 'drift').length).toBeGreaterThanOrEqual(4);
+    expect(duels.length).toBeGreaterThanOrEqual(3);
+    expect(S3.filter((r) => r.format === 'rodeo').length).toBeGreaterThanOrEqual(2);
+    expect(S3.at(-1)).toBe(duels.at(-1));
+    // Chaque épreuve nouvelle arrive au sec, une à la fois, au plus facile.
+    for (const format of ['drift', 'rodeo'] as const) expect(S3.find((r) => r.format === format)).toMatchObject({ meteo: 'sec', contraintes: [] });
+    expect(duels[0]).toMatchObject({ meteo: 'sec', moment: 'jour', niveau: 'facile', contraintes: [] });
+    // Passé le tour des nouveautés, « finir » et le bronze (que le pilote automatique décroche) ne suffisent plus.
+    expect(S3.slice(4).every((r) => ['argent', 'or', 'devant'].includes(r.objectif))).toBe(true);
+    for (let i = 1; i < S3.length; i += 1) expect(S3[i]!.prime).toBeGreaterThanOrEqual(S3[i - 1]!.prime);
+    expect(S3.at(-1)!.prime).toBe(PRIME_MAX);
+  });
+
   it('les hauts faits que les saisons déclarent existent, et donnent des stickers, pas de dollars', () => {
     const ids = SAISONS.flatMap((s) => [s.hautFait, s.hautFaitOr]).filter((id): id is string => id !== undefined);
-    expect(ids).toEqual(expect.arrayContaining(['carriere-bouclee', 'saison-2-bouclee', 'saison-2-en-or']));
+    expect(ids).toEqual(expect.arrayContaining(['carriere-bouclee', 'saison-2-bouclee', 'saison-2-en-or', 'saison-3-bouclee', 'saison-3-en-or']));
     for (const id of ids) expect(HAUTS_FAITS.some((h) => h.id === id), id).toBe(true);
-    for (const id of ['saison-2-bouclee', 'saison-2-en-or']) {
+    for (const id of ['saison-2-bouclee', 'saison-2-en-or', 'saison-3-bouclee', 'saison-3-en-or']) {
       const h = HAUTS_FAITS.find((x) => x.id === id)!;
       expect(h.recompense.dollars ?? 0, id).toBe(0);
       expect(h.recompense.articles?.length, id).toBeGreaterThan(0);
@@ -120,6 +137,15 @@ describe('migration d’une sauvegarde d’avant les saisons', () => {
     expect(saisonOuverte(etat.carriere, SAISONS, 1)).toBe(true);
     expect(indexSaisonCourante(etat.carriere, SAISONS)).toBe(1);
     expect(CARRIERE[indexCourant(etat.carriere, CARRIERE)]).toBe(S2[0]);
+  });
+
+  it('les deux saisons bouclées avant la troisième : tout est gardé, la saison 3 s’ouvre au premier', async () => {
+    const ancienne = { resultats: Object.fromEntries([...S1, ...S2].map((x) => [x.id, { reussi: true, essais: 2, meilleurTemps: 60, medaille: 'or' }])) };
+    const etat = await relire(ancienne);
+    expect(etat.carriere).toEqual(ancienne);
+    expect(saisonOuverte(etat.carriere, SAISONS, 2)).toBe(true);
+    expect(indexSaisonCourante(etat.carriere, SAISONS)).toBe(2);
+    expect(CARRIERE[indexCourant(etat.carriere, CARRIERE)]).toBe(S3[0]);
   });
 
   it('au milieu de la saison 1 : il reste où il est, la saison 2 est fermée', async () => {
@@ -217,7 +243,7 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     expect(useJeu.getState().carriere.resultats[S1[2]!.id]?.medaille).toBe('or');
   });
 
-  it('l’écran de fin du dernier de la saison 1 : saison bouclée, la saison 2 s’ouvre, « Course suivante » y mène ; au tout dernier, une suite viendra', async () => {
+  it('l’écran de fin du dernier de la saison 1 : saison bouclée, la saison 2 s’ouvre, « Course suivante » y mène ; au tout dernier (un duel gagné), une suite viendra', async () => {
     const { useDrive, useJeu, boutonsDeFin, verdictDe } = await lancer();
     const { FinCourseVue } = await import('../../src/ui/drive/FinCourseVue.tsx');
     const rendre = () => renderToStaticMarkup(createElement(FinCourseVue, { bilan: useDrive.getState().fin!, onRejouer: () => undefined, onGarage: () => undefined }));
@@ -235,19 +261,19 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     expect(html).toContain(S2[0]!.titre);
     expect(boutonsDeFin(verdictDe(useDrive.getState().fin))[0]?.detail).toMatch(/^Saison 2 · rendez-vous 1 · /);
     // Le tout dernier : plus de « Course suivante », une suite viendra (sans date).
-    useJeu.setState({ carriere: { resultats: { ...saison1Bouclee(), ...Object.fromEntries(S2.slice(0, -1).map((y) => [y.id, reussi()])) } } });
+    useJeu.setState({ carriere: { resultats: { ...saison1Bouclee(), ...Object.fromEntries([...S2, ...S3.slice(0, -1)].map((y) => [y.id, reussi()])) } } });
     useDrive.getState().leave();
-    useDrive.getState().lancerRendezVous(S2.at(-1)!, 12, 12);
-    useDrive.getState().terminerCourse(courseDe(S2.at(-1)!, 1, vehiculeDe(S2.at(-1)!)));
+    useDrive.getState().lancerRendezVous(S3.at(-1)!, 12, 12);
+    useDrive.getState().terminerCourse({ ...courseDe(S3.at(-1)!, 1, vehiculeDe(S3.at(-1)!)), duel: { gagne: true, ecart: 2, adversaire: 'Nova' } });
     html = rendre();
     expect(html).toContain('Carrière bouclée');
-    expect(html).toContain('Meilleures médailles de la saison 2');
-    expect(verdictDe(useDrive.getState().fin)?.podium).toEqual({ or: 1, argent: 0, bronze: 0, sans: S2.length - 1 });
+    expect(html).toContain('Meilleures médailles de la saison 3');
+    expect(verdictDe(useDrive.getState().fin)?.podium).toEqual({ or: 1, argent: 0, bronze: 0, sans: S3.length - 1 });
     expect(html).toContain('Une suite viendra');
     expect(html).not.toContain('Course suivante');
   });
 
-  it('le dernier de la saison 2 boucle la carrière et accorde son haut fait ; tout en or, le second', async () => {
+  it('le dernier de la saison 2 boucle la saison et accorde son haut fait ; tout en or, le second', async () => {
     const { useDrive, useJeu, verdictDe } = await lancer();
     const fin = S2.at(-1)!;
     useJeu.setState({ carriere: { resultats: { ...saison1Bouclee(), ...Object.fromEntries(S2.slice(0, -1).map((y) => [y.id, reussi('or', 30)])) } } });
@@ -259,5 +285,28 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     expect(useJeu.getState().articles['sticker-couronne-laurier']).toBe(true);
     expect(useJeu.getState().articles['sticker-coupe-or']).toBe(true);
     expect(saisonEnOr(useJeu.getState().carriere, SAISONS[1]!)).toBe(true);
+  });
+
+  it('drift et duel manqués : l’écran de fin dit les points qui manquent, ou qui est passé devant ; le verdict survit au verdict du duel', async () => {
+    const { useDrive, useJeu, verdictDe } = await lancer();
+    const { FinCourseVue } = await import('../../src/ui/drive/FinCourseVue.tsx');
+    const rendre = () => renderToStaticMarkup(createElement(FinCourseVue, { bilan: useDrive.getState().fin!, onRejouer: () => undefined, onGarage: () => undefined })).replace(/\s/g, ' ');
+    useJeu.setState({ carriere: { resultats: Object.fromEntries([...S1, ...S2, ...S3].map((y) => [y.id, reussi()]).filter(([id]) => id !== S3[11]!.id)) } });
+    const glisse = S3.find((x) => x.format === 'drift' && x.objectif === 'argent')!;
+    useDrive.getState().lancerRendezVous(glisse, S3.indexOf(glisse) + 1, 12);
+    useDrive.getState().terminerCourse({ ...courseDe(glisse, 100, 'concept'), drift: { score: 10, nombre: 1, meilleur: 10, plusLong: 1, multMax: 1 } as NonNullable<ResultatCourse['drift']> });
+    expect(verdictDe(useDrive.getState().fin)).toMatchObject({ raison: 'score', dejaReussi: true });
+    useJeu.setState({ carriere: { resultats: Object.fromEntries([...S1, ...S2, ...S3.slice(0, S3.indexOf(glisse))].map((y) => [y.id, reussi()])) } });
+    useDrive.getState().terminerCourse({ ...courseDe(glisse, 100, 'concept'), drift: { score: 10, nombre: 1, meilleur: 10, plusLong: 1, multMax: 1 } as NonNullable<ResultatCourse['drift']> });
+    expect(rendre()).toMatch(/Il fallait l’argent, à [\d ]+ points\. Il te manquait [\d ]+ points\./);
+    useDrive.getState().leave();
+    const final = S3.at(-1)!;
+    useJeu.setState({ carriere: { resultats: Object.fromEntries([...S1, ...S2, ...S3.slice(0, -1)].map((y) => [y.id, reussi()])) } });
+    useDrive.getState().lancerRendezVous(final, 12, 12);
+    useDrive.getState().terminerCourse({ ...courseDe(final, 300, 'concept'), duel: { gagne: false, ecart: 1.2, adversaire: 'Nova' } });
+    expect(rendre()).toContain('Il fallait finir devant : Nova a passé la ligne 1,2 s avant toi.');
+    // La scène pose ensuite le verdict du duel sur un bilan neuf : le verdict de la carrière reste.
+    useDrive.setState({ fin: { ...useDrive.getState().fin! } });
+    expect(verdictDe(useDrive.getState().fin)).toMatchObject({ raison: 'derriere', reussi: false });
   });
 });

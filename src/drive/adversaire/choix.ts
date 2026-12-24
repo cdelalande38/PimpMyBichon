@@ -1,6 +1,6 @@
 // Le choix du duel au menu de la sortie (§ 5.5, jeu) : le duel est-il choisi, contre quel adversaire, à quel
-// niveau. Gardé sur l'appareil (IndexedDB, comme les préférences de la sortie). Le duel se court en un tour ; il
-// ne vaut ni en carrière ni en balade (src/drive/adversaire/course.ts, `duelDeLaSortie`).
+// niveau. Gardé sur l'appareil (IndexedDB, comme les préférences de la sortie). Le duel se court en un tour ; ce choix
+// ne vaut ni en balade, ni en carrière, où le rendez-vous décide (src/jeu/carriere.ts, `duelImpose`).
 //
 // Sans adversaire choisi (`null`), c'est celui à la mesure du joueur (`adversaireAMesure`). La sauvegarde se
 // relit par `relireChoixDuel` (src/data/adversaires.ts), celle d'avant les niveaux comprise.
