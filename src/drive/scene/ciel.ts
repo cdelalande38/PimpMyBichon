@@ -230,8 +230,8 @@ void main() {
   vec3 world;
   if ( snow ) {
     // Flocon : petit carré face à la caméra (arrondi dans le fragment).
-    vec3 right = normalize( cross( view, vec3( 0.0, 1.0, 0.0 ) ) );
-    vec3 up = cross( right, view );
+    vec3 right = normalize( cross( vec3( 0.0, 1.0, 0.0 ), view ) );
+    vec3 up = cross( view, right );
     float r = 0.018 + 0.02 * aSeed.w;
     world = p + ( right * aCorner.x + up * ( aCorner.y * 2.0 - 1.0 ) ) * r;
   } else {

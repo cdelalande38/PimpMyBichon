@@ -5,320 +5,320 @@
   "departs": {
     "lac": {
       "sec": {
-        "or": 104900,
-        "bronze": 31470,
+        "or": 105810,
+        "bronze": 31740,
         "vehicules": {
           "bobber": {
-            "or": 104900,
-            "bronze": 31470
+            "or": 105810,
+            "bronze": 31740
           },
           "concept": {
-            "or": 211960,
-            "bronze": 63580
+            "or": 216190,
+            "bronze": 64850
           },
           "cox": {
-            "or": 74390,
-            "bronze": 22310
+            "or": 74350,
+            "bronze": 22300
           },
           "sportive": {
-            "or": 104270,
-            "bronze": 31280
+            "or": 103770,
+            "bronze": 31130
           },
           "van": {
-            "or": 128800,
-            "bronze": 38640
+            "or": 128790,
+            "bronze": 38630
           }
         }
       },
       "pluie": {
-        "or": 108760,
-        "bronze": 32620,
+        "or": 108730,
+        "bronze": 32610,
         "vehicules": {
           "bobber": {
-            "or": 106670,
-            "bronze": 32000
+            "or": 105530,
+            "bronze": 31650
           },
           "concept": {
-            "or": 207650,
-            "bronze": 62290
+            "or": 207910,
+            "bronze": 62370
           },
           "cox": {
-            "or": 108760,
-            "bronze": 32620
+            "or": 108730,
+            "bronze": 32610
           },
           "sportive": {
-            "or": 101500,
-            "bronze": 30450
+            "or": 101850,
+            "bronze": 30550
           },
           "van": {
-            "or": 139970,
-            "bronze": 41990
+            "or": 140000,
+            "bronze": 42000
           }
         }
       },
       "neige": {
-        "or": 98180,
-        "bronze": 29450,
+        "or": 99650,
+        "bronze": 29890,
         "vehicules": {
           "bobber": {
-            "or": 70630,
-            "bronze": 21180
+            "or": 70700,
+            "bronze": 21210
           },
           "concept": {
-            "or": 129020,
-            "bronze": 38700
+            "or": 129140,
+            "bronze": 38740
           },
           "cox": {
-            "or": 142900,
-            "bronze": 42870
+            "or": 143010,
+            "bronze": 42900
           },
           "sportive": {
-            "or": 74070,
-            "bronze": 22220
+            "or": 74100,
+            "bronze": 22230
           },
           "van": {
-            "or": 98180,
-            "bronze": 29450
+            "or": 99650,
+            "bronze": 29890
           }
         }
       }
     },
     "drift": {
       "sec": {
-        "or": 20790,
-        "bronze": 6230,
+        "or": 20800,
+        "bronze": 6240,
         "vehicules": {
           "bobber": {
-            "or": 20790,
-            "bronze": 6230
+            "or": 20800,
+            "bronze": 6240
           },
           "concept": {
-            "or": 42440,
-            "bronze": 12730
+            "or": 42410,
+            "bronze": 12720
           },
           "cox": {
-            "or": 14130,
-            "bronze": 4230
+            "or": 14180,
+            "bronze": 4250
           },
           "sportive": {
-            "or": 19750,
-            "bronze": 5920
+            "or": 19520,
+            "bronze": 5850
           },
           "van": {
-            "or": 25720,
+            "or": 25730,
             "bronze": 7710
           }
         }
       },
       "pluie": {
-        "or": 22350,
-        "bronze": 6700,
+        "or": 22380,
+        "bronze": 6710,
         "vehicules": {
           "bobber": {
-            "or": 21230,
-            "bronze": 6360
+            "or": 21250,
+            "bronze": 6370
           },
           "concept": {
-            "or": 42270,
-            "bronze": 12680
+            "or": 42300,
+            "bronze": 12690
           },
           "cox": {
-            "or": 22350,
-            "bronze": 6700
+            "or": 22380,
+            "bronze": 6710
           },
           "sportive": {
-            "or": 20210,
-            "bronze": 6060
+            "or": 20160,
+            "bronze": 6040
           },
           "van": {
-            "or": 26990,
-            "bronze": 8090
+            "or": 26960,
+            "bronze": 8080
           }
         }
       },
       "neige": {
-        "or": 18840,
-        "bronze": 5650,
+        "or": 18880,
+        "bronze": 5660,
         "vehicules": {
           "bobber": {
-            "or": 14740,
-            "bronze": 4420
+            "or": 14770,
+            "bronze": 4430
           },
           "concept": {
-            "or": 23850,
-            "bronze": 7150
+            "or": 23830,
+            "bronze": 7140
           },
           "cox": {
-            "or": 27780,
-            "bronze": 8330
+            "or": 27840,
+            "bronze": 8350
           },
           "sportive": {
             "or": 14780,
             "bronze": 4430
           },
           "van": {
-            "or": 18840,
-            "bronze": 5650
+            "or": 18880,
+            "bronze": 5660
           }
         }
       }
     },
     "lacets": {
       "sec": {
-        "or": 20090,
-        "bronze": 6020,
+        "or": 20200,
+        "bronze": 6030,
         "vehicules": {
           "bobber": {
-            "or": 18370,
-            "bronze": 5510
+            "or": 18360,
+            "bronze": 5500
           },
           "concept": {
             "or": 39680,
             "bronze": 11900
           },
           "cox": {
-            "or": 13060,
-            "bronze": 3910
+            "or": 13080,
+            "bronze": 3920
           },
           "sportive": {
-            "or": 20090,
-            "bronze": 6020
+            "or": 20200,
+            "bronze": 6030
           },
           "van": {
-            "or": 23330,
-            "bronze": 6990
+            "or": 23340,
+            "bronze": 7000
           }
         }
       },
       "pluie": {
-        "or": 19340,
+        "or": 19360,
         "bronze": 5800,
         "vehicules": {
           "bobber": {
             "or": 18530,
-            "bronze": 5100
+            "bronze": 5360
           },
           "concept": {
-            "or": 37240,
-            "bronze": 11170
+            "or": 37230,
+            "bronze": 11160
           },
           "cox": {
-            "or": 19340,
+            "or": 19360,
             "bronze": 5800
           },
           "sportive": {
             "or": 18430,
-            "bronze": 5520
+            "bronze": 5490
           },
           "van": {
-            "or": 23730,
+            "or": 23720,
             "bronze": 7110
           }
         }
       },
       "neige": {
-        "or": 11330,
-        "bronze": 3390,
+        "or": 11160,
+        "bronze": 3340,
         "vehicules": {
           "bobber": {
-            "or": 8390,
-            "bronze": 2220
+            "or": 8410,
+            "bronze": 1610
           },
           "concept": {
-            "or": 20140,
-            "bronze": 4610
+            "or": 20130,
+            "bronze": 4440
           },
           "cox": {
-            "or": 21230,
-            "bronze": 6360
+            "or": 21250,
+            "bronze": 6110
           },
           "sportive": {
-            "or": 10390,
-            "bronze": 2100
+            "or": 10380,
+            "bronze": 2270
           },
           "van": {
-            "or": 11330,
-            "bronze": 3390
+            "or": 11160,
+            "bronze": 3340
           }
         }
       }
     },
     "descente": {
       "sec": {
-        "or": 102100,
-        "bronze": 30630,
+        "or": 102940,
+        "bronze": 30880,
         "vehicules": {
           "bobber": {
-            "or": 102100,
-            "bronze": 30630
+            "or": 102940,
+            "bronze": 30880
           },
           "concept": {
-            "or": 205640,
-            "bronze": 61690
+            "or": 211000,
+            "bronze": 63300
           },
           "cox": {
-            "or": 70260,
-            "bronze": 21070
+            "or": 70190,
+            "bronze": 21050
           },
           "sportive": {
-            "or": 101130,
-            "bronze": 30330
+            "or": 101280,
+            "bronze": 30380
           },
           "van": {
-            "or": 124980,
-            "bronze": 37490
+            "or": 125030,
+            "bronze": 37500
           }
         }
       },
       "pluie": {
-        "or": 105300,
+        "or": 105320,
         "bronze": 31590,
         "vehicules": {
           "bobber": {
-            "or": 101790,
-            "bronze": 30530
+            "or": 100730,
+            "bronze": 30210
           },
           "concept": {
-            "or": 203410,
-            "bronze": 61020
+            "or": 201450,
+            "bronze": 60430
           },
           "cox": {
-            "or": 105300,
+            "or": 105320,
             "bronze": 31590
           },
           "sportive": {
-            "or": 98060,
-            "bronze": 29410
+            "or": 98250,
+            "bronze": 29470
           },
           "van": {
-            "or": 134140,
-            "bronze": 40240
+            "or": 134190,
+            "bronze": 40250
           }
         }
       },
       "neige": {
-        "or": 94500,
-        "bronze": 28350,
+        "or": 95440,
+        "bronze": 28630,
         "vehicules": {
           "bobber": {
-            "or": 68270,
-            "bronze": 20480
+            "or": 68370,
+            "bronze": 20510
           },
           "concept": {
-            "or": 123280,
-            "bronze": 36980
+            "or": 123230,
+            "bronze": 36960
           },
           "cox": {
-            "or": 138070,
-            "bronze": 41420
+            "or": 139180,
+            "bronze": 41750
           },
           "sportive": {
-            "or": 71020,
-            "bronze": 21300
+            "or": 70830,
+            "bronze": 21240
           },
           "van": {
-            "or": 94500,
-            "bronze": 28350
+            "or": 95440,
+            "bronze": 28630
           }
         }
       }
