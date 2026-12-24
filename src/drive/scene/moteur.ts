@@ -59,6 +59,7 @@ import { driveDebug, type DriveMeasure } from './debug.ts';
 import { Decor, DecorKit, teteLampe } from './decor.ts';
 import { Chevrons } from './chevrons.ts';
 import { LignesDepart } from './lignes.ts';
+import { createReflets } from './reflets.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
 import type { Relief } from './relief.ts';
 import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, type NightUniforms } from './materiaux.ts';
@@ -247,6 +248,8 @@ export class DriveEngine {
   private readonly townGlow: InstancedMesh | null;
   private readonly signAtlas: DataTexture | null;
   private readonly signMaterial: ShaderMaterial | null;
+  /** Traînées des lumières sur le fleuve (cartes à quais). */
+  private readonly reflets: ReturnType<typeof createReflets>;
   private readonly viewProj = new Matrix4();
   private readonly lastCamera = new Vector3();
   private lastCameraId: CameraId | null = null;
@@ -389,6 +392,8 @@ export class DriveEngine {
     this.signAtlas = typeof document === 'undefined' ? null : createSignAtlas();
     this.signMaterial = this.signAtlas ? createSignMaterial(this.signAtlas, this.uniforms.pmbTime, this.profile.fogFar) : null;
     if (this.signMaterial) this.decor.signs = { material: this.signMaterial, rail: this.rail };
+    this.reflets = createReflets(route, this.uniforms.pmbTime, this.profile.fogFar);
+    if (this.reflets) this.decor.root.add(this.reflets);
     // Matières dont la teinte suit le moment : rôles des tronçons, arbres, relief lointain.
     const nuit = {} as Record<MatiereDuJour, Color>;
     for (const m of MATIERES_DU_JOUR) {
@@ -1002,6 +1007,10 @@ export class DriveEngine {
       (this.signMaterial.uniforms.uOn as { value: number }).value = e.neons;
       this.signMaterial.visible = e.neons > 0.001;
     }
+    if (this.reflets) {
+      (this.reflets.material.uniforms.uOn as { value: number }).value = e.lampadaires;
+      this.reflets.visible = e.lampadaires > 0.001;
+    }
   }
 
   /**
@@ -1158,6 +1167,8 @@ export class DriveEngine {
       this.townGlow.dispose();
     }
     this.signMaterial?.dispose();
+    this.reflets?.geometry.dispose();
+    this.reflets?.material.dispose();
     this.signAtlas?.dispose();
     for (const l of this.lampLights) l.dispose();
     this.sun.dispose();

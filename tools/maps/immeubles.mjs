@@ -20,6 +20,9 @@ const RAYONS = 1440;
 const PORTEE = 900;
 /** Ce qui dépasse l'égout (comble, cheminées), m : compté pour être vu, pas pour cacher. */
 const DEPASSE = 5;
+/** Au-delà de cette distance, m, un mur ne compte que s'il dépasse d'au moins cette pente : deux pixels au téléphone. */
+const LOIN = 300;
+const PENTE_LOIN = 0.007;
 
 /**
  * Côtés vus depuis la route. De chaque œil partent des rayons ; un mur tourné vers l'œil est vu si son
@@ -82,7 +85,7 @@ export function cotesVus(batis, yeux) {
           const { egout } = /** @type {{ egout: number }} */ (batis[k]);
           // Extérieur du côté : (dz, −dx) ; tourné vers l'œil quand le rayon entre.
           const entre = dx * /** @type {number} */ (cotes[id + 5]) - dz * /** @type {number} */ (cotes[id + 4]) < 0;
-          if (entre && (egout + DEPASSE - oy) / t > pente) /** @type {Uint8Array} */ (vus[k])[/** @type {number} */ (cotes[id + 1])] = 1;
+          if (entre && (egout + DEPASSE - oy) / t > pente + (t > LOIN ? PENTE_LOIN : 0)) /** @type {Uint8Array} */ (vus[k])[/** @type {number} */ (cotes[id + 1])] = 1;
           pente = Math.max(pente, (egout - oy) / t);
         }
         t0 = t1;
@@ -127,7 +130,9 @@ export function batirImmeubles(liste, maille, yeux) {
   const grille = new Map();
   const batis = liste.map((b, i) => {
     const an = contour(b.an, 0.45);
-    const e = b.annexe || b.h < 6 ? { h: Math.max(2.6, b.h), n: 0 } : etager(b.h);
+    // Bas et assez grand : un rez-de-chaussée avec ses baies ; l'appentis seul reste de pierre nue.
+    const plainpied = !b.annexe && b.h < 5.6 && b.h > 3;
+    const e = plainpied ? { h: REZ, n: 0 } : b.annexe || b.h < 5.6 ? { h: Math.max(2.6, b.h), n: 0 } : etager(b.h);
     const bo = boite([an]);
     for (let x = Math.floor((bo[0] - 1) / C); x <= Math.floor((bo[2] + 1) / C); x += 1)
       for (let z = Math.floor((bo[1] - 1) / C); z <= Math.floor((bo[3] + 1) / C); z += 1) {
@@ -136,7 +141,7 @@ export function batirImmeubles(liste, maille, yeux) {
         if (l) l.push(i);
         else grille.set(k, [i]);
       }
-    return { ...b, an, h: e.h, n: e.n, egout: b.y + e.h, bo };
+    return { ...b, an, h: e.h, n: e.n, plainpied, egout: b.y + e.h, bo };
   });
   /** Bâtiment qui occupe un point, autre que i. @param {number} x @param {number} z @param {number} i */
   const voisin = (x, z, i) => {
@@ -164,6 +169,14 @@ export function batirImmeubles(liste, maille, yeux) {
     const m = maille(cx, cz);
     const g = Math.round(b.graine * 255);
     const pierre = /** @type {const} */ ({ style: 'pierre', teinte: '#c3b79e' });
+    if (b.plainpied) {
+      an.forEach((p, k) => {
+        const q = /** @type {number[]} */ (an[(k + 1) % an.length]);
+        if (vu[k]) extruderPan(m, p, q, b, Math.hypot((q[0] ?? 0) - (p[0] ?? 0), (q[1] ?? 0) - (p[1] ?? 0)), [g, 0, b.boutique ? 255 : 0]);
+      });
+      dalle(m, an, b.egout, { style: 'zinc', teinte: '#6f7882' });
+      return;
+    }
     if (!b.n) {
       volume(m, { an, y0: b.bas, y1: b.egout, mur: pierre, couvert: { style: 'zinc', teinte: '#6f7882' } });
       return;
@@ -189,8 +202,12 @@ export function batirImmeubles(liste, maille, yeux) {
         if (b.devant && L > 5) relief(m, p, q, b, ux, uz);
       } else {
         if (contre < b.egout - 0.6) {
-          m.peindre('#b4a88f', 'uni');
-          m.carre([[p[0] ?? 0, contre - 0.3, p[1] ?? 0], [p[0] ?? 0, b.egout, p[1] ?? 0], [q[0] ?? 0, b.egout, q[1] ?? 0], [q[0] ?? 0, contre - 0.3, q[1] ?? 0]]);
+          // Pignon : un étage dépasse au moins, des fenêtres ; sinon le mur reste nu.
+          if (b.egout - contre > ETAGE) extruderPan(m, p, q, { ...b, bas: contre - 0.3 }, L, [g, b.n * 16, 0]);
+          else {
+            m.peindre('#b4a88f', 'uni');
+            m.carre([[p[0] ?? 0, contre - 0.3, p[1] ?? 0], [p[0] ?? 0, b.egout, p[1] ?? 0], [q[0] ?? 0, b.egout, q[1] ?? 0], [q[0] ?? 0, contre - 0.3, q[1] ?? 0]]);
+          }
         }
         // Souches de cheminées en crête du mur mitoyen, une fois par mur.
         if (b.devant && L > 7 && hasard(Math.round((p[0] ?? 0) + (q[0] ?? 0)), Math.round((p[1] ?? 0) + (q[1] ?? 0))) > 0.2) {

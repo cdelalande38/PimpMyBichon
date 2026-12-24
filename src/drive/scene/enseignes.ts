@@ -232,6 +232,9 @@ export interface SignSpot {
   always?: boolean;
 }
 
+/** Écart entre deux enseignes sur pied, m. */
+export const ECART_PIEDS = 45;
+
 /** Enseignes posées d'un tronçon : leur instance, et les mâts des enseignes sur pied (matrices d'une boîte unité). */
 export interface PlacedSigns {
   signs: InstancedMesh | null;
@@ -246,17 +249,20 @@ const work = { dir: new Vector3(), origin: new Vector3(), n: new Vector3(), q: n
 /**
  * Pose les enseignes sur les façades (`walls`, maillages de murs du tronçon, matrices du monde à
  * jour) le long de `spots`, posées dans le repère du tronçon (`origin`) : un rayon par point et par côté tiré au sort, jusqu'à 42 m de l'axe.
- * Sans façade à portée, une fois sur deux, une enseigne sur pied au bord de la chaussée, tournée
- * vers ceux qui arrivent. Rend l'instance (à ajouter au groupe du tronçon ; sa géométrie est à elle,
+ * Sans façade à portée, une fois sur deux, une enseigne sur pied au bord du trottoir, tournée
+ * vers ceux qui arrivent : jamais là où `libre` la refuse (eau, pelouse), ni à moins de `ECART_PIEDS` m
+ * d'une autre. Deux enseignes ne se touchent pas. Rend l'instance (à ajouter au groupe du tronçon ; sa géométrie est à elle,
  * à libérer avec elle) et les mâts.
  */
-export function placeSigns(walls: Mesh[], spots: readonly SignSpot[], origin: Vector3, material: ShaderMaterial): PlacedSigns {
+export function placeSigns(walls: Mesh[], spots: readonly SignSpot[], origin: Vector3, material: ShaderMaterial, libre: (spot: SignSpot, side: 1 | -1) => boolean = () => true): PlacedSigns {
   const poles: Matrix4[] = [];
   const lights: number[] = [];
   if (spots.length === 0) return { signs: null, poles, lights };
   const mats: Matrix4[] = [];
   const cells: number[] = [];
   const colors: Color[] = [];
+  const pieds: Vector3[] = [];
+  const touche = (p: Vector3) => mats.some((m) => Math.hypot(m.elements[12] - p.x, m.elements[14] - p.z) < SIGN_SIZE.width + 0.6 && Math.abs(m.elements[13] - p.y) < SIGN_SIZE.width);
   for (const spot of spots) {
     const h = hash(spot.s);
     if (!spot.always && h > 0.85) continue;
@@ -271,9 +277,11 @@ export function placeSigns(walls: Mesh[], spots: readonly SignSpot[], origin: Ve
     const hit = walls.length > 0 ? ray.intersectObjects(walls, false)[0] : undefined;
     if (!hit || !hit.face || hit.distance < 4) {
       if (!spot.always && hash(spot.s + 5.3) > 0.5) continue;
-      // Enseigne sur pied : au bord de la chaussée, de biais vers ceux qui arrivent.
-      const edge = spot.width / 2 + 2.4;
+      // Enseigne sur pied : au bord du trottoir, de biais vers ceux qui arrivent.
+      const edge = spot.width / 2 + 2.1;
       const p = spot.point.clone().addScaledVector(work.dir, edge).sub(origin);
+      if (pieds.some((o) => o.distanceTo(p) < ECART_PIEDS) || touche(p) || !libre(spot, side)) continue;
+      pieds.push(p.clone());
       const top = 3.3 + hash(spot.s + 6.1) * 1.2;
       p.y += top;
       work.n.copy(work.dir).multiplyScalar(-0.55).addScaledVector(spot.tangent, -0.85).normalize();
@@ -294,6 +302,7 @@ export function placeSigns(walls: Mesh[], spots: readonly SignSpot[], origin: Ve
     // Une enseigne sur trois se lit de bas en haut (enseigne verticale).
     if (hash(spot.s + 2.3) < 0.33) work.q.multiply(work.q2.setFromAxisAngle(work.z, Math.PI / 2));
     const p = hit.point.clone().addScaledVector(work.n, 0.14).sub(origin);
+    if (touche(p)) continue;
     mats.push(new Matrix4().compose(p, work.q.clone(), work.s));
     cells.push(cell);
     colors.push(new Color(SIGN_COLORS[Math.floor(hash(spot.s + 4.9) * SIGN_COLORS.length) % SIGN_COLORS.length]));

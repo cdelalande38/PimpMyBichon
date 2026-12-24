@@ -370,6 +370,9 @@ export async function fetchMap(id) {
     });
   }
 
+  // Ville au-delà du couloir : les toits de l'horizon (carte.json, « couloir.horizon », m).
+  const horizon = carte.couloir.horizon ? batimentsHorizon(batUniques, plan, (x, z) => index.proche(x, z, carte.couloir.horizon).d, [dl + 10, carte.couloir.horizon], p0[2] ?? 0) : null;
+
   // 6. Lacs et plans d'eau à moins de 3 km du parcours (et non des bassins de quelques mètres) ;
   //    leur altitude vient du relief (le terrain nu est plat sur l'eau), plus bas.
   const lacs = [];
@@ -581,6 +584,7 @@ export async function fetchMap(id) {
     voisines,
     lacs: lacsSortie,
     batiments,
+    ...(horizon ? { horizon } : {}),
     arbres,
     couloir: { pas, suites, dm: zCouloir.map((v) => Math.round((v - (p0[2] ?? 0)) * 10)) },
     lointain: { proche: lointainProche, loin: lointainLoin },
@@ -600,6 +604,26 @@ export async function fetchMap(id) {
       `${arbres.length / 3} arbres candidats · ${(texte.length / 1e6).toFixed(2)} Mo · réseau ${ctx.stats.reseau} requêtes, cache ${ctx.stats.cache}`,
   );
   console.log(`  → ${relative(ROOT, out)}`);
+}
+
+/**
+ * Bâtiments entre deux distances du parcours, réduits à ce qui se voit de loin : hauteur, pied, contour à 2,5 m près.
+ * @param {Array<{ anneau: number[][], hauteur: number | null, zSol: number | null }>} batiments
+ * @param {(p: number[]) => number[]} plan @param {(x: number, z: number) => number} distance
+ * @param {[number, number]} bornes m @param {number} alt altitude de l'origine
+ */
+export function batimentsHorizon(batiments, plan, distance, [pres, loin], alt) {
+  /** @type {Array<{ h: number, z: number, a: number[] }>} */
+  const out = [];
+  for (const b of batiments) {
+    if (b.zSol === null || (b.hauteur ?? 0) < 6) continue;
+    const an = simplifier(b.anneau.map(plan), 2.5).slice(0, -1).map((p) => p.map((v) => Math.round(v)));
+    const d = Math.min(...an.map((p) => distance(p[0] ?? 0, p[1] ?? 0)));
+    if (an.length < 3 || Math.abs(aire(an)) < 60 || d <= pres || d > loin) continue;
+    out.push({ h: arr(b.hauteur ?? 6, 1), z: arr(b.zSol - alt, 1), a: an.flat() });
+  }
+  // Ordre propre aux données, pas à celui des réponses.
+  return out.sort((p, q) => (p.a[0] ?? 0) - (q.a[0] ?? 0) || (p.a[1] ?? 0) - (q.a[1] ?? 0));
 }
 
 /**

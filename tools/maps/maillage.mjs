@@ -158,7 +158,7 @@ export function ecrireGlb(nom, parRole, origine) {
       }
     materials.push({ name: role, ...ROLES[role] });
     const teinte = a.couleur && primitiveTeintee(a, origine, materials.length - 1);
-    meshes.push({ name: `fusion_${role}`, primitives: [teinte ? teinte.primitive : { material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && Float32Array.from(a.uv), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
+    meshes.push({ name: `fusion_${role}`, primitives: [teinte ? teinte.primitive : { material: materials.length - 1, positions, normals: a.normales(), compactNormals: role === 'terrain', uv: a.uv && (role === 'terrain' ? quantifier(a.uv, PAS_UV, () => 0) : Float32Array.from(a.uv)), rebond: a.rebond, indices: Uint32Array.from(a.idx) }] });
     nodes.push({ name: `fusion_${role}`, mesh: meshes.length - 1, ...(teinte ? { scale: [teinte.pas, teinte.pas, teinte.pas] } : {}) });
     nodes[0].children.push(nodes.length - 1);
     triangles += a.triangles;

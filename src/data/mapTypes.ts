@@ -174,6 +174,12 @@ export type MapChunk = {
   shops?: number[];
 };
 
+/** Un fichier du décor permanent. */
+export type PermanentFile = { file: string; triangles: number; portees: Record<string, number> };
+
+/** Nombres par lumière dans `MapRoute.reflets`. */
+export const MAP_REFLET_STRIDE = 4;
+
 /** Nombres par point dans `MapRoute.rail` : x, y, z. */
 export const MAP_RAIL_STRIDE = 3;
 
@@ -227,11 +233,16 @@ export type MapRoute = {
   /** Relief lointain (silhouettes sur le ciel), en un seul fichier dans le repère de la carte. */
   far: { file: string; triangles: number } | null;
   /**
-   * Décor permanent, en un seul fichier chargé avec les premiers tronçons : fleuve, quais, ponts,
-   * immeubles de pierre, repères. `portees` : distance (m) où la brume efface un repère, par nom de nœud ;
-   * les autres nœuds suivent la brume de la route. Absent des cartes sans quais ni repères.
+   * Décor permanent. Avec les premiers tronçons : le fleuve et les repères vus de toute la carte ; puis des
+   * `parts` chargées en approchant (`boite` : x, z, x, z) : quais, ponts, immeubles de pierre, autres repères.
+   * `portees` : distance (m) où la brume efface un repère, par nom de nœud ; les autres nœuds suivent la
+   * brume de la route. Absent des cartes sans quais ni repères.
    */
-  permanent?: { file: string; triangles: number; portees: Record<string, number> };
+  permanent?: PermanentFile & { parts?: Array<PermanentFile & { boite: [number, number, number, number] }> };
+  /** Le terrain porte sa part de pavé (tools/maps/pave.mjs). */
+  pave?: boolean;
+  /** Lumières au bord du fleuve dont la nuit étire le reflet, `MAP_REFLET_STRIDE` nombres chacune : x, z, hauteur sur l'eau, teinte (0xrrggbb). */
+  reflets?: number[];
   /** Niveau du fleuve (m, repère de la carte) : son eau prend le miroir planaire. */
   fleuve?: number;
   /**

@@ -234,6 +234,9 @@ flat varying vec3 vPmbFacade;
 #ifdef PMB_REBOND
 varying vec4 vPmbRebond;
 #endif
+#ifdef PMB_SOL_TERRAIN
+varying float vPmbPave;
+#endif
 #ifdef PMB_QUAI
 attribute vec3 pmbQuai;
 varying vec3 vPmbQuai;
@@ -280,6 +283,10 @@ const VERTEX_BODY = /* glsl */ `
   #endif
   #ifdef PMB_REBOND
   vPmbRebond = _pmbrebond;
+  #endif
+  #ifdef PMB_SOL_TERRAIN
+  // Écrit au 1/64 (tools/maps/pave.mjs) ; sans cet attribut, 0 : de l'herbe.
+  vPmbPave = uv.x / 64.0;
   #endif
   vPmbNormal = mat3( modelMatrix ) * pmbN;
   #ifdef PMB_MAT

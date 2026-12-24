@@ -1,7 +1,8 @@
 // @ts-check
-// Décor permanent d'une carte, chargé une fois pour toute la sortie (permanent.glb) : ce qui se voit
-// d'une rive à l'autre ou de plus loin que les tronçons. Le fleuve d'un seul tenant, les murs des quais,
-// les ponts, les immeubles de pierre rangés par cases de 400 m, et un objet par repère (monument).
+// Décor permanent d'une carte : ce qui se voit d'une rive à l'autre ou de plus loin que les tronçons. Le
+// fleuve d'un seul tenant et les monuments vus de toute la carte (permanent.glb, chargé au départ) ; les
+// murs des quais, les ponts et les immeubles de pierre rangés par cases de 400 m, et les autres repères,
+// chacun dans son fichier (permanent/), chargé en approchant.
 // Tout est déclaré dans carte.json (quais, ponts, bouquinistes, reperes), placé en longitude et latitude.
 
 import { ShapeUtils, Vector2 } from 'three';
@@ -15,6 +16,8 @@ import { Volumes } from './volumes.mjs';
 
 /** Côté d'une case du bâti permanent, m : une case, un appel de dessin. */
 const CASE = 400;
+/** Portée d'un repère à partir de laquelle il se charge au départ, m. */
+const PARTOUT = 2500;
 /** Quais tracés jusqu'à cette distance du parcours, m. */
 const PORTEE_QUAIS = 420;
 
@@ -38,6 +41,22 @@ export function placer(carte, d) {
     return [x, z];
   };
   return { projete, versCarte: (/** @type {number} */ lon, /** @type {number} */ lat) => projete(...proj.forward(lon, lat)) };
+}
+
+/**
+ * Longueurs de l'accès d'un bout de pont, pour chaque écart à l'axe : jusqu'au trottoir du parcours, à 30 m au
+ * plus ; sans parcours en face, une amorce de 5 m.
+ * @param {number[]} us @param {(t: number, u: number) => number} emprise distance au trottoir du parcours, m, à t mètres du bout
+ */
+export function longueursAcces(us, emprise) {
+  const l = us.map((u) => {
+    let t = 0;
+    while (t < 30 && emprise(t, u) > 0) t += 0.5;
+    return t < 30 ? t : NaN;
+  });
+  const connus = l.filter((t) => t === t);
+  const reste = Math.max(5, ...connus);
+  return l.map((t) => (t === t ? t : reste));
 }
 
 /**
@@ -75,23 +94,34 @@ export const surPont = (ponts, x, z, marge = 0) =>
 
 /**
  * Bande qu'occupe la route du parcours sur un pont qu'elle prend : [u0, u1, niveau du trottoir] à chaque t.
- * @param {Pose} p @param {Array<{ p: number[], e: number, ye: number }>} profils
+ * Bords exacts des trottoirs, tracés d'un profil au suivant : la route qui vire au bout du pont n'y laisse pas de vide.
+ * @param {Pose} p @param {Array<{ p: number[], n: number[], e: number, ye: number }>} profils
  */
 export function bandeRoute(p, profils) {
   const D = p.o.largeur / 2;
-  /** @type {Array<{ t: number, u: number, e: number, y: number }>} */
-  const l = [];
-  for (const q of profils) {
-    const [t = 0, u = 0] = dansPont(p, q.p[0] ?? 0, q.p[2] ?? 0);
-    if (t > -8 && t < p.L + 8 && Math.abs(u) < D + 6) l.push({ t, u, e: q.e, y: q.ye });
-  }
-  if (!l.some((q) => Math.abs(q.t - p.L / 2) < 6 && Math.abs(q.u) < D)) return undefined;
-  return (/** @type {number} */ t) => {
-    const v = l.filter((q) => Math.abs(q.t - t) <= 7);
-    if (!v.length) return null;
-    const pres = v.reduce((a, q) => (Math.abs(q.t - t) < Math.abs(a.t - t) ? q : a));
-    return /** @type {[number, number, number]} */ ([Math.min(...v.map((q) => q.u - q.e)), Math.max(...v.map((q) => q.u + q.e)), pres.y - 0.01]);
+  /** Bords gauche et droit : [t, u, t, u, niveau]. */
+  const l = profils.map(({ p: [x = 0, , z = 0], n: [nx = 0, nz = 0], e, ye }) => [...dansPont(p, x - nx * e, z - nz * e), ...dansPont(p, x + nx * e, z + nz * e), ye]);
+  /** @param {number} t @returns {[number, number, number] | null} */
+  const bande = (t) => {
+    /** @type {[number, number, number] | null} */
+    let v = null;
+    for (let i = 1; i < l.length; i += 1) {
+      const [a = 0, b = 0, c = 0, d = 0, ya = 0] = l[i - 1] ?? [];
+      const [e = 0, f = 0, g = 0, h = 0, yb = 0] = l[i] ?? [];
+      // Tronçon hors du pont, ou raccord entre deux passes.
+      if (Math.min(b, d, f, h) > D || Math.max(b, d, f, h) < -D || Math.hypot(e - a, f - b) > 12) continue;
+      for (const [t0 = 0, u0 = 0, t1 = 0, u1 = 0, k0 = 0, k1 = 0] of [[a, b, e, f, 0, 1], [c, d, g, h, 0, 1], [a, b, c, d, 0, 0], [e, f, g, h, 1, 1]]) {
+        if (t0 === t1 || (t - t0) * (t - t1) > 0) continue;
+        const k = (t - t0) / (t1 - t0);
+        const u = u0 + (u1 - u0) * k;
+        const y = ya + (yb - ya) * (k0 + (k1 - k0) * k) - 0.01;
+        v = v ? [Math.min(v[0], u), Math.max(v[1], u), Math.min(v[2], y)] : [u, u, y];
+      }
+    }
+    return v;
   };
+  const milieu = bande(p.L / 2);
+  return milieu && milieu[0] < D && milieu[1] > -D ? bande : undefined;
 }
 
 /**
@@ -103,8 +133,9 @@ export function bandeRoute(p, profils) {
  *   place: ReturnType<typeof placer>,
  *   sol: (x: number, z: number) => number,
  *   distance: (x: number, z: number) => number,
- *   profils: Array<{ p: number[], e: number, ye: number }>,
- * }} c distance : au parcours ; profils : stations de la route (axe, demi-emprise e, niveau du trottoir ye)
+ *   emprise: (x: number, z: number) => number,
+ *   profils: Array<{ p: number[], n: number[], e: number, ye: number }>,
+ * }} c distance : au parcours ; emprise : au bord extérieur de son trottoir ; profils : stations de la route (axe, normale à droite, demi-emprise e, niveau du trottoir ye)
  */
 export function preparerPermanent(c) {
   /** @type {Map<string, Volumes>} */
@@ -120,6 +151,13 @@ export function preparerPermanent(c) {
   const maille = (x, z) => caseDe('case', x, z);
   const eau = new Assembleur();
   let quaisTraces = 0;
+  /** Lanternes des rives, mêmes nombres que les étals. @type {number[][]} */
+  const lanternes = [];
+  /** Lumières au bord du fleuve (route.json, « reflets ») : x, z, hauteur sur l'eau, teinte. @type {number[]} */
+  const reflets = [];
+  const reflet = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {string} */ teinte) => {
+    if (c.quais) reflets.push(Math.round(x * 10) / 10, Math.round(z * 10) / 10, Math.round((y - c.quais.niveau) * 10) / 10, parseInt(teinte.slice(1), 16));
+  };
   /** Instances x, y, z, échelle, cap (+Z vers la rue). @type {number[][]} */
   const etals = [];
   if (c.quais) {
@@ -148,6 +186,12 @@ export function preparerPermanent(c) {
         yb: c.sol(p.b.x + p.dx, p.b.z + p.dz) + 0.02,
         eau: quais.niveau,
         vide: bandeRoute(p, c.profils),
+        reflet,
+        sol: c.sol,
+        acces: (us, bout) => longueursAcces(us, (t, u) => {
+          const l = bout ? p.L + t : -t;
+          return c.emprise(p.a.x + p.dx * l - p.dz * u, p.a.z + p.dz * l + p.dx * u);
+        }),
       });
       m.lumiere = 0;
     }
@@ -155,6 +199,16 @@ export function preparerPermanent(c) {
     const surRoute = (/** @type {number} */ x, /** @type {number} */ z) => surPont(c.ponts, x, z, 25) && c.profils.some((r) => Math.hypot((r.p[0] ?? 0) - x, (r.p[2] ?? 0) - z) < r.e + 0.5);
     const q = tracerQuais(quais, { maille, sol: c.sol, utile: (x, z) => c.distance(x, z) < PORTEE_QUAIS, ouvert: (x, z) => surPont(c.ponts, x, z, 0.1) || surRoute(x, z) });
     quaisTraces = q.longueur;
+    // Une lanterne tous les 32 m derrière le parapet, tournée vers l'eau ; build.mjs ôte celles qui doublent un lampadaire.
+    for (const ligne of q.parapets) {
+      let suivante = 16;
+      for (const s of ligne) {
+        const [x, z] = [s.x + s.nx, s.z + s.nz];
+        if (s.a < suivante || !s.plein || c.emprise(x, z) < 1.5 || c.distance(x, z) > PORTEE_QUAIS || surPont(c.ponts, x, z, 6)) continue;
+        suivante = s.a + 32;
+        lanternes.push([x, c.sol(x, z), z, 1, Math.atan2(-s.nx, -s.nz)]);
+      }
+    }
     // Étals des bouquinistes : 8,6 m de parapet chacun, un tous les 11 m, posés en instances par le tronçon.
     const zones = (c.carte.bouquinistes ?? []).map((/** @type {number[]} */ [lon0 = 0, lat0 = 0, lon1 = 0, lat1 = 0]) => {
       const [x0 = 0, z0 = 0] = c.place.versCarte(lon0, lat0);
@@ -186,19 +240,52 @@ export function preparerPermanent(c) {
       return an;
     }),
   });
+  // Façades illuminées des repères du bord de l'eau : une traînée par tranche de 16 m, aux deux tiers de sa hauteur.
+  if (c.quais) {
+    /** Sommet le plus haut de chaque case. @type {Map<string, number[]>} */
+    const tranches = new Map();
+    for (const { maille: { pos } } of objets)
+      for (let k = 0; k < pos.length; k += 3) {
+        const [x = 0, y = 0, z = 0] = pos.slice(k, k + 3);
+        const cle = `${Math.floor(x / 16)}|${Math.floor(z / 16)}`;
+        if (y > (tranches.get(cle)?.[1] ?? -Infinity)) tranches.set(cle, [x, y, z]);
+      }
+    for (const [x = 0, y = 0, z = 0] of tranches.values()) {
+      const f = c.quais.en(x, z)?.f ?? Infinity;
+      if (f > 0 && f < 90 && y - c.quais.niveau > 14) reflet(x, z, c.quais.niveau + Math.min(60, (y - c.quais.niveau) * 0.66), '#ff9a4a');
+    }
+  }
   return {
     maille,
     emprises,
     etals,
-    mesures: { quais: Math.round(quaisTraces), ponts: c.ponts.length, etals: etals.length, reperes: objets.length },
-    /** Écrit le fichier, une fois les immeubles posés par `maille`. */
+    lanternes,
+    reflets,
+    reflet,
+    mesures: { quais: Math.round(quaisTraces), ponts: c.ponts.length, etals: etals.length, lanternes: lanternes.length, reperes: objets.length },
+    /** Écrit les fichiers, une fois les immeubles posés par `maille`. Le premier se charge au départ. */
     ecrire() {
-      /** @type {Parameters<typeof ecrireObjets>[1]} */
-      const tout = [...cases].filter(([, m]) => m.triangles).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, m]) => ({ nom: k, role: k.startsWith('fer') ? 'treillis' : 'pierre', maille: m }));
-      if (eau.triangles) tout.push({ nom: 'fleuve', role: 'eau', maille: eau });
-      tout.push(...objets);
-      const { bytes, triangles } = ecrireObjets('permanent', tout);
-      return { bytes, triangles, portees: Object.fromEntries(objets.map((o) => [o.nom, o.portee])) };
+      /** @typedef {Parameters<typeof ecrireObjets>[1][0] & { portee?: number }} Objet */
+      /** @type {Map<string, Objet[]>} */
+      const parts = new Map([['permanent.glb', []]]);
+      const ranger = (/** @type {string} */ f, /** @type {Objet} */ o) => {
+        const l = parts.get(f);
+        if (l) l.push(o);
+        else parts.set(f, [o]);
+      };
+      for (const [k, m] of [...cases].sort(([a], [b]) => (a < b ? -1 : 1))) if (m.triangles) ranger(`permanent/${k.replace(/^[a-z]+/, 'case')}.glb`, { nom: k, role: k.startsWith('fer') ? 'treillis' : 'pierre', maille: m });
+      if (eau.triangles) ranger('permanent.glb', { nom: 'fleuve', role: 'eau', maille: eau });
+      for (const o of objets) ranger(o.portee >= PARTOUT ? 'permanent.glb' : `permanent/${o.nom.replace(/_fer$/, '')}.glb`, o);
+      return [...parts].map(([file, l]) => {
+        /** @type {[number, number, number, number]} */
+        const boite = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const { maille: a } of l)
+          for (let i = 0; i < a.pos.length; i += 3) {
+            const [x = 0, z = 0] = [a.pos[i], a.pos[i + 2]];
+            [boite[0], boite[1], boite[2], boite[3]] = [Math.min(boite[0], x), Math.min(boite[1], z), Math.max(boite[2], x), Math.max(boite[3], z)];
+          }
+        return { file, ...ecrireObjets('permanent', l), boite: /** @type {[number, number, number, number]} */ (boite.map(Math.round)), portees: Object.fromEntries(l.flatMap((o) => (o.portee ? [[o.nom, o.portee]] : []))) };
+      });
     },
   };
 }

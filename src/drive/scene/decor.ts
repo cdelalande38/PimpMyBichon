@@ -29,6 +29,7 @@ import {
   NearestFilter,
   PlaneGeometry,
   Quaternion,
+  Raycaster,
   RedFormat,
   ShaderMaterial,
   UnsignedByteType,
@@ -46,7 +47,7 @@ import {
 import type { Rail } from '../contrat.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MAP_INSTANCE_STRIDE, MAP_SHOP_KINDS, MAP_SHOP_STRIDE, type MapChunk, type MapRoute } from '../../data/mapTypes.ts';
+import { MAP_INSTANCE_STRIDE, MAP_SHOP_KINDS, MAP_SHOP_STRIDE, type MapChunk, type MapRoute, type PermanentFile } from '../../data/mapTypes.ts';
 import { ATMOSPHERE_LAYER, NO_MIRROR_LAYER } from '../../render/layers.ts';
 import { createPose } from '../rail.ts';
 import { cyclistes, surPiste } from './cyclistes.ts';
@@ -643,17 +644,31 @@ export class DecorKit {
       shader.uniforms.uHaze = { value: haze };
       shader.uniforms.uHazeMin = this.farHazeMin;
       shader.uniforms.uDay = uniforms.pmbJour;
-      shader.vertexShader = shader.vertexShader.replace(
+      shader.vertexShader = `varying float vVille;\n${shader.vertexShader}`.replace(
         '#include <project_vertex>',
         `#include <project_vertex>
+        // Part de ville (tools/maps/pave.mjs) ; sans cet attribut, 0 : des prés et des bois.
+        vVille = uv.x / 64.0;
         gl_Position.z = ( 0.99985 + 0.00014 * clamp( log2( max( gl_Position.w, 150.0 ) / 150.0 ) / 7.4, 0.0, 1.0 ) ) * gl_Position.w;`,
       );
-      shader.fragmentShader = `uniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\n${BRUIT_DECOR}\n${shader.fragmentShader}`.replace(
+      shader.fragmentShader = `varying float vVille;\nuniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\n${BRUIT_DECOR}\n${shader.fragmentShader}`.replace(
         '#include <opaque_fragment>',
         `float portee = length( vViewPosition );
         float voile = max( smoothstep( 1200.0, 11000.0, portee ) * 0.8, uHazeMin );
         ${aride ? 'vec3 lumiereNue = outgoingLight;' : ''}
-        if ( uDay > 0.0 ) {
+        if ( vVille > 0.5 ) {
+          // Ville : le pavé de près, puis des îlots de zinc et de pierre coupés de rues.
+          vec3 sol = cameraPosition - vViewPosition * mat3( viewMatrix );
+          vec2 p = mat2( 0.9, 0.436, -0.436, 0.9 ) * sol.xz / 19.0;
+          float fin = 1.0 - smoothstep( 0.3, 1.1, length( fwidth( p ) ) );
+          float g = fract( sin( dot( floor( p ), vec2( 41.3, 289.1 ) ) ) * 4375.85 );
+          vec2 f = abs( fract( p ) - 0.5 );
+          vec3 toit = mix( vec3( 0.15, 0.175, 0.205 ), vec3( 0.3, 0.27, 0.22 ), step( 0.64, g ) ) * ( 0.75 + 0.5 * fract( g * 7.3 ) );
+          toit = mix( vec3( 0.18, 0.187, 0.195 ), toit * ( 1.0 - 0.6 * step( 0.4, max( f.x, f.y ) ) ), fin );
+          vec3 ville = mix( vec3( 0.185, 0.178, 0.165 ) * ( 0.8 + 0.4 * pmbNoise( sol.xz * 0.05 ) ), toit, smoothstep( 300.0, 750.0, portee ) );
+          outgoingLight *= ville * mix( 0.12, 1.0, uDay ) / max( diffuse, vec3( 1e-3 ) );
+          voile = mix( voile, max( uHazeMin, 0.88 * smoothstep( 300.0, 5000.0, portee ) ), uDay );
+        } else if ( uDay > 0.0 ) {
           // Pentes rocheuses et versants boisés. La variation de couleur reste
           // calée sur les reliefs réels, même en panoramique ou dans un reflet.
           vec3 terrain = cameraPosition - vViewPosition * mat3( viewMatrix );
@@ -775,6 +790,36 @@ function instanced(data: readonly number[], every: number, geometry: BufferGeome
   return mesh;
 }
 
+/** Vers le bas : ce qu'il y a au pied d'une enseigne. */
+const pied = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+pied.layers.enableAll();
+
+/** Un fichier du décor permanent est demandé à cette distance de l'endroit où il se verrait, m : 4 s à 250 km/h. */
+const AVANCE_FIXE = 280;
+
+/** Un fichier du décor permanent : sa boîte (x, z, x, z), la distance où il se voit, son chargement. */
+interface FichierFixe extends PermanentFile {
+  boite: readonly [number, number, number, number];
+  portee: number;
+  charge: Promise<void> | null;
+  pret: boolean;
+}
+
+/** Fichiers du décor permanent d'une carte ; le premier (fleuve, grands repères) se voit de partout. */
+export function fichiersFixes(route: Pick<MapRoute, 'permanent'>, fogFar: number): FichierFixe[] {
+  const p = route.permanent;
+  if (!p) return [];
+  return [
+    { ...p, boite: [-Infinity, -Infinity, Infinity, Infinity], portee: Infinity, charge: null, pret: false },
+    ...(p.parts ?? []).map((x) => ({ ...x, portee: Math.max(fogFar, ...Object.values(x.portees)) + 30, charge: null, pret: false })),
+  ];
+}
+
+/** Distance d'un point à une boîte (x, z, x, z), m ; 0 dedans. */
+export function distanceBoite(b: readonly [number, number, number, number], x: number, z: number): number {
+  return Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));
+}
+
 export interface DecorStatus {
   /** Tronçons chargés. */
   loaded: number;
@@ -809,8 +854,9 @@ export class Decor {
   private nextCheck = 0;
   private readonly wantedInfo = { route: 0 };
   private readonly nearOnly = new Set<number>();
-  /** Décor permanent de la carte (quais, ponts, immeubles, repères) : son chargement, ses maillages et leur portée. */
-  private fixe: Promise<void> | null = null;
+  /** Décor permanent de la carte (quais, ponts, immeubles, repères) : ses fichiers, leur chargement, ses maillages et leur portée. */
+  private readonly fixes: FichierFixe[];
+  private readonly reliefFixe = createChunkRelief();
   private readonly permanents: Array<{ mesh: Mesh; portee: number; enseignes: boolean }> = [];
   /** Tunnels de la route (météo locale, lampes de voûte). */
   readonly spans: Span[];
@@ -850,6 +896,7 @@ export class Decor {
     this.kit = kit;
     this.profile = profile;
     this.spans = tunnelSpans(route.sections);
+    this.fixes = fichiersFixes(route, profile.fogFar);
     this.root.name = 'sortie_decor';
     // Économie (brume plus proche) : carte d'ombre deux fois moins fine.
     this.ombre = new OmbreDecor(kit.uniforms, profile.fogFar < 600 ? OMBRE_DECOR.size / 2 : OMBRE_DECOR.size);
@@ -877,17 +924,31 @@ export class Decor {
     this.root.add(gltf.scene);
   }
 
-  /** Décor permanent, une fois pour toute la sortie, avant le premier tronçon (ses enseignes se posent sur les façades). */
-  private async loadPermanent(): Promise<void> {
-    const fixe = this.route.permanent;
-    if (!fixe) return;
+  /**
+   * Un fichier du décor permanent, une fois : gardé jusqu'à la fin de la sortie. Les enseignes se posent sur
+   * ses façades : un tronçon attend ceux qu'il touche.
+   */
+  private loadPermanent(fixe: FichierFixe): Promise<void> {
+    fixe.charge ??= this.lirePermanent(fixe).then(
+      () => {
+        fixe.pret = true;
+      },
+      (e: unknown) => {
+        fixe.charge = null;
+        throw e;
+      },
+    );
+    return fixe.charge;
+  }
+
+  private async lirePermanent(fixe: FichierFixe): Promise<void> {
     const gltf = await this.loader.loadAsync(this.base + fixe.file);
     const meshes: Mesh[] = [];
     gltf.scene.traverse((o) => {
       if (o instanceof Mesh) meshes.push(o);
     });
     gltf.scene.updateMatrixWorld(true);
-    const relief = createChunkRelief();
+    const relief = this.reliefFixe;
     for (const o of meshes) {
       const source = o.material as Material;
       const role = source.name;
@@ -942,6 +1003,17 @@ export class Decor {
     const before = this.loaded.size;
     for (const [index, chunk] of this.loaded) if (!this.wanted.includes(index)) this.unload(chunk);
     let complete = true;
+    // Décor permanent : attendu quand il se voit, demandé d'avance quand on s'en approche.
+    for (const f of this.fixes) {
+      if (f.pret) continue;
+      const loin = cx === cx ? distanceBoite(f.boite, cx, cz) - f.portee : 0;
+      if (loin < 0) complete = false;
+      if (loin < AVANCE_FIXE && !f.charge) {
+        this.loadPermanent(f).catch(() => {
+          this.retryAt = performance.now() + 3000;
+        });
+      }
+    }
     for (const index of this.wanted) {
       if (this.loaded.has(index)) continue;
       complete = false;
@@ -995,11 +1067,9 @@ export class Decor {
     const chunk = this.route.chunks[index] as MapChunk;
     this.pending.add(index);
     try {
-      this.fixe ??= this.loadPermanent().catch((e: unknown) => {
-        this.fixe = null;
-        throw e;
-      });
-      const [gltf] = await Promise.all([this.loader.loadAsync(this.base + chunk.file), this.fixe]);
+      const [x0, , z0, x1, , z1] = chunk.box;
+      const touches = this.fixes.filter((f) => f.boite[0] < x1 + 45 && f.boite[2] > x0 - 45 && f.boite[1] < z1 + 45 && f.boite[3] > z0 - 45);
+      const [gltf] = await Promise.all([this.loader.loadAsync(this.base + chunk.file), ...touches.map((f) => this.loadPermanent(f))]);
       if (this.disposed) return;
       this.pending.delete(index);
       if (!this.wanted.includes(index)) {
@@ -1177,7 +1247,7 @@ export class Decor {
     details.push(...instancedMeshes);
     this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...marquises, ...feuxLights, ...lumieresObjets]), details });
     this.status.loaded = this.loaded.size;
-    this.status.complete = this.wanted.every((i) => this.loaded.has(i));
+    this.status.complete = this.wanted.every((i) => this.loaded.has(i)) && !this.fixes.some((f) => f.charge && !f.pret);
     this.collectLamps();
     this.ombre.invalidate();
   }
@@ -1352,7 +1422,35 @@ export class Decor {
     group.updateMatrixWorld(true);
     // L'atlas des tubes, pour les caissons de jour.
     this.kit.signAtlas.value ??= (signs.material.uniforms.uAtlas?.value as Texture | undefined) ?? null;
-    return placeSigns(walls, spots, group.position, signs.material);
+    const terrain = group.getObjectByName('fusion_terrain');
+    return placeSigns(walls, spots, group.position, signs.material, (spot, side) => this.piedLibre(chunk, spot, side, terrain, group.getObjectByName('fusion_eau')));
+  }
+
+  /**
+   * Une enseigne sur pied a-t-elle sa place de ce côté ? Dans la ville, loin des bouts du tronçon (sa voisine est
+   * dans l'autre), jamais côté eau, ni au bord d'une pelouse quand la carte sait dire où est le pavé.
+   */
+  private piedLibre(chunk: MapChunk, spot: SignSpot, side: 1 | -1, terrain: Object3D | undefined, mer: Object3D | undefined): boolean {
+    if (spot.s < chunk.from + 24 || spot.s > chunk.to - 24) return false;
+    if (!this.route.sections.some((x) => x.urban && x.ground === 'sol' && spot.s >= x.from && spot.s < x.to)) return false;
+    const [dx, dz] = [spot.tangent.z * side, -spot.tangent.x * side];
+    const eau = this.relief.waterNear(spot.point.y);
+    // La nappe de la mer passe sous la terre, au-delà du couloir : on n'y regarde pas si loin que pour un fleuve.
+    const portee = this.route.fleuve === undefined ? 60 : 120;
+    for (let d = spot.width / 2 + 3; d < portee; d += 4) {
+      const [x, z] = [spot.point.x + dx * d, spot.point.z + dz * d];
+      if (!(this.relief.ground(x, z) < eau + 0.15)) continue;
+      // Terre au ras de la mer : c'est le contour de l'eau qui tranche.
+      if (spot.point.y > eau + 1 || !mer) return false;
+      pied.ray.origin.set(x, spot.point.y + 30, z);
+      if (pied.intersectObject(mer, true).length) return false;
+    }
+    if (!this.route.pave) return true;
+    if (!terrain) return false;
+    const d = spot.width / 2 + 4;
+    pied.ray.origin.set(spot.point.x + dx * d, spot.point.y + 30, spot.point.z + dz * d);
+    const sol = pied.intersectObject(terrain, true)[0];
+    return (sol?.uv?.x ?? 0) > 32;
   }
 
   private unload(chunk: LoadedChunk): void {

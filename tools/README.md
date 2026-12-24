@@ -438,7 +438,12 @@ vue des captures). Aucun identifiant de carte dans le code.
   - `enseignes` : `mots` (nature de commerce → mot de l'enseigne, pris dans `SIGN_ITEMS`,
     `src/drive/scene/enseignes.ts`, mots génériques seulement) et `poses` (`s`, `cote`, `genre`).
 - **Ville à fleuve et à monuments** : tout ce qui suit est facultatif, placé en longitude et latitude,
-  et part dans un seul fichier, `permanent.glb`, chargé une fois pour toute la sortie.
+  et part dans `permanent.glb` (le fleuve, les repères vus de 2,5 km ou plus : chargé au départ) et
+  dans `permanent/` (un fichier par case de 400 m et par repère : chargé à l'approche, puis gardé).
+  - `"sol": "pave"` : le terrain est pavé hors des parcs et jardins d'OpenStreetMap, et le relief
+    lointain se lit en toits. `couloir.horizon` (m) : bâtiments gardés jusqu'à cette distance de la
+    route, écrits seulement s'ils dépassent ce qui les précède.
+  - `quais.trouees` (`pas`, `largeur`, m) : trouées régulières dans les arbres, entre la route et l'eau.
   - `quais` (`berge` : hauteur en mètres de la berge basse au-dessus de l'eau) : murs verticaux, berge
     pavée et parapet le long des cours d'eau ; le terrain est coupé au pied du parapet, l'eau prend le
     miroir planaire.
@@ -474,7 +479,7 @@ vue des captures). Aucun identifiant de carte dans le code.
   (versionné, 3 Mo au plus) dans le repère de la carte.
 - `npm run maps:build` (`tools/maps/build.mjs`, branché sur predev, prebuild et check) : hors ligne
   et déterministe, écrit `public/assets/maps/<id>/route.json`, `chunks/NNN.glb` et `lointain.glb`
-  et, pour une ville à quais ou à repères, `permanent.glb`
+  et, pour une ville à quais ou à repères, `permanent.glb` et `permanent/`
   (ignorés par git). Le manifeste `public/assets/maps/<id>/map.json` est écrit à la main.
 - `npm run maps:check` (`tools/maps/check.mjs`) : contrat (`src/data/mapTypes.ts`), maillages
   `fusion_<rôle>`, budgets du § 8 (25 000 triangles par tronçon, 150 000 pour cinq tronçons

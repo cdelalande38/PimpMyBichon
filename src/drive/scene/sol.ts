@@ -146,6 +146,9 @@ export const SOL_HEAD = /* glsl */ `
 vec3 pmbSolN = vec3( 0.0 );
 float pmbSolGrain = 0.5;
 float pmbSolLow = 0.5;
+#ifdef PMB_SOL_TERRAIN
+varying float vPmbPave;
+#endif
 #ifdef PMB_SOL
 uniform sampler2D pmbSolEnrobe;
 uniform sampler2D pmbSolDalles;
@@ -363,6 +366,27 @@ export const SOL_SURFACE = /* glsl */ `
     rock *= (0.68+0.58*strate)*mix(vec3(1.06,0.97,0.84),vec3(0.84,0.95,1.09),macro);
     #endif
     diffuseColor.rgb = mix( mix( grass, dirt, dirtM ), rock, rockM );
+    // Ville pavée (tools/maps/pave.mjs) : la part de pavé passe de 0 à 1 en 16 m, 0,5 au bord des pelouses.
+    float rive = ( vPmbPave - 0.5 ) * 16.0;
+    float paveM = clamp( rive / max( px, 0.01 ) + 0.5, 0.0, 1.0 ) * step( 0.001, vPmbPave );
+    if ( paveM > 0.0 ) {
+      // Grandes plages de pavés gris et de dalles blondes, usées par endroits ; bordure de pierre au ras de l'herbe.
+      vec2 r = mat2( 0.906, 0.423, -0.423, 0.906 ) * q;
+      vec4 d = texture( pmbSolDalles, r / pmbSolTuiles.y );
+      vec4 g = texture( pmbSolEnrobe, r / pmbSolTuiles.x );
+      float net = 1.0 - smoothstep( 0.03, 0.14, px );
+      vec2 b = vec2( r.x * 3.2 + 0.5 * mod( floor( r.y * 5.0 ), 2.0 ), r.y * 5.0 );
+      float joint = 1.0 - pmbBox( fract( b.x ), 0.08, 0.92, px * 3.2 ) * pmbBox( fract( b.y ), 0.1, 0.9, px * 5.0 );
+      float gres = ( 1.0 - 0.38 * joint * net ) * mix( 1.0, 0.8 + 0.4 * pmbHash( floor( b ) ), net );
+      float dalle = smoothstep( 0.46, 0.54, pmbNoise( q * 0.021 + 4.1 ) );
+      vec3 sol = lum * mix( 1.3, 1.75, pmbJour ) * mix( vec3( 0.95, 0.95, 0.98 ) * gres, vec3( 1.16, 1.07, 0.92 ) * ( 0.5 + d.b ), dalle );
+      sol *= ( 0.8 + 0.4 * g.b ) * ( 0.8 + 0.4 * macro );
+      sol = mix( sol, lum * vec3( 2.1, 2.0, 1.8 ), pmbBox( rive, -1.0, 0.24, px ) * net );
+      diffuseColor.rgb = mix( diffuseColor.rgb, sol, paveM );
+      t.xy = mix( t.xy, mix( vec2( 0.5 ), d.xy, dalle ), paveM );
+      rockM *= 1.0 - paveM;
+      roughnessFactor = mix( roughnessFactor, 0.86, paveM );
+    }
     if (pmbParc.y > pmbParc.x) {
       // Même repère qu'au montage des postes de plage (littoral.ts).
       vec2 delta = q - pmbLittoral.xy;

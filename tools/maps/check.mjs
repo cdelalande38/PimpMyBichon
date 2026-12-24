@@ -271,7 +271,7 @@ export function nomsInterdits(id, root) {
   }
   const fr = join(pub, 'route.json');
   if (existsSync(fr)) {
-    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.file$|^modeles\.|^climat$|^enseignes\.|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
+    parcourir(JSON.parse(readFileSync(fr, 'utf8')), '', (c) => /^(format|id)$|^chunks\.\d+\.file$|^far\.file$|^permanent\.(parts\.\d+\.)?file$|^modeles\.|^climat$|^enseignes\.|^sections\.\d+\.ground$|^starts\.\d+\.(id|label)$/.test(c), 'route.json');
   }
   for (const f of [join(src, 'carte.json'), join(pub, 'map.json')]) if (existsSync(f)) parcourir(JSON.parse(readFileSync(f, 'utf8')), '', () => true, f);
   if (existsSync(join(src, 'carte.json'))) toponymes.push(readFileSync(join(src, 'carte.json'), 'utf8'));
@@ -354,26 +354,32 @@ export function verifierCarte(id, o = {}) {
   }
   /** @type {ReturnType<typeof maillagesTroncon>} */
   const fixes = [];
-  // Décor permanent (quais, ponts, immeubles de pierre, repères) : un seul fichier, relu comme les autres.
-  if (r.permanent) {
-    const f = join(dir, r.permanent.file);
-    if (!existsSync(f)) erreurs.push(`${r.permanent.file} absent`);
-    else {
-      const octets = new Uint8Array(readFileSync(f));
-      const p = parseGlb(octets);
-      if (!p.ok) erreurs.push(`${r.permanent.file} : ${p.message}`);
-      else {
-        const { json } = p.container;
-        const n = countGeometry(json).triangles;
-        if (n !== r.permanent.triangles) erreurs.push(`${r.permanent.file} : ${n} triangles, ${r.permanent.triangles} annoncés`);
-        const noms = new Set((json.nodes ?? []).map((/** @type {any} */ x) => x.name));
-        for (const m of json.materials ?? []) if (!ROLES.includes(m.name)) erreurs.push(`${r.permanent.file} : rôle « ${m.name} » inconnu`);
-        for (const nom of Object.keys(r.permanent.portees ?? {})) if (!noms.has(nom)) erreurs.push(`${r.permanent.file} : repère « ${nom} » annoncé, absent du fichier`);
-        fixes.push(...maillagesPermanent(octets));
-        notes.push(`${id} : décor permanent ${n} triangles, ${noms.size} objets, ${(statSync(f).size / 1e6).toFixed(2)} Mo`);
-      }
+  // Décor permanent (quais, ponts, immeubles de pierre, repères) : ce qui se charge au départ, puis ses parts.
+  let trianglesFixes = 0;
+  let octetsFixes = 0;
+  for (const part of r.permanent ? [r.permanent, ...(r.permanent.parts ?? [])] : []) {
+    const f = join(dir, part.file);
+    if (!existsSync(f)) {
+      erreurs.push(`${part.file} absent`);
+      continue;
     }
+    const octets = new Uint8Array(readFileSync(f));
+    const p = parseGlb(octets);
+    if (!p.ok) {
+      erreurs.push(`${part.file} : ${p.message}`);
+      continue;
+    }
+    const { json } = p.container;
+    const n = countGeometry(json).triangles;
+    if (n !== part.triangles) erreurs.push(`${part.file} : ${n} triangles, ${part.triangles} annoncés`);
+    const noms = new Set((json.nodes ?? []).map((/** @type {any} */ x) => x.name));
+    for (const m of json.materials ?? []) if (!ROLES.includes(m.name)) erreurs.push(`${part.file} : rôle « ${m.name} » inconnu`);
+    for (const nom of Object.keys(part.portees ?? {})) if (!noms.has(nom)) erreurs.push(`${part.file} : repère « ${nom} » annoncé, absent du fichier`);
+    fixes.push(...maillagesPermanent(octets));
+    trianglesFixes += n;
+    octetsFixes += octets.byteLength;
   }
+  if (r.permanent) notes.push(`${id} : décor permanent ${trianglesFixes} triangles, ${1 + (r.permanent.parts?.length ?? 0)} fichiers, ${(octetsFixes / 1e6).toFixed(2)} Mo`);
   // Chaussée couverte (hors tunnel déclaré) : terrain, bâtiment, ouvrage, autre portion de la route
   // ou relief lointain au-dessus de la chaussée. Aucun point toléré.
   if (Array.isArray(r.rail) && Array.isArray(r.sections)) {

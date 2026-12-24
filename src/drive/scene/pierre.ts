@@ -90,7 +90,8 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     vec3 don = vPmbTeinte.rgb;
     float graine = immeuble ? don.r : pmbHash( floor( vPmbWorld.xz / 37.0 ) );
     float etages = floor( don.g * 255.0 / 16.0 + 0.5 );
-    float y = immeuble ? ( q.y < 4.2 ? q.y / 4.2 : 1.0 + ( q.y - 4.2 ) / 3.2 ) : q.y + 1.0;
+    // Sous le seuil, là où la rue descend : un soubassement nu.
+    float y = immeuble ? ( q.y < 4.2 ? max( q.y, 0.0 ) / 4.2 : 1.0 + ( q.y - 4.2 ) / 3.2 ) : q.y + 1.0;
     float haut = immeuble ? ( q.y < 4.2 ? 4.2 : 3.2 ) : 1.0 / max( length( vec2( dFdx( q.y ), dFdy( q.y ) ) ) / max( length( vec2( dFdx( vPmbWorld.y ), dFdy( vPmbWorld.y ) ) ), 1e-5 ), 1e-3 );
     float etage = floor( y );
     float fy = ( y - etage ) * haut;
@@ -204,10 +205,31 @@ export const PIERRE_FRAGMENT = /* glsl */ `
       t = mix( t, vec3( 0.02 ), baie );
       lum += v * creux * ( 1.0 - plomb ) * ( 1.0 - meneau ) * 0.75;
     } else {
-      // Galerie éclairée d'en bas : la voûte s'éteint vers le haut.
-      t = mix( t, t * 0.4, baie );
-      t = mix( t, t * 0.35, creux );
-      lum += vec3( 1.0, 0.6, 0.28 ) * creux * ( 0.12 + 0.62 * exp( -3.4 * f2.y ) ) * ( 0.4 + eclat );
+      // Mètres par travée et par étage, à l'échelle du pixel : les bois des vitres et les claveaux ont leur vraie taille.
+      vec2 sol = vec2( dot( dFdx( vPmbWorld ).xz, vec2( -nW.z, nW.x ) ), dot( dFdy( vPmbWorld ).xz, vec2( -nW.z, nW.x ) ) );
+      vec2 taille = vec2( length( sol ), length( vec2( dFdx( vPmbWorld.y ), dFdy( vPmbWorld.y ) ) ) ) / vec2( length( vec2( dFdx( q.x ), dFdy( q.x ) ) ), length( vec2( dFdx( q.y ), dFdy( q.y ) ) ) );
+      vec2 g = f2 * taille;
+      float detail = 1.0 - smoothstep( 0.12, 0.6, px );
+      // Pilastres entre les baies, imposte, claveaux.
+      float pilier = ( 0.5 - c.x ) * taille.x;
+      t *= 1.0 + ( 0.2 * pmbBox( pilier, -1.0, 0.36, px ) - 0.36 * pmbBox( pilier, 0.36, 0.5, px ) ) * detail;
+      float imposte = ( c.y - nais ) * taille.y;
+      t *= 1.0 + ( 0.2 * pmbBox( imposte, -0.18, 0.12, px ) - 0.35 * pmbBox( imposte, -0.3, -0.18, px ) ) * ( 1.0 - baie ) * detail;
+      float angle = atan( c.x * taille.x, max( imposte, 0.0 ) ) * 12.0 / 3.14159;
+      t *= 1.0 - 0.28 * cadre * step( nais, c.y ) * ( 1.0 - pmbBox( fract( angle ), 0.06, 0.94, fwidth( angle ) ) ) * detail;
+      // Verrière au fond de la baie : bois tous les 1,1 m, meneaux tous les 3,3 m, traverse à la naissance de l'arc.
+      vec2 pas = vec2( 1.1, 1.5 );
+      vec2 m = abs( fract( g / pas + vec2( 0.5, 0.0 ) ) - 0.5 ) * pas;
+      float bois = max( 1.0 - pmbBox( m.x, 0.035, 9.0, px ), 1.0 - pmbBox( m.y, 0.03, 9.0, px ) );
+      bois = max( bois, 1.0 - pmbBox( abs( fract( g.x / 3.3 + 0.5 ) - 0.5 ) * 3.3, 0.1, 9.0, px ) );
+      bois = max( bois, pmbBox( abs( ( f2.y - nais ) * taille.y ), -1.0, 0.16, px ) );
+      bois = mix( 0.16, bois, detail );
+      float carreau = pmbHash( floor( g / pas + vec2( 0.5, 0.0 ) ) + floor( q ) * 31.0 );
+      t = mix( t, t * 0.42, baie );
+      t = mix( t, mix( vec3( 0.045, 0.056, 0.07 ) * ( 0.75 + 0.5 * carreau ), vec3( 0.2, 0.19, 0.17 ), bois ), creux );
+      lum += vec3( 1.0, 0.6, 0.28 ) * creux * ( 1.0 - 0.8 * bois ) * ( 0.75 + 0.5 * carreau ) * ( 0.16 + 0.55 * exp( -2.2 * f2.y ) ) * ( 0.4 + eclat );
+      pmbGlass = creux * ( 1.0 - bois ) * detail;
+      roughnessFactor = mix( roughnessFactor, 0.12, pmbGlass );
     }
   } else if ( style == ${st.colonnade} ) {
     // Colonnes engagées : fût arrondi, fond sombre baigné d'en bas, entablement.
@@ -307,7 +329,13 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     t *= ( 1.0 - 0.4 * joint * net ) * mix( 1.0, 0.8 + 0.4 * pmbHash( floor( b ) ), net );
     t *= 0.78 + 0.4 * pmbNoise( vPmbWorld.xz * 0.35 );
   } else if ( style == ${st.asphalte} ) {
-    t *= 0.85 + 0.3 * pmbNoise( vPmbWorld.xz * 1.3 );
+    // La teinte de la chaussée du parcours (ROLE_LOOKS, moments.ts) ; u depuis l'axe : une file tous les 3,3 m.
+    t = mix( vec3( 0.06, 0.062, 0.07 ), vec3( 0.105, 0.107, 0.119 ), pmbJour );
+    t *= ( 0.8 + 0.4 * pmbNoise( vPmbWorld.xz * 1.3 ) ) * ( 0.86 + 0.28 * mix( pmbNoise( vPmbWorld.xz * 23.0 ), 0.5, loin ) );
+    float file = abs( fract( q.x / 3.3 + 0.5 ) - 0.5 ) * 3.3;
+    float axe = step( abs( q.x ), 1.0 );
+    float trait = pmbBox( file, -1.0, 0.07, fw.x ) * max( axe, pmbBox( fract( q.y / 9.0 ), 0.0, 0.36, fw.y / 9.0 ) );
+    t = mix( t, vec3( 0.5, 0.49, 0.46 ), trait * 0.85 );
   } else {
     #ifdef PMB_AJOURE
     // Fer à claire-voie : membrures, croisillons, et leur moyenne quand la maille devient plus

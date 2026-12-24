@@ -82,6 +82,7 @@
   },
   "couloir": {
     "demiLargeur": 110,
+    "horizon": 700,
     "pasRelief": 10
   },
   "lointain": {
@@ -157,9 +158,14 @@
     }
   ],
   "quais": {
-    "berge": 2.3
+    "berge": 2.3,
+    "trouees": {
+      "pas": 130,
+      "largeur": 90
+    }
   },
   "bati": "pierre",
+  "sol": "pave",
   "ponts": [
     {
       "id": "iena",
@@ -1652,6 +1658,97 @@
         },
         {
           "boite": [
+            -38.2,
+            0.4,
+            -36.0,
+            1.6
+          ],
+          "a": 20.4,
+          "mur": {
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            -23.4,
+            0.4,
+            -21.2,
+            1.6
+          ],
+          "a": 20.4,
+          "mur": {
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            -8.5,
+            0.4,
+            -6.3,
+            1.6
+          ],
+          "a": 20.4,
+          "mur": {
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            6.3,
+            0.4,
+            8.5,
+            1.6
+          ],
+          "a": 20.4,
+          "mur": {
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            21.2,
+            0.4,
+            23.4,
+            1.6
+          ],
+          "a": 20.4,
+          "mur": {
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            36.0,
+            0.4,
+            38.2,
+            1.6
+          ],
+          "a": 20.4,
+          "mur": {
+            "teinte": "#e6dcc6"
+          }
+        },
+        {
+          "boite": [
+            -51,
+            -2.6,
+            51,
+            1.5
+          ],
+          "de": 5.4,
+          "a": 5.9,
+          "mur": {
+            "style": "uni",
+            "teinte": "#2f3a36"
+          },
+          "couvert": {
+            "style": "verriere",
+            "teinte": "#ffd79a",
+            "travee": 2.2
+          }
+        },
+        {
+          "boite": [
             -53,
             0.8,
             53,
@@ -1737,7 +1834,7 @@
           "toit": "berceau",
           "ht": 15,
           "mur": {
-            "style": "pierre"
+            "style": "fenetres"
           },
           "couvert": {
             "style": "verriere",
@@ -2034,12 +2131,43 @@
             90
           ],
           "pans": 6,
-          "a": 17,
+          "a": 5.8,
           "mur": {
             "style": "arcades",
-            "travee": 4.6,
-            "etage": 8.5
-          },
+            "travee": 2.45,
+            "etage": 5.8
+          }
+        },
+        {
+          "arc": [
+            15,
+            -27,
+            18.8,
+            31,
+            0,
+            90
+          ],
+          "pans": 6,
+          "de": 5.8,
+          "a": 16.2,
+          "mur": {
+            "style": "fenetres",
+            "travee": 2.45,
+            "etage": 5.2
+          }
+        },
+        {
+          "arc": [
+            15,
+            -27,
+            18.3,
+            31.5,
+            0,
+            90
+          ],
+          "pans": 6,
+          "de": 16.2,
+          "a": 17.3,
           "couvert": {
             "style": "zinc"
           }
@@ -2054,12 +2182,43 @@
             180
           ],
           "pans": 6,
-          "a": 17,
+          "a": 5.8,
           "mur": {
             "style": "arcades",
-            "travee": 4.6,
-            "etage": 8.5
-          },
+            "travee": 2.45,
+            "etage": 5.8
+          }
+        },
+        {
+          "arc": [
+            -15,
+            -27,
+            18.8,
+            31,
+            90,
+            180
+          ],
+          "pans": 6,
+          "de": 5.8,
+          "a": 16.2,
+          "mur": {
+            "style": "fenetres",
+            "travee": 2.45,
+            "etage": 5.2
+          }
+        },
+        {
+          "arc": [
+            -15,
+            -27,
+            18.3,
+            31.5,
+            90,
+            180
+          ],
+          "pans": 6,
+          "de": 16.2,
+          "a": 17.3,
           "couvert": {
             "style": "zinc"
           }

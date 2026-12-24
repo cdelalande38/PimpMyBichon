@@ -73,7 +73,7 @@ describe('bords des cartes fabriquées', () => {
       const dir = `${DOSSIER}/${id}`;
       const r = JSON.parse(readFileSync(`${dir}/route.json`, 'utf8')) as MapRoute;
       const maillages = r.chunks.flatMap((c) => maillagesTroncon(lire(`${dir}/${c.file}`), c.origin));
-      if (r.permanent) maillages.push(...maillagesPermanent(lire(`${dir}/${r.permanent.file}`)));
+      for (const p of r.permanent ? [r.permanent, ...(r.permanent.parts ?? [])] : []) maillages.push(...maillagesPermanent(lire(`${dir}/${p.file}`)));
       expect(verifierBords(r, maillages).erreurs).toEqual([]);
       // Lue par le rail : de la place des deux côtés, et la bordure des seuls tronçons urbains.
       const rail = createRail(r);

@@ -166,7 +166,7 @@ describe('ponts', () => {
 
   it('la route du parcours réserve sa bande sur le pont qu’elle prend', () => {
     const p = { o: pont, a: { x: 0, z: 0 }, b: { x: 90, z: 0 }, L: 90, dx: 1, dz: 0 };
-    const profils = Array.from({ length: 40 }, (_, i) => ({ p: [i * 3 - 10, 8, 1], e: 4, ye: 8.1 }));
+    const profils = Array.from({ length: 40 }, (_, i) => ({ p: [i * 3 - 10, 8, 1], n: [0, 1], e: 4, ye: 8.1 }));
     expect(bandeRoute(p, profils)?.(45)).toEqual([-3, 5, 8.09]);
     expect(bandeRoute(p, profils.map((q) => ({ ...q, p: [q.p[0] as number, 8, 40] })))).toBeUndefined();
     expect(surPont([p], 45, 6)).toBe(true);
