@@ -22,7 +22,8 @@
 // vitesse, bornée par le braquage du véhicule) ; l'adhérence (`performance.grip`) borne la courbure
 // obtenue (`courbureTenue` : au-delà, sous-virage, `DriveMotion.slip` monte) ; ψ suit la différence
 // entre cette courbure et celle de la route, e suit ψ (`avanceLibre`). Sans braquer dans un virage,
-// le véhicule va tout droit vers le bord extérieur ; manche lâché, il garde son cap. Au bord
+// le véhicule va vers le bord extérieur ; manche lâché, son cap revient dans l'axe de la route, sans le
+// ramener au milieu (`courbureStable`). Au bord
 // (`bordLibre`, laneLimits moins ce que le cap fait déborder les coins), il frotte : son cap revient le
 // long du bord, il perd de la vitesse (franchement de face, peu en effleurant), jamais d'arrêt net ni
 // de recul. Direction assistée (`assist` vrai) : la même physique, braquée par une aide qui vise la
@@ -194,6 +195,12 @@ export const PILOT = {
      */
     trottoir: { frein: 1.5, haute: 0.14, vitesse: 8, secousse: 0.012, retour: 0.1 },
     slip: { over: 0.6, tau: 0.08, edge: 0.35, edgeGain: 4, edgeSpeed: 8 },
+    /**
+     * Stabilité (24 décembre 2026 : « améliorer la stabilité en drift et en virage, sans que ça fasse tout seul ») : le cap
+     * revient de lui-même dans l'axe de la route en `temps` s, manche au neutre ; manche engagé (`plein` de sa course), il
+     * n'en reste que `virage`, et `glisse` caisse en travers. Rien ne suit la courbe : sans braquer, on sort du virage.
+     */
+    stable: { temps: 0.7, plein: 0.5, virage: 0.55, glisse: 0.7 },
     assist: { lateralTime: 0.6, headingTime: 0.15, yawMax: 0.35 },
     handover: 0.5,
   },
@@ -927,6 +934,16 @@ export function courbureVolant(volant: number, speed: number, grip: number, kind
 /** Le volant (de −1 à 1) qui demande cette courbure (1/m, positive à gauche) : l'inverse de `courbureVolant`. */
 export function volantPour(courbure: number, speed: number, grip: number, kind: 'car' | 'bike'): number {
   return -Math.sign(courbure) * Math.min(1, Math.abs(courbure) / courbureAFond(speed, grip, kind)) ** (1 / exposantVolant(speed));
+}
+
+/**
+ * Stabilité de la direction libre : la courbure (1/m) qui ramène le cap relatif `psi` dans l'axe de la route. Elle ne connaît
+ * ni la courbe de la route ni la place sur la chaussée : tenir le virage reste au joueur.
+ */
+export function courbureStable(volant: number, psi: number, speed: number, glisse: boolean): number {
+  const T = PILOT.free.stable;
+  const engage = Math.min(1, Math.abs(volant) / T.plein);
+  return (-psi * (1 + ((glisse ? T.glisse : T.virage) - 1) * engage)) / (T.temps * Math.max(PILOT.free.slowSpeed, speed));
 }
 
 /** Direction assistée : le placement au manche reste plus doux que le volant autour du neutre. */
@@ -1697,7 +1714,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         const returning = Math.abs(want) < Math.abs(volant) && want * volant >= 0;
         volant += (want - volant) * (1 - Math.exp(-h / (returning ? PILOT.free.tauOut : PILOT.free.tauIn)));
         if (Math.abs(volant) < 1e-4 && want === 0) volant = 0;
-        kCmd = courbureVolant(volant, speed, performance.grip, kind);
+        kCmd = courbureVolant(volant, speed, performance.grip, kind) + courbureStable(volant, free.psi, speed, glisseCote !== 0);
       }
       if (!recul) pasCoupDeFrein(h, input, speed, kRoad, input.assist === true, kind === 'bike');
       else appui = -1;

@@ -11,6 +11,7 @@ import type { DriveInput, DrivePerformance, Rail } from '../../src/drive/contrat
 import {
   bordLibre,
   courbureBraquage,
+  courbureStable,
   courbureTenue,
   courbureVolant,
   createEtatLibre,
@@ -190,7 +191,7 @@ describe('direction libre dans le pilote', () => {
     expect(pilot.contact).toBe(0);
   });
 
-  it('le manche braque : à gauche le véhicule part à gauche, lâché il garde son cap (il ne se recentre pas)', () => {
+  it('le manche braque : à gauche le véhicule part à gauche ; lâché, son cap revient dans l’axe sans le ramener au milieu', () => {
     const rail = createRail(makeRoute([{ line: 3000 }], 14));
     const pilot = createPilot(rail);
     lancer(pilot, kind, 15);
@@ -199,10 +200,37 @@ describe('direction libre dans le pilote', () => {
     const yaw = pilot.motion.yaw ?? 0;
     expect(yaw).toBeGreaterThan(0.01);
     expect(pilot.motion.steer ?? 0).toBeGreaterThan(0);
-    // Lâché : le volant revient au neutre en douceur, le cap reste (le véhicule continue de s'écarter).
+    // Lâché : le cap s'efface en douceur, jamais de l'autre côté ; la place prise sur la chaussée reste.
     for (let i = 0; i < 30; i += 1) pilot.step(DT, main(0.4, 0), kind);
-    expect(pilot.motion.yaw ?? 0).toBeGreaterThan(yaw * 0.9);
+    expect(pilot.motion.yaw ?? 0).toBeLessThan(yaw * 0.8);
+    for (let i = 0; i < 240; i += 1) {
+      pilot.step(DT, main(0.4, 0), kind);
+      expect(pilot.motion.yaw ?? 0).toBeGreaterThan(-1e-3);
+    }
+    expect(pilot.motion.yaw ?? 0).toBeLessThan(0.01);
     expect(pilot.motion.offset).toBeGreaterThan(o + 0.2);
+    expect(pilot.contact).toBe(0);
+  });
+
+  it('la stabilité ne prend pas le virage : manche au neutre, on touche le bord extérieur en quelques dizaines de mètres', () => {
+    for (const rayon of [40, 80, 150]) {
+      const rail = createRail(makeRoute([{ line: 200 }, { arc: rayon, turn: 170 / rayon }, { line: 200 }], 9));
+      const pilot = createPilot(rail);
+      pilot.reset(195);
+      pilot.motion.speed = 18;
+      while (pilot.contact === 0 && pilot.motion.s < 370) pilot.step(DT, main(0.4, 0), kind);
+      expect(pilot.contact, `rayon ${rayon} m`).not.toBe(0);
+      expect(pilot.motion.s - 200, `rayon ${rayon} m`).toBeLessThan(90);
+    }
+  });
+
+  it('la stabilité laisse au manche plus de quatre cinquièmes de sa force, et rien quand le cap est droit', () => {
+    for (const vitesse of [8, 15, 22, 30]) {
+      expect(courbureStable(1, 0, vitesse, false)).toBeCloseTo(0, 9);
+      const fond = Math.abs(courbureVolant(1, vitesse, 6, 'car'));
+      expect(courbureStable(1, 0.1, vitesse, false)).toBeLessThan(0);
+      expect(Math.abs(courbureStable(1, 0.1, vitesse, false))).toBeLessThan(0.2 * fond);
+    }
   });
 
   it('virage raté sans braquer : tout droit vers le bord extérieur, il frotte, le bord le ralentit ; jamais hors de la chaussée', () => {

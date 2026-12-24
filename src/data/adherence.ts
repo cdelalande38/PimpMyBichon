@@ -108,7 +108,7 @@ export const FREINAGE = { avant: 0.4, arriere: 0.3 } as const;
  *   frôlement : la caisse glisse le long, la glisse continue.
  */
 export const SURVIRAGE = {
-  equilibre: 1.08,
+  equilibre: 1.2,
   report: 0.8,
   reportTau: 0.2,
   reportMax: 0.1,
@@ -175,7 +175,7 @@ export const DRIFT = {
   virage: 2.5,
   braquage: 1.5,
   expo: 1,
-  ressort: { pulsation: 4.5, amortissement: 0.75 },
+  ressort: { pulsation: 5.3, amortissement: 1 },
   fin: 0.1,
   lache: 1,
   transmission: { propulsion: 1, integrale: 0.75, traction: 0.3 } satisfies Record<Transmission, number>,
