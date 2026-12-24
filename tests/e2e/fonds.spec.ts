@@ -118,14 +118,14 @@ test.describe('fonds des écrans de chargement', () => {
     await fondAffiche(ecran, 'paysage');
   });
 
-  test('au chargement d’une sortie : le fond de chaque carte, le texte lisible ; sans image, l’écran d’aujourd’hui', async ({ page }) => {
-    test.setTimeout(540_000);
-    // La route se lit (le menu y prend les départs), les tronçons n'arrivent pas : le chargement reste.
-    await page.route('**/assets/maps/*/chunks/**', () => undefined);
-    const avecFond = CARTES.map((carte, index) => ({ carte, index })).filter(({ carte }) => aUnFond(carte.id));
-    expect(avecFond.length, 'au moins une carte a un fond').toBeGreaterThan(0);
-    await openApp(page);
-    for (const { carte, index } of avecFond) {
+  // Une carte par test : toutes à la suite, la CI dépassait ses neuf minutes (24 décembre 2026, cinq cartes).
+  const avecFond = CARTES.map((carte, index) => ({ carte, index })).filter(({ carte }) => aUnFond(carte.id));
+  for (const { carte, index } of avecFond) {
+    test(`au chargement d’une sortie, ${carte.name} : son fond, le texte lisible`, async ({ page }) => {
+      test.setTimeout(240_000);
+      // La route se lit (le menu y prend les départs), les tronçons n'arrivent pas : le chargement reste.
+      await page.route('**/assets/maps/*/chunks/**', () => undefined);
+      await openApp(page);
       await openEntry(page, ENTREE_SORTIE);
       await pickMap(page, index);
       await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
@@ -134,7 +134,14 @@ test.describe('fonds des écrans de chargement', () => {
       await releverLesDeux(page, ecran, carte.id);
       await page.goBack();
       await expect(ecran).toHaveCount(0, { timeout: 30_000 });
-    }
+    });
+  }
+
+  test('au chargement d’une sortie, sans image : l’écran d’aujourd’hui', async ({ page }) => {
+    test.setTimeout(240_000);
+    expect(avecFond.length, 'au moins une carte a un fond').toBeGreaterThan(0);
+    await page.route('**/assets/maps/*/chunks/**', () => undefined);
+    await openApp(page);
 
     // Sans image : l'écran d'aujourd'hui, sur son fond uni.
     await page.route('**/assets/maps/*/fond-*', (route) => route.abort());
