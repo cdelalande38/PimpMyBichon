@@ -36,7 +36,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: {
       // Machines sans carte graphique (CI) : WebGL en rendu logiciel.
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      // La lecture sans geste est permise d'office : sinon elle dépend de qui arrive le premier, l'app ou un script de Playwright.
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
     },
   },
   projects: [{ name: 'telephone', use: { browserName: 'chromium' } }],

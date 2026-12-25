@@ -306,9 +306,9 @@ test('réglage « Lecture automatique » coupé : rien ne démarre après un imp
 type Policy = 'geste exigé' | 'lecture libre';
 
 /**
- * Le Chromium piloté par Playwright laisse toujours jouer sans geste (ses propres scripts comptent
- * comme des gestes, et le drapeau --autoplay-policy n'y change rien) : on reproduit la règle du
- * téléphone en refusant play() tant que la page n'a reçu aucun vrai appui ni aucune touche.
+ * Le Chromium des parcours laisse jouer sans geste (`--autoplay-policy`, playwright.config.ts), et les scripts de
+ * Playwright comptent comme des gestes : on reproduit la règle du téléphone en refusant play() tant que la page n'a
+ * reçu aucun vrai appui ni aucune touche.
  */
 async function applyPolicy(page: Page, policy: Policy): Promise<void> {
   if (policy === 'lecture libre') return;
@@ -706,7 +706,8 @@ async function expectMiniFits(page: Page): Promise<void> {
     if (box) expect(overlaps(mini, box), `recouvre ${name}`).toBe(false);
   }
   // L'étiquette se tait quand le menu nomme déjà le véhicule (audit des menus, A4).
-  const tag = (await page.locator('.tag').count()) > 0 ? await page.locator('.tag').boundingBox() : null;
+  // Elle peut disparaître entre deux mesures : on ne l'attend pas.
+  const tag = await page.locator('.tag').boundingBox({ timeout: 1_000 }).catch(() => null);
   if (tag) expect(overlaps(mini, tag), 'recouvre l’étiquette du véhicule').toBe(false);
   for (const button of await page.locator('.radio-mini button').all()) {
     const box = (await button.boundingBox())!;
