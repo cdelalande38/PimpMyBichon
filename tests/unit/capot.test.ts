@@ -60,10 +60,12 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(declared).toEqual(['cox']);
     expect(posteCapot(car('cox'))?.mount.lid).toBe('capot_moteur');
     expect(posteCapot(car('cox'))?.mount.carries).toEqual(['aileron']);
-    for (const id of ['van', 'concept', 'bobber', 'sportive']) expect(moteurPose(car(id))).toBeNull();
+    for (const id of ['van', 'quatre-quatre', 'concept', 'bobber', 'sportive']) expect(moteurPose(car(id))).toBeNull();
+    // Le buggy n'a pas de capot moteur : son moteur est à l'air libre, toujours posé.
+    expect(moteurPose(car('buggy'))?.pose.apparent).toBe(true);
     const posed = moteurPose(car('cox'));
     expect(posed?.famille.id).toBe('quatre-a-plat');
-    expect(posed?.pose).toEqual({ position: [-1.6, -0.21, 0], yaw: 0, scale: 0.84 });
+    expect(posed?.pose).toEqual({ position: [-1.6, -0.21, 0], yaw: 0, scale: 0.84, apparent: false });
   });
 
   it('ce que le build pose sur le capot : l’origine, le vitré, la dépose ; une option inconnue retombe sur l’origine', () => {
@@ -102,6 +104,8 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(check({ position: [-1.6, -0.2, 0] }, null).join()).toContain('engine.model');
     expect(check({ position: [-1.6, -0.2] }).join()).toContain('engine.pose.position');
     expect(check({ position: [-1.6, -0.2, 0], scale: 2 }).join()).toContain('engine.pose.scale');
+    expect(check({ position: [-1.6, -0.2, 0], apparent: true })).toEqual([]);
+    expect(check({ position: [-1.6, -0.2, 0], apparent: 'oui' }).join()).toContain('engine.pose.apparent');
     expect(check({ position: [-1.6, -0.2, 0], roll: 3 }).join()).toContain('engine.pose.roll');
   });
 });

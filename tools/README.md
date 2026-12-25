@@ -382,6 +382,7 @@ vue des captures). Aucun identifiant de carte dans le code.
     Ils écrivent `courses.json` et `drift.json` à côté du manifeste : sans eux, pas de médailles. À refaire
     chaque fois que le tracé, la largeur ou un départ change. `courses:temps -- --rodeo` ne refait que les temps
     des lignes droites (quelques secondes).
+    Pour un véhicule neuf, `courses:drift -- --ajouter <id,id>` ne calcule que lui et garde les paliers des autres.
 11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>`. La
     vignette du menu en sort : `node tools/captures/catalogue.mjs` écrit `src/ui/catalogue/lieu-<id>.webp`.
 12. **Verser** : `carte.json`, `donnees.json`, `map.json`, `courses.json`, `drift.json`, les deux fonds et la vignette. `brut/`,

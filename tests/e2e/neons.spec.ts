@@ -252,14 +252,16 @@ test.describe('néons', () => {
 test.describe('néons : captures de revue', () => {
   test.skip(!CAPTURES, 'captures de revue : PMB_CAPTURES_NEONS=<dossier>');
 
-  test('au garage, les cinq véhicules néons allumés ; le concept en paysage', async ({ page }) => {
+  test('au garage, tous les véhicules néons allumés ; le concept en paysage', async ({ page }) => {
     test.setTimeout(600_000);
     await openApp(page);
     await waitForScene(page);
     const poses: Array<[string, string[]]> = [
       ['concept', ['avant', 'flancs', 'arriere', 'roues']],
       ['cox', ['avant', 'flancs', 'arriere', 'roues']],
+      ['buggy', ['avant', 'flancs', 'arriere', 'roues']],
       ['van', ['avant', 'flancs', 'arriere', 'roues']],
+      ['quatre-quatre', ['avant', 'flancs', 'arriere', 'roues']],
       ['sportive', ['cadre', 'roues']],
       ['bobber', ['cadre', 'roues']],
     ];

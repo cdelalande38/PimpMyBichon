@@ -115,8 +115,9 @@ export function useCapotScene(prepared: Prepared, vehicle: VehicleManifest, inva
     };
   }, [garage, rig, vehicle.id]);
 
-  // Le moteur : visible dès que le capot quitte sa place d'origine fermée.
-  const engineWanted = rig !== null && (style !== null || wantOpen || !shut);
+  // Le moteur : visible dès que le capot quitte sa place d'origine fermée ; à l'air libre, toujours.
+  const apparent = vehicle.engine?.pose?.apparent === true;
+  const engineWanted = apparent || (rig !== null && (style !== null || wantOpen || !shut));
   const moteur = useMoteurPose(prepared.wheels.body, vehicle, engineWanted, bodyEnv, invalidate);
 
   // Changement d'option (vitré, déposé) ou demande d'ouverture : posé tout de suite ; l'animation suit.
@@ -181,15 +182,17 @@ export function useCapotScene(prepared: Prepared, vehicle: VehicleManifest, inva
   useEffect(() => {
     const stage = gl.domElement.closest<HTMLElement>(`.${stageClass}`);
     if (!stage) return undefined;
-    if (!rig) {
+    if (!rig && !apparent) {
       clearStage(stage);
       return undefined;
     }
-    stage.dataset.capot = wantOpen ? 'ouvert' : 'ferme';
-    stage.dataset.capotOption = style ?? 'origine';
+    if (rig) {
+      stage.dataset.capot = wantOpen ? 'ouvert' : 'ferme';
+      stage.dataset.capotOption = style ?? 'origine';
+    }
     stage.dataset.moteurPose = moteur.famille ?? 'aucun';
     return () => clearStage(stage);
-  }, [gl, stageClass, rig, wantOpen, style, moteur.famille]);
+  }, [gl, stageClass, rig, apparent, wantOpen, style, moteur.famille]);
 
-  return { signature: rig ? `${style ?? 'origine'}:${wantOpen ? 'ouvert' : 'ferme'}:${shut ? 'repos' : 'leve'}:${moteur.visible ? 'moteur' : ''}` : '' };
+  return { signature: rig ? `${style ?? 'origine'}:${wantOpen ? 'ouvert' : 'ferme'}:${shut ? 'repos' : 'leve'}:${moteur.visible ? 'moteur' : ''}` : moteur.visible ? 'moteur' : '' };
 }

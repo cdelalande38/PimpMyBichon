@@ -10,6 +10,13 @@
       "couleur": "#e8d6a4"
     },
     {
+      "id": "zaza",
+      "nom": "Zaza des Dunes",
+      "phrase": "Du sable dans les baquets, et le sourire.",
+      "vehicule": "buggy",
+      "couleur": "#1fa79a"
+    },
+    {
       "id": "lulu",
       "nom": "Lulu Poignée",
       "phrase": "Elle passe les virages en chantant.",
@@ -36,6 +43,13 @@
       "phrase": "Elle a dessiné sa voiture elle-même.",
       "vehicule": "concept",
       "couleur": "#a55cff"
+    },
+    {
+      "id": "gege",
+      "nom": "Gégé Caillasse",
+      "phrase": "Là où la route s’arrête, il met les gaz.",
+      "vehicule": "quatre-quatre",
+      "couleur": "#d98a2b"
     }
   ],
   "niveaux": [

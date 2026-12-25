@@ -4,7 +4,7 @@
 // prémultiplié), retour de flammes au garage (crache), règle commune d'une option posée sans être acquise.
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, type Material } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, type Material, type Object3D, type Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { FLAMMES_LIMITES, LIGNES_ECHAPPEMENT, type RetourFlammes } from '../../src/data/echappement.ts';
@@ -23,14 +23,15 @@ interface VehicleModelModule {
   prepare: (source: Group, vehicle: VehicleManifest) => { root: Group };
 }
 interface DriveModule {
-  prepareForDrive: (source: Group, vehicle: VehicleManifest) => { prepared: { root: Group }; tails: MeshStandardMaterial[] };
+  prepareForDrive: (source: Group, vehicle: VehicleManifest) => { prepared: { root: Group }; phares: Vector3[]; tails: MeshStandardMaterial[] };
+  centresPhares: (root: Object3D, vehicle: Pick<VehicleManifest, 'kind' | 'lights'>) => Vector3[];
 }
 interface NonAcquisModule {
   phraseNonAcquise: (label: string, prix: number | null | undefined) => string;
   nomNonAcquis: (label: string, prix: number | null | undefined) => string;
 }
 const { prepare } = (await import(/* @vite-ignore */ '../../src/scene/vehicle/VehicleModel.tsx')) as VehicleModelModule;
-const { prepareForDrive } = (await import(/* @vite-ignore */ '../../src/drive/scene/vehicule.tsx')) as DriveModule;
+const { centresPhares, prepareForDrive } = (await import(/* @vite-ignore */ '../../src/drive/scene/vehicule.tsx')) as DriveModule;
 const { phraseNonAcquise, nomNonAcquis } = (await import(/* @vite-ignore */ '../../src/ui/nonAcquis.tsx')) as NonAcquisModule;
 
 const luminance = ([r, g, b]: [number, number, number]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -128,6 +129,40 @@ describe('voyants de l’habitacle hors des réglages des phares', () => {
     expect((voyant.material as MeshStandardMaterial).emissiveIntensity).toBe(10);
     disposeLightsRig(rig);
   });
+
+  it('lights.accessory : la rampe de toit prend la couleur des phares, les faisceaux partent des phares', () => {
+    const lights = { ...DEFAULT_LIGHTS, accessory: ['rampe'] };
+    const problems: string[] = [];
+    checkLights(lights, problems);
+    expect(problems).toEqual([]);
+    checkLights({ ...lights, accessory: 'rampe' }, problems);
+    expect(problems).toHaveLength(1);
+
+    const lamp = new MeshStandardMaterial({ name: 'lamp', emissive: '#ffffff', emissiveIntensity: 3 });
+    const optique = (y: number, z: number) => {
+      const mesh = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), lamp);
+      mesh.position.set(1, y, z);
+      return mesh;
+    };
+    const scene = new Group();
+    const rampe = new Group();
+    rampe.name = 'rampe';
+    const projecteur = optique(2, 0.4);
+    rampe.add(projecteur);
+    const phares = [optique(0.8, -0.6), optique(0.8, 0.6)] as const;
+    scene.add(rampe, ...phares);
+    const owned: Material[] = [];
+    expect(separerVoyants(scene, { lights }, owned)).toBe(1);
+    expect(projecteur.material).not.toBe(phares[0].material); // à part : la fusion par matière ne les mêle pas
+    const rig = createLightsRig(scene, lights, { front: true, rear: true });
+    applyLights(rig, resolvePhares({ parts: { phares: 'violet' } }));
+    expect(hex(phares[0].material, 'emissive')).not.toBe('#ffffff');
+    expect(hex(projecteur.material, 'emissive')).toBe(hex(phares[0].material, 'emissive'));
+    scene.updateMatrixWorld(true);
+    expect(centresPhares(scene, { kind: 'car', lights }).map((c) => c.y)).toEqual([expect.closeTo(0.8, 5), expect.closeTo(0.8, 5)]);
+    disposeLightsRig(rig);
+    for (const material of owned) material.dispose();
+  });
 });
 
 /** Un GLB du dépôt, sans ses textures (KTX2, illisibles hors navigateur). */
@@ -195,6 +230,7 @@ describe('voyants des modèles du catalogue', () => {
       const drive = prepareForDrive(source, vehicle);
       expect(drive.tails.length).toBeGreaterThan(0);
       for (const tail of drive.tails) expect(isVoyant(tail)).toBe(false);
+      expect(drive.phares.map((centre) => centre.y < 1.2), 'faisceaux à hauteur des phares').toEqual([true, true]);
     }, 60_000);
   }
 });

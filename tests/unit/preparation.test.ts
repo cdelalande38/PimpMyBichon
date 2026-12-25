@@ -39,11 +39,15 @@ describe('pneus : comportement en données', () => {
       const origine = WHEEL_CATALOGUE.tires.find((tire) => tire.id === fit.tire)!;
       for (const meteo of METEOS) {
         const ratios = WHEEL_CATALOGUE.tires.map((tire) => tire.tenue[meteo] / origine.tenue[meteo]);
+        // Un pneu d'origine à un bout de la gamme (tout-terrain) voit l'autre bout : l'écart permis par src/data/wheels.ts.
+        // Le slick y gagne 19 % au sec et en perd 22 sur la neige.
+        const bout = ratios.every((r) => r >= 1) || ratios.every((r) => r <= 1);
+        const ecart = bout ? (1 + PREPARATION.ecartPneu) ** 2 - 1 : PREPARATION.ecartPneu;
         for (const r of ratios) {
-          expect(r, `${vehicle.id} ${meteo}`).toBeLessThanOrEqual(1 + PREPARATION.ecartPneu + 1e-9);
-          expect(r, `${vehicle.id} ${meteo}`).toBeGreaterThanOrEqual(1 - PREPARATION.ecartPneu - 1e-9);
+          expect(r, `${vehicle.id} ${meteo}`).toBeLessThanOrEqual(1 + ecart + 1e-9);
+          expect(r, `${vehicle.id} ${meteo}`).toBeGreaterThanOrEqual(1 - ecart - 1e-9);
         }
-        expect(Math.max(...ratios), `${vehicle.id} ${meteo}`).toBeGreaterThanOrEqual(1.05);
+        if (!ratios.every((r) => r <= 1)) expect(Math.max(...ratios), `${vehicle.id} ${meteo}`).toBeGreaterThanOrEqual(1.05);
       }
     }
   });

@@ -47,7 +47,7 @@ import { resolvePaints, useBuilds } from '../../state/builds.ts';
 import { createBeam, createGlare } from './ciel.ts';
 import { HEADLIGHT } from './materiaux.ts';
 import { lightsOf, lightNamed, routeLight } from '../../data/phares.ts';
-import { isVoyant, tintAdditive, useVehicleLights } from '../../scene/vehicle/phares.ts';
+import { isVoyant, porteFaisceau, tintAdditive, useVehicleLights } from '../../scene/vehicle/phares.ts';
 import { useEchappementSortie } from './flammes.ts';
 import { useNeonsSortie } from './neons.ts';
 import { useHabitacle } from '../../scene/vehicle/habitacle.ts';
@@ -257,7 +257,7 @@ interface DrivePrepared {
 }
 
 /** Centre des optiques hautes dans le repère du véhicule. Les antibrouillards
- * sous le pare-chocs et les voyants ne doivent pas déplacer les halos. */
+ * sous le pare-chocs, les voyants et une rampe de toit ne doivent pas déplacer les halos. */
 export function centresPhares(root: Object3D, vehicle: Pick<VehicleManifest, 'kind' | 'lights'>): Vector3[] {
   const bike = vehicle.kind === 'bike';
   const names = lightsOf(vehicle).front;
@@ -265,7 +265,7 @@ export function centresPhares(root: Object3D, vehicle: Pick<VehicleManifest, 'ki
   const point = new Vector3();
   const sources: Mesh[] = [];
   root.traverse((o) => {
-    if (o instanceof Mesh && !Array.isArray(o.material) && !isVoyant(o.material) && lightNamed(o.material.name, names)) sources.push(o);
+    if (o instanceof Mesh && !Array.isArray(o.material) && porteFaisceau(o.material) && lightNamed(o.material.name, names)) sources.push(o);
   });
   const haut = boxes.map(() => -Infinity);
   for (const passe of [0, 1]) {

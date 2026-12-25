@@ -16,7 +16,8 @@
 // sur dix autres parcours que ceux du calage. Rien n'est téléchargé.
 //
 // Options : --carte <id> (une seule carte), --verifier (n'écrit rien, dit si les fichiers sont à jour), --fils <n> (cas
-// calculés en même temps, la moitié des cœurs par défaut ; le résultat n'en dépend pas).
+// calculés en même temps, la moitié des cœurs par défaut ; le résultat n'en dépend pas), --ajouter <id,id> (ne calcule que
+// ces véhicules et garde les paliers déjà écrits des autres : pour un véhicule neuf, si ni la route ni la conduite n'ont changé).
 // Les modules de l'app (TypeScript) sont chargés par Vite (aucune dépendance de plus).
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,6 +32,7 @@ const args = process.argv.slice(2);
 const seule = args.includes('--carte') ? args[args.indexOf('--carte') + 1] : null;
 const verifier = args.includes('--verifier');
 const fils = args.includes('--fils') ? Number(args[args.indexOf('--fils') + 1]) : Math.max(1, Math.floor(availableParallelism() / 2));
+const ajoutes = args.includes('--ajouter') ? /** @type {string} */ (args[args.indexOf('--ajouter') + 1]).split(',') : null;
 const METEOS = /** @type {const} */ (['sec', 'pluie', 'neige']);
 
 /** Arrondi à la dizaine. */
@@ -117,6 +119,8 @@ function servir() {
 }
 
 async function principal() {
+  const inconnus = (ajoutes ?? []).filter((id) => !VEHICLES.some((/** @type {any} */ v) => v.id === id));
+  if (inconnus.length > 0) throw new Error(`--ajouter : véhicule inconnu, ${inconnus.join(', ')}`);
   let ecarts = 0;
   let fautes = 0;
   const ouvriers = Array.from({ length: fils }, () => new Worker(fileURLToPath(import.meta.url)));
@@ -149,6 +153,9 @@ async function principal() {
       continue;
     }
     const { route, pilotes } = prete;
+    const out = join(ROOT, 'public/assets/maps', map.id, 'drift.json');
+    const connus = ajoutes ? JSON.parse(readFileSync(out, 'utf8')).departs : {};
+    const aCalculer = pilotes.filter((/** @type {any} */ { id }) => !ajoutes || ajoutes.includes(id));
     /** @type {Record<string, Record<string, { or: number, bronze: number, vehicules: Record<string, { or: number, bronze: number }> }>>} */
     const departs = {};
     /** @type {{ score: number, paliers: Record<string, number> }[]} */
@@ -156,12 +163,17 @@ async function principal() {
     const lignes = [];
     const resultats = await Promise.all(route.starts.map(async (/** @type {any} */ start) => {
       const virages = viragesPayes(pilotes[0].pilot.rail, start);
-      const cas = virages < VIRAGES_MIN ? [] : await Promise.all(METEOS.flatMap((meteo) => pilotes.map(async (/** @type {any} */ { id }) => ({ meteo, id, ...(await confier({ carte: map.id, depart: start.id, meteo, id, virages })) }))));
-      return { start, virages, cas };
+      const ecarte = ajoutes !== null && !connus[start.id];
+      const cas = virages < VIRAGES_MIN || ecarte ? [] : await Promise.all(METEOS.flatMap((meteo) => aCalculer.map(async (/** @type {any} */ { id }) => ({ meteo, id, ...(await confier({ carte: map.id, depart: start.id, meteo, id, virages })) }))));
+      return { start, virages, ecarte, cas };
     }));
-    for (const { start, virages, cas } of resultats) {
+    for (const { start, virages, ecarte, cas } of resultats) {
       if (virages < VIRAGES_MIN) {
         lignes.push(`  ${start.id.padEnd(14)} pas proposé en drift : ${virages} virage(s) payé(s)`);
+        continue;
+      }
+      if (ecarte) {
+        lignes.push(`  ${start.id.padEnd(14)} pas proposé en drift : déjà écarté pour un autre véhicule`);
         continue;
       }
       const court = cas.find((/** @type {any} */ c) => c.court);
@@ -170,7 +182,8 @@ async function principal() {
         continue;
       }
       for (const meteo of METEOS) {
-        const vehicules = Object.fromEntries(cas.filter((/** @type {any} */ c) => c.meteo === meteo && c.palier).map((/** @type {any} */ c) => [c.id, c.palier]));
+        const palier = (/** @type {string} */ id) => cas.find((/** @type {any} */ c) => c.meteo === meteo && c.id === id)?.palier ?? connus[start.id]?.[meteo]?.vehicules[id];
+        const vehicules = Object.fromEntries(pilotes.map((/** @type {any} */ { id }) => [id, palier(id)]).filter((/** @type {any} */ [, p]) => p));
         const tous = Object.values(vehicules);
         const milieu = { or: arrondi(mediane(tous.map((p) => p.or))), bronze: arrondi(mediane(tous.map((p) => p.bronze))) };
         if (milieu.or > 0) (departs[start.id] ??= {})[meteo] = { ...milieu, vehicules };
@@ -182,9 +195,8 @@ async function principal() {
       }
     }
     const fichier = { format: 'pmb-drift', version: 3, outil: 'npm run courses:drift', departs };
-    const out = join(ROOT, 'public/assets/maps', map.id, 'drift.json');
     const texte = `${JSON.stringify(fichier, null, 2)}\n`;
-    console.log(`${map.id} (${route.loop ? 'boucle' : 'route ouverte'}, ${(route.length / 1000).toFixed(1)} km, ${VEHICLES.length} véhicules, ${((Date.now() - debut) / 1000).toFixed(0)} s)`);
+    console.log(`${map.id} (${route.loop ? 'boucle' : 'route ouverte'}, ${(route.length / 1000).toFixed(1)} km, ${aCalculer.length} véhicules sur ${VEHICLES.length}, ${((Date.now() - debut) / 1000).toFixed(0)} s)`);
     for (const ligne of lignes) console.log(ligne);
     console.log(`  maladroit, ${controles.length} parcours de contrôle : ${['or', 'argent', 'bronze'].map((m) => `${m} ${((100 * controles.filter((c) => c.score >= /** @type {number} */ (c.paliers[m])).length) / controles.length).toFixed(1)} %`).join(', ')}`);
     if (verifier) {

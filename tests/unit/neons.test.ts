@@ -35,7 +35,7 @@ import { Box3, Group, Mesh, Raycaster, Vector3, type Object3D } from 'three';
 import { builtModel, storedModel } from './places-modeles.ts';
 
 const read = (id: string) => validateManifest(JSON.parse(readFileSync(new URL(`../../public/assets/vehicles/${id}/vehicle.json`, import.meta.url), 'utf8')), id);
-const VOITURES = ['concept', 'cox', 'van'].map(read);
+const VOITURES = ['concept', 'cox', 'van', 'buggy', 'quatre-quatre'].map(read);
 const MOTOS = ['sportive', 'bobber'].map(read);
 const concept = VOITURES[0] as VehicleManifest;
 const bobber = MOTOS[1] as VehicleManifest;
@@ -71,7 +71,7 @@ describe('catalogue des zones', () => {
 });
 
 describe('manifestes', () => {
-  it('les trois voitures : avant, flancs, arrière, roues et habitacle ; les deux motos : cadre et roues', () => {
+  it('les voitures : avant, flancs, arrière, roues et habitacle ; les deux motos : cadre et roues', () => {
     for (const voiture of VOITURES) expect(neonZonesOf(voiture).map((zone) => zone.id), voiture.id).toEqual(['avant', 'flancs', 'arriere', 'roues', 'habitacle']);
     for (const moto of MOTOS) expect(neonZonesOf(moto).map((zone) => zone.id), moto.id).toEqual(['cadre', 'roues']);
   });
@@ -84,7 +84,8 @@ describe('manifestes', () => {
             expect(y, `${vehicle.id}.${zone.id}`).toBeGreaterThan(0.03);
             expect(Math.abs(x), `${vehicle.id}.${zone.id}`).toBeLessThan(2.6);
             expect(Math.abs(z), `${vehicle.id}.${zone.id}`).toBeLessThan(1.2);
-            if (!zone.habitacle) expect(y, `${vehicle.id}.${zone.id} : sous la caisse`).toBeLessThan(0.35);
+            // Une caisse haute sur roues (4x4) porte ses tubes plus haut : 4 cm sous son plancher au moins.
+            if (!zone.habitacle) expect(y, `${vehicle.id}.${zone.id} : sous la caisse`).toBeLessThan(Math.max(0.35, (vehicle.interior?.clearance?.floor ?? 0) - 0.04));
           }
         }
       }

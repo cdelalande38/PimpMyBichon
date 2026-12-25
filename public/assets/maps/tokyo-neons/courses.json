@@ -10,12 +10,16 @@
   "departs": {
     "boucle": {
       "tour1": {
-        "auto": 885.2,
-        "main": 413.4,
+        "auto": 886.2,
+        "main": 436.6,
         "vehicules": {
           "bobber": {
             "auto": 885.2,
             "main": 413.4
+          },
+          "buggy": {
+            "auto": 886.6,
+            "main": 456.6
           },
           "concept": {
             "auto": 884.2,
@@ -24,6 +28,10 @@
           "cox": {
             "auto": 891.3,
             "main": 507.1
+          },
+          "quatre-quatre": {
+            "auto": 886.2,
+            "main": 436.6
           },
           "sportive": {
             "auto": 884.8,
@@ -36,12 +44,16 @@
         }
       },
       "tours3": {
-        "auto": 2651.7,
-        "main": 1230.6,
+        "auto": 2654.3,
+        "main": 1293.7,
         "vehicules": {
           "bobber": {
             "auto": 2651.7,
             "main": 1230.6
+          },
+          "buggy": {
+            "auto": 2655.4,
+            "main": 1363.1
           },
           "concept": {
             "auto": 2648.7,
@@ -50,6 +62,10 @@
           "cox": {
             "auto": 2667.4,
             "main": 1501.5
+          },
+          "quatre-quatre": {
+            "auto": 2654.3,
+            "main": 1293.7
           },
           "sportive": {
             "auto": 2650.6,
@@ -64,12 +80,16 @@
     },
     "enseignes": {
       "tour1": {
-        "auto": 136.8,
-        "main": 67.5,
+        "auto": 137.1,
+        "main": 74.2,
         "vehicules": {
           "bobber": {
             "auto": 136.8,
             "main": 67.5
+          },
+          "buggy": {
+            "auto": 137.1,
+            "main": 75.8
           },
           "concept": {
             "auto": 136.6,
@@ -78,6 +98,10 @@
           "cox": {
             "auto": 138.9,
             "main": 83.9
+          },
+          "quatre-quatre": {
+            "auto": 137.1,
+            "main": 74.2
           },
           "sportive": {
             "auto": 136.7,
@@ -92,12 +116,16 @@
     },
     "tours": {
       "tour1": {
-        "auto": 104.1,
-        "main": 53.3,
+        "auto": 104.8,
+        "main": 58.4,
         "vehicules": {
           "bobber": {
             "auto": 104.1,
             "main": 53.3
+          },
+          "buggy": {
+            "auto": 104.8,
+            "main": 59.3
           },
           "concept": {
             "auto": 103.9,
@@ -106,6 +134,10 @@
           "cox": {
             "auto": 107.1,
             "main": 68.2
+          },
+          "quatre-quatre": {
+            "auto": 104.8,
+            "main": 58.4
           },
           "sportive": {
             "auto": 104,
@@ -120,12 +152,16 @@
     },
     "drift": {
       "tour1": {
-        "auto": 208.5,
-        "main": 105.3,
+        "auto": 209.4,
+        "main": 116.7,
         "vehicules": {
           "bobber": {
             "auto": 208.5,
             "main": 105.3
+          },
+          "buggy": {
+            "auto": 209.6,
+            "main": 120.4
           },
           "concept": {
             "auto": 207.9,
@@ -134,6 +170,10 @@
           "cox": {
             "auto": 213.1,
             "main": 139.7
+          },
+          "quatre-quatre": {
+            "auto": 209.4,
+            "main": 116.7
           },
           "sportive": {
             "auto": 208.3,
@@ -148,12 +188,16 @@
     },
     "carrefour": {
       "tour1": {
-        "auto": 179.3,
-        "main": 87.1,
+        "auto": 179.9,
+        "main": 95.6,
         "vehicules": {
           "bobber": {
             "auto": 179.3,
             "main": 87.1
+          },
+          "buggy": {
+            "auto": 179.9,
+            "main": 99.7
           },
           "concept": {
             "auto": 179,
@@ -162,6 +206,10 @@
           "cox": {
             "auto": 182.2,
             "main": 112.7
+          },
+          "quatre-quatre": {
+            "auto": 179.9,
+            "main": 95.6
           },
           "sportive": {
             "auto": 179.2,
@@ -182,6 +230,11 @@
         "pluie": 13.15,
         "neige": 17.99
       },
+      "buggy": {
+        "sec": 14.87,
+        "pluie": 15.09,
+        "neige": 18.13
+      },
       "concept": {
         "sec": 10.43,
         "pluie": 11.58,
@@ -191,6 +244,11 @@
         "sec": 17.97,
         "pluie": 18,
         "neige": 17.93
+      },
+      "quatre-quatre": {
+        "sec": 14.78,
+        "pluie": 14.82,
+        "neige": 16.85
       },
       "sportive": {
         "sec": 10.31,
@@ -209,6 +267,11 @@
         "pluie": 13.14,
         "neige": 18.01
       },
+      "buggy": {
+        "sec": 14.86,
+        "pluie": 15.08,
+        "neige": 18.16
+      },
       "concept": {
         "sec": 10.43,
         "pluie": 11.59,
@@ -218,6 +281,11 @@
         "sec": 17.96,
         "pluie": 17.99,
         "neige": 17.91
+      },
+      "quatre-quatre": {
+        "sec": 14.77,
+        "pluie": 14.81,
+        "neige": 16.53
       },
       "sportive": {
         "sec": 10.32,

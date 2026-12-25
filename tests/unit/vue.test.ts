@@ -149,7 +149,7 @@ describe('vue intérieure dans les manifestes', () => {
   // On ne juge que les véhicules nommés ici et les motos : un autre fichier de tests dépose un
   // véhicule d'essai dans le même dossier pendant qu'il tourne (tests/unit/vehicules.test.ts).
   it('la Cox, le concept et le van la déclarent, par places nommées ; pas les motos', () => {
-    for (const id of ['cox', 'concept', 'van']) expect(byId(id)?.interiorView, id).toBeDefined();
+    for (const id of ['cox', 'concept', 'van', 'buggy', 'quatre-quatre']) expect(byId(id)?.interiorView, id).toBeDefined();
     expect(interiorViewsOf(byId('cox')!).map((view) => view.label)).toEqual(['Conducteur', 'Passager', 'Arrière']);
     // Le van : l'arrière est la cabine sous le ciel étoilé.
     expect(interiorViewsOf(byId('van')!).map((view) => view.label)).toEqual(['Conducteur', 'Passager', 'Arrière']);

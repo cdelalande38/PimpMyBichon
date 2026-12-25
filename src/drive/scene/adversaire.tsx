@@ -4,7 +4,8 @@
 //
 // Allègement (budget du § 8 : un second véhicule ne double pas la scène) : le modèle du catalogue préparé
 // comme celui du joueur (roues à part pour tourner, feux arrière à lui), peint de sa couleur, sans
-// habitacle posé, sans pièces montées, sans néons, sans flammes, sans capot ouvert ; une
+// habitacle posé, sans pièces montées, sans néons, sans flammes, sans capot ouvert (un moteur à l'air libre,
+// lui, est posé, de série : engine.pose.apparent, un appel de dessin) ; une
 // ombre de contact rendue une fois (pas d'ombre portée par le soleil) ; caché de la sonde de reflets. De
 // nuit, ses feux arrière luisent (plus fort au freinage) et ses phares éblouissent de face (lueurs sans
 // lumière réelle : aucune lumière de plus dans la scène, aucune matière recompilée). Son moteur : src/drive/adversaire/son.ts.
@@ -33,6 +34,7 @@ import { shadowSize, VehicleShadowRig } from '../../render/vehicleShadow.ts';
 import { PILOTE_ADVERSAIRE } from '../../data/adversaires.ts';
 import { measureSeating, mountDriver, seatDriver, unmountDriver, useDriverRig } from '../../scene/vehicle/conducteur.ts';
 import { compileHidden } from '../../scene/vehicle/flammes.ts';
+import { useMoteurPose } from '../../scene/vehicle/moteur.ts';
 import { disposePrepared, paintZones, useVehicleWheels, type Prepared } from '../../scene/vehicle/VehicleModel.tsx';
 import type { DuelEnCourse } from '../adversaire/course.ts';
 import type { RailPose } from '../contrat.ts';
@@ -173,6 +175,7 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
   usePiloteAdversaire(drive.prepared, vehicle, duel.adversaire.couleur);
   useLayoutEffect(() => paintZones(drive.prepared.zones, peintures, bodyEnv), [drive, peintures, bodyEnv]);
   const { stamp, spins } = useVehicleWheels(drive.prepared, vehicle, invalidate, { merge: false, origine: true });
+  const moteur = useMoteurPose(drive.prepared.wheels.body, vehicle, vehicle.engine?.pose?.apparent === true, bodyEnv, invalidate, true);
   const wheels = useMemo(() => rollingWheels(drive.prepared.root, spins, vehicle.kind), [drive, spins, vehicle.kind]);
   const { halfLength, halfWidth, height } = drive.prepared;
   const isBike = vehicle.kind === 'bike';
@@ -210,7 +213,7 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
   useLayoutEffect(() => {
     pending.current = true;
     shadow.compile(gl);
-  }, [gl, shadow, stamp]);
+  }, [gl, shadow, stamp, moteur.visible]);
   useFrame(() => {
     if (!pending.current) return;
     pending.current = false;

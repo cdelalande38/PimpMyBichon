@@ -28,7 +28,7 @@ const CARTES = [
   { map: 'monaco-circuit', start: 'ligne-droite', nom: 'sinueuse' },
   { map: 'miami-beach', start: 'collins', nom: 'rapide' },
 ] as const;
-const VEHICULES = ['cox', 'van', 'sportive'] as const;
+const VEHICULES = ['cox', 'van', 'buggy', 'sportive'] as const;
 const ASSIETTES = [
   { id: 'haute', value: -1 },
   { id: 'origine', value: 0 },

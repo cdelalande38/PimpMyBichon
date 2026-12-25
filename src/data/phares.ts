@@ -159,12 +159,18 @@ export function checkLights(raw: unknown, problems: string[]): void {
   if (!names(lights.front) || (lights.front as unknown[]).length === 0) problems.push('lights.front doit nommer au moins un matériau d’optique avant');
   if (!names(lights.rear)) problems.push('lights.rear doit être une liste de noms de matériaux de feux arrière');
   if (lights.interior !== undefined && !names(lights.interior)) problems.push('lights.interior doit être une liste de noms de nœuds de l’habitacle');
-  for (const key of Object.keys(lights)) if (key !== 'front' && key !== 'rear' && key !== 'interior') problems.push(`lights.${key} : clé inconnue (front, rear, interior)`);
+  if (lights.accessory !== undefined && !names(lights.accessory)) problems.push('lights.accessory doit être une liste de noms de nœuds aux optiques sans faisceau');
+  for (const key of Object.keys(lights)) if (!['front', 'rear', 'interior', 'accessory'].includes(key)) problems.push(`lights.${key} : clé inconnue (front, rear, interior, accessory)`);
 }
 
 /** Nœuds de l'habitacle dont les pièces aux matières d'optique sont des voyants (section `lights.interior`). */
 export function interiorLightNodes(vehicle: Pick<VehicleManifest, 'lights'>): readonly string[] {
   return vehicle.lights?.interior ?? [];
+}
+
+/** Nœuds dont les optiques se règlent sans porter de faisceau (section `lights.accessory`). */
+export function accessoryLightNodes(vehicle: Pick<VehicleManifest, 'lights'>): readonly string[] {
+  return vehicle.lights?.accessory ?? [];
 }
 
 // ---------------------------------------------------------------------------------------------
