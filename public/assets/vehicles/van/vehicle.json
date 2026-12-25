@@ -25,6 +25,13 @@
       "paint": { "color": "#f0efe9", "finish": "satine" }
     },
     {
+      "id": "capot",
+      "label": "Capot",
+      "materials": ["paint_capot"],
+      "group": "carrosserie",
+      "paint": { "color": "#f0efe9", "finish": "satine" }
+    },
+    {
       "id": "boucliers",
       "label": "Boucliers",
       "materials": ["paint_boucliers"],
@@ -46,7 +53,9 @@
     "feed": "injection",
     "boost": "turbo",
     "power": 102,
-    "sound": "diesel-turbo"
+    "sound": "diesel-turbo",
+    "model": "quatre-en-ligne-diesel",
+    "pose": { "position": [2.015, 0.17, -0.07], "yaw": 270, "scale": 0.8 }
   },
   "performance": { "mass": 1800, "topKmh": 170, "grip": 5, "transmission": "traction" },
   "interiorView": { "place": "conducteur", "label": "Conducteur", "seat": { "anchors": ["siege_avant_gauche"], "up": 0.85, "ahead": 0.15 }, "look": { "yaw": 0, "pitch": -14 }, "fov": 95, "volets": ["volant", "pommeau"], "conduite": { "lift": 0.05, "regard": [0.05, 0.06] } },
@@ -132,7 +141,8 @@
       "id": "face_avant",
       "label": "Face avant",
       "paints": [
-        "carrosserie"
+        "carrosserie",
+        "capot"
       ],
       "face": "+x",
       "center": [
@@ -166,6 +176,15 @@
     }
   ],
   "pieces": {
+    "capot": {
+      "lid": "capot_moteur",
+      "glazed": "capot_moteur_vitre",
+      "bay": "compartiment_moteur",
+      "axis": [0, 0, 1],
+      "angle": 72,
+      "pin": { "at": [1.99, 1.17, 0], "normal": [0.41, 0.912, 0] },
+      "frame": { "face": "+y", "center": [1.98, 0.95, 0], "size": [1.1, 0.6, 0.7] }
+    },
     "aileron": {
       "anchor": [
         -2.27,

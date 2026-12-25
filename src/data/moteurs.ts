@@ -124,7 +124,7 @@ export interface Echange {
  * les pièces moteur aussi ») : le catalogue dit lequel chaque pièce reçoit (`optimisation`) ; les niveaux,
  * leurs prix et leurs gains sont dans src/data/optimisation.ts.
  */
-export const GENRES_OPTIMISATION = ['filtre', 'admission', 'carburation', 'culasses', 'echappement', 'allumage', 'cylindree', 'carter', 'couvercle', 'rotation', 'lubrification', 'faisceau'] as const;
+export const GENRES_OPTIMISATION = ['filtre', 'admission', 'carburation', 'culasses', 'echappement', 'allumage', 'cylindree', 'carter', 'couvercle', 'rotation', 'lubrification', 'faisceau', 'injection', 'suralimentation'] as const;
 export type GenreOptimisation = (typeof GENRES_OPTIMISATION)[number];
 
 export interface MoteurPiece {
@@ -393,12 +393,6 @@ export function signatureEtabli(famille: MoteurFamille, build: Build | undefined
       return [piece.id, traitement.id, couleur, resolveEchange(piece, build)?.id ?? null];
     }),
   );
-}
-
-/** Phrase de l'entrée pour un véhicule dont le moteur n'a pas encore de modèle. */
-export function sansModele(vehicle: Pick<VehicleManifest, 'name' | 'engine'>): string {
-  const label = vehicle.engine?.label;
-  return `${vehicle.name} attend encore le modèle de son moteur${label ? ` (${label})` : ''} : l’établi s’ouvrira avec lui.`;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -68,6 +68,14 @@
       "metalness": 0,
       "roughness": 0.9,
       "traitable": false
+    },
+    {
+      "id": "paint_rouille",
+      "label": "fonte brûlée",
+      "color": "#59392b",
+      "metalness": 0.25,
+      "roughness": 0.86,
+      "traitable": true
     }
   ],
   "familles": [
@@ -909,6 +917,228 @@
               0.12,
               -0.04,
               0.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "quatre-en-ligne-diesel",
+      "label": "4 cylindres en ligne turbo diesel",
+      "placeholder": true,
+      "orientation": 180,
+      "cadre": {
+        "halfLength": 0.46,
+        "halfWidth": 0.33,
+        "height": 1.12
+      },
+      "pieces": [
+        {
+          "id": "bloc",
+          "label": "Bloc",
+          "phrase": "le bloc",
+          "optimisation": "cylindree",
+          "noeuds": {
+            "bloc": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "carter_huile",
+          "label": "Carter d’huile",
+          "phrase": "le carter d’huile",
+          "optimisation": "carter",
+          "noeuds": {
+            "carter_huile": [
+              0,
+              -0.1,
+              0
+            ]
+          }
+        },
+        {
+          "id": "culasse",
+          "label": "Culasse",
+          "phrase": "la culasse",
+          "optimisation": "culasses",
+          "noeuds": {
+            "culasse": [
+              0,
+              0.12,
+              0
+            ]
+          }
+        },
+        {
+          "id": "cache_culbuteurs",
+          "label": "Couvre-culasse",
+          "phrase": "le couvre-culasse",
+          "optimisation": "couvercle",
+          "noeuds": {
+            "cache_culbuteurs": [
+              0,
+              0.23,
+              0
+            ]
+          }
+        },
+        {
+          "id": "injection",
+          "label": "Rampe et pompe d’injection",
+          "phrase": "l’injection",
+          "optimisation": "injection",
+          "noeuds": {
+            "rampe": [
+              0,
+              0.36,
+              -0.03
+            ],
+            "pompe_injection": [
+              0.02,
+              0.06,
+              -0.24
+            ]
+          }
+        },
+        {
+          "id": "collecteur",
+          "label": "Collecteur d’admission",
+          "phrase": "le collecteur d’admission",
+          "optimisation": "couvercle",
+          "noeuds": {
+            "collecteur": [
+              -0.04,
+              0.12,
+              -0.18
+            ]
+          }
+        },
+        {
+          "id": "echappement",
+          "label": "Collecteur d’échappement",
+          "phrase": "le collecteur d’échappement",
+          "optimisation": "echappement",
+          "noeuds": {
+            "echappement": [
+              -0.05,
+              0.03,
+              0.12
+            ]
+          }
+        },
+        {
+          "id": "turbo",
+          "label": "Turbocompresseur",
+          "phrase": "le turbocompresseur",
+          "optimisation": "suralimentation",
+          "noeuds": {
+            "turbo": [
+              0,
+              0.13,
+              0.24
+            ]
+          }
+        },
+        {
+          "id": "echangeur",
+          "label": "Échangeur et durites",
+          "phrase": "l’échangeur",
+          "optimisation": "suralimentation",
+          "noeuds": {
+            "echangeur": [
+              0.27,
+              -0.02,
+              0
+            ]
+          }
+        },
+        {
+          "id": "filtres",
+          "label": "Filtre à air",
+          "phrase": "le filtre à air",
+          "optimisation": "filtre",
+          "echange": {
+            "label": "Filtre à air",
+            "origine": "boitier",
+            "options": [
+              {
+                "id": "boitier",
+                "label": "Boîte ronde d’origine",
+                "hint": "Fermée, devant le turbo",
+                "noeuds": {
+                  "filtre_boitier": [
+                    0.18,
+                    0.2,
+                    0.24
+                  ]
+                }
+              },
+              {
+                "id": "cornets",
+                "label": "Cornet",
+                "hint": "Le turbo aspire à l’air libre",
+                "noeuds": {
+                  "filtre_cornet": [
+                    0.18,
+                    0.2,
+                    0.24
+                  ]
+                }
+              },
+              {
+                "id": "coniques",
+                "label": "Filtre conique",
+                "hint": "Un cône en coton rouge",
+                "noeuds": {
+                  "filtre_conique": [
+                    0.18,
+                    0.2,
+                    0.24
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "poulies",
+          "label": "Ventilateur et courroie",
+          "phrase": "le ventilateur",
+          "optimisation": "rotation",
+          "noeuds": {
+            "poulies": [
+              0.13,
+              0.05,
+              0
+            ]
+          }
+        },
+        {
+          "id": "alternateur",
+          "label": "Alternateur",
+          "phrase": "l’alternateur",
+          "optimisation": "rotation",
+          "noeuds": {
+            "alternateur": [
+              0.02,
+              -0.04,
+              -0.22
+            ]
+          }
+        },
+        {
+          "id": "filtre_huile",
+          "label": "Filtre à huile",
+          "phrase": "le filtre à huile",
+          "optimisation": "lubrification",
+          "noeuds": {
+            "filtre_huile": [
+              -0.05,
+              -0.05,
+              -0.2
             ]
           }
         }

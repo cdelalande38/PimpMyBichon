@@ -112,7 +112,7 @@ describe('kit carrosserie : catalogue et boutique', () => {
   it('les voitures déclarent les trois postes ; les motos aucun', () => {
     for (const id of CARS) {
       const vehicle = car(id);
-      expect(postesOf(vehicle).map((item) => item.id), id).toEqual(['aileron', ...KIT, ...(id === 'cox' ? ['capot'] : [])]);
+      expect(postesOf(vehicle).map((item) => item.id), id).toEqual(['aileron', ...KIT, ...(['cox', 'quatre-quatre', 'van'].includes(id) ? ['capot'] : [])]);
       for (const item of KIT) expect(optionsFor(vehicle, item).length, `${id} ${item}`).toBe(poste(item).options.length);
     }
     for (const id of ['bobber', 'sportive']) expect(postesOf(car(id)).filter((item) => item.groupe === 'carrosserie'), id).toEqual([]);

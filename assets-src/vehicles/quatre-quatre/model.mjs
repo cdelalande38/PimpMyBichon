@@ -5,12 +5,14 @@
 //   découpe au plan (tole.mjs) pour les joints de portes et de capot, la lunette et les ouvertures de l'habitacle.
 // - Les tubes, optiques, jerricans et la roue de secours, trop facettés dans la source, sont refaits à la même place.
 // - L'habitacle (interieur.mjs) descend au plancher : celui de la source s'arrêtait à la ceinture de caisse.
+// - Le capot est un nœud à part, charnière côté pare-brise (capot.mjs : sa variante vitrée et le compartiment moteur).
 // Le modèle est centré sur ses extrémités (treuil devant, roue de secours derrière) : l'app centre sur la boîte, le
 // repère du manifeste est donc celui d'ici.
 
 import { coque, lireOrigine } from '../../../tools/vehicles/origine.mjs';
 import { buildRim, buildTire, readCatalogue } from '../../../tools/vehicles/roues.mjs';
 import { projecteur } from '../finitions.mjs';
+import compartimentMoteur from './capot.mjs';
 import interieur, { ancres } from './interieur.mjs';
 import { couper, ranger, triangles } from './tole.mjs';
 
@@ -93,9 +95,10 @@ export default function quatreQuatre(k) {
   );
   /** Coque percée à la lunette. @param {Parts} parts @param {string} role */
   const percee = (parts, role) => ranger(k, couper(triangles(parts, S, 42), lunette), (f) => (dansLunette(f) ? null : role));
+  const estCapot = (/** @type {Parts[number]} */ p) => p.material === 'paint_capot';
   /** @type {Parts} */
   const caisse = [
-    ...basDeCaisse,
+    ...basDeCaisse.filter((p) => !estCapot(p)),
     ...cabineDehors,
     ...a(percee(coque(source, 'body_07', 'black'), 'black'), [-0.006, 0, 0]),
     ...percee(coque(source, 'rear_door_02', 'paint_carrosserie'), 'paint_carrosserie'),
@@ -104,17 +107,16 @@ export default function quatreQuatre(k) {
   ];
   // Bombé du capot : un panneau en relief qui suit sa pente.
   const pente = k.smoothCurve([[0.414, 1.1115], [0.774, 1.1079], [1.134, 1.0998], [1.332, 1.0917], [1.575, 1.0791], [1.809, 1.0665]]);
-  caisse.push(
-    ...k.loft({
-      sectionAt: (x) => {
-        const retrait = k.endInset(x, 0.6, 0.04) + k.endInset(x, 1.7, 0.04);
-        const y = pente(x);
-        return k.mirrorSection(k.roundedHalf({ bottom: y - 0.02, top: y + 0.016, halfWidthBottom: 0.54 - retrait, halfWidthTop: 0.525 - retrait, rBottom: 0.002, rTop: 0.012, n: 3 }));
-      },
-      xs: k.sampleX(0.6, 1.7, { step: 0.11, endZone: 0.05, endCount: 4 }),
-      material: 'paint_capot',
-    }),
-  );
+  const bombe = k.loft({
+    sectionAt: (x) => {
+      const retrait = k.endInset(x, 0.6, 0.04) + k.endInset(x, 1.7, 0.04);
+      const y = pente(x);
+      return k.mirrorSection(k.roundedHalf({ bottom: y - 0.02, top: y + 0.016, halfWidthBottom: 0.54 - retrait, halfWidthTop: 0.525 - retrait, rBottom: 0.002, rTop: 0.012, n: 3 }));
+    },
+    xs: k.sampleX(0.6, 1.7, { step: 0.11, endZone: 0.05, endCount: 4 }),
+    material: 'paint_capot',
+  });
+  const capot = compartimentMoteur(k, { tole: basDeCaisse.filter(estCapot), bombe, pente, x0: CAPOT.x0, x1: CAPOT.x1, z: CAPOT.z });
   // Passages de roue : voûte et paroi, vues du dehors comme de l'habitacle ; fond plat entre les parois.
   for (const [signe, dedans] of /** @type {const} */ ([[1, ARCHE.dedans[0]], [-1, ARCHE.dedans[1]]])) {
     const demi = Math.asin((0.45 - ARCHE.y) / ARCHE.r) * (180 / Math.PI);
@@ -332,11 +334,19 @@ export default function quatreQuatre(k) {
     .material('paint_jerricans', { color: '#c8402a', roughness: 0.6 })
     .material('paint_jantes', { color: '#efe5cf' })
     .material('paint_sellerie', { color: '#8a5230', roughness: 0.6 });
-  m.add('carrosserie', [...caisse, ...vitres]);
-  m.add('accessoires', [...renforts, ...elargisseurs, ...face, ...quincaillerie, ...dos, ...porteRoue, ...galerie, ...jerricans, ...dessous]);
-  m.add('accessoires', k.place(k.orient(secours, { position: [0, 0, 0], normal: [-1, 0, 0] }), { position: [xSecours, ySecours, 0], scale: [0.251 / largeurRef, RAYON / ref.outer, RAYON / ref.outer] }));
-  m.add('rampe_de_toit', rampe);
-  m.add('echappement', echappement);
+  // Le noir de toute la voiture est à la caisse, verres et chromes aux accessoires : un appel de dessin par matière, comme
+  // l'app les fond ; la rampe ne garde que ses ampoules, l'échappement que son métal (nœuds que l'app règle à part).
+  const noir = (/** @type {Parts[number]} */ p) => p.material === 'black';
+  const roueDeSecours = k.place(k.orient(secours, { position: [0, 0, 0], normal: [-1, 0, 0] }), { position: [xSecours, ySecours, 0], scale: [0.251 / largeurRef, RAYON / ref.outer, RAYON / ref.outer] });
+  const accessoires = [...roueDeSecours, ...renforts, ...elargisseurs, ...face, ...quincaillerie, ...dos, ...porteRoue, ...galerie, ...jerricans, ...dessous, ...rampe.filter((p) => p.material !== 'lamp'), ...echappement.filter(noir)];
+  m.add('carrosserie', [...caisse, ...vitres, ...accessoires.filter(noir)]);
+  m.add('accessoires', accessoires.filter((p) => !noir(p)));
+  // Capot (pivot sur la charnière, l'app le tourne autour de son Z), variante vitrée et compartiment : manifeste, pieces.capot.
+  m.anchor('capot_moteur', { position: capot.charniere }, capot.origine);
+  m.anchor('capot_moteur_vitre', { position: capot.charniere }, capot.vitre);
+  m.add('compartiment_moteur', capot.compartiment);
+  m.add('rampe_de_toit', rampe.filter((p) => p.material === 'lamp'));
+  m.add('echappement', echappement.filter((p) => !noir(p)));
   m.add('habitacle', interieur(k, { reprise, percee, cabine: cabine.filter((p) => p.material === 'black'), arche: { x: -ESSIEU, y: ARCHE.y, r: ARCHE.r + 0.014 } }));
   for (const { node, ...pose } of ancres(k)) m.anchor(node, pose);
   for (const [essieu, x] of /** @type {const} */ ([['avant', ESSIEU], ['arriere', -ESSIEU]])) {

@@ -128,6 +128,16 @@ export const OPTIMISATIONS: Readonly<Record<GenreOptimisation, GenreSpec>> = Obj
     label: 'Allumage',
     niveaux: [{ id: 'sport', label: 'Étincelle chaude', phrase: 'l’étincelle chaude', effet: 'Bobine renforcée, fils neufs : l’étincelle claque plus fort.', prix: 90, puissance: 2 }],
   },
+  injection: {
+    id: 'injection',
+    label: 'Injection',
+    niveaux: [{ id: 'sport', label: 'Gros débit', phrase: 'l’injection gros débit', effet: 'Pompe et injecteurs renforcés : le gazole arrive plus vite et plus fin.', prix: 130, puissance: 2 }],
+  },
+  suralimentation: {
+    id: 'suralimentation',
+    label: 'Turbo et échangeur',
+    niveaux: [{ id: 'sport', label: 'Gros volume', phrase: 'la version gros volume', effet: 'Plus d’air poussé, et de l’air plus frais, dans les cylindres.', prix: 140, puissance: 2 }],
+  },
 });
 
 /** Clé du build : parts.moteur_<pièce>_niveau. */

@@ -787,13 +787,18 @@ export function railZone(mount: Pick<PieceRailMount, 'rail'>, mirror: boolean): 
   return { face, center: [(x0 + x1) / 2, low + 0.12, (z0 + z1) / 2], size: [along + 0.2, 0.42, 0.3] };
 }
 
+/** Cadre du compartiment moteur, vu du bout du véhicule où il est : un capot avant se regarde de devant, pas par-dessus le toit. */
+export function cadreCapot({ frame }: Pick<PieceLidMount, 'frame'>): { face: LiveryFace; center: VehiclePoint; size: [number, number, number]; heading: number } {
+  return { face: frame.face, center: frame.center, size: [frame.size[0], frame.size[1], frame.size[2]], heading: frame.center[0] > 0 ? 0 : Math.PI };
+}
+
 /**
  * Cadre d'un poste pour la caméra du garage, s'il en a un : pièce sur rail (railZone), capot (le cadre
  * du manifeste, compartiment moteur) ; `null` : la caméra ne bouge pas (aileron).
  */
-export function zoneDuPoste(mount: PieceMount, poste: Pick<PiecePoste, 'mirror'>): { face: LiveryFace; center: VehiclePoint; size: [number, number, number] } | null {
+export function zoneDuPoste(mount: PieceMount, poste: Pick<PiecePoste, 'mirror'>): { face: LiveryFace; center: VehiclePoint; size: [number, number, number]; heading?: number } | null {
   if (isRailMount(mount)) return railZone(mount, poste.mirror === true);
-  if (isLidMount(mount)) return { face: mount.frame.face, center: mount.frame.center, size: [mount.frame.size[0], mount.frame.size[1], mount.frame.size[2]] };
+  if (isLidMount(mount)) return cadreCapot(mount);
   return null;
 }
 

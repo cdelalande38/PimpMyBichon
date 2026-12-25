@@ -13,7 +13,6 @@ import {
   checkEngineModel,
   familleOf,
   MOTEURS_CATALOGUE,
-  sansModele,
   TRAITEMENTS,
   validateMoteursCatalogue,
 } from '../../src/data/moteurs.ts';
@@ -105,18 +104,12 @@ describe('modèles fabriqués', () => {
 });
 
 describe('manifestes', () => {
-  it('chaque engine.model nomme une famille du catalogue ; un moteur sans modèle le dit en une phrase', () => {
+  it('chaque engine.model nomme une famille du catalogue ; aucun moteur du catalogue n’attend son modèle', () => {
     for (const vehicle of VEHICLES) {
-      if (vehicle.engine?.model) expect(familleOf(vehicle), vehicle.id).toBeDefined();
+      if (vehicle.engine) expect(familleOf(vehicle), vehicle.id).toBeDefined();
     }
     const cox = VEHICLES.find((vehicle) => vehicle.engine?.model === 'quatre-a-plat');
     expect(cox?.engine?.label).toMatch(/à plat/);
-    const sans = VEHICLES.find((vehicle) => vehicle.engine && !vehicle.engine.model);
-    if (sans) {
-      const phrase = sansModele(sans);
-      expect(phrase).toContain(sans.name);
-      expect(phrase.split(/[.!?]\s/).length).toBe(1);
-    }
   });
 
   it('valide engine.model : une famille inconnue est refusée', () => {

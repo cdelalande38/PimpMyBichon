@@ -26,7 +26,7 @@
     {"id": "jantes", "label": "Jantes", "materials": ["paint_jantes"], "group": "accastillage", "paint": {"color": "#efe5cf", "finish": "satine"}},
     {"id": "sellerie", "label": "Sellerie", "materials": ["paint_sellerie"], "group": "accastillage", "paint": {"color": "#8a5230", "finish": "mat"}}
   ],
-  "engine": {"label": "4 cylindres turbo diesel", "fuel": "diesel", "feed": "injection", "boost": "turbo", "power": 160, "sound": "diesel-turbo"},
+  "engine": {"label": "4 cylindres turbo diesel", "fuel": "diesel", "feed": "injection", "boost": "turbo", "power": 160, "sound": "diesel-turbo", "model": "quatre-en-ligne-diesel", "pose": {"position": [1.025, -0.07, 0], "yaw": 0, "scale": 0.96}},
   "performance": {"mass": 1950, "topKmh": 165, "grip": 5.5, "transmission": "integrale"},
   "interiorView": {
     "place": "conducteur",
@@ -100,6 +100,15 @@
   ],
   "exhaust": {"nodes": ["echappement"], "outlets": [{"position": [-2.005, 0.35, 0.519], "direction": [-1, 0, 0], "radius": 0.03}]},
   "pieces": {
+    "capot": {
+      "lid": "capot_moteur",
+      "glazed": "capot_moteur_vitre",
+      "bay": "compartiment_moteur",
+      "axis": [0, 0, 1],
+      "angle": 58,
+      "pin": {"at": [1.2, 1.12, 0], "normal": [0.028, 0.9996, 0]},
+      "frame": {"face": "+y", "center": [1.12, 0.95, 0], "size": [1.1, 0.8, 0.5]}
+    },
     "aileron": {
       "anchor": [-1.83, 1.8519, 0],
       "normal": [-0.028, 1, 0],

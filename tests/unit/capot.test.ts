@@ -1,6 +1,6 @@
 // Capot moteur (vague U, « capot ») : le poste du catalogue et ses articles, la section `pieces.capot`
 // et le champ `engine.pose` d'un manifeste (validation), ce que le build pose sur le capot ; le modèle
-// de la Cox (capot à part sur son pivot, variante vitrée, compartiment) et le moteur posé dedans sans
+// de la Cox, du 4x4 et du van (capot à part sur son pivot, variante vitrée, compartiment) et le moteur posé dedans sans
 // traverser la caisse ; le compte du § 8 au pire cas ; les plages de dessin du capot dans les maillages
 // fondus (même coût capot fermé) ; le moteur fondu en un seul maillage, traitements portés par les sommets.
 
@@ -12,6 +12,7 @@ import { checkEnginePose, familleById, moteurPose, type MoteurFamille } from '..
 import { capotDuBuild, checkPieces, hasPieceFile, isFree, optionsFor, posteById, posteCapot, postesDuGroupe, zoneDuPoste } from '../../src/data/pieces.ts';
 import { VEHICLES, vehicleById } from '../../src/data/vehicles.ts';
 import type { Build, VehicleManifest } from '../../src/data/vehicleTypes.ts';
+import { clampOrbit, DEFAULT_ORBIT, ORBIT_NEZ, orbiteDeDepart } from '../../src/drive/cameras.ts';
 import { finirCapot, noterFusion, poserCapot, preparerCapot } from '../../src/scene/vehicle/capotRig.ts';
 import { fondreMoteur } from '../../src/scene/vehicle/moteurFondu.ts';
 import { buildVehicle, engineFit } from '../../tools/vehicles/build.mjs';
@@ -55,17 +56,20 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(optionsFor(cox, 'capot').map((option) => option.id)).toEqual(['vitre', 'sans']);
   });
 
-  it('seule la Cox déclare un capot ; le van, le concept et les motos n’ont ni poste ni moteur posé', () => {
+  it('la Cox, le 4x4 et le van déclarent un capot et y posent leur moteur ; le concept et les motos n’ont ni poste ni moteur posé', () => {
     const declared = VEHICLES.filter((vehicle) => posteCapot(vehicle) !== null).map((vehicle) => vehicle.id);
-    expect(declared).toEqual(['cox']);
+    expect(declared.sort()).toEqual(['cox', 'quatre-quatre', 'van']);
     expect(posteCapot(car('cox'))?.mount.lid).toBe('capot_moteur');
     expect(posteCapot(car('cox'))?.mount.carries).toEqual(['aileron']);
-    for (const id of ['van', 'quatre-quatre', 'concept', 'bobber', 'sportive']) expect(moteurPose(car(id))).toBeNull();
+    for (const id of ['concept', 'bobber', 'sportive']) expect(moteurPose(car(id))).toBeNull();
     // Le buggy n'a pas de capot moteur : son moteur est à l'air libre, toujours posé.
     expect(moteurPose(car('buggy'))?.pose.apparent).toBe(true);
     const posed = moteurPose(car('cox'));
     expect(posed?.famille.id).toBe('quatre-a-plat');
     expect(posed?.pose).toEqual({ position: [-1.6, -0.21, 0], yaw: 0, scale: 0.84, apparent: false });
+    expect(moteurPose(car('quatre-quatre'))).toMatchObject({ famille: { id: 'quatre-en-ligne-diesel' }, pose: { scale: 0.96, apparent: false } });
+    // En travers dans le nez court, à 0,8 : la plus petite échelle admise pour ce moteur.
+    expect(moteurPose(car('van'))).toMatchObject({ famille: { id: 'quatre-en-ligne-diesel' }, pose: { yaw: 270, scale: 0.8, apparent: false } });
   });
 
   it('ce que le build pose sur le capot : l’origine, le vitré, la dépose ; une option inconnue retombe sur l’origine', () => {
@@ -76,7 +80,25 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(capotDuBuild(cox, build('vitre'))).toBe('vitre');
     expect(capotDuBuild(cox, build('sans'))).toBe('depose');
     expect(capotDuBuild(cox, build('pas-un-capot'))).toBeNull();
-    expect(capotDuBuild(car('van'), build('vitre'))).toBeNull();
+    expect(capotDuBuild(car('concept'), build('vitre'))).toBeNull();
+  });
+
+  it('en sortie, l’orbite part devant le nez, au-dessus du capot, si le moteur avant est à l’air ; derrière partout ailleurs', () => {
+    for (const vehicle of VEHICLES) {
+      const mount = posteCapot(vehicle)?.mount;
+      const avant = mount !== undefined && mount.frame.center[0] > 0;
+      for (const capot of ['vitre', 'sans']) expect(orbiteDeDepart(vehicle, { paints: {}, parts: { capot } }), `${vehicle.id} ${capot}`).toBe(avant ? ORBIT_NEZ : DEFAULT_ORBIT);
+      expect(orbiteDeDepart(vehicle, undefined), vehicle.id).toBe(DEFAULT_ORBIT);
+      if (!avant) continue;
+      // L'œil, dans le repère du véhicule (avant +X, haut +Y), est du côté de la pastille d'où le capot se voit.
+      const flat = Math.cos(ORBIT_NEZ.pitch) * ORBIT_NEZ.distance;
+      const eye = [-Math.cos(ORBIT_NEZ.yaw) * flat, 0.5 + Math.sin(ORBIT_NEZ.pitch) * ORBIT_NEZ.distance] as const;
+      const { at, normal } = mount.pin;
+      expect(eye[0], vehicle.id).toBeGreaterThan(at[0] + 1);
+      expect((eye[0] - at[0]) * normal[0] + (eye[1] - at[1]) * normal[1], vehicle.id).toBeGreaterThan(1.5);
+    }
+    expect(orbiteDeDepart(car('van'), { paints: {}, parts: { capot: 'vitre' } })).toBe(ORBIT_NEZ);
+    expect(clampOrbit(ORBIT_NEZ)).toEqual(ORBIT_NEZ);
   });
 
   it('valide la section pieces.capot : nœuds, axe, angle, pastille, cadre, postes portés', () => {
@@ -91,6 +113,8 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(problems({ capot: { ...LID, rail: [] } }).join()).toContain('pieces.capot.rail');
     // Le cadre du poste est celui du manifeste (la caméra du garage cadre le compartiment).
     expect(zoneDuPoste(car('cox').pieces!.capot!, posteById('capot')!)?.face).toBe('+y');
+    // Vu du bout où il est : la Cox de derrière, le 4x4 et le van de devant (jamais par-dessus le toit).
+    expect(['cox', 'quatre-quatre', 'van'].map((id) => zoneDuPoste(car(id).pieces!.capot!, posteById('capot')!)?.heading)).toEqual([Math.PI, 0, 0]);
   });
 
   it('valide engine.pose : un modèle à poser, trois nombres, un demi-tour en degrés, une échelle bornée', () => {
@@ -110,16 +134,22 @@ describe('capot : catalogue, boutique, manifestes', () => {
   });
 });
 
-describe('capot : le modèle de la Cox et le moteur posé', () => {
+describe.each([
+  // Le capot d'origine : tôle, fentes et plaque (noir), plaque (alu), éclaireur (chrome) ; sa variante ajoute la vitre.
+  { id: 'cox', famille: 'quatre-a-plat', pivot: [-1.57, 0.95], tole: 4, vitre: 5, jour: 0.01 },
+  // Tout en tôle ; la variante a la vitre et son jonc. Les injecteurs passent à 4 mm sous le capot.
+  { id: 'quatre-quatre', famille: 'quatre-en-ligne-diesel', pivot: [0.472, 1.09], tole: 1, vitre: 3, jour: 0.003 },
+  { id: 'van', famille: 'quatre-en-ligne-diesel', pivot: [1.68, 1.27], tole: 1, vitre: 3, jour: 0.015 },
+])('capot : le modèle ($id) et le moteur posé', ({ id, famille: moteur, pivot, tole, vitre, jour }) => {
   let bytes: Uint8Array;
   let engine: Uint8Array;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON glTF lu tel quel
   let nodes: any[];
 
   beforeAll(async () => {
-    bytes = (await buildVehicle('cox')).bytes;
-    const famille = moteurs.readCatalogue().familles.find((item) => item.id === 'quatre-a-plat');
-    if (!famille) throw new Error('famille quatre-a-plat absente');
+    bytes = (await buildVehicle(id)).bytes;
+    const famille = moteurs.readCatalogue().familles.find((item) => item.id === moteur);
+    if (!famille) throw new Error(`famille ${moteur} absente`);
     engine = moteurs.engineModel(famille).toGlb().bytes;
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     nodes = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true)))).nodes;
@@ -129,35 +159,34 @@ describe('capot : le modèle de la Cox et le moteur posé', () => {
     const lid = nodes.find((node) => node.name === 'capot_moteur');
     const glazed = nodes.find((node) => node.name === 'capot_moteur_vitre');
     expect(lid?.mesh).toBeDefined();
-    expect(lid.translation[0]).toBeCloseTo(-1.57, 2);
-    expect(lid.translation[1]).toBeGreaterThan(0.95);
+    expect(lid.translation[0]).toBeCloseTo(pivot[0]!, 2);
+    expect(lid.translation[1]).toBeGreaterThan(pivot[1]!);
     expect(glazed.translation).toEqual(lid.translation);
     expect(nodes.some((node) => node.name === 'compartiment_moteur' && node.mesh !== undefined)).toBe(true);
     const costs = compartiment.nodeCosts(bytes);
-    // Le capot d'origine : tôle, fentes et plaque (noir), plaque (alu), éclaireur (chrome).
-    expect(costs.get('capot_moteur')?.primitives).toBe(4);
-    expect(costs.get('capot_moteur_vitre')?.primitives).toBe(5);
+    expect(costs.get('capot_moteur')?.primitives).toBe(tole);
+    expect(costs.get('capot_moteur_vitre')?.primitives).toBe(vitre);
   });
 
   it('le moteur posé tient dans la caisse, capot fermé : aucun sommet ne la traverse, garde au sol tenue', () => {
-    const manifest = car('cox');
+    const manifest = car(id);
     const shell = compartiment.nodeTriangles(bytes, (name) => name === 'carrosserie' || name === 'capot_moteur');
     const fit = compartiment.checkEngineFit(shell, compartiment.engineVertices(engine), manifest.engine!.pose!, compartiment.poseOffset(bytes));
     expect(fit.tested).toBeGreaterThan(5000);
     expect(fit.worst).toBeLessThanOrEqual(0.006);
-    expect(fit.above).toBeGreaterThan(0.01);
+    expect(fit.above).toBeGreaterThan(jour);
     expect(fit.ground).toBeGreaterThan(0.1);
     // Le même contrôle que l'outil (npm run vehicles:build), sur le fichier du moteur construit.
     expect(engineFit(manifest, bytes)?.ok ?? true).toBe(true);
   }, 60_000);
 
   it('au pire cas, le capot vitré : sa variante, le compartiment et le moteur (un appel de dessin) à la place du capot', () => {
-    const worst = compartiment.capotWorst(car('cox'), bytes, compartiment.engineInVehicle(engine));
+    const worst = compartiment.capotWorst(car(id), bytes, compartiment.engineInVehicle(engine));
     expect(worst?.state).toBe('vitré');
     const costs = compartiment.nodeCosts(bytes);
     // Écart sur la caisse comptée entière (variante et compartiment compris) : −capot + moteur.
     expect(worst?.drawCalls).toBe(-(costs.get('capot_moteur')?.primitives ?? 0) + 1);
-    expect(compartiment.capotWorst(car('van'), bytes, null)).toBeNull();
+    expect(compartiment.capotWorst(car('concept'), bytes, null)).toBeNull();
   });
 });
 

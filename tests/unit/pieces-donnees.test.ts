@@ -66,8 +66,8 @@ describe('catalogue des pièces montées', () => {
 describe('poste par véhicule', () => {
   it('les voitures ont un aileron (et le kit carrosserie, sauf le buggy, tout en tubes), les motos n’en ont pas', () => {
     for (const vehicle of VEHICLES) {
-      // La Cox a en plus son capot moteur (vague U, « capot » : tests/unit/capot.test.ts).
-      const capot = vehicle.id === 'cox' ? ['capot'] : [];
+      // La Cox, le van et le 4x4 ont en plus leur capot moteur (tests/unit/capot.test.ts).
+      const capot = ['cox', 'quatre-quatre', 'van'].includes(vehicle.id) ? ['capot'] : [];
       expect(postesOf(vehicle).map((poste) => poste.id), vehicle.id).toEqual(vehicle.kind === 'car' ? ['aileron', ...(vehicle.id === 'buggy' ? [] : ['lame', 'jupes', 'diffuseur']), ...capot] : []);
       if (vehicle.kind === 'bike') expect(resolvePiece(vehicle, undefined, 'aileron')).toBeNull();
     }

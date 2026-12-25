@@ -12,8 +12,8 @@ export interface ZoneFocus {
   vehicle: string;
   /** Identifiant de la zone de livrée (manifeste, `livery[].id`), ou du cadre donné par `box`. */
   zone: string;
-  /** Cadre donné tel quel, repère du véhicule (pièce montée : src/data/pieces.ts, railZone) ; absent : la zone de livrée. */
-  box?: { face: LiveryFace; center: readonly [number, number, number]; size: readonly [number, number, number] };
+  /** Cadre donné tel quel, repère du véhicule (pièce montée : src/data/pieces.ts, railZone), `heading` : cap de la caméra s'il n'est pas celui de la face ; absent : la zone de livrée. */
+  box?: { face: LiveryFace; center: readonly [number, number, number]; size: readonly [number, number, number]; heading?: number };
 }
 
 /** Colonne des boutons ronds, à droite de l'écran en portrait : son bord gauche et son bas, en pixels CSS. */

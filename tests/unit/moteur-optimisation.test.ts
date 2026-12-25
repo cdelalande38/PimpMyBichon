@@ -132,10 +132,8 @@ describe('cumul avec la préparation', () => {
   const cox = vehicule('cox');
   const concept = vehicule('concept');
 
-  it('un moteur sans modèle (le van) ne gagne rien ; sans niveau posé, rien ne change', () => {
-    const van = vehicule('van');
-    expect(familleOf(van)).toBeUndefined();
-    expect(coefficientPieces(van.engine, parts({ moteur_culasses_niveau: 'course' }))).toBe(1);
+  it('un moteur sans modèle ne gagne rien ; sans niveau posé, rien ne change', () => {
+    expect(coefficientPieces({}, parts({ moteur_culasses_niveau: 'course' }))).toBe(1);
     for (const v of VEHICLES) {
       if (!v.engine) continue;
       expect(computePrep(v, parts({}))?.prepared, v.id).toBe(Math.round(v.engine.power));

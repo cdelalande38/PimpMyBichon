@@ -25,6 +25,7 @@
 
 import { finitions } from './finitions.mjs';
 import { projecteur } from '../finitions.mjs';
+import compartimentMoteur, { CAPOT } from './capot.mjs';
 import interieur, { ancres } from './interieur.mjs';
 
 /** @typedef {typeof import('../../../tools/vehicles/kit.mjs')} Kit */
@@ -316,6 +317,8 @@ export default function van(k) {
     if (side > 0.4 && f.y > 0.33 && f.y < gAt(f.x, 1.771)) for (const s of seams) if (f.x > s && f.x < s + SEAM) return 'black';
     if (side > 0.4 && f.y > 0.38 && f.y < 0.386 && f.x > (seams[seams.length - 1] ?? 0) && f.x < (seams[0] ?? 0) + SEAM) return 'black';
     if (side > 0.4 && right && f.y > 1.085 && f.y < 1.095 && f.x > X_RAIL[0] && f.x < X_RAIL[1]) return 'black';
+    // Capot : tout le dessus du nez, d'un bord d'aile à l'autre (à part : capot.mjs).
+    if (p >= I_ARC && f.x > CAPOT.x0 && f.x < CAPOT.x1) return 'paint_capot';
     // Pavillon.
     if (f.ny > 0.9 && f.y > 1.8) return 'paint_toit';
     return 'paint_carrosserie';
@@ -325,7 +328,7 @@ export default function van(k) {
     ...SEAMS.flatMap((s) => [s, s + SEAM]),
     ...AXLES.flatMap((a) => [0, 0.012, 0.025, 0.04, LIP_W].flatMap((d) => [a - ARCH_R - d, a + ARCH_R + d])),
     ...X_FWIN, ...X_SWIN, ...[...X_FWIN, ...X_SWIN].flatMap((x, i) => [i % 2 ? x - FRAME : x + FRAME]), ...X_RAIL, ...X_WS, X_WS[0] + 0.04, X_WS[1] - 0.03, ...X_COWL, X_BUMP_F, X_BUMP_R,
-    X_LAMP_OUT, X_LAMP_OUT - 0.015, X_REAR + 0.05, 2.2,
+    X_LAMP_OUT, X_LAMP_OUT - 0.015, X_REAR + 0.05, CAPOT.x1,
     ...STEP_Y.map(xStep), STEP.x1 + 0.02,
   ];
   // Les lignes imposées (breaks) passent avant le pas régulier : une abscisse du pas à moins de
@@ -480,9 +483,16 @@ export default function van(k) {
   const m = new k.Model('van');
   m.material('paint_carrosserie', { color: '#f0efe9', roughness: 0.3 })
     .material('paint_toit', { color: '#f0efe9', roughness: 0.3 })
+    .material('paint_capot', { color: '#f0efe9', roughness: 0.3 })
     .material('paint_boucliers', { color: '#3a3d42', roughness: 0.75 })
     .material('paint_jantes', { color: '#f0efe9', roughness: 0.3 });
-  m.add('carrosserie', body);
+  const estCapot = (/** @type {Parts[number]} */ p) => p.material === 'paint_capot';
+  const capot = compartimentMoteur(k, { tole: body.filter(estCapot), dessus: (x) => half(x).slice(I_ARC), marche: xStep });
+  m.add('carrosserie', body.filter((p) => !estCapot(p)));
+  // Capot (pivot sur la charnière, l'app le tourne autour de son Z), variante vitrée et compartiment : manifeste, pieces.capot.
+  m.anchor('capot_moteur', { position: capot.charniere }, capot.origine);
+  m.anchor('capot_moteur_vitre', { position: capot.charniere }, capot.vitre);
+  m.add('compartiment_moteur', capot.compartiment);
   m.add('habitacle', cabin);
   // Habitacle : ancres du volant, du pommeau et des sièges avant ; l'app y pose les pièces partagées
   // choisies (tools/vehicles/habitacle.mjs ; d'origine : moyeu large, boule, enveloppants).

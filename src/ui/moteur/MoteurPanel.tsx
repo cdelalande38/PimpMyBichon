@@ -11,9 +11,8 @@
 //    « Mécanique · Moteur · Culasses ».
 // L'origine (brut de fonderie, niveau d'origine, boîtier) et la peinture haute température sont libres ;
 // ce qui n'est pas acquis porte un cadenas et son prix, un appui ouvre le bloc d'achat partagé
-// (src/ui/jeu/Achat.tsx), et il s'applique une fois payé. Un véhicule dont le moteur n'a pas encore de
-// modèle le dit en une phrase. Ajouter une famille, une pièce, un niveau ou une option ne touche pas à
-// ce fichier.
+// (src/ui/jeu/Achat.tsx), et il s'applique une fois payé. Ajouter une famille, une pièce, un niveau ou
+// une option ne touche pas à ce fichier.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { articleParId } from '../../data/boutique.ts';
@@ -29,7 +28,6 @@ import {
   moteurTouche,
   resolveEchange,
   resolveTraitement,
-  sansModele,
   traitementsDe,
   type EchangeOption,
   type MoteurPiece,
@@ -137,15 +135,8 @@ export function MoteurPanel() {
   // Le capot du véhicule s'ouvre (manifeste) : un bouton mène voir le moteur à sa place, dans la voiture.
   const aCapot = useCapot((state) => state.vehicule !== null);
 
-  if (!famille) {
-    return (
-      <div ref={root} className="moteur" data-testid="moteur">
-        <Jauges vehicle={vehicle} build={build} />
-        <p className="moteur-empty">{sansModele(vehicle)}</p>
-        <button type="button" className="btn cta" onClick={() => useDock.getState().openEntry('preparation')}>Booster dans Préparation</button>
-      </div>
-    );
-  }
+  // Chaque moteur du catalogue a son modèle (tests/unit/moteurs-catalogue.test.ts).
+  if (!famille) return null;
 
   const owned = (id: string | undefined) => id === undefined || possedeDans({ articles: acquis }, id);
   const gain = gainPieces(vehicle, build);

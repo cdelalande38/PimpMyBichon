@@ -84,7 +84,7 @@ export function useZoneFraming({ vehicle, turn, width, height, paysage, bandTop,
   const resolved = useMemo(() => {
     if (!spec) return null;
     const [left, top, right, bottom] = freeKey.split(',').map(Number) as [number, number, number, number];
-    const framing = zoneFramingFor(spec.face);
+    const framing = { ...zoneFramingFor(spec.face), ...('heading' in spec && spec.heading !== undefined ? { heading: spec.heading } : {}) };
     const cadrer = (free: { left: number; top: number; right: number; bottom: number }) => fitZone({ width, height, zone: spec, framing, turn, free, polar });
     return placeBesideRail(cadrer, { left, top, right, bottom }, paysage ? null : rail);
   }, [spec, width, height, turn, freeKey, polar, paysage, rail]);

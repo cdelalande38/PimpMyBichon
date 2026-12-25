@@ -24,7 +24,8 @@
 // - travelling : un poste fixe sur le bas-côté, tous les TRAVELLING.spacing m, côté droit puis côté
 //   gauche ; le véhicule arrive de loin, passe devant, s'éloigne, puis on coupe au poste suivant. Le
 //   champ se resserre quand il est loin (téléobjectif) et s'ouvre quand il passe.
-// - orbite : autour du véhicule, réglée au doigt (OrbitView), bornée au-dessus du sol.
+// - orbite : autour du véhicule, réglée au doigt (OrbitView), bornée au-dessus du sol ; elle part de
+//   derrière, ou de devant le nez quand un capot avant vitré ou déposé montre le moteur (`orbiteDeDepart`).
 // Au-delà des bouts d'un parcours ouvert, les points du rail se prolongent en ligne droite.
 //
 // Impression de vitesse (CAMERA_FEEL), bornée pour ne jamais donner le mal de mer : le champ s'ouvre
@@ -39,7 +40,8 @@
 
 import { liveNos } from '../data/nos.ts';
 import { CAMERA_RODEO } from '../data/rodeo.ts';
-import type { DriveEyeSpec } from '../data/vehicleTypes.ts';
+import { cadreCapot, capotDuBuild, posteCapot } from '../data/pieces.ts';
+import type { Build, DriveEyeSpec, VehicleManifest } from '../data/vehicleTypes.ts';
 import { vitesseLue, type CameraId, type CameraShot, type DriveMotion, type OrbitView, type Rail, type RailPose, type Vec3, type VehicleFrame } from './contrat.ts';
 import { createPose, lateralPoint } from './rail.ts';
 
@@ -252,6 +254,15 @@ export function shakeAmplitude(speed: number): number {
 export const ORBIT_LIMITS = { pitchMin: 0.06, pitchMax: 1.25, distanceMin: 3, distanceMax: 18 } as const;
 
 export const DEFAULT_ORBIT: Readonly<OrbitView> = Object.freeze({ yaw: 0.6, pitch: 0.28, distance: 7.5 });
+
+/** Orbite de départ, moteur avant à l'air : presque face au nez et d'en haut (de derrière, le toit le cache). */
+export const ORBIT_NEZ: Readonly<OrbitView> = Object.freeze({ yaw: 0.2 - Math.PI, pitch: 0.55, distance: 6 });
+
+/** Orbite de départ d'un véhicule : devant son nez si son capot avant est vitré ou déposé, sinon celle de toujours. */
+export function orbiteDeDepart(vehicle: Pick<VehicleManifest, 'pieces'>, build: Build | undefined): Readonly<OrbitView> {
+  const mount = capotDuBuild(vehicle, build) ? posteCapot(vehicle)?.mount : undefined;
+  return mount && cadreCapot(mount).heading === 0 ? ORBIT_NEZ : DEFAULT_ORBIT;
+}
 
 const orbitYaw = (yaw: number) => (Number.isFinite(yaw) ? yaw - 2 * Math.PI * Math.round(yaw / (2 * Math.PI)) : DEFAULT_ORBIT.yaw);
 const orbitPitch = (pitch: number) =>

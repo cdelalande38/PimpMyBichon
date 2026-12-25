@@ -17,7 +17,8 @@ import { AccumulatePass } from '../../render/photo/AccumulatePass.ts';
 import { PostChain } from '../../render/PostChain.tsx';
 import { QUALITY_PROFILES, type QualityLevel } from '../../render/quality.ts';
 import { useDrive } from '../../state/drive.ts';
-import { cameraFeel } from '../cameras.ts';
+import { useBuilds } from '../../state/builds.ts';
+import { cameraFeel, DEFAULT_ORBIT, orbiteDeDepart } from '../cameras.ts';
 import { Defilement } from './defilement.ts';
 import { driveDebug } from './debug.ts';
 import { DriveEngine } from './moteur.ts';
@@ -92,6 +93,12 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
       if (state.start !== previous.start) engine.start(state.start);
     });
   }, [engine]);
+
+  // Moteur avant à l'air : l'orbite part de devant ; ensuite elle est au doigt du joueur.
+  const orbite = useBuilds((state) => orbiteDeDepart(vehicle, state.builds[vehicle.id]));
+  useEffect(() => {
+    if (orbite !== DEFAULT_ORBIT) useDrive.getState().setOrbit(orbite);
+  }, [orbite]);
 
   // En pause, la scène est rendue à la demande : un changement de l'état (caméra, orbite, météo) redessine.
   useEffect(() => useDrive.subscribe(() => invalidate()), [invalidate]);

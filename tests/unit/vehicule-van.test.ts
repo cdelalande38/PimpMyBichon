@@ -10,6 +10,7 @@ import { buildRim, buildTire, readCatalogue } from '../../tools/vehicles/roues.m
 import { outerRadius } from '../../src/data/wheels.ts';
 import { FINISHES } from '../../src/data/finishes.ts';
 import type { VehicleManifest } from '../../src/data/vehicleTypes.ts';
+import { resolvePaint } from '../../src/state/builds.ts';
 
 const manifest = JSON.parse(readFileSync(new URL('../../public/assets/vehicles/van/vehicle.json', import.meta.url), 'utf8')) as VehicleManifest;
 
@@ -37,7 +38,7 @@ describe('manifeste du van', () => {
   });
 
   it('garde ses zones d’origine (un build sauvegardé reste lisible), en blanc satiné et boucliers gris mat', () => {
-    expect(manifest.zones.map((z) => z.id)).toEqual(['carrosserie', 'toit', 'boucliers', 'jantes']);
+    expect(manifest.zones.map((z) => z.id)).toEqual(['carrosserie', 'toit', 'capot', 'boucliers', 'jantes']);
     const finishIds = new Set<string>(FINISHES.map((f) => f.id));
     for (const zone of manifest.zones) {
       expect(zone.paint.color).toMatch(/^#[0-9a-f]{6}$/);
@@ -49,10 +50,12 @@ describe('manifeste du van', () => {
     expect(byId.boucliers!.paint).toEqual({ color: '#3a3d42', finish: 'mat' });
     expect(byId.boucliers!.linked).toBe(false);
     expect(byId.jantes!.group).toBe('accastillage');
+    // Une caisse peinte avant que le capot soit une zone garde un capot de la même couleur.
+    expect(resolvePaint(manifest, { paints: { carrosserie: { color: '#123456', finish: 'mat' } } }, 'capot')).toEqual({ color: '#123456', finish: 'mat' });
   });
 
   it('donne le moteur de la fiche', () => {
-    expect(manifest.engine).toEqual({ label: '4 cylindres turbo diesel', fuel: 'diesel', feed: 'injection', boost: 'turbo', power: 102, sound: 'diesel-turbo' });
+    expect(manifest.engine).toMatchObject({ label: '4 cylindres turbo diesel', fuel: 'diesel', feed: 'injection', boost: 'turbo', power: 102, sound: 'diesel-turbo' });
   });
 
   // Vue intérieure retirée le 15 novembre 2026 (habitacle presque noir), revenue avec un habitacle

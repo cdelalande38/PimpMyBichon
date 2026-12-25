@@ -5,7 +5,7 @@
 // passe à ses actions, en volets (finition, optimisation, échange) ; ce qui est payant porte un cadenas
 // et son prix, l'achat se fait sur place (solde suffisant, puis insuffisant) ; « Retour » rend la liste,
 // la pièce encore allumée ; le niveau d'optimisation compte dans la fiche de Préparation ; tout est
-// gardé au rechargement, et fermer l'entrée remet le véhicule. Un moteur sans modèle (le van) le dit.
+// gardé au rechargement, et fermer l'entrée remet le véhicule. Le van sort son turbo diesel.
 // Les captures de revue ne tournent qu'à la demande : PMB_CAPTURES_MOTEUR=<dossier>.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -324,7 +324,7 @@ test.describe('Mécanique · Moteur', () => {
     await expect(stage(page)).toHaveAttribute('data-vehicule-ecran', /^\d+,\d+$/);
   });
 
-  test('un moteur sans modèle le dit ; « D’origine » remet les traitements, pas les niveaux payés ; grand texte, 360 px et paysage, aux deux étapes', async ({ page }) => {
+  test('le van sort son turbo diesel ; « D’origine » remet les traitements, pas les niveaux payés ; grand texte, 360 px et paysage, aux deux étapes', async ({ page }) => {
     test.setTimeout(480_000);
     await openApp(page);
     await waitForScene(page);
@@ -332,11 +332,11 @@ test.describe('Mécanique · Moteur', () => {
     await poserSauvegarde(page, { jeu: JEU(0), builds: { current: 'van', builds: traite, recents: [] } });
     await waitForBench(page);
 
-    // Le van : son moteur n'a pas encore de modèle, l'entrée le dit et le véhicule reste.
     await openEntry(page, 'Moteur');
-    await expect(panneau(page).locator('.moteur-empty')).toContainText('Le van attend encore le modèle de son moteur');
-    await expect(stage(page)).not.toHaveAttribute('data-etabli', /.+/);
-    await expect(stage(page)).toHaveAttribute('data-vehicle', 'van');
+    await expect(stage(page)).toHaveAttribute('data-etabli', 'quatre-en-ligne-diesel', { timeout: 120_000 });
+    await ouvrirPiece(page, 'turbo', 'Turbocompresseur');
+    await pieceCadree(page, 'turbo');
+    await revenirALaListe(page, 'turbo');
 
     // La Cox, avec un moteur déjà traité et optimisé : « D'origine » remet les traitements et l'échange, pas les niveaux payés.
     await poserSauvegarde(page, { builds: { current: 'cox', builds: traite, recents: [] } });
@@ -439,6 +439,7 @@ test.describe('Mécanique · Moteur', () => {
       ['bobber', 'bicylindre-v', [['culasses', 'Culasses'], ['carter_primaire', 'Carter primaire']]],
       ['sportive', 'quatre-en-ligne-moto', [['collecteur', 'Collecteur d’échappement'], ['bobines', 'Bobines']]],
       ['concept', 'v8', [['echappement', 'Collecteurs d’échappement'], ['carter_huile', 'Carter d’huile'], ['poulies', 'Poulies']]],
+      ['quatre-quatre', 'quatre-en-ligne-diesel', [['turbo', 'Turbocompresseur'], ['injection', 'Rampe et pompe d’injection'], ['echangeur', 'Échangeur et durites']]],
     ] as const) {
       await poserSauvegarde(page, { jeu: JEU(0), builds: { current: vehicule, builds: {}, recents: [] } });
       await waitForBench(page);

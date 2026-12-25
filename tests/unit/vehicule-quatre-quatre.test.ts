@@ -18,11 +18,13 @@ describe('le 4x4', () => {
 
   beforeAll(async () => {
     const url = new URL('../../assets-src/vehicles/quatre-quatre/model.mjs', import.meta.url).href;
-    const { default: quatreQuatre } = (await import(url)) as { default: (k: typeof kit) => { nodes: Map<string, { parts: { material: string; geometry: BufferGeometry }[] }> } };
+    const { default: quatreQuatre } = (await import(url)) as { default: (k: typeof kit) => { nodes: Map<string, { position?: [number, number, number]; parts: { material: string; geometry: BufferGeometry }[] }> } };
     for (const [name, node] of quatreQuatre(kit).nodes) {
+      if (name === 'capot_moteur_vitre') continue; // à la place du capot, jamais avec lui
       for (const part of node.parts) {
         const mesh = new Mesh(part.geometry, new MeshBasicMaterial({ side: DoubleSide }));
         mesh.name = `${name}/${part.material}`;
+        part.geometry.translate(...(node.position ?? [0, 0, 0]));
         part.geometry.computeBoundingBox();
         min.min(part.geometry.boundingBox!.min);
         max.max(part.geometry.boundingBox!.max);
@@ -73,6 +75,16 @@ describe('le 4x4', () => {
       expect([vu(-0.52, 1.45, cote), vu(-0.32, 1.45, cote)]).toEqual(['glass', 'glass']);
     }
   }, 60_000);
+
+  it('le compartiment moteur reste sous le capot fermé, d’un bord à l’autre', () => {
+    const rayon = new Raycaster();
+    for (let x = 0.5; x < 1.79; x += 0.03) {
+      for (let z = -0.69; z < 0.7; z += 0.03) {
+        rayon.set(new Vector3(x, 1.4, z), new Vector3(0, -1, 0));
+        expect(rayon.intersectObjects(pieces)[0]?.object.name, `${x.toFixed(2)}, ${z.toFixed(2)}`).toBe('capot_moteur/paint_capot');
+      }
+    }
+  });
 
   it('de l’intérieur, aucune peinture de caisse : la garniture cache la tôle, du plancher au pavillon', () => {
     const rayon = new Raycaster();

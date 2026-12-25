@@ -2,7 +2,7 @@
 // Au garage, la pastille de la scène ouvre le capot de la Cox (la caméra cadre le compartiment, le
 // moteur de l'établi y est posé avec le traitement du build), puis le referme. Le capot vitré et le
 // capot déposé s'achètent dans Custom · Carrosserie (poste « Capot moteur »), se voient au garage et en
-// sortie, et sont gardés au rechargement. Un véhicule sans capot déclaré (le van) n'a ni pastille ni
+// sortie, et sont gardés au rechargement. Un véhicule sans capot déclaré (le concept) n'a ni pastille ni
 // poste. Les captures de revue (portrait et paysage, garage, sortie de jour et de nuit) ne tournent
 // qu'à la demande : PMB_CAPTURES_CAPOT=<dossier>.
 import { mkdirSync } from 'node:fs';
@@ -148,10 +148,10 @@ test.describe('Capot moteur', () => {
     await option(page, 'vitre').tap();
     await expect(scene(page)).toHaveAttribute('data-capot-option', 'vitre');
 
-    // Le van : pas de capot déclaré, ni pastille ni poste.
+    // Le concept : pas de capot déclaré, ni pastille ni poste.
     await openEntry(page, 'Véhicule');
-    await page.locator('footer.dock').getByRole('group', { name: 'Véhicule' }).locator('[data-vehicle="van"]').tap();
-    await expect(scene(page)).toHaveAttribute('data-vehicle', 'van');
+    await page.locator('footer.dock').getByRole('group', { name: 'Véhicule' }).locator('[data-vehicle="concept"]').tap();
+    await expect(scene(page)).toHaveAttribute('data-vehicle', 'concept');
     await waitForBench(page);
     await expect(scene(page)).not.toHaveAttribute('data-capot', /.*/);
     await expect(page.getByRole('button', { name: 'Ouvrir le capot', exact: true })).toHaveCount(0);
@@ -188,12 +188,12 @@ test.describe('Capot moteur', () => {
 });
 
 test.describe('Capot moteur : depuis l’établi', () => {
-  test('« Sous le capot », dans Mécanique · Moteur, quitte l’établi et ouvre le capot sur le moteur posé', async ({ page }) => {
+  for (const [vehicule, famille] of [['cox', 'quatre-a-plat'], ['quatre-quatre', 'quatre-en-ligne-diesel'], ['van', 'quatre-en-ligne-diesel']] as const) test(`« Sous le capot », dans Mécanique · Moteur, quitte l’établi et ouvre le capot sur le moteur posé (${vehicule})`, async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
     await waitForScene(page);
-    await poserSauvegarde(page, { builds: buildsCox() });
-    await expect(scene(page)).toHaveAttribute('data-vehicle', 'cox');
+    await poserSauvegarde(page, { builds: { ...buildsCox(), current: vehicule } });
+    await expect(scene(page)).toHaveAttribute('data-vehicle', vehicule);
     await waitForBench(page);
     await openEntry(page, 'Moteur');
     const bouton = page.locator('footer.dock [data-testid="moteur-capot"]');
@@ -205,10 +205,10 @@ test.describe('Capot moteur : depuis l’établi', () => {
     // L'établi est rangé (le panneau du moteur n'est plus là), la voiture est revenue, capot ouvert.
     await expect(bouton).toHaveCount(0);
     await expect(scene(page)).toHaveAttribute('data-capot', 'ouvert');
-    await expect(scene(page)).toHaveAttribute('data-moteur-pose', 'quatre-a-plat', { timeout: 60_000 });
+    await expect(scene(page)).toHaveAttribute('data-moteur-pose', famille, { timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Fermer le capot', exact: true })).toHaveCount(1, { timeout: 30_000 });
     await waitForStill(page);
-    await photo(page, '09-sous-le-capot-depuis-l-etabli');
+    await photo(page, `09-sous-le-capot-${vehicule}`);
   });
 });
 

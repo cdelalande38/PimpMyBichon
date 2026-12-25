@@ -54,6 +54,16 @@ export function triangles(parts, s, pli) {
   );
 }
 
+/** Triangles d'une pièce déjà modelée, normales gardées. @param {Parts} parts @returns {Tri[]} */
+export function relire(parts) {
+  return parts.flatMap(({ geometry }) => {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry;
+    const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+    const coin = (/** @type {number} */ i) => /** @type {Coin} */ ({ p: [p.getX(i), p.getY(i), p.getZ(i)], n: [n.getX(i), n.getY(i), n.getZ(i)] });
+    return Array.from({ length: p.count / 3 }, (_, i) => /** @type {Tri} */ ([coin(3 * i), coin(3 * i + 1), coin(3 * i + 2)]));
+  });
+}
+
 /** Coupe les triangles par des plans : un joint ou un bord de panneau tombe juste, sans marche d'escalier. @param {Tri[]} tris @param {Plan[]} plans @returns {Tri[]} */
 export function couper(tris, plans) {
   let reste = tris;
@@ -93,4 +103,24 @@ export function ranger(k, tris, choisir) {
   const g = new BufferGeometry();
   for (const [nom, cle] of /** @type {const} */ ([['position', 'p'], ['normal', 'n']])) g.setAttribute(nom, new BufferAttribute(Float32Array.from(tris.flatMap((t) => t.flatMap((q) => q[cle]))), 3));
   return k.splitByMaterial(g, (_, f) => choisir(f) ?? 'vide').filter((p) => p.material !== 'vide');
+}
+
+/**
+ * Fenêtre d'un capot vitré, coins abattus : ses plans de coupe, ce qui est dedans, et son jonc chromé posé à la hauteur `y`.
+ * @param {Kit} k @param {{ x0: number, x1: number, z: number, coin: number }} cotes @param {(x: number, z: number) => number} y
+ */
+export function fenetre(k, { x0, x1, z, coin }, y) {
+  const milieu = (x0 + x1) / 2;
+  const coupe = Math.SQRT1_2 * ((x1 - x0) / 2 + z - coin);
+  /** @type {Plan[]} */
+  const plans = [[1, 0, 0, x0], [1, 0, 0, x1], [0, 0, 1, z], [0, 0, 1, -z]];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) plans.push([sx * Math.SQRT1_2, 0, sz * Math.SQRT1_2, coupe + sx * milieu * Math.SQRT1_2]);
+  const dedans = (/** @type {Face} */ f) => f.x > x0 && f.x < x1 && Math.abs(f.z) < z && Math.SQRT1_2 * (Math.abs(f.x - milieu) + Math.abs(f.z)) < coupe;
+  /** @typedef {[number, number]} P2 */
+  /** @type {P2[]} */
+  const quart = [[x1, 0], [x1, z - coin - 0.02], [x1 - 0.006, z - coin + 0.006], [x1 - coin + 0.006, z - 0.006], [x1 - coin - 0.02, z], [milieu, z]];
+  const demi = [...quart, ...quart.slice(0, -1).reverse().map(([x, w]) => /** @type {P2} */ ([2 * milieu - x, w]))];
+  const tour = [...demi, ...demi.slice(1, -1).reverse().map(([x, w]) => /** @type {P2} */ ([x, -w]))];
+  const jonc = k.tube(tour.map(([x, w]) => /** @type {[number, number, number]} */ ([x, y(x, w), w])), { material: 'chrome', radius: 0.0055, closed: true, segments: 88, radial: 6 });
+  return { plans, dedans, jonc };
 }

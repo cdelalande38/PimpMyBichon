@@ -17,7 +17,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Camera, type Matrix4, type Object3D } from 'three';
-import { capotDuBuild, type CapotStyle } from '../../data/pieces.ts';
+import { cadreCapot, capotDuBuild, type CapotStyle } from '../../data/pieces.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useZoneFocus } from '../cadrageZone.ts';
@@ -154,8 +154,7 @@ export function useCapotScene(prepared: Prepared, vehicle: VehicleManifest, inva
     if (!garage || !rig) return;
     const focus = useZoneFocus.getState();
     if (wantOpen) {
-      const { face, center, size } = rig.mount.frame;
-      focus.setFocus({ vehicle: vehicle.id, zone: CAPOT_CADRE, box: { face, center, size } });
+      focus.setFocus({ vehicle: vehicle.id, zone: CAPOT_CADRE, box: cadreCapot(rig.mount) });
     } else if (focus.focus?.zone === CAPOT_CADRE) focus.setFocus(null);
   }, [garage, rig, wantOpen, vehicle.id]);
   useEffect(
