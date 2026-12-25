@@ -271,7 +271,7 @@ test.describe('son du moteur en sortie', () => {
       const panneau = reglagesSortie(page).getByRole('group', { name: 'Volumes' });
       await expect(panneau).toBeVisible();
       const curseur = (nom: string) => panneau.getByRole('slider', { name: nom, exact: true });
-      const origine = { 'Musique en course': '20', 'Musique au garage': '30', Moteur: '90', Route: '90', Animations: '30' };
+      const origine = { 'Musique en course': '20', 'Musique au garage': '20', Moteur: '90', Route: '90', Animations: '30' };
       for (const [nom, valeur] of Object.entries(origine)) await expect(curseur(nom)).toHaveValue(valeur);
       for (const nom of Object.keys(origine)) {
         const box = await curseur(nom).boundingBox();

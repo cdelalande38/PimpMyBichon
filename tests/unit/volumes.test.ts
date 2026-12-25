@@ -9,21 +9,29 @@ import { ordreOuverture } from '../../src/audio/radio/order.ts';
 import { withPack, type Catalog, type Pack, type Station } from '../../src/audio/radio/catalog.ts';
 import { BUILTIN_STATIONS } from '../../src/audio/radio/accueil.ts';
 import { musiqueEnCourse, playStation, setVolume, stopPlayback } from '../../src/audio/radio/player.ts';
+import { MIXAGE_ORIGINE } from '../../src/drive/mixage.ts';
 import { migrerMixage } from '../../src/state/mixage.ts';
 import { DEFAULT_PREFS, sanitizePrefs, useRadio } from '../../src/state/radio.ts';
 
 describe('sauvegardes d’avant', () => {
-  it('autoradio : d’origine au garage 30 % et aléatoire', () => {
-    expect(DEFAULT_PREFS).toMatchObject({ volume: 0.3, shuffle: true });
+  it('autoradio : d’origine au garage, le niveau de la course (20 %) et aléatoire', () => {
+    expect(DEFAULT_PREFS).toMatchObject({ volume: 0.2, shuffle: true });
+    expect(DEFAULT_PREFS.volume * 100).toBe(MIXAGE_ORIGINE.radio);
   });
 
-  it('autoradio jamais réglé : 30 %, aléatoire allumé ; un volume choisi est gardé', () => {
-    expect(sanitizePrefs({ volume: 0.9, shuffle: false, lastStationId: 'x' })).toMatchObject({ volume: 0.3, shuffle: true, lastStationId: 'x' });
+  it('autoradio jamais réglé : 20 %, aléatoire allumé ; un volume choisi est gardé', () => {
+    expect(sanitizePrefs({ volume: 0.9, shuffle: false, lastStationId: 'x' })).toMatchObject({ volume: 0.2, shuffle: true, lastStationId: 'x' });
     expect(sanitizePrefs({ volume: 0.6, shuffle: false })).toMatchObject({ volume: 0.6, shuffle: true });
   });
 
-  it('autoradio déjà passé aux nouvelles valeurs : 90 % et l’aléatoire coupé restent', () => {
+  it('autoradio resté aux 30 % du matin du 25 décembre : 20 %, l’aléatoire choisi reste', () => {
+    expect(sanitizePrefs({ v: 2, volume: 0.3, shuffle: false })).toMatchObject({ volume: 0.2, shuffle: false });
     expect(sanitizePrefs({ v: 2, volume: 0.9, shuffle: false })).toMatchObject({ volume: 0.9, shuffle: false });
+  });
+
+  it('autoradio déjà passé aux nouvelles valeurs : 30 % et 90 % choisis restent', () => {
+    expect(sanitizePrefs({ v: 3, volume: 0.3, shuffle: false })).toMatchObject({ volume: 0.3, shuffle: false });
+    expect(sanitizePrefs({ v: 3, volume: 0.9, shuffle: true })).toMatchObject({ volume: 0.9, shuffle: true });
   });
 
   it('mélange de la route : les valeurs jamais touchées changent, les autres restent, une seule fois', () => {
@@ -112,7 +120,7 @@ describe('musique : garage et course', () => {
       removeAttribute() {}
       addEventListener() {}
     });
-    useRadio.setState({ ...DEFAULT_PREFS, catalog: { packs: [], stations: [...BUILTIN_STATIONS] } });
+    useRadio.setState({ ...DEFAULT_PREFS, volume: 0.3, catalog: { packs: [], stations: [...BUILTIN_STATIONS] } });
     await playStation(BUILTIN_STATIONS[0]!.id);
     const son = elements.find((el) => el.joue.length > 0)!;
     expect(son.joue).toEqual([0.3]);

@@ -69,10 +69,10 @@ export interface RadioPrefs {
   miniOpen: boolean;
 }
 
-/** `volume` : la musique au garage ; celle de la course est à part (src/state/mixage.ts). */
+/** `volume` : la musique au garage, d'origine au niveau de la course (MIXAGE_ORIGINE.radio) ; celle de la course est à part (src/state/mixage.ts). */
 export const DEFAULT_PREFS: RadioPrefs = Object.freeze({
   shuffle: true,
-  volume: 0.3,
+  volume: 0.2,
   lastStationId: null,
   lastTrackId: null,
   miniOpen: false,
@@ -113,20 +113,20 @@ function db(): UseStore {
   return prefsDb;
 }
 
-/** Version de la sauvegarde des réglages (champ `v` ; absent : avant les volumes du 25 décembre 2026). */
-const VERSION_PREFS = 2;
-/** Volume d'origine d'avant. */
-const VOLUME_V1 = 0.9;
+/** Version de la sauvegarde des réglages (champ `v` ; absent : 1, avant les volumes du 25 décembre 2026). */
+const VERSION_PREFS = 3;
+/** Volume d'origine des versions d'avant. */
+const VOLUMES_AVANT: Readonly<Record<number, number>> = { 1: 0.9, 2: 0.3 };
 
 export function sanitizePrefs(raw: unknown): RadioPrefs {
   const p = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  // Sauvegarde d'avant : la lecture aléatoire s'allume, un volume jamais touché prend le nouveau. La
-  // première écriture pose `v` : ce que le joueur choisit ensuite est gardé.
-  const ancienne = p.v !== VERSION_PREFS;
+  // Sauvegarde d'avant : un volume jamais touché prend le nouveau, la lecture aléatoire s'allume (version 1).
+  // La première écriture pose `v` : ce que le joueur choisit ensuite est gardé.
+  const v = typeof p.v === 'number' ? p.v : 1;
   const lu = typeof p.volume === 'number' && Number.isFinite(p.volume) ? Math.min(1, Math.max(0, p.volume)) : DEFAULT_PREFS.volume;
-  const volume = ancienne && lu === VOLUME_V1 ? DEFAULT_PREFS.volume : lu;
+  const volume = lu === VOLUMES_AVANT[v] ? DEFAULT_PREFS.volume : lu;
   return {
-    shuffle: !ancienne && typeof p.shuffle === 'boolean' ? p.shuffle : DEFAULT_PREFS.shuffle,
+    shuffle: v >= 2 && typeof p.shuffle === 'boolean' ? p.shuffle : DEFAULT_PREFS.shuffle,
     volume,
     lastStationId: typeof p.lastStationId === 'string' ? p.lastStationId : null,
     lastTrackId: typeof p.lastTrackId === 'string' ? p.lastTrackId : null,

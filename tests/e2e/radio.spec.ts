@@ -40,7 +40,7 @@ test.beforeEach(async ({ context }) => {
       const open = indexedDB.open('pimpmybichon-radio-reglages');
       open.onupgradeneeded = () => open.result.createObjectStore('kv');
       open.onsuccess = () => {
-        const reglages = { v: 2, shuffle: false, volume: 0.3, lastStationId: null, lastTrackId: null, miniOpen: false };
+        const reglages = { v: 3, shuffle: false, volume: 0.2, lastStationId: null, lastTrackId: null, miniOpen: false };
         const ajout = open.result.transaction('kv', 'readwrite').objectStore('kv').add(reglages, 'reglages');
         ajout.onerror = (event) => event.preventDefault();
         ajout.transaction!.oncomplete = () => open.result.close();
@@ -597,8 +597,8 @@ test('page visible : play() du morceau entrant refusé, le premier appui relance
   await page.getByRole('heading', { name: /radio/i, level: 2 }).click();
   await expectAudible(page);
   const [deck] = (await decks(page)).filter((d) => !d.paused);
-  // Plein volume : celui du garage (30 % d'origine).
-  expect(deck!.volume).toBeCloseTo(0.3, 2);
+  // Plein volume : celui du garage (20 % d'origine).
+  expect(deck!.volume).toBeCloseTo(0.2, 2);
 });
 
 test('page visible : play() du morceau entrant en attente, le gain revient à plein (fondu ou chien de garde)', async ({ page }) => {
@@ -608,7 +608,7 @@ test('page visible : play() du morceau entrant en attente, le gain revient à pl
   await expect(page.getByTestId('radio-titre')).toHaveText('Bruit d’essai 1b', { timeout: 30_000 });
   // Fondu (2 s) + marge (1,5 s) : l'élément sortant est déchargé, l'entrant est à plein gain.
   await expect.poll(async () => (await decks(page)).map((d) => d.volume), { timeout: 15_000 }).toEqual([expect.any(Number)]);
-  expect((await decks(page))[0]!.volume).toBeCloseTo(0.3, 2);
+  expect((await decks(page))[0]!.volume).toBeCloseTo(0.2, 2);
   await setProbe(page, { __mode: 'normal' });
   await page.evaluate(() => (window as unknown as { __release(): void }).__release());
   await expectAudible(page);

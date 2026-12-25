@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { ENTREE_SORTIE, openApp, openAtelier, openEntry, ouvrirReglages, pickMap, reglagesSortie, reloadSaved } from './helpers.ts';
 
-const ORIGINE = { 'Musique en course': '20', 'Musique au garage': '30', Moteur: '90', Route: '90', Animations: '30' };
+const ORIGINE = { 'Musique en course': '20', 'Musique au garage': '20', Moteur: '90', Route: '90', Animations: '30' };
 
 async function shot(page: Page, name: string): Promise<void> {
   const path = resolve('test-results', 'volumes', `${name}.png`);
