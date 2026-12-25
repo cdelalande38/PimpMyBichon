@@ -33,6 +33,8 @@ import { createSharedStorage } from '../../src/state/persistence.ts';
 const read = (id: string) => JSON.parse(readFileSync(new URL(`../../public/assets/vehicles/${id}/vehicle.json`, import.meta.url), 'utf8')) as VehicleManifest;
 const cox = validateManifest(read('cox'), 'cox');
 const van = validateManifest(read('van'), 'van');
+const buggy = validateManifest(read('buggy'), 'buggy');
+const quatreQuatre = validateManifest(read('quatre-quatre'), 'quatre-quatre');
 const concept = validateManifest(read('concept'), 'concept');
 const bobber = validateManifest(read('bobber'), 'bobber');
 
@@ -181,13 +183,13 @@ describe('pièces posées dans les modèles', () => {
   const built = new Map<string, Awaited<ReturnType<typeof buildVehicle>>>();
   let all: Map<string, Piece>;
   beforeAll(async () => {
-    for (const id of ['cox', 'van']) built.set(id, await buildVehicle(id));
+    for (const id of ['cox', 'van', 'buggy', 'quatre-quatre']) built.set(id, await buildVehicle(id));
     all = pieces();
   }, 90_000);
 
-  it('les ancres du catalogue sont dans la Cox et le van, sans maillage', () => {
+  it('les ancres du catalogue sont dans chaque voiture fabriquée, sans maillage', () => {
     const names = [INTERIOR_CATALOGUE.anchors.steering, INTERIOR_CATALOGUE.anchors.knob, ...INTERIOR_CATALOGUE.anchors.seats];
-    for (const id of ['cox', 'van']) {
+    for (const id of ['cox', 'van', 'buggy', 'quatre-quatre']) {
       const anchors = interiorAnchors(built.get(id)!.bytes);
       expect([...anchors.keys()].sort(), id).toEqual([...names].sort());
       // Sièges en miroir : même x et même hauteur, de part et d'autre de l'axe.
@@ -200,7 +202,7 @@ describe('pièces posées dans les modèles', () => {
   });
 
   it('rien ne traverse le plancher ni le tableau de bord, quelle que soit la pièce', () => {
-    for (const [id, manifest] of [['cox', cox], ['van', van]] as const) {
+    for (const [id, manifest] of [['cox', cox], ['van', van], ['buggy', buggy], ['quatre-quatre', quatreQuatre]] as const) {
       expect(manifest.interior?.clearance, id).toBeDefined();
       expect(interiorClearance(manifest, interiorAnchors(built.get(id)!.bytes), all), id).toEqual([]);
     }
@@ -225,7 +227,7 @@ describe('pièces posées dans les modèles', () => {
     const tires = wheels.tires.map((tire) => glb(buildTire(tire, 'car', wheels)));
     const worst = (list: Array<ReturnType<typeof summarize>>, key: 'triangles' | 'primitives') => Math.max(...list.map((s) => s[key]));
     const kind = (k: Piece['kind']) => [...all.values()].filter((p) => p.kind === k).map((p) => p.summary);
-    for (const id of ['cox', 'van']) {
+    for (const id of ['cox', 'van', 'buggy', 'quatre-quatre']) {
       const body = built.get(id)!.summary;
       const triangles = body.triangles + 4 * (worst(rims, 'triangles') + worst(tires, 'triangles')) + worst(kind('steering'), 'triangles') + worst(kind('knob'), 'triangles') + 2 * worst(kind('seat'), 'triangles');
       const drawCalls = body.primitives + 4 * (worst(rims, 'primitives') + worst(tires, 'primitives')) + worst(kind('steering'), 'primitives') + worst(kind('knob'), 'primitives') + 2 * worst(kind('seat'), 'primitives');

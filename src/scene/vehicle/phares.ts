@@ -3,7 +3,8 @@
 // passent au fumé. Les optiques sont reconnues par le nom de leurs matériaux (section `lights` du
 // manifeste, sinon les rôles `lamp` et `tail`) ; aucun nom de véhicule ici. Les voyants de l'habitacle
 // faits de la même matière (nœuds `lights.interior`) en reçoivent une copie à la préparation et restent
-// hors des réglages.
+// hors des réglages. Une rampe de projecteurs (nœuds `lights.accessory`) a aussi sa copie : elle se règle
+// avec les phares, mais aucun faisceau n'en part.
 //
 // Les matériaux des rôles sont partagés par le cache de chargement (src/scene/vehicle/VehicleModel.tsx) :
 // on travaille sur des copies, à nous, posées à leur place sur le modèle préparé, et libérées avec lui.
@@ -16,7 +17,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { AddEquation, Color, ConstantColorFactor, CustomBlending, Mesh, MeshStandardMaterial, OneFactor, type Material, type Object3D } from 'three';
-import { beamTint, COULEURS_PHARES, couleurPhares, interiorLightNodes, lightNamed, lightsOf, optionFeux, OPTIONS_FEUX, resolvePhares, TEINTE_OPTIQUES, type CouleurPhares, type PharesChoisis } from '../../data/phares.ts';
+import { accessoryLightNodes, beamTint, COULEURS_PHARES, couleurPhares, interiorLightNodes, lightNamed, lightsOf, optionFeux, OPTIONS_FEUX, resolvePhares, TEINTE_OPTIQUES, type CouleurPhares, type PharesChoisis } from '../../data/phares.ts';
 import type { VehicleLights, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { useBuilds } from '../../state/builds.ts';
 
@@ -29,28 +30,38 @@ export function isVoyant(material: Material): boolean {
   return material.userData[VOYANT] === true;
 }
 
+const SANS_FAISCEAU = 'pmbSansFaisceau';
+
+/** Une optique d'où part un faisceau : ni voyant, ni projecteur d'appoint (nœuds `lights.accessory`). */
+export function porteFaisceau(material: Material): boolean {
+  return !isVoyant(material) && material.userData[SANS_FAISCEAU] !== true;
+}
+
 /**
  * À la préparation (src/scene/vehicle/VehicleModel.tsx, `prepare`, avant la fusion par matière) : les
  * pièces des nœuds `lights.interior` du manifeste (l'habitacle) qui portent la matière d'une optique
  * avant ou d'un feu arrière (voyants, accents rouges de la planche de bord) en reçoivent une copie, à
  * elles, marquée `VOYANT` et rangée dans `owned` : fusionnées à part (un appel de dessin de plus), elles
  * gardent leur lueur quand les feux passent au fumé ou que l'éclairage change de couleur. Le nom ne
- * change pas : en sortie, le rôle reste celui des feux (src/drive/scene/vehicule.tsx). Rend le nombre
- * de pièces touchées.
+ * change pas : en sortie, le rôle reste celui des feux (src/drive/scene/vehicule.tsx). Les optiques des
+ * nœuds `lights.accessory` ont leur copie de la même façon, marquée `SANS_FAISCEAU` : elles restent
+ * réglables. Rend le nombre de pièces touchées.
  */
 export function separerVoyants(scene: Object3D, vehicle: Pick<VehicleManifest, 'lights'>, owned: Material[]): number {
-  const nodes = interiorLightNodes(vehicle);
-  if (nodes.length === 0) return 0;
+  return marquerOptiques(scene, vehicle, interiorLightNodes(vehicle), VOYANT, owned) + marquerOptiques(scene, vehicle, accessoryLightNodes(vehicle), SANS_FAISCEAU, owned);
+}
+
+function marquerOptiques(scene: Object3D, vehicle: Pick<VehicleManifest, 'lights'>, nodes: readonly string[], marque: string, owned: Material[]): number {
   const names = lightsOf(vehicle);
   const copies = new Map<Material, MeshStandardMaterial>();
   let count = 0;
   const swap = (material: Material): Material => {
-    if (!(material instanceof MeshStandardMaterial) || isVoyant(material)) return material;
+    if (!(material instanceof MeshStandardMaterial) || !porteFaisceau(material)) return material;
     if (!lightNamed(material.name, names.front) && !lightNamed(material.name, names.rear)) return material;
     let copy = copies.get(material);
     if (!copy) {
       copy = material.clone();
-      copy.userData[VOYANT] = true;
+      copy.userData[marque] = true;
       copies.set(material, copy);
       owned.push(copy);
     }

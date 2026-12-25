@@ -87,6 +87,8 @@ export interface VehicleLights {
    * accents rouges de la planche de bord) : elles gardent leur lueur, quels que soient les réglages.
    */
   interior?: readonly string[];
+  /** Nœuds dont les optiques suivent les réglages des phares sans porter de faisceau (rampe de toit). */
+  accessory?: readonly string[];
 }
 
 /**
@@ -114,7 +116,7 @@ export interface EngineSpec {
    */
   model?: string;
   /**
-   * Le moteur de l'établi posé dans le véhicule (capot ouvert, vitré ou déposé : pieces.capot) : où va
+   * Le moteur de l'établi posé dans le véhicule (capot ouvert, vitré ou déposé : pieces.capot ; ou à l'air libre) : où va
    * l'origine de son fichier (au sol, au pied du support), repère du véhicule posé ; demi-tour autour de
    * la verticale (degrés) ; échelle. Absent : le moteur ne se voit que sur l'établi.
    */
@@ -128,6 +130,8 @@ export interface EnginePose {
   yaw?: number;
   /** Échelle du modèle (0,5 à 1,2) : un substitut à la taille d'un véhicule qui l'est aussi. */
   scale?: number;
+  /** Vrai : un moteur à l'air libre, toujours visible (au garage, en sortie, en duel), sans capot. */
+  apparent?: boolean;
 }
 
 /**

@@ -18,6 +18,7 @@ const DIR = new URL('../../public/assets/vehicles/', import.meta.url);
 const read = (id: string) => validateManifest(JSON.parse(readFileSync(new URL(`${id}/vehicle.json`, DIR), 'utf8')), id);
 const cox = read('cox');
 const van = read('van');
+const quatreQuatre = read('quatre-quatre');
 const concept = read('concept');
 const SEATS = INTERIOR_CATALOGUE.seats.map((seat) => seat.id);
 const [LEFT, RIGHT] = INTERIOR_CATALOGUE.anchors.seats;
@@ -42,7 +43,7 @@ describe('places déclarées', () => {
   });
 
   it('les places des modèles fabriqués sont posées sur les ancres des sièges, pas en coordonnées', () => {
-    for (const manifest of [cox, van]) {
+    for (const manifest of [cox, van, quatreQuatre]) {
       for (const { id, view } of placesOf(manifest)) {
         expect(view.seat, `${manifest.id} ${id}`).toBeDefined();
         expect(view.eye, `${manifest.id} ${id}`).toBeUndefined();
@@ -67,7 +68,7 @@ describe('places déclarées', () => {
   });
 
   it('les volets de Custom › Intérieur : volant et pommeau du conducteur, sièges et ciel de l’arrière', () => {
-    for (const manifest of [cox, van]) {
+    for (const manifest of [cox, van, quatreQuatre]) {
       const places = placesOf(manifest);
       expect(['volant', 'pommeau'].map((volet) => placeForVolet(places, volet))).toEqual(['conducteur', 'conducteur']);
       expect(['sieges', 'ciel'].map((volet) => placeForVolet(places, volet))).toEqual(['arriere', 'arriere']);
@@ -105,6 +106,8 @@ describe('mesure d’un siège et œil d’une place (fonctions pures)', () => {
 describe.each([
   ['cox', cox],
   ['van', van],
+  ['buggy', read('buggy')],
+  ['quatre-quatre', quatreQuatre],
 ] as const)('places de %s, sur chaque siège du catalogue', (id, manifest) => {
   let model: Group;
   beforeAll(async () => {
@@ -122,8 +125,12 @@ describe.each([
         // Dans la caisse : sous un toit, entre les flancs, au-dessus du plancher.
         expect(Math.abs(eye[0]), where).toBeLessThan(manifest.halfLengthHint);
         const roof = roofAbove(model, eye);
-        expect(roof, `${where} : rien au-dessus`).not.toBeNull();
-        expect(roof! - eye[1], `${where} : sous le pavillon`).toBeGreaterThanOrEqual(0.1);
+        // Le buggy roule à ciel ouvert.
+        if (id === 'buggy') expect(roof, where).toBeNull();
+        else {
+          expect(roof, `${where} : rien au-dessus`).not.toBeNull();
+          expect(roof! - eye[1], `${where} : sous le pavillon`).toBeGreaterThanOrEqual(0.1);
+        }
         // Au-dessus de son siège : à hauteur de tête assise (au moins 70 cm au-dessus de l'assise).
         const cushion = Math.max(...seats.map((s) => s.anchor[1] + s.metrics.cushion));
         expect(eye[1] - cushion, where).toBeGreaterThan(0.7);

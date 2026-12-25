@@ -17,7 +17,7 @@ import type { DriveInput, Weather } from '../../src/drive/contrat.ts';
 import { distanceArrivee } from '../../src/drive/depart.ts';
 import { createPilot, performanceRoute, type PilotWithProfile } from '../../src/drive/pilote.ts';
 import { createPose, createRail } from '../../src/drive/rail.ts';
-import { CONDUCTEURS, mancheVersAxe, MARTELAGES, marteler, sansFrein, simulerDrift, viragesPayes } from '../../src/drive/simulationDrift.ts';
+import { CONDUCTEURS, mancheVersAxe, MARTELAGES, marteler, sansFrein, simulerDrift, TENUS, viragesPayes } from '../../src/drive/simulationDrift.ts';
 import { trouverVirages } from '../../src/drive/virages.ts';
 import { createEtatDrift, pasDrift } from '../../src/jeu/drift.ts';
 
@@ -194,7 +194,7 @@ describe('drift au frein', () => {
 
   // Retour du 24 décembre 2026 : « le drift part un peu trop, le véhicule fait un demi-tour complet » (DRIFT tapé, manche à fond).
   it('manche à fond, plein gaz, DRIFT tapé ou tenu, frein pulsé : l’angle reste borné, jamais de tête-à-queue', () => {
-    for (const id of ['concept', 'cox', 'van']) {
+    for (const id of ['concept', 'cox', 'van', 'buggy']) {
       for (const meteo of ['sec', 'pluie', 'neige'] as const) {
         for (const [nom, duree] of [['frein pulsé', 0], ['DRIFT tapé', 0.1], ['DRIFT tapé', 0.3], ['DRIFT tenu 1 s', 1], ['DRIFT tenu', 9]] as const) {
           for (const kmh of [50, 80]) {
@@ -528,7 +528,7 @@ describe.skipIf(!existsSync(fichierCarte('miami-beach')))('ni marteler DRIFT, ni
     const { or, bronze } = paliersDrift(scoreReference(map.id, depart.id, meteo, vehicule.id)!);
     const score = (plus: Partial<Parameters<typeof simulerDrift>[2]>) => simulerDrift(pilot, r, { at: depart.at, arrivee: depart.arrivee, meteo, max: 1500, ...plus }).score;
     const marteles = [MARTELAGES[0]!, MARTELAGES[3]!, MARTELAGES[5]!].map((m) => score({ geste: marteler(...m) }));
-    const tenus = [sansFrein(), sansFrein(0.3), sansFrein(0.15, true)].map((geste) => score({ geste }));
+    const tenus = [TENUS[0]!, TENUS[2]!, TENUS[5]!].map((geste) => score({ geste: sansFrein(...geste) }));
     relever(`${map.id} ${depart.id} ${vehicule.id} ${meteo} : or ${or}, bronze ${bronze}, martelage ${marteles.join(', ')}, sans frein ${tenus.join(', ')}`);
     expect(Math.max(...marteles)).toBeLessThan(bronze);
     expect(Math.max(...tenus)).toBeLessThan(or);

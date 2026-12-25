@@ -356,7 +356,7 @@ describe('manifestes : sorties d’échappement', () => {
   // tuyau du modèle préparé (le métal des nœuds déclarés, à 3 cm près), et ce métal prend la finition choisie.
   const avecSorties = VEHICLES.filter((v) => (v.exhaust?.nodes?.length || v.exhaust?.tips) && existsSync(new URL(`../../public/assets/vehicles/${v.id}/${v.glb}`, import.meta.url)));
   it('les cinq véhicules ont des embouts personnalisables', () => {
-    expect(avecSorties.map((v) => v.id).sort()).toEqual(expect.arrayContaining(['bobber', 'concept', 'cox', 'sportive', 'van']));
+    expect(avecSorties.map((v) => v.id).sort()).toEqual(expect.arrayContaining(['bobber', 'buggy', 'concept', 'cox', 'quatre-quatre', 'sportive', 'van']));
   });
 
   for (const vehicle of avecSorties) {

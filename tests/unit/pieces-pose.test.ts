@@ -132,10 +132,10 @@ function measure(map: HeightMap, vehicle: VehicleManifest, poste: PiecePoste, op
   return report;
 }
 
-const MANIFESTS = ['cox', 'van', 'concept'].map((id) => JSON.parse(readFileSync(new URL(`../../public/assets/vehicles/${id}/vehicle.json`, import.meta.url), 'utf8')) as VehicleManifest);
+const MANIFESTS = ['cox', 'van', 'concept', 'buggy', 'quatre-quatre'].map((id) => JSON.parse(readFileSync(new URL(`../../public/assets/vehicles/${id}/vehicle.json`, import.meta.url), 'utf8')) as VehicleManifest);
 const AILERON = posteById('aileron');
 
-describe('ailerons posés sur les trois voitures', () => {
+describe('ailerons posés sur les voitures', () => {
   const maps = new Map<string, HeightMap>();
   beforeAll(async () => {
     for (const vehicle of MANIFESTS) {
@@ -157,7 +157,8 @@ describe('ailerons posés sur les trois voitures', () => {
       const map = maps.get(vehicle.id);
       if (!map || !AILERON) throw new Error(`${vehicle.id} : pas de carte des hauteurs`);
       const options = optionsFor(vehicle, 'aileron');
-      expect(options.length, 'options permises').toBeGreaterThanOrEqual(4);
+      // Le buggy porte son aileron en haut de l'arceau : sur supports seulement.
+      expect(options.length, 'options permises').toBeGreaterThanOrEqual(vehicle.pieces?.aileron?.options ? 3 : 4);
       const reports = options.map((option) => ({ option, r: measure(map, vehicle, AILERON, option.id) }));
       const mm = (v: number) => (v * 1000).toFixed(1);
       const lines = reports.map(({ option, r }) => `${option.id} : jour ${mm(r.float)} mm en ${r.where.float}, enfoncé ${mm(r.sink)} mm en ${r.where.sink}, dégagement ${mm(r.clearance)} mm`);

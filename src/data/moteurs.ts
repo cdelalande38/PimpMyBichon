@@ -424,14 +424,15 @@ export function checkEnginePose(value: unknown, model: unknown, problems: string
   if (value === undefined) return;
   if (model === undefined) problems.push('engine.pose demande engine.model (le moteur à poser)');
   if (!isObject(value)) {
-    problems.push('engine.pose doit être un objet (position, yaw, scale)');
+    problems.push('engine.pose doit être un objet (position, yaw, scale, apparent)');
     return;
   }
   const position = value.position;
   if (!Array.isArray(position) || position.length !== 3 || !position.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 3)) problems.push('engine.pose.position doit porter trois nombres, en mètres (3 m au plus)');
   if (value.yaw !== undefined && !(typeof value.yaw === 'number' && Number.isFinite(value.yaw) && Math.abs(value.yaw) <= 360)) problems.push('engine.pose.yaw doit être un angle en degrés (−360 à 360)');
   if (value.scale !== undefined && !(typeof value.scale === 'number' && value.scale >= POSE_SCALE.min && value.scale <= POSE_SCALE.max)) problems.push(`engine.pose.scale doit être une échelle de ${POSE_SCALE.min} à ${POSE_SCALE.max}`);
-  for (const key of Object.keys(value)) if (!['position', 'yaw', 'scale'].includes(key)) problems.push(`engine.pose.${key} : inconnu (position, yaw, scale)`);
+  if (value.apparent !== undefined && typeof value.apparent !== 'boolean') problems.push('engine.pose.apparent doit être vrai ou faux');
+  for (const key of Object.keys(value)) if (!['position', 'yaw', 'scale', 'apparent'].includes(key)) problems.push(`engine.pose.${key} : inconnu (position, yaw, scale, apparent)`);
 }
 
 /** Le moteur à poser dans le véhicule : sa famille et sa pose ; `null` : le manifeste n'en pose pas. */
@@ -439,7 +440,7 @@ export function moteurPose(vehicle: Pick<VehicleManifest, 'engine'>, catalogue: 
   const famille = familleOf(vehicle, catalogue);
   const pose = vehicle.engine?.pose;
   if (!famille || !pose) return null;
-  return { famille, pose: { position: pose.position, yaw: pose.yaw ?? 0, scale: pose.scale ?? 1 } };
+  return { famille, pose: { position: pose.position, yaw: pose.yaw ?? 0, scale: pose.scale ?? 1, apparent: pose.apparent ?? false } };
 }
 
 /**

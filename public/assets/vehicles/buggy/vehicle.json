@@ -1,0 +1,118 @@
+{
+  "id": "buggy",
+  "name": "Le buggy",
+  "kind": "car",
+  "wave": 1,
+  "order": 15,
+  "glb": "body.glb",
+  "hint": "Deux places, pas de portes, du sable partout",
+  "placeholder": "placeholder_buggy",
+  "halfLengthHint": 1.78,
+  "lights": { "front": ["lamp"], "rear": ["tail"], "interior": ["habitacle"] },
+  "zones": [
+    { "id": "carrosserie", "label": "Cuve", "materials": ["paint_carrosserie"], "group": "carrosserie", "paint": { "color": "#ff6a1a", "finish": "paillete", "flake": 0.4 } },
+    { "id": "capot", "label": "Capot avant", "materials": ["paint_capot"], "group": "carrosserie", "paint": { "color": "#ff6a1a", "finish": "paillete", "flake": 0.4 } },
+    { "id": "ailes", "label": "Ailes", "materials": ["paint_ailes"], "group": "carrosserie", "paint": { "color": "#ff6a1a", "finish": "paillete", "flake": 0.4 } },
+    { "id": "arceau", "label": "Arceau et pare-brise", "materials": ["paint_arceau"], "group": "accastillage", "paint": { "color": "#141416", "finish": "satine" } },
+    { "id": "tubes", "label": "Pare-chocs et tubes", "materials": ["paint_tubes"], "group": "accastillage", "paint": { "color": "#d9dde2", "finish": "chrome" } },
+    { "id": "jantes", "label": "Jantes", "materials": ["paint_jantes"], "group": "accastillage", "paint": { "color": "#d9dde2", "finish": "chrome" } },
+    { "id": "sellerie", "label": "Sellerie", "materials": ["paint_sellerie"], "group": "accastillage", "paint": { "color": "#efe4cf", "finish": "satine" } },
+    { "id": "pommeau", "label": "Pommeau", "materials": ["paint_pommeau"], "group": "accastillage", "paint": { "color": "#141416", "finish": "brillant" } }
+  ],
+  "engine": {
+    "label": "4 cylindres à plat, à l’air libre",
+    "fuel": "essence",
+    "feed": "carburateur",
+    "boost": "atmo",
+    "power": 85,
+    "sound": "quatre-a-plat",
+    "model": "quatre-a-plat",
+    "pose": { "position": [-1.397, -0.07, 0], "yaw": 0, "scale": 0.84, "apparent": true }
+  },
+  "performance": { "mass": 720, "topKmh": 142, "grip": 6, "transmission": "propulsion" },
+  "interiorView": {
+    "place": "conducteur",
+    "label": "Conducteur",
+    "seat": { "anchors": ["siege_avant_gauche"], "up": 0.72, "ahead": 0.08 },
+    "look": { "yaw": 0, "pitch": -14 },
+    "fov": 94,
+    "volets": ["volant", "pommeau"],
+    "conduite": { "lift": 0.07, "ahead": 0.05, "regard": [0.04, 0.05] }
+  },
+  "interiorViews": [
+    {
+      "place": "passager",
+      "label": "Passager",
+      "seat": { "anchors": ["siege_avant_droit"], "up": 0.72, "ahead": 0.08 },
+      "look": { "yaw": -16, "pitch": -14 },
+      "fov": 94,
+      "volets": ["sieges"]
+    }
+  ],
+  "interior": {
+    "steering": { "default": "sport" },
+    "knob": { "default": "boule", "zone": "pommeau" },
+    "seats": { "default": "baquet", "zone": "sellerie", "scale": 0.82 },
+    "clearance": { "floor": 0.265, "dash": [0.608, 0.715] }
+  },
+  "cabin": {
+    "panels": [
+      {
+        "shape": "disque",
+        "center": [0.577, 0.94, -0.32],
+        "normal": [-0.93, 0.37, 0],
+        "size": [0.095, 0.095],
+        "color": "#f4f1ea",
+        "intensity": 0.9,
+        "instrument": { "mesure": "vitesse", "max": 180 }
+      },
+      { "shape": "disque", "center": [0.577, 0.94, -0.2], "normal": [-0.93, 0.37, 0], "size": [0.095, 0.095], "color": "#f4f1ea", "intensity": 0.9, "instrument": { "mesure": "regime" } }
+    ]
+  },
+  "wheels": {
+    "fit": {
+      "zone": "jantes",
+      "rim": "deport_profond",
+      "tire": "tout_terrain",
+      "front": { "diameter": 15, "width": 205, "aspect": 53 },
+      "rear": { "diameter": 15, "width": 320, "aspect": 53 },
+      "diameter": [15, 18],
+      "width": [165, 225],
+      "aspect": [35, 60]
+    },
+    "gap": [0.085, 0.085],
+    "floor": 0.235
+  },
+  "livery": [
+    { "id": "flanc_gauche", "label": "Flanc gauche", "paints": ["carrosserie", "ailes"], "face": "-z", "center": [0, 0.52, -0.52], "size": [3.3, 0.72, 1.04], "pairLabel": "Flancs" },
+    { "id": "flanc_droit", "label": "Flanc droit", "paints": ["carrosserie", "ailes"], "face": "+z", "center": [0, 0.52, 0.52], "size": [3.3, 0.72, 1.04], "mirrorOf": "flanc_gauche" },
+    { "id": "capot", "label": "Capot", "paints": ["capot"], "face": "+y", "center": [1.228, 0.72, 0], "size": [0.72, 0.9, 0.3] }
+  ],
+  "pieces": {
+    "aileron": {
+      "anchor": [-0.707, 1.518, 0],
+      "normal": [0, 1, 0],
+      "width": 0.8,
+      "options": ["bas", "haut", "demesure"],
+      "supports": { "anchor": [-0.707, 1.518, 0], "normal": [0, 1, 0], "spacing": 0.5, "span": 1.3 }
+    }
+  },
+  "exhaust": {
+    "nodes": ["echappement"],
+    "outlets": [{ "position": [-1.74, 0.69, 0.246], "direction": [-0.36, 0.92, 0.15], "radius": 0.026 }, { "position": [-1.74, 0.69, -0.246], "direction": [-0.36, 0.92, -0.15], "radius": 0.026 }]
+  },
+  "neons": {
+    "avant": { "tubes": [[[1.578, 0.262, -0.36], [1.618, 0.262, -0.2], [1.628, 0.262, 0], [1.618, 0.262, 0.2], [1.578, 0.262, 0.36]]] },
+    "flancs": { "tubes": [[[0.678, 0.27, 0.6], [0.378, 0.27, 0.6], [0.078, 0.27, 0.6], [-0.262, 0.27, 0.6]], [[-0.262, 0.27, -0.6], [0.078, 0.27, -0.6], [0.378, 0.27, -0.6], [0.678, 0.27, -0.6]]] },
+    "arriere": { "tubes": [[[-1.602, 0.33, -0.36], [-1.612, 0.33, -0.18], [-1.612, 0.33, 0], [-1.612, 0.33, 0.18], [-1.602, 0.33, 0.36]]] },
+    "roues": { "arceaux": true, "radius": 0.006, "passages": [{ "centre": [1.198, 0.3, 0.86], "rayon": 0.35 }, { "centre": [-0.842, 0.36, 0.95], "rayon": 0.408 }] },
+    "habitacle": {
+      "tubes": [[[0.628, 0.53, -0.44], [0.628, 0.53, 0.44]], [[-0.122, 0.6, 0.495], [0.528, 0.6, 0.495]], [[0.528, 0.6, -0.495], [-0.122, 0.6, -0.495]]],
+      "pools": [
+        { "from": [0.478, 0.27, -0.3], "to": [0.478, 0.27, 0.3], "radius": 0.28 },
+        { "from": [-0.222, 0.27, 0.42], "to": [0.478, 0.27, 0.42], "radius": 0.16 },
+        { "from": [-0.222, 0.27, -0.42], "to": [0.478, 0.27, -0.42], "radius": 0.16 }
+      ]
+    }
+  }
+}

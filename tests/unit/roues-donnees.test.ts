@@ -23,7 +23,7 @@ import { rimFile as toolRimFile, tireFile as toolTireFile } from '../../tools/ve
 import { sanitizeBuilds, useBuilds } from '../../src/state/builds.ts';
 
 const byId = (id: string) => VEHICLES.find((vehicle) => vehicle.id === id) as VehicleManifest;
-const substitutes = ['cox', 'van', 'bobber', 'sportive'];
+const substitutes = ['cox', 'buggy', 'van', 'quatre-quatre', 'bobber', 'sportive'];
 
 describe('catalogue des roues partagées', () => {
   it('six dessins de jantes pour les voitures, trois pour les motos, quatre pneus', () => {
@@ -51,7 +51,7 @@ describe('catalogue des roues partagées', () => {
 });
 
 describe('roues des manifestes', () => {
-  it('les quatre substituts posent leurs roues ; le concept a les siennes et peut en changer', () => {
+  it('les véhicules de l’atelier posent leurs roues ; le concept a les siennes et peut en changer', () => {
     for (const id of substitutes) {
       const vehicle = byId(id);
       expect(vehicle.wheels?.fit, id).toBeDefined();

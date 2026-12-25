@@ -385,6 +385,7 @@ const ENGINE_FIT_TOLERANCE = 0.006;
 /**
  * Le moteur posé (engine.pose) tient-il dans la caisse, capot fermé ? Rayons verticaux sur la coque
  * (nœuds carrosserie et capot) : aucun sommet ne la traverse ; ce qui pend sous le plancher est permis.
+ * Un moteur à l'air libre (engine.pose.apparent) n'a pas de tôle autour de lui : seule sa garde au sol compte.
  * @param {any} manifest @param {Uint8Array} bytes
  * @returns {{ ok: boolean, line: string } | null}
  */
@@ -400,6 +401,7 @@ export function engineFit(manifest, bytes) {
   const cm = (/** @type {number} */ v) => (v * 100).toFixed(1).replace('.', ',');
   const box = /** @type {const} */ ([0, 1, 2]).map((k) => `${r.min[k].toFixed(2)} à ${r.max[k].toFixed(2)}`).join(', ');
   const base = `moteur posé (${model}, échelle ${pose.scale ?? 1}) : ${r.tested} sommets, boîte ${box} ; jour sous la tôle ${cm(r.above)} cm ; garde au sol ${cm(r.ground)} cm ; ${r.under} sous le plancher`;
+  if (pose.apparent) return { ok: r.ground > 0.05, line: `moteur à l'air libre (${model}, échelle ${pose.scale ?? 1}) : boîte ${box} ; garde au sol ${cm(r.ground)} cm${r.ground > 0.05 ? '' : ', trop basse'}` };
   if (r.worst <= ENGINE_FIT_TOLERANCE && r.ground > 0.05) return { ok: true, line: `${base} ; aucun ne traverse la caisse` };
   const at = r.where ? ` (${r.where.map((v) => v.toFixed(2)).join(', ')})` : '';
   return { ok: false, line: `${base} ; ${r.outside} traversent la caisse, jusqu'à ${cm(r.worst)} cm${at}${r.ground <= 0.05 ? ', garde au sol trop basse' : ''}` };

@@ -158,7 +158,7 @@ describe('budgets du § 8 avec le conducteur à bord', () => {
     const wheels = buildWheels();
     const interior = buildInterior();
     const totals: Record<string, [number, number]> = {};
-    for (const id of ['bobber', 'cox', 'sportive', 'van']) {
+    for (const id of ['bobber', 'buggy', 'cox', 'quatre-quatre', 'sportive', 'van']) {
       const { summary } = await buildVehicle(id);
       const full = withWheels(id, summary, wheels)!;
       const inside = interiorWorst(summary, interior);
@@ -169,6 +169,6 @@ describe('budgets du § 8 avec le conducteur à bord', () => {
       expect(triangles, id).toBeLessThan(VEHICLE_MAX.triangles);
       expect(calls, id).toBeLessThanOrEqual(VEHICLE_MAX.drawCalls);
     }
-    expect(Object.keys(totals)).toHaveLength(4);
+    expect(Object.keys(totals)).toHaveLength(6);
   }, 120_000);
 });

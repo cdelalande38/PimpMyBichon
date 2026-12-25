@@ -57,12 +57,13 @@ export interface MoteurPose {
 
 /**
  * Pose dans la caisse (`body`, repère du véhicule posé) le moteur du build, visible quand `wanted` ;
- * repeint quand un traitement, une couleur, un échange ou l'ambiance change.
+ * repeint quand un traitement, une couleur, un échange ou l'ambiance change. `origine` : le moteur de série,
+ * sans le build du joueur (l'adversaire d'un duel).
  */
-export function useMoteurPose(body: Group, vehicle: VehicleManifest, wanted: boolean, bodyEnv: number, invalidate: () => void): MoteurPose {
+export function useMoteurPose(body: Group, vehicle: VehicleManifest, wanted: boolean, bodyEnv: number, invalidate: () => void, origine = false): MoteurPose {
   const posed = useMemo(() => moteurPose(vehicle), [vehicle]);
   const gltf = useEngineSource(posed?.famille ?? null, wanted && posed !== null);
-  const signature = useBuilds((state) => signatureMoteurPose(vehicle, state.builds[vehicle.id]));
+  const signature = useBuilds((state) => signatureMoteurPose(vehicle, origine ? undefined : state.builds[vehicle.id]));
   const material = useMemo(() => createMoteurMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
   const holder = useMemo(() => {
@@ -87,7 +88,7 @@ export function useMoteurPose(body: Group, vehicle: VehicleManifest, wanted: boo
   // Le maillage du moteur, refait quand le build (ou l'ambiance) change.
   useLayoutEffect(() => {
     if (!gltf || !posed) return undefined;
-    const build = useBuilds.getState().builds[vehicle.id];
+    const build = origine ? undefined : useBuilds.getState().builds[vehicle.id];
     const geometry = fondreMoteur(gltf, posed.famille, build, bodyEnv);
     const mesh = new Mesh(geometry, material);
     mesh.name = 'moteur_pose_fondu';
@@ -99,7 +100,7 @@ export function useMoteurPose(body: Group, vehicle: VehicleManifest, wanted: boo
       geometry.dispose();
     };
     // `signature` : traitements, couleurs et échanges du build.
-  }, [gltf, posed, vehicle.id, signature, bodyEnv, material, holder, invalidate]);
+  }, [gltf, posed, vehicle.id, signature, origine, bodyEnv, material, holder, invalidate]);
 
   const visible = wanted && gltf !== null && posed !== null;
   useLayoutEffect(() => {

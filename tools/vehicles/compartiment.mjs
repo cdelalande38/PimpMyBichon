@@ -240,14 +240,15 @@ export function engineInVehicle(bytes) {
  * Coût du capot (manifeste, pieces.capot) au pire cas, en écart sur la caisse comptée entière : la
  * variante (capot vitré) et le compartiment ne se montrent qu'à leur tour, le moteur avec eux. États :
  * fermé (ni variante, ni compartiment, ni moteur), ouvert (compartiment et moteur), vitré (la variante
- * à la place du capot, compartiment et moteur), déposé (compartiment et moteur seuls).
- * @param {{ pieces?: Record<string, any> }} manifest @param {Uint8Array} bytes caisse
+ * à la place du capot, compartiment et moteur), déposé (compartiment et moteur seuls). Sans capot, un
+ * moteur à l'air libre (engine.pose.apparent) se compte toujours.
+ * @param {{ pieces?: Record<string, any>, engine?: { pose?: { apparent?: boolean } } }} manifest @param {Uint8Array} bytes caisse
  * @param {{ triangles: number, drawCalls: number } | null} engine moteur posé ; `null` : pas de modèle
  * @returns {{ triangles: number, drawCalls: number, state: string } | null}
  */
 export function capotWorst(manifest, bytes, engine) {
   const mount = manifest.pieces?.capot;
-  if (!mount) return null;
+  if (!mount) return engine && manifest.engine?.pose?.apparent ? { ...engine, state: 'moteur à l’air libre' } : null;
   const costs = nodeCosts(bytes);
   const of = (/** @type {string | undefined} */ name) => (name ? (costs.get(name) ?? { triangles: 0, primitives: 0 }) : { triangles: 0, primitives: 0 });
   const lid = of(mount.lid);

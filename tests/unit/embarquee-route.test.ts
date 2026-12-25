@@ -24,7 +24,7 @@ import { sanitizeRegard } from '../../src/state/drive.ts';
 import { chargerHabitacle, lire, vitessePerdue, vueConduite, type Habitacle } from './outils/embarquee.ts';
 import { manifesteDe } from './outils/vueConducteur.ts';
 
-const VOITURES = ['concept', 'cox', 'van'];
+const VOITURES = ['concept', 'cox', 'van', 'buggy', 'quatre-quatre'];
 const PORTRAIT: [number, number] = [390, 844];
 const PAYSAGES: Array<[number, number]> = [
   [844, 390],
@@ -38,12 +38,15 @@ const PAYSAGES: Array<[number, number]> = [
  * et un œil bas (0,93 m) sous un pavillon très bas (1,10 m au-dessus de l'œil de conduite) : même l'œil le
  * plus haut que permet son pavillon voit le capot jusqu'à 62 % de l'image en paysage, et l'avancer
  * davantage ferait sortir son volant et ses instruments du bas de l'image. Dit tel quel dans le rendu de
- * la vague U.
+ * la vague U. Le 4x4 a un capot haut et long, puis son pare-buffle (1,05 m au-dessus du sol, 2,4 m devant l'œil) :
+ * ils montent jusqu'à 65 % de l'image en paysage ; l'œil plus haut ferait sortir le volant du bas de l'image.
  */
 const PLANCHE: Record<string, { paysage: number; portrait: number }> = {
   concept: { paysage: 0.56, portrait: 0.53 },
   cox: { paysage: 0.7, portrait: 0.6 },
   van: { paysage: 0.7, portrait: 0.6 },
+  buggy: { paysage: 0.7, portrait: 0.6 },
+  'quatre-quatre': { paysage: 0.64, portrait: 0.6 },
 };
 
 /** Haut du volant au plus (part de l'image depuis le haut), cran normal : il reste visible en bas. */

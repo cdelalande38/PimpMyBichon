@@ -217,7 +217,8 @@ export interface ComportementPneu {
 /**
  * Effets de la préparation sur la route.
  * - `ecartPneu` : écart le plus fort, d'un pneu à celui d'origine, sur l'adhérence d'une météo (part) ;
- *   la validation du catalogue le fait tenir.
+ *   la validation du catalogue le fait tenir. Un pneu d'origine à un bout de la gamme (les tout-terrain du
+ *   buggy et du 4x4) voit l'autre bout : le slick lui donne 19 % au sec et lui en prend 22 sur la neige.
  * - `largeur` : par part d'écart de la largeur du pneu à celle d'origine (+0,2 : 20 % plus large), ce
  *   que gagne l'adhérence (au sec, la gomme posée ; sous la pluie, l'aquaplanage ; sur la neige, un pneu
  *   étroit coupe la couche) et la motricité au sec ; chaque effet borné à `max` (part).

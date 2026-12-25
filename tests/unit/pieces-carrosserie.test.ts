@@ -37,7 +37,7 @@ import { buildPiece } from '../../tools/vehicles/pieces.mjs';
 import { builtModel, storedModel } from './places-modeles.ts';
 
 const KIT = ['lame', 'jupes', 'diffuseur'] as const;
-const CARS = ['cox', 'van', 'concept'] as const;
+const CARS = ['cox', 'van', 'quatre-quatre', 'concept'] as const;
 
 function poste(id: string): PiecePoste {
   const found = posteById(id);
@@ -129,7 +129,7 @@ describe('kit carrosserie : catalogue et boutique', () => {
 });
 
 describe('kit carrosserie : validation de la section rail', () => {
-  it('les manifestes des trois voitures sont valides', () => {
+  it('les manifestes des voitures sont valides', () => {
     for (const id of CARS) {
       const raw = JSON.parse(readFileSync(new URL(`../../public/assets/vehicles/${id}/vehicle.json`, import.meta.url), 'utf8')) as Record<string, unknown>;
       expect(() => validateManifest(raw, id), id).not.toThrow();
