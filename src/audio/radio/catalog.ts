@@ -185,15 +185,43 @@ export function onCatalogChange(listener: () => void): () => void {
 
 // ——— Changements de l'index (purs : ils partent de l'index relu sur le disque) ———
 
-/** Range un pack : ses stations remplacent celles de même dossier ; les packs sans station partent. */
-export function withPack(current: Catalog, pack: Pack, stations: Station[]): { catalog: Catalog; replaced: Station[]; orphans: Pack[] } {
+/** Le même pack importé de nouveau : même adresse, ou même nom de fichier. */
+function memePack(a: Pack, b: Pack): boolean {
+  return a.url || b.url ? a.url === b.url : a.origin === b.origin && a.label === b.label;
+}
+
+/** Nom d'un pack à l'écran : celui de son fichier (au bout de son adresse), sans « .zip ». */
+function nomDuPack(pack: Pack): string {
+  const fichier = pack.url?.split(/[?#]/)[0]?.split('/').pop() || pack.label;
+  let lisible = fichier;
+  try {
+    lisible = decodeURIComponent(fichier);
+  } catch {
+    // Adresse mal encodée : le nom brut.
+  }
+  return lisible.replace(/\.zip$/i, '') || pack.label;
+}
+
+/**
+ * Range un pack : le même pack réimporté remplace ses stations de même dossier, un autre pack s'ajoute
+ * (une station du même nom qu'une autre porte en plus celui de son pack). Les packs sans station partent.
+ */
+export function withPack(current: Catalog, pack: Pack, stations: Station[]): { catalog: Catalog; added: Station[]; replaced: Station[]; orphans: Pack[] } {
   const folders = new Set(stations.map((station) => station.folder));
-  const replaced = current.stations.filter((station) => station.packId !== PLAYLIST_ID && folders.has(station.folder));
+  const memes = new Set(current.packs.filter((item) => item.id !== PLAYLIST_ID && memePack(item, pack)).map((item) => item.id));
+  const replaced = current.stations.filter((station) => memes.has(station.packId) && folders.has(station.folder));
   const kept = current.stations.filter((station) => !replaced.includes(station));
+  const noms = new Set(kept.map((station) => station.name));
+  const added = stations.map((station) => {
+    let name = station.name;
+    for (let rang = 1; noms.has(name); rang++) name = `${station.name} (${nomDuPack(pack)}${rang > 1 ? ` ${rang}` : ''})`;
+    return name === station.name ? station : { ...station, name };
+  });
   const inUse = new Set(kept.map((station) => station.packId));
   const orphans = current.packs.filter((item) => !inUse.has(item.id) && item.id !== pack.id);
   return {
-    catalog: { packs: [...current.packs.filter((item) => inUse.has(item.id) && item.id !== pack.id), pack], stations: [...kept, ...stations] },
+    catalog: { packs: [...current.packs.filter((item) => inUse.has(item.id) && item.id !== pack.id), pack], stations: [...kept, ...added] },
+    added,
     replaced,
     orphans,
   };

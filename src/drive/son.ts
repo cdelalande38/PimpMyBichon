@@ -11,10 +11,9 @@
 //   au frein.
 // - Coupure nette à la fin du parcours (véhicule arrêté), en pause, au retour au garage ; remis en marche sans le
 //   démarreur si le véhicule roule déjà (reprise après la pause, bouton « Moteur »).
-// - Mélange (src/drive/mixage.ts, réglages du panneau « Son » : src/state/mixage.ts) : tant que la
-//   sortie roule moteur voulu, le moteur et la route sont devant et la radio baisse (rampe de 0,4 s) ;
-//   elle reprend son volume en pause, au bout du parcours et au garage. Au ralenti d'image, moteur et
-//   route baissent, la hauteur ne bouge pas.
+// - Mélange (src/drive/mixage.ts, réglages du panneau « Son » : src/state/mixage.ts) : sur la route,
+//   la musique passe à son volume de course (rampe d'une seconde, pause comprise) et reprend celui du
+//   garage au retour. Au ralenti d'image, moteur et route baissent, la hauteur ne bouge pas.
 // - Bruitages de route (src/audio/sfx/route.ts, qui joue quoi : src/data/bruitages.ts ; la glisse des
 //   pneus suit l’appui réel en virage et la dérive de la caisse), relus dix
 //   fois par seconde avec le pilote : coupés en pause, au garage et moteur coupé.
@@ -23,7 +22,7 @@
 // - Une famille sans sons reste muette, sans erreur.
 
 import { create } from 'zustand';
-import { baisserRadio } from '../audio/radio/player.ts';
+import { musiqueEnCourse } from '../audio/radio/player.ts';
 import { meteoSon } from '../audio/sfx/meteo.ts';
 import { intensiteDrift, virageSerre, type EtatRoute } from '../audio/sfx/regles.ts';
 import { instantRepos, LecteurBruitages } from '../audio/sfx/route.ts';
@@ -32,7 +31,7 @@ import { resolveVehicle } from '../data/vehicles.ts';
 import { useBuilds } from '../state/builds.ts';
 import { livePilot, useDrive } from '../state/drive.ts';
 import { soundFamilyOf, useEngineSound, useEngineSoundPrefs } from '../state/engineSound.ts';
-import { useMixage } from '../state/mixage.ts';
+import { useMixage, VOIES_MIXAGE } from '../state/mixage.ts';
 import { brancherSonAdversaire } from './adversaire/son.ts';
 import { vitesseLue } from './contrat.ts';
 import { etatInitial, pasBoite, regimeJoue, type EtatBoite } from './boite.ts';
@@ -48,16 +47,18 @@ export interface SonSortie {
   rapport: number;
   /** Volume d'ensemble donné au moteur, de 0 à 1 (curseur « Moteur », ralenti d'image). */
   niveau: number;
-  /** Facteur appliqué au volume de la radio, de 0 à 1 (1 : la radio à son volume). */
+  /** Volume de la musique en course, de 0 à 1 (curseur « Musique en course »). */
   radio: number;
   /** Volume d'ensemble des bruitages de route, de 0 à 1 (curseur « Route », ralenti d'image). */
   route: number;
+  /** Volume des feux de départ et des sons de gain, de 0 à 1 (curseur « Animations »). */
+  animations: number;
   /** Dernier bruitage ponctuel parti (emplacement), et leur nombre depuis le départ. */
   bruitage: string;
   bruitages: number;
 }
 
-const REPOS: Readonly<SonSortie> = Object.freeze({ etat: 'coupe', regime: 0, rapport: 0, niveau: 1, radio: 1, route: 0, bruitage: '', bruitages: 0 });
+const REPOS: Readonly<SonSortie> = Object.freeze({ etat: 'coupe', regime: 0, rapport: 0, niveau: 1, radio: 1, route: 0, animations: 0, bruitage: '', bruitages: 0 });
 
 /** Ce que l'écran de sortie montre du moteur ; mis à jour au rythme de la télémétrie. */
 export const useSonSortie = create<SonSortie>(() => ({ ...REPOS }));
@@ -103,6 +104,7 @@ export function brancherSonSortie(): () => void {
   let accel = 0;
   let niveau = -1;
   let route = 1;
+  let animations = 1;
   let roule = false;
 
   const famille = () => soundFamilyOf(resolveVehicle(useBuilds.getState().current));
@@ -150,16 +152,19 @@ export function brancherSonSortie(): () => void {
       else moteur.demarrer();
     }
     const drive = useDrive.getState();
-    const melange = melangeSortie({ roule, ralentiImage: drive.slow, reglages: useMixage.getState() });
+    const melange = melangeSortie({ ralentiImage: drive.slow, reglages: useMixage.getState() });
     if (melange.moteur !== niveau) {
       niveau = melange.moteur;
       useEngineSound.getState().niveau(melange.moteur);
       useSonSortie.setState({ niveau: melange.moteur });
     }
     route = melange.route;
-    baisserRadio(melange.radio, RAMPE_RADIO);
+    animations = melange.animations;
+    musiqueEnCourse(melange.radio, RAMPE_RADIO);
     const publie = useSonSortie.getState();
-    if (publie.radio !== melange.radio || publie.route !== melange.route) useSonSortie.setState({ radio: melange.radio, route: melange.route });
+    if (publie.radio !== melange.radio || publie.route !== melange.route || publie.animations !== melange.animations) {
+      useSonSortie.setState({ radio: melange.radio, route: melange.route, animations: melange.animations });
+    }
     majBruitages();
     const etat = etatAffiche(c, useEngineSound.getState().state);
     if (etat !== useSonSortie.getState().etat) useSonSortie.setState(etat === 'tourne' || etat === 'demarre' ? { etat } : { etat, regime: 0, rapport: 0 });
@@ -203,7 +208,7 @@ export function brancherSonSortie(): () => void {
       etatRoute.mouille = weather === 'sec' ? 0 : 1;
       etatRoute.abri = 0;
     }
-    lecteur.mettreAJour(moteur.audio(), actif, route, etatRoute, instant, familleCourante);
+    lecteur.mettreAJour(moteur.audio(), actif, route, etatRoute, instant, familleCourante, animations);
     sonAdversaire.maj(actif && !useDrive.getState().paused, Math.max(0, niveau));
   }
 
@@ -260,7 +265,7 @@ export function brancherSonSortie(): () => void {
     if (state.enSortie !== previous.enSortie) evaluer();
   });
   const offMixage = useMixage.subscribe((state, previous) => {
-    if (state.radio !== previous.radio || state.moteur !== previous.moteur || state.route !== previous.route) evaluer();
+    if (VOIES_MIXAGE.some(({ id }) => state[id] !== previous[id])) evaluer();
   });
   // Entre deux télémétries, le pilote est relu : les passages de rapport s'entendent, les bruitages suivent.
   const minuterie = window.setInterval(() => {
@@ -299,11 +304,11 @@ export function brancherSonSortie(): () => void {
     sonAdversaire.couper();
     meteoSon.posee = false;
     // Au garage, la radio reprend son volume.
-    baisserRadio(1, RAMPE_RADIO);
+    musiqueEnCourse(null, RAMPE_RADIO);
     const moteur = useEngineSound.getState();
     moteur.piloter(null);
     moteur.couperNet();
-    moteur.niveau(1);
+    moteur.niveau(useMixage.getState().moteur / 100);
     useSonSortie.setState({ ...REPOS });
   };
 }

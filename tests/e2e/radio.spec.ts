@@ -32,6 +32,25 @@ test.afterAll(async () => {
   await new Promise((resolve) => server?.close(resolve));
 });
 
+// La lecture aléatoire est allumée d'origine : ces parcours attendent des titres précis, ils partent d'une
+// radio réglée « dans l'ordre » (posée une seule fois : « add » ne remplace pas ce que l'app a écrit).
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => {
+    try {
+      const open = indexedDB.open('pimpmybichon-radio-reglages');
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onsuccess = () => {
+        const reglages = { v: 2, shuffle: false, volume: 0.3, lastStationId: null, lastTrackId: null, miniOpen: false };
+        const ajout = open.result.transaction('kv', 'readwrite').objectStore('kv').add(reglages, 'reglages');
+        ajout.onerror = (event) => event.preventDefault();
+        ajout.transaction!.oncomplete = () => open.result.close();
+      };
+    } catch {
+      // Page sans origine (about:blank) : rien à poser.
+    }
+  });
+});
+
 /** Ouvre l'app sur le panneau Radio (lien direct : le choix « mini-lecteur déployé » reste intact). */
 async function openRadio(page: Page): Promise<void> {
   await page.goto('./#/radio');
@@ -329,7 +348,8 @@ for (const policy of ['geste exigé', 'lecture libre'] as const) {
       }
       await expect(radioButton(page)).toHaveAccessibleName('Radio, en lecture', { timeout: 30_000 });
       await radioButton(page).click();
-      await expect(mini).toContainText('Bruit d’essai 2a');
+      // Dans l'ordre, la réouverture passe au morceau qui suit le dernier entendu.
+      await expect(mini).toContainText('Bruit d’essai 2b');
       await expect(mini.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 30_000 });
       await expect(mini).not.toContainText('Touche pour lancer la musique');
     }
@@ -577,7 +597,8 @@ test('page visible : play() du morceau entrant refusé, le premier appui relance
   await page.getByRole('heading', { name: /radio/i, level: 2 }).click();
   await expectAudible(page);
   const [deck] = (await decks(page)).filter((d) => !d.paused);
-  expect(deck!.volume).toBeGreaterThan(0.5);
+  // Plein volume : celui du garage (30 % d'origine).
+  expect(deck!.volume).toBeCloseTo(0.3, 2);
 });
 
 test('page visible : play() du morceau entrant en attente, le gain revient à plein (fondu ou chien de garde)', async ({ page }) => {
@@ -587,7 +608,7 @@ test('page visible : play() du morceau entrant en attente, le gain revient à pl
   await expect(page.getByTestId('radio-titre')).toHaveText('Bruit d’essai 1b', { timeout: 30_000 });
   // Fondu (2 s) + marge (1,5 s) : l'élément sortant est déchargé, l'entrant est à plein gain.
   await expect.poll(async () => (await decks(page)).map((d) => d.volume), { timeout: 15_000 }).toEqual([expect.any(Number)]);
-  expect((await decks(page))[0]!.volume).toBeGreaterThan(0.5);
+  expect((await decks(page))[0]!.volume).toBeCloseTo(0.3, 2);
   await setProbe(page, { __mode: 'normal' });
   await page.evaluate(() => (window as unknown as { __release(): void }).__release());
   await expectAudible(page);
@@ -1118,7 +1139,7 @@ test('pack déjà là : à l’ouverture, la station d’accueil ne s’impose p
   await page.goto('./');
   await expect(radioButton(page)).toHaveAccessibleName('Radio, en lecture', { timeout: 30_000 });
   await radioButton(page).click();
-  await expect(page.locator('.radio-mini')).toContainText('Bruit d’essai 2a');
+  await expect(page.locator('.radio-mini')).toContainText('Bruit d’essai 2b');
   await page.waitForTimeout(1500);
   expect(asked).toEqual([]);
 });

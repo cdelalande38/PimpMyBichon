@@ -69,9 +69,10 @@ export interface RadioPrefs {
   miniOpen: boolean;
 }
 
+/** `volume` : la musique au garage ; celle de la course est à part (src/state/mixage.ts). */
 export const DEFAULT_PREFS: RadioPrefs = Object.freeze({
-  shuffle: false,
-  volume: 0.9,
+  shuffle: true,
+  volume: 0.3,
   lastStationId: null,
   lastTrackId: null,
   miniOpen: false,
@@ -112,11 +113,20 @@ function db(): UseStore {
   return prefsDb;
 }
 
+/** Version de la sauvegarde des réglages (champ `v` ; absent : avant les volumes du 25 décembre 2026). */
+const VERSION_PREFS = 2;
+/** Volume d'origine d'avant. */
+const VOLUME_V1 = 0.9;
+
 export function sanitizePrefs(raw: unknown): RadioPrefs {
   const p = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const volume = typeof p.volume === 'number' && Number.isFinite(p.volume) ? Math.min(1, Math.max(0, p.volume)) : DEFAULT_PREFS.volume;
+  // Sauvegarde d'avant : la lecture aléatoire s'allume, un volume jamais touché prend le nouveau. La
+  // première écriture pose `v` : ce que le joueur choisit ensuite est gardé.
+  const ancienne = p.v !== VERSION_PREFS;
+  const lu = typeof p.volume === 'number' && Number.isFinite(p.volume) ? Math.min(1, Math.max(0, p.volume)) : DEFAULT_PREFS.volume;
+  const volume = ancienne && lu === VOLUME_V1 ? DEFAULT_PREFS.volume : lu;
   return {
-    shuffle: typeof p.shuffle === 'boolean' ? p.shuffle : DEFAULT_PREFS.shuffle,
+    shuffle: !ancienne && typeof p.shuffle === 'boolean' ? p.shuffle : DEFAULT_PREFS.shuffle,
     volume,
     lastStationId: typeof p.lastStationId === 'string' ? p.lastStationId : null,
     lastTrackId: typeof p.lastTrackId === 'string' ? p.lastTrackId : null,
@@ -136,7 +146,7 @@ export async function loadPrefs(): Promise<RadioPrefs> {
 export function setPrefs(patch: Partial<RadioPrefs>): void {
   useRadio.setState(patch);
   const { shuffle, volume, lastStationId, lastTrackId, miniOpen } = useRadio.getState();
-  void set('reglages', { shuffle, volume, lastStationId, lastTrackId, miniOpen }, db()).catch(() => undefined);
+  void set('reglages', { v: VERSION_PREFS, shuffle, volume, lastStationId, lastTrackId, miniOpen }, db()).catch(() => undefined);
 }
 
 // Durées lues mais pas encore enregistrées : reportées sur tout index relu entre-temps.

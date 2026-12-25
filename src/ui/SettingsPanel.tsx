@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../app/useMediaQuery.ts';
 import type { Settings } from '../state/settings.ts';
 import { useSettings } from '../state/store.ts';
+import { MixageCurseurs } from './drive/Mixage.tsx';
 
 interface Choice<V> {
   value: V;
@@ -57,7 +58,7 @@ const AUTOPLAY: SettingTab<'autoPlay'> = {
   ],
 };
 
-const TABS = [QUALITY, ROTATION, TEXT, AUTOPLAY] as const;
+const TABS = [QUALITY, { key: 'son', label: 'Son' }, ROTATION, TEXT, AUTOPLAY] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
 function Choices<K extends keyof Settings>({ tab }: { tab: SettingTab<K> }) {
@@ -103,7 +104,9 @@ export function SettingsPanel() {
       <p className="note">
         {active === 'autoRotate' && reducedMotion
           ? 'Ton téléphone demande moins de mouvement\u00a0: la rotation reste coupée, quel que soit ce réglage.'
-          : 'Le volume de la musique se règle dans l’autoradio\u00a0; le pilote automatique et le son du moteur, sur la route, en sortie.'}
+          : active === 'son'
+            ? 'Tu retrouves ces volumes sur la route, dans les réglages de la sortie.'
+            : 'Les volumes se règlent dans l’onglet Son\u00a0; le pilote automatique et le son du moteur, sur la route, en sortie.'}
       </p>
 
       <nav className="tabs" aria-label="Réglages">
@@ -123,6 +126,7 @@ export function SettingsPanel() {
       {active === 'autoRotate' && <Choices tab={ROTATION} />}
       {active === 'textSize' && <Choices tab={TEXT} />}
       {active === 'autoPlay' && <Choices tab={AUTOPLAY} />}
+      {active === 'son' && <MixageCurseurs />}
     </>
   );
 }

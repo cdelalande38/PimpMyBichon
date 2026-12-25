@@ -13,6 +13,11 @@
   touch-action: pan-y;
 }
 
+/* Le « ? » de l’aide, dans l’aperçu de balade, passait par-dessus la feuille. */
+body:has(.drive-reglages-voile) .tuto-aide {
+  display: none;
+}
+
 .drive-reglages {
   display: flex;
   flex-direction: column;

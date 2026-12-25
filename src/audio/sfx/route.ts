@@ -2,7 +2,8 @@
 // tunnel, NOS, dérapage long (les pneus qui glissent) en boucles ; freinage, dérapage court, rapport,
 // coup d'envoi du NOS, retour de flamme en ponctuels. Même contexte
 // audio et même sortie (limiteur) que le moteur (src/audio/engine/lecteur.ts), avec son propre
-// gain : le curseur « Route ». Qui joue quoi : src/data/bruitages.ts ; règles : ./regles.ts.
+// gain : le curseur « Route » (les feux de départ, eux, suivent le curseur « Animations »).
+// Qui joue quoi : src/data/bruitages.ts ; règles : ./regles.ts.
 //
 // - L'index des bruitages (public/assets/audio/sfx/route/sfx.json) est lu une fois par session :
 //   absent ou illisible, tout reste muet, sans erreur et sans nouvelle requête.
@@ -52,7 +53,10 @@ export function instantRepos(): InstantRoute {
 export class LecteurBruitages {
   private ctx: AudioContext | null = null;
   private bus: GainNode | null = null;
+  /** Sortie commune : les feux de départ s'y branchent sans passer par le gain de la route. */
+  private sortie: AudioNode | null = null;
   private niveau = 1;
+  private animations = 1;
   private actif = false;
   /** L'index de la route, lu une seule fois par session (null : absent ou illisible). */
   private index: Promise<SfxManifest | null> | null = null;
@@ -184,6 +188,7 @@ export class LecteurBruitages {
     bus.gain.value = this.niveau;
     bus.connect(audio.sortie);
     this.bus = bus;
+    this.sortie = audio.sortie;
     void this.charger(audio.ctx).then((jeu) => {
       if (this.ctx !== audio.ctx) return;
       this.jeu = jeu;
@@ -262,7 +267,8 @@ export class LecteurBruitages {
 
   /**
    * Mise à jour, dix fois par seconde : `actif` (la sortie roule, moteur voulu), le niveau du
-   * curseur « Route » (de 0 à 1), la météo locale, l'instant présent du moteur, la famille du moteur.
+   * curseur « Route » (de 0 à 1), la météo locale, l'instant présent du moteur, la famille du moteur,
+   * le niveau du curseur « Animations » (feux de départ).
    */
   mettreAJour(
     audio: { ctx: AudioContext; sortie: AudioNode } | null,
@@ -271,8 +277,10 @@ export class LecteurBruitages {
     etat: EtatRoute,
     instant: InstantRoute,
     famille: string | null,
+    animations = 1,
   ): void {
     this.niveau = Number.isFinite(niveau) ? Math.min(1, Math.max(0, niveau)) : 1;
+    this.animations = Number.isFinite(animations) ? Math.min(1, Math.max(0, animations)) : 1;
     if (!this.brancher(audio)) return;
     const ctx = this.ctx as AudioContext;
     const now = ctx.currentTime;
@@ -344,8 +352,9 @@ export class LecteurBruitages {
     const source = ctx.createBufferSource();
     source.buffer = prise.buffer;
     const gain = ctx.createGain();
-    gain.gain.value = niveau * dbToGain(prise.gain);
-    source.connect(gain).connect(bus);
+    const feu = type === 'feu-rouge' || type === 'feu-vert';
+    gain.gain.value = niveau * dbToGain(prise.gain) * (feu ? this.animations : 1);
+    source.connect(gain).connect(feu && this.sortie ? this.sortie : bus);
     if (type === 'virage') this.crissementCourt = gain;
     source.onended = () => {
       if (this.crissementCourt === gain) this.crissementCourt = null;

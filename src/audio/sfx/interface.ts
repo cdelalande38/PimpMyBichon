@@ -9,8 +9,8 @@
 // - L'index (sfx.json) est lu une seule fois par session : absent ou illisible, ou un emplacement sans
 //   fichier, tout reste muet, sans erreur et sans nouvelle requête. Chaque fichier n'est demandé qu'une fois.
 // - Une prise est tirée parmi les variantes, jamais deux fois de suite la même quand il y en a plusieurs.
-// - Aucun son tant que la page n'a pas reçu de geste (le navigateur refuse), ni quand le curseur « Route »
-//   du panneau « Son » est à zéro. Le niveau du curseur est relu à chaque son.
+// - Aucun son tant que la page n'a pas reçu de geste (le navigateur refuse), ni quand le curseur
+//   « Animations » du panneau « Son » est à zéro. Le niveau du curseur est relu à chaque son.
 // - Rien n'est synthétisé : uniquement des prises (tools/audio-check.mjs le vérifie).
 
 import { create } from 'zustand';
@@ -38,7 +38,7 @@ export interface DependancesInterface {
   base?: string;
   /** Contexte et sortie du moteur, s'ils existent. */
   sortie?: () => SortieAudio | null;
-  /** Niveau du curseur « Route », de 0 à 1. */
+  /** Niveau du curseur « Animations », de 0 à 1. */
   niveau?: () => number;
   /** La page a-t-elle reçu un geste ? */
   geste?: () => boolean;
@@ -244,7 +244,7 @@ export const useSonsInterface = create<TemoinSonsInterface>(() => ({ demandes: 0
 /** Le lecteur de l'app : un seul, son index n'est lu qu'une fois par session. */
 export const sonsInterface = new LecteurInterface({
   sortie: () => useEngineSound.getState().audio(),
-  niveau: () => useMixage.getState().route / 100,
+  niveau: () => useMixage.getState().animations / 100,
   surEvenement: (evenement) =>
     useSonsInterface.setState((state) =>
       evenement.type === 'demande'

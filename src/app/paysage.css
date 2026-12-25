@@ -358,6 +358,20 @@
     flex: 1 1 0;
   }
 
+  /* Onglet « Son » : sans la note ni les aides, et resserrés, deux curseurs tiennent sous les onglets (un seul avec). */
+  body:has(.app > .dock) .card:has(.mixage) .note,
+  body:has(.app > .dock) .card .mixage-aide {
+    display: none;
+  }
+
+  body:has(.app > .dock) .card .mixage {
+    gap: 0;
+  }
+
+  body:has(.app > .dock) .card .mixage-voie input[type='range'] {
+    margin: -6px 0;
+  }
+
   /* Panneau « Atelier » : les rubriques sur leur rangée, au-dessus de « Retour » (audit des menus, D1 :
      côte à côte, « Ton compte » passait sous « Retour »). « Sous le capot » y ajoute Mesurer et Comparer, sur la
      rangée de « Retour ». */

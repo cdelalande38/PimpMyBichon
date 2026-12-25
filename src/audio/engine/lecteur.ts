@@ -66,7 +66,7 @@ export class EngineSoundPlayer {
   private loadLevel = 0.3;
   /** Pilotage externe : régime visé, charge, et glissé depuis `from` à partir de `at` (temps du contexte) en `glide` s. */
   private external: { rpm: number; load: number; from: number; at: number; glide: number } | null = null;
-  /** Volume d'ensemble, de 0 à 1 (1 au garage). */
+  /** Volume d'ensemble, de 0 à 1 (le curseur « Moteur »). */
   private level = 1;
   /** Fin du coup de gaz enregistré en cours (mode « prises »), en temps du contexte. */
   private revUntil = 0;
@@ -304,7 +304,7 @@ export class EngineSoundPlayer {
     return external.from + (external.rpm - external.from) * t;
   }
 
-  /** Volume d'ensemble du moteur, de 0 à 1 (1 au garage), en rampe de `ramp` secondes : la hauteur ne change pas. */
+  /** Volume d'ensemble du moteur, de 0 à 1 (le curseur « Moteur »), en rampe de `ramp` secondes : la hauteur ne change pas. */
   setLevel(level: number, ramp = 0.25): void {
     this.level = Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 1;
     const ctx = this.ctx;

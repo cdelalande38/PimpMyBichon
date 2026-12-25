@@ -125,7 +125,7 @@ async function reglagesLisibles(page: Page): Promise<void> {
     expect(box?.height ?? 0, nom).toBeGreaterThanOrEqual(48);
     expect((box?.x ?? 0) + (box?.width ?? 0), nom).toBeLessThanOrEqual(size.width + 0.5);
   }
-  for (const nom of ['Radio', 'Moteur', 'Route']) {
+  for (const nom of ['Musique en course', 'Musique au garage', 'Moteur', 'Route', 'Animations']) {
     const box = await panneau.getByRole('slider', { name: nom, exact: true }).boundingBox();
     expect(box?.height ?? 0, nom).toBeGreaterThanOrEqual(48);
   }
@@ -139,7 +139,7 @@ async function reglagesComplets(page: Page, { paysage }: { paysage: boolean }): 
   await expect(panneau.getByRole('group', { name: 'Conduite assistée' }).getByRole('button')).toHaveCount(2);
   await expect(panneau.getByRole('group', { name: 'Commande' })).toHaveCount(paysage ? 0 : 1);
   for (const nom of ['Réalisateur', 'Ralenti', 'Son du moteur', 'Rentrer au garage']) await expect(panneau.getByRole('button', { name: nom, exact: true }), nom).toBeVisible();
-  await expect(panneau.getByRole('group', { name: 'Son de la sortie' }).getByRole('slider')).toHaveCount(3);
+  await expect(panneau.getByRole('group', { name: 'Volumes' }).getByRole('slider')).toHaveCount(5);
 }
 
 test.describe('sortie de nuit : l’aperçu, puis la course', () => {

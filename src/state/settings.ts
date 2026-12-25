@@ -1,6 +1,6 @@
 // Réglages de l'app (§ 5.9). Module pur : types, valeurs d'origine et lecture tolérante.
-// Le volume de la musique vit dans l'autoradio (src/state/radio.ts) ; le pilote automatique et le son du
-// moteur, dans la sortie de nuit (src/state/drive.ts).
+// Les volumes vivent dans src/state/radio.ts (musique au garage) et src/state/mixage.ts (onglet « Son ») ; le
+// pilote automatique et le son du moteur, dans la sortie de nuit (src/state/drive.ts).
 
 export const QUALITY_SETTINGS = ['auto', 'eco', 'standard', 'max'] as const;
 export type QualitySetting = (typeof QUALITY_SETTINGS)[number];

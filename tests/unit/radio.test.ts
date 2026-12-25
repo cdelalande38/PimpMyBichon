@@ -219,7 +219,7 @@ describe('index des stations', () => {
     expect(catalog.stations.map((s) => s.id)).toEqual(['s1']);
     expect(catalog.stations[0]?.tracks).toEqual([{ id: 't1', path: 'rock/a.mp3', file: 'p1.zip', start: 5, end: 9, title: 'A', mime: 'audio/mpeg' }]);
     expect(sanitizeCatalog('nimporte quoi')).toEqual({ packs: [], stations: [] });
-    expect(sanitizePrefs({ volume: 7, shuffle: 'oui', miniOpen: 'oui' })).toEqual({ volume: 1, shuffle: false, lastStationId: null, lastTrackId: null, miniOpen: false });
+    expect(sanitizePrefs({ volume: 7, shuffle: 'oui', miniOpen: 'oui' })).toEqual({ volume: 1, shuffle: true, lastStationId: null, lastTrackId: null, miniOpen: false });
     expect(sanitizePrefs({ miniOpen: true }).miniOpen).toBe(true);
   });
 });
@@ -354,7 +354,7 @@ describe('lien reçu : ni la machine locale ni le réseau privé', () => {
 
 describe('index à plusieurs onglets : chaque écriture part de l’index relu sur le disque', () => {
   const track = (id: string, file: string) => ({ id, path: `${id}.mp3`, title: id, file, mime: 'audio/mpeg' });
-  const pack = (id: string, files: string[] = [`${id}.zip`]): Pack => ({ id, origin: 'fichier', label: id, files, sourceBytes: 10, bytes: 10, importedAt: 0 });
+  const pack = (id: string, label = id, files: string[] = [`${id}.zip`]): Pack => ({ id, origin: 'fichier', label, files, sourceBytes: 10, bytes: 10, importedAt: 0 });
   const station = (id: string, packId: string, folder: string): Station => ({ id, packId, folder, name: folder, tracks: [track(`t-${id}`, `${packId}.zip`)] });
   const empty: Catalog = { packs: [], stations: [] };
 
@@ -366,7 +366,7 @@ describe('index à plusieurs onglets : chaque écriture part de l’index relu s
     expect(fromB.catalog.stations.map((s) => s.folder)).toEqual(['electro', 'rock', 'jazz']);
     expect(fromB.orphans).toEqual([]);
     // Réimport du même dossier : la station est remplacée, son ancien pack part.
-    const again = withPack(fromB.catalog, pack('pack-a3'), [station('s4', 'pack-a3', 'electro')]);
+    const again = withPack(fromB.catalog, pack('pack-a3', 'pack-a1'), [station('s4', 'pack-a3', 'electro')]);
     expect(again.replaced.map((s) => s.id)).toEqual(['s1']);
     expect(again.orphans.map((p) => p.id)).toEqual(['pack-a1']);
     expect(again.catalog.packs.map((p) => p.id)).toEqual(['pack-a2', 'pack-b1', 'pack-a3']);

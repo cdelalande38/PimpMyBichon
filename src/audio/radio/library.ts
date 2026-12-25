@@ -49,7 +49,8 @@ import {
   writeStream,
 } from './opfs.ts';
 import { extensionOf, isAudioPath, mimeOf, parseManifest, pickStart, planStations } from './pack.ts';
-import { playStation, stopPlayback } from './player.ts';
+import { morceauDOuverture, playStation, stopPlayback } from './player.ts';
+import { ordreOuverture } from './order.ts';
 import { declaredSizes, entryBytes, entryRange, entryStream, PACK_MAX_BYTES, readZipEntries, ZipError } from './zip.ts';
 
 const FAILS: Record<FailCode, Omit<FailInfo, 'code'>> = {
@@ -374,9 +375,9 @@ async function indexZip(meta: PackMeta): Promise<string> {
     if (meta.url) pack.url = meta.url;
     const depart = parseManifest(manifest)?.depart;
     if (depart) pack.depart = depart;
-    await addPack(pack, stations);
-    autoStart(stations, depart);
-    const names = stations.map((station) => `«\u00a0${station.name}\u00a0»`).join(', ');
+    const rangees = await addPack(pack, stations);
+    autoStart(rangees, depart);
+    const names = rangees.map((station) => `«\u00a0${station.name}\u00a0»`).join(', ');
     return stations.length > 1 ? `Stations ajoutées : ${names}.` : `Station ajoutée : ${names}.`;
   } catch (error) {
     for (const name of files) await removeFile(name);
@@ -384,12 +385,14 @@ async function indexZip(meta: PackMeta): Promise<string> {
   }
 }
 
-/** Range un pack : ses stations remplacent celles de même dossier (réimport sans doublon). */
-async function addPack(pack: Pack, stations: Station[]): Promise<void> {
+/** Range un pack (le même réimporté remplace ses stations) et rend les stations sous leur nom rangé. */
+async function addPack(pack: Pack, stations: Station[]): Promise<Station[]> {
+  let added: Station[] = stations;
   let replaced: Station[] = [];
   let orphans: Pack[] = [];
   await commitCatalog((current) => {
     const change = withPack(current, pack, stations);
+    added = change.added;
     replaced = change.replaced;
     orphans = change.orphans;
     return change.catalog;
@@ -398,6 +401,7 @@ async function addPack(pack: Pack, stations: Station[]): Promise<void> {
   for (const orphan of orphans) for (const name of orphan.files) await removeFile(name);
   void askPersistentStorage();
   void refreshStorage();
+  return added;
 }
 
 // ——— Fichiers du téléphone ———
@@ -540,8 +544,8 @@ function autoStart(stations: Station[], depart?: string): void {
 }
 
 /** Morceau d'accueil jouable : hors ligne, seulement un morceau déjà gardé par le service worker. */
-async function playableWelcomeTrack(station: Station, preferred: string | null): Promise<string | null> {
-  const ordered = [...station.tracks].sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
+async function playableWelcomeTrack(station: Station, shuffle: boolean, dernier: string | null): Promise<string | null> {
+  const ordered = ordreOuverture(station.tracks.map((track) => track.id), shuffle, dernier).map((id) => station.tracks.find((track) => track.id === id)!);
   if (typeof navigator === 'undefined' || navigator.onLine !== false) return ordered[0]?.id ?? null;
   try {
     for (const track of ordered) {
@@ -557,7 +561,7 @@ let welcomeStarting: Promise<void> | null = null;
 
 /**
  * Station d'accueil, si la radio n'a encore aucun pack et que rien n'est chargé : à l'ouverture de
- * l'app, au début d'un téléchargement ou d'un import. Elle reprend le morceau où l'on s'était arrêté.
+ * l'app, au début d'un téléchargement ou d'un import. Elle part sur un autre morceau que le dernier entendu.
  * Deux appels rapprochés (lien de pack : ouverture puis début du téléchargement) n'en font qu'un.
  */
 export function startWelcome(): Promise<void> {
@@ -569,7 +573,7 @@ export function startWelcome(): Promise<void> {
 
 async function runWelcome(): Promise<void> {
   await Promise.all([initRadio(), settingsReady()]);
-  const { catalog, now, lastStationId, lastTrackId } = useRadio.getState();
+  const { catalog, now, shuffle, lastTrackId } = useRadio.getState();
   const welcome = welcomeStation(catalog);
   const go = shouldStartWelcome({
     autoPlay: useSettings.getState().autoPlay,
@@ -579,7 +583,7 @@ async function runWelcome(): Promise<void> {
     hasPacks: packStations(catalog).length > 0,
   });
   if (!go || !welcome) return;
-  const trackId = await playableWelcomeTrack(welcome, lastStationId === welcome.id ? lastTrackId : null);
+  const trackId = await playableWelcomeTrack(welcome, shuffle, lastTrackId);
   // Entre-temps, un pack ou un geste a pu prendre la main.
   if (trackId === null || useRadio.getState().now !== null || welcomeTouched()) return;
   await playStation(welcome.id, trackId);
@@ -599,13 +603,13 @@ export function startPack(packId: string): void {
 }
 
 /**
- * Ouverture de l'app : reprise de la dernière station de pack (et de son morceau), sinon la station
- * de départ ; sans aucun pack, la station d'accueil. Avec un pack, l'accueil ne s'impose jamais.
+ * Ouverture de l'app : reprise de la dernière station de pack, sur un autre morceau (au hasard, ou le
+ * suivant), sinon la station de départ ; sans aucun pack, la station d'accueil. Avec un pack, l'accueil ne s'impose jamais.
  */
 export async function autoStartOnOpen(): Promise<void> {
   await Promise.all([initRadio(), settingsReady()]);
   if (!useSettings.getState().autoPlay || useRadio.getState().now?.playing) return;
-  const { catalog: full, lastStationId, lastTrackId } = useRadio.getState();
+  const { catalog: full, lastStationId } = useRadio.getState();
   const stations = packStations(full);
   if (stations.length === 0) {
     await startWelcome();
@@ -614,8 +618,7 @@ export async function autoStartOnOpen(): Promise<void> {
   const catalog = { ...full, stations };
   const last = catalog.stations.find((station) => station.id === lastStationId);
   if (last) {
-    const track = last.tracks.some((item) => item.id === lastTrackId) ? (lastTrackId ?? undefined) : undefined;
-    void playStation(last.id, track);
+    void playStation(last.id, morceauDOuverture(last));
     return;
   }
   // Pack le plus récent d'abord : sa station de départ, sinon la plus fournie de toute la radio.

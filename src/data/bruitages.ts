@@ -146,7 +146,7 @@ export const PONCTUELS_ROUTE: readonly PonctuelRoute[] = Object.freeze([
   { emplacement: 'rapport', famille: 'route', declencheur: { type: 'rapport' }, niveau: 0.55, attente: 0.25 },
   // Coup sec à l'instant où le NOS part, en plus de la boucle « nos » qui continue pendant la poussée.
   { emplacement: 'nos-depart', famille: 'route', declencheur: { type: 'nos' }, niveau: 0.85, attente: 0.8 },
-  // Départ arrêté : un bip bref à chaque feu rouge, un bip plus long et plus aigu au vert.
+  // Départ arrêté : un bip bref à chaque feu rouge, un bip plus long et plus aigu au vert (curseur « Animations »).
   { emplacement: 'depart-feu', famille: 'route', declencheur: { type: 'feu-rouge' }, niveau: 0.8, attente: 0.3 },
   { emplacement: 'depart-vert', famille: 'route', declencheur: { type: 'feu-vert' }, niveau: 0.9, attente: 0.3 },
   // Claquement du retour de flammes : avec les flammes de la scène, seulement si la ligne d'échappement le permet (src/data/echappement.ts).
@@ -155,8 +155,8 @@ export const PONCTUELS_ROUTE: readonly PonctuelRoute[] = Object.freeze([
 
 // Sons d'interface (vague U, 18 novembre 2026) : les prises courtes que le commanditaire a générées
 // (public/assets/audio/sfx/interface/, famille « interface » de tools/sons/emplacements.mjs). Joués par
-// src/audio/sfx/interface.ts, au niveau du curseur « Route » du panneau « Son » : un seul curseur de plus
-// n'aurait rien apporté, ces sons sont des bruitages comme les autres.
+// src/audio/sfx/interface.ts, au niveau du curseur « Animations » du panneau « Son » (demande du
+// 25 décembre 2026 : ils ne sont pas des bruits du véhicule).
 
 /** Famille de bruitages d'interface (public/assets/audio/sfx/interface/). */
 export const FAMILLE_INTERFACE = 'interface';
@@ -168,7 +168,7 @@ export const FAMILLE_INTERFACE = 'interface';
 export type SonInterface = 'gain' | 'dollars' | 'drift-compte' | 'drift-cran' | 'drift-perdu';
 
 /**
- * Qui joue quoi : l'emplacement de l'index, son niveau (de 0 à 1, avant le curseur « Route ») et `gainDb`, le
+ * Qui joue quoi : l'emplacement de l'index, son niveau (de 0 à 1, avant le curseur « Animations ») et `gainDb`, le
  * coup de pouce en dB posé au-dessus du gain de chaque prise (sfx.json). Retour du 22 novembre 2026, « on
  * n'entend pas trop » : +5 dB sur les deux. Les crêtes des prises (-1,2 dB au plus fort) dépassent alors 0 dB
  * avant la sortie, que le limiteur du moteur tient (src/audio/sfx/interface.ts) ; retoucher ici, pas dans sfx.json

@@ -1,6 +1,6 @@
 // Lecteur des sons d'interface (src/audio/sfx/interface.ts) : index absent, emplacement vide, aucun son sans
 // geste ni à curseur zéro, tirage des variantes sans répéter la même, une seule lecture de l'index, niveau
-// du curseur « Route ». L'index versionné (public/assets/audio/sfx/interface/sfx.json) porte bien les
+// du curseur « Animations ». L'index versionné (public/assets/audio/sfx/interface/sfx.json) porte bien les
 // emplacements que l'app demande. Aucun son n'est fabriqué : le lecteur ne sait que jouer des prises.
 
 import { readFileSync } from 'node:fs';
@@ -147,7 +147,7 @@ describe('lecteur des sons d’interface', () => {
     expect(audio.sources[0]?.start).toHaveBeenCalledTimes(1);
   });
 
-  it('aucun son avant un geste de l’utilisateur (et rien n’est téléchargé), ni curseur « Route » à zéro', async () => {
+  it('aucun son avant un geste de l’utilisateur (et rien n’est téléchargé), ni curseur « Animations » à zéro', async () => {
     const fetch = reponses(INDEX);
     vi.stubGlobal('fetch', fetch);
     const audio = faux();

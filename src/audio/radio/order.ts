@@ -17,6 +17,18 @@ export function makeOrder(count: number, shuffle: boolean, random: Random = Math
   return order;
 }
 
+/**
+ * Morceaux à essayer quand une station s'ouvre sans qu'on en ait choisi un : en aléatoire, au hasard,
+ * le dernier entendu en tout dernier ; dans l'ordre, à partir de celui qui suit le dernier entendu.
+ */
+export function ordreOuverture(ids: readonly string[], shuffle: boolean, dernier: string | null, random: Random = Math.random): string[] {
+  const at = dernier === null ? -1 : ids.indexOf(dernier);
+  if (!shuffle) return [...ids.slice(at + 1), ...ids.slice(0, at + 1)];
+  const autres = ids.filter((_, i) => i !== at);
+  const tires = makeOrder(autres.length, true, random).map((i) => autres[i]!);
+  return at < 0 ? tires : [...tires, ids[at]!];
+}
+
 /** File de lecture : position dans un tour, tour suivant fabriqué à la demande. */
 export class PlayQueue {
   private order: number[];

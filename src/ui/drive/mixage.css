@@ -1,5 +1,5 @@
-/* Son de la sortie de nuit (src/ui/drive/Mixage.tsx) : trois curseurs au doigt, dans les réglages
-   de la sortie (src/ui/drive/Reglages.tsx). 48 px de haut par curseur. */
+/* Volumes (src/ui/drive/Mixage.tsx) : cinq curseurs au doigt, dans les réglages du garage
+   (src/ui/SettingsPanel.tsx) et de la sortie (src/ui/drive/Reglages.tsx). 48 px de haut par curseur. */
 
 .mixage {
   display: flex;

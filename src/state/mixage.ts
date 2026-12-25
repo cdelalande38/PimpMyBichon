@@ -1,6 +1,7 @@
-// Réglages du son en sortie de nuit (panneau « Son », src/ui/drive/Mixage.tsx) : la part de la
-// radio gardée quand la sortie roule, le niveau du moteur, celui des bruitages de route. Gardés
-// d'une sortie à l'autre ; appliqués par src/drive/son.ts (règles dans src/drive/mixage.ts).
+// Volumes du son (panneau « Son », src/ui/drive/Mixage.tsx, au garage et en sortie) : la musique en
+// course, le moteur, les bruits de route, les animations. La musique au garage est le volume de
+// l'autoradio (src/state/radio.ts). Appliqués par src/drive/son.ts (règles dans src/drive/mixage.ts),
+// src/state/engineSound.ts (moteur au garage) et src/audio/sfx/interface.ts (animations).
 
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -11,12 +12,16 @@ export const MIXAGE_KEY = 'pmb-mixage';
 
 export type VoieMixage = keyof ReglagesMixage;
 
-/** Les trois curseurs, dans l'ordre du panneau. */
+/** Les curseurs de ce store, dans l'ordre du panneau. */
 export const VOIES_MIXAGE: readonly { id: VoieMixage; label: string }[] = [
-  { id: 'radio', label: 'Radio' },
+  { id: 'radio', label: 'Musique en course' },
   { id: 'moteur', label: 'Moteur' },
   { id: 'route', label: 'Route' },
+  { id: 'animations', label: 'Animations' },
 ];
+
+/** Valeurs d'origine de la version 1 de la sauvegarde. */
+const ORIGINE_V1: Readonly<Record<string, number>> = { radio: 45, moteur: 100, route: 70 };
 
 function pourCent(value: unknown, origine: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : origine;
@@ -29,7 +34,21 @@ export function sanitizeMixage(raw: unknown): ReglagesMixage {
     radio: pourCent(source.radio, MIXAGE_ORIGINE.radio),
     moteur: pourCent(source.moteur, MIXAGE_ORIGINE.moteur),
     route: pourCent(source.route, MIXAGE_ORIGINE.route),
+    animations: pourCent(source.animations, MIXAGE_ORIGINE.animations),
   };
+}
+
+/**
+ * Sauvegarde de version 1 : une valeur restée à celle d'origine d'alors prend la nouvelle, une valeur
+ * changée par le joueur est gardée. Ne passe qu'une fois : la sauvegarde est réécrite en version 2.
+ */
+export function migrerMixage(persisted: unknown, version: number): ReglagesMixage {
+  const mixage = sanitizeMixage(persisted);
+  if (version >= 2) return mixage;
+  for (const voie of ['radio', 'moteur', 'route'] as const) {
+    if (mixage[voie] === ORIGINE_V1[voie]) mixage[voie] = MIXAGE_ORIGINE[voie];
+  }
+  return mixage;
 }
 
 export interface MixageStore extends ReglagesMixage {
@@ -51,10 +70,10 @@ export const useMixage = create<MixageStore>()(
     }),
     {
       name: MIXAGE_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => idbStorage),
-      partialize: ({ radio, moteur, route }) => ({ radio, moteur, route }),
-      migrate: (persisted) => sanitizeMixage(persisted),
+      partialize: ({ radio, moteur, route, animations }) => ({ radio, moteur, route, animations }),
+      migrate: migrerMixage,
       merge: (persisted, current) => ({ ...current, ...sanitizeMixage(persisted) }),
     },
   ),

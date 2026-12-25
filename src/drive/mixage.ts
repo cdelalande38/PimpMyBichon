@@ -81,48 +81,42 @@ export function lisserAccel(precedente: number, vitesseAvantKmh: number, vitesse
   return precedente + (mesure - precedente) * k;
 }
 
-/** Réglages du joueur (panneau « Son », src/state/mixage.ts), en pour cent de 0 à 100. */
+/**
+ * Volumes du joueur (panneau « Son », src/state/mixage.ts), en pour cent du volume plein, chacun
+ * indépendant des autres. Le cinquième, la musique au garage, est le volume de l'autoradio
+ * (src/state/radio.ts).
+ */
 export interface ReglagesMixage {
-  /** Part du volume de l'autoradio gardée quand la sortie roule moteur voulu. */
+  /** Musique en course (sortie), quel que soit le volume de l'autoradio au garage. */
   radio: number;
-  /** Niveau du moteur. */
+  /** Moteur, au garage comme en course. */
   moteur: number;
-  /** Niveau des bruitages de route (roulement, vent, pluie, freinage, rapports…). */
+  /** Bruits du véhicule en course (roulement, vent, pluie, freinage, rapports, échappement…). */
   route: number;
+  /** Tout le reste : sons de gain, notifications, feux de départ, bruitages d'interface. */
+  animations: number;
 }
 
-/** Valeurs d'origine : la radio derrière (45 %), le moteur à plein, la route devant la radio. */
-export const MIXAGE_ORIGINE: Readonly<ReglagesMixage> = Object.freeze({ radio: 45, moteur: 100, route: 70 });
+export const MIXAGE_ORIGINE: Readonly<ReglagesMixage> = Object.freeze({ radio: 20, moteur: 90, route: 90, animations: 30 });
 
-/** Rampe de la baisse de la radio, à l'aller comme au retour, en secondes. */
-export const RAMPE_RADIO = 0.4;
+/** Rampe de la musique entre le volume du garage et celui de la course, en secondes. */
+export const RAMPE_RADIO = 1;
 /** Au ralenti d'image : le moteur et la route baissent (sans changer de hauteur). */
 export const NIVEAU_RALENTI_IMAGE = 0.35;
-
-/** Le mélange appliqué, de 0 à 1 pour chacun. */
-export interface Melange {
-  /** Facteur multiplié au volume de l'autoradio (1 : la radio à son volume). */
-  radio: number;
-  /** Volume d'ensemble du moteur. */
-  moteur: number;
-  /** Volume d'ensemble des bruitages de route. */
-  route: number;
-}
 
 const pourCent = (value: number) => unite(value / 100);
 
 /**
- * Mélange de la sortie (§ 5.5 « Son ») : quand elle roule moteur voulu (`roule`, voir
- * `moteurVoulu`), le moteur et la route sont devant, la radio derrière, baissée au réglage
- * « Radio » ; en pause, au bout du parcours et au garage, la radio reprend son volume. Le curseur
- * de l'autoradio n'est pas touché : la baisse s'y multiplie. Au ralenti d'image, moteur et route
- * baissent.
+ * Mélange de la sortie (§ 5.5 « Son »), chaque volume de 0 à 1 : la musique à son réglage de course
+ * tant qu'on est sur la route (pause comprise, sinon le curseur ne s'entendrait pas dans les
+ * réglages), le moteur et la route aux leurs, baissés au ralenti d'image.
  */
-export function melangeSortie(o: { roule: boolean; ralentiImage: boolean; reglages: ReglagesMixage }): Melange {
+export function melangeSortie(o: { ralentiImage: boolean; reglages: ReglagesMixage }): ReglagesMixage {
   const ralenti = o.ralentiImage ? NIVEAU_RALENTI_IMAGE : 1;
   return {
-    radio: o.roule ? pourCent(o.reglages.radio) : 1,
+    radio: pourCent(o.reglages.radio),
     moteur: pourCent(o.reglages.moteur) * ralenti,
     route: pourCent(o.reglages.route) * ralenti,
+    animations: pourCent(o.reglages.animations),
   };
 }

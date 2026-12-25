@@ -13,6 +13,7 @@ import { EngineSoundPlayer, type EngineState } from '../audio/engine/lecteur.ts'
 import type { VehicleManifest } from '../data/vehicleTypes.ts';
 import { resolveVehicle } from '../data/vehicles.ts';
 import { useBuilds } from './builds.ts';
+import { useMixage } from './mixage.ts';
 import { idbStorage, shareAcrossTabs } from './persistence.ts';
 
 export type { EngineState };
@@ -37,7 +38,7 @@ export interface EngineSoundStore {
    * coupé.
    */
   piloter: (regime: number | null, charge?: number, glisse?: number) => void;
-  /** Volume d'ensemble du moteur, de 0 à 1 (1 au garage), en rampe : la hauteur ne change pas. */
+  /** Volume d'ensemble du moteur, de 0 à 1 (au garage : le curseur « Moteur »), en rampe : la hauteur ne change pas. */
   niveau: (niveau: number) => void;
   /** Plage de régime jouable du jeu chargé (ralenti, plus haute boucle + 25 %), ou null. */
   plage: () => { min: number; max: number } | null;
@@ -54,9 +55,17 @@ export function soundFamilyOf(vehicle: VehicleManifest | null | undefined): stri
 let player: EngineSoundPlayer | null = null;
 
 function getPlayer(): EngineSoundPlayer {
-  player ??= new EngineSoundPlayer((state) => useEngineSound.setState(state === 'coupe' ? { state, famille: null } : { state }));
+  if (!player) {
+    player = new EngineSoundPlayer((state) => useEngineSound.setState(state === 'coupe' ? { state, famille: null } : { state }));
+    player.setLevel(useMixage.getState().moteur / 100);
+  }
   return player;
 }
+
+// Curseur « Moteur » : effet immédiat au garage ; en sortie, src/drive/son.ts (abonné après) y ajoute le ralenti d'image.
+useMixage.subscribe((state, previous) => {
+  if (state.moteur !== previous.moteur) player?.setLevel(state.moteur / 100);
+});
 
 export const useEngineSound = create<EngineSoundStore>()((set, get) => {
   const lancer = (demarreur: boolean) => {

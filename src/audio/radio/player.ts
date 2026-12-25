@@ -20,7 +20,7 @@ import { recordDuration, setPrefs, useRadio } from '../../state/radio.ts';
 import { noteWelcomeGesture } from './accueil.ts';
 import type { Station, Track } from './catalog.ts';
 import { trackUrl } from './opfs.ts';
-import { PlayQueue } from './order.ts';
+import { ordreOuverture, PlayQueue } from './order.ts';
 import { clampPosition } from './position.ts';
 import { WELCOME_CACHE } from '../../pwa/messages.ts';
 import { avantMiseAJour } from '../../pwa/avantMiseAJour.ts';
@@ -121,18 +121,19 @@ function pageHidden(): boolean {
 }
 
 /**
- * Baisse de la radio pendant la sortie de nuit (src/drive/son.ts) : un facteur de 0 à 1 multiplié
- * au volume de l'autoradio, qui n'est jamais réécrit dans les préférences. `baisse` suit la rampe,
- * `baisseVisee` est la valeur demandée.
+ * Musique en course (src/drive/son.ts) : un volume à part, qui ne dépend pas de celui de l'autoradio
+ * (le garage). `part` glisse de 0 (garage) à 1 (course) : le volume joué reste entre les deux réglages.
  */
-let baisse = 1;
-let baisseVisee = 1;
-let baisseMinuterie: ReturnType<typeof setInterval> | null = null;
-/** Pas de la rampe de la baisse (ms) : l'élément audio n'a pas de rampe à lui. */
-const PAS_BAISSE = 40;
+let volumeCourse = 0;
+let part = 0;
+let partVisee = 0;
+let rampeMinuterie: ReturnType<typeof setInterval> | null = null;
+/** Pas de la rampe (ms) : l'élément audio n'a pas de rampe à lui. */
+const PAS_RAMPE = 40;
 
 function master(): number {
-  return useRadio.getState().volume * baisse;
+  const garage = useRadio.getState().volume;
+  return garage + (volumeCourse - garage) * part;
 }
 
 function applyGain(deck: Deck): void {
@@ -492,6 +493,12 @@ function recoverOnVisible(): void {
   }
 }
 
+/** Morceau sur lequel rouvrir une station : jamais le dernier entendu s'il y en a un autre. */
+export function morceauDOuverture(target: Station): string | undefined {
+  const { shuffle, lastTrackId } = useRadio.getState();
+  return ordreOuverture(target.tracks.map((track) => track.id), shuffle, lastTrackId)[0];
+}
+
 /**
  * Lance une station, éventuellement sur un morceau précis. `fade` : fondu enchaîné depuis le morceau
  * en cours (bascule de la station d'accueil vers un pack ; page cachée, l'enchaînement reste sec).
@@ -501,12 +508,14 @@ export async function playStation(stationId: string, trackId?: string, fade = fa
   if (!target) return;
   station = target;
   errors = 0;
-  const start = Math.max(0, trackId ? target.tracks.findIndex((track) => track.id === trackId) : 0);
+  // Sans morceau choisi : le premier, ou en aléatoire un morceau tiré au sort.
+  const choisi = trackId ?? (useRadio.getState().shuffle ? morceauDOuverture(target) : undefined);
+  const start = Math.max(0, choisi ? target.tracks.findIndex((track) => track.id === choisi) : 0);
   queue = new PlayQueue(target.tracks.length, useRadio.getState().shuffle, start);
   await startTrack(queue.current, fade);
 }
 
-/** Lecture : reprend le morceau en pause, sinon la dernière station écoutée. */
+/** Lecture : reprend le morceau en pause, sinon la dernière station écoutée, sur un autre morceau. */
 export async function resume(): Promise<void> {
   const deck = activeDeck();
   if (deck?.track && station) {
@@ -523,9 +532,9 @@ export async function resume(): Promise<void> {
     publish();
     return;
   }
-  const { lastStationId, lastTrackId, catalog } = useRadio.getState();
+  const { lastStationId, catalog } = useRadio.getState();
   const last = catalog.stations.find((item) => item.id === lastStationId) ?? catalog.stations[0];
-  if (last) await playStation(last.id, last.id === lastStationId ? (lastTrackId ?? undefined) : undefined);
+  if (last) await playStation(last.id, morceauDOuverture(last));
 }
 
 export function pause(): void {
@@ -582,39 +591,32 @@ export function seekBy(step: number): void {
 }
 
 /**
- * Baisse (ou rend) la radio : `facteur` de 0 à 1 multiplié au volume réglé, en rampe de `rampe`
- * secondes. Le volume de l'autoradio reste tel que le joueur l'a réglé.
+ * Passe la musique au volume de la course (de 0 à 1) ou, avec `null`, la rend à celui du garage, en
+ * rampe de `rampe` secondes. En course, un nouveau volume s'applique tout de suite.
  */
-export function baisserRadio(facteur: number, rampe = 0.4): void {
-  const cible = Number.isFinite(facteur) ? Math.min(1, Math.max(0, facteur)) : 1;
-  if (cible === baisseVisee) return;
-  baisseVisee = cible;
-  if (baisseMinuterie !== null) clearInterval(baisseMinuterie);
-  baisseMinuterie = null;
+export function musiqueEnCourse(volume: number | null, rampe = 1): void {
+  if (volume !== null && Number.isFinite(volume)) volumeCourse = Math.min(1, Math.max(0, volume));
   const appliquer = () => {
     if (decks) for (const deck of decks) applyGain(deck);
   };
-  if (!(rampe > 0)) {
-    baisse = cible;
+  const cible = volume === null ? 0 : 1;
+  if (cible === partVisee) {
     appliquer();
     return;
   }
-  const depart = baisse;
+  partVisee = cible;
+  if (rampeMinuterie !== null) clearInterval(rampeMinuterie);
+  const depart = part;
   const debut = performance.now();
-  baisseMinuterie = setInterval(() => {
-    const k = Math.min(1, (performance.now() - debut) / (rampe * 1000));
-    baisse = depart + (cible - depart) * k;
+  rampeMinuterie = setInterval(() => {
+    const k = rampe > 0 ? Math.min(1, (performance.now() - debut) / (rampe * 1000)) : 1;
+    part = depart + (cible - depart) * k;
     appliquer();
-    if (k >= 1 && baisseMinuterie !== null) {
-      clearInterval(baisseMinuterie);
-      baisseMinuterie = null;
+    if (k >= 1 && rampeMinuterie !== null) {
+      clearInterval(rampeMinuterie);
+      rampeMinuterie = null;
     }
-  }, PAS_BAISSE);
-}
-
-/** Facteur de baisse demandé (1 : la radio à son volume). */
-export function baisseRadio(): number {
-  return baisseVisee;
+  }, PAS_RAMPE);
 }
 
 export function setVolume(volume: number): void {

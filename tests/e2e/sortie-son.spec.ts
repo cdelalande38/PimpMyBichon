@@ -10,7 +10,7 @@ import { attendreSurLaRoute, auSec, commencerCourse, ENTREE_SORTIE, fermerReglag
 // sortie reste muette jusqu'au premier appui. Le bouton « Son du moteur » et les curseurs du son sont
 // dans les réglages de la sortie (src/ui/drive/Reglages.tsx) ; l'état se lit dans data-moteur,
 // data-regime, data-rapport et data-niveau du témoin caché `.drive-son-etat` (src/ui/drive/Mixage.tsx),
-// le mélange dans ses data-radio, data-moteur-niveau, data-route, data-bruitage et data-bruitages ; on
+// le mélange dans ses data-radio, data-moteur-niveau, data-route, data-animations, data-bruitage et data-bruitages ; on
 // vérifie l'état du lecteur et les requêtes, pas le son entendu.
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
@@ -218,7 +218,7 @@ test.describe('son du moteur en sortie', () => {
     // Le service worker servirait les sons lui-même : on le bloque pour servir l'index d'essai.
     test.use({ serviceWorkers: 'block' });
 
-    test('la radio baisse moteur tournant et remonte en pause ; les curseurs agissent ; le rapport part au passage', async ({ page }) => {
+    test('sur la route la musique passe au volume de course ; les curseurs agissent ; le rapport part au passage', async ({ page }) => {
       test.setTimeout(420_000);
       const errors = watchErrors(page);
       // Index de bruitages d'essai : le seul rapport, avec pour fichier une prise réelle du dépôt
@@ -251,11 +251,12 @@ test.describe('son du moteur en sortie', () => {
       const mix = engine(page);
       const radioFacteur = async () => Number(await mix.getAttribute('data-radio'));
 
-      // Le moteur tourne : la radio passe derrière (45 % de son volume), le moteur à plein.
+      // Sur la route : les volumes d'origine de la course.
       await expect(engine(page)).toHaveAttribute('data-moteur', 'tourne', { timeout: 60_000 });
-      await expect.poll(radioFacteur).toBeCloseTo(0.45, 2);
-      await expect(engine(page)).toHaveAttribute('data-niveau', '1.00');
-      await expect(mix).toHaveAttribute('data-route', '0.70');
+      await expect.poll(radioFacteur).toBeCloseTo(0.2, 2);
+      await expect(engine(page)).toHaveAttribute('data-niveau', '0.90');
+      await expect(mix).toHaveAttribute('data-route', '0.90');
+      await expect(mix).toHaveAttribute('data-animations', '0.30');
 
       // Un bruitage de rapport part au passage de rapport ; l'index n'est demandé qu'une fois.
       // Délai en secondes de route : la deuxième passe vers 4 s de route (CI : parfois moins d'une image par seconde).
@@ -264,16 +265,15 @@ test.describe('son du moteur en sortie', () => {
       expect(sfx.filter((path) => path === 'sfx.json')).toHaveLength(1);
       expect(sfx.some((path) => path.startsWith('rapport-1.ogg'))).toBe(true);
 
-      // Les réglages, rubrique « Son » : trois curseurs au doigt, aux valeurs d'origine (dans l'aperçu,
+      // Les réglages, rubrique « Son » : cinq curseurs au doigt, aux valeurs d'origine (dans l'aperçu,
       // la route continue derrière).
       await ouvrirReglages(page);
-      const panneau = reglagesSortie(page).getByRole('group', { name: 'Son de la sortie' });
+      const panneau = reglagesSortie(page).getByRole('group', { name: 'Volumes' });
       await expect(panneau).toBeVisible();
       const curseur = (nom: string) => panneau.getByRole('slider', { name: nom, exact: true });
-      await expect(curseur('Radio')).toHaveValue('45');
-      await expect(curseur('Moteur')).toHaveValue('100');
-      await expect(curseur('Route')).toHaveValue('70');
-      for (const nom of ['Radio', 'Moteur', 'Route']) {
+      const origine = { 'Musique en course': '20', 'Musique au garage': '30', Moteur: '90', Route: '90', Animations: '30' };
+      for (const [nom, valeur] of Object.entries(origine)) await expect(curseur(nom)).toHaveValue(valeur);
+      for (const nom of Object.keys(origine)) {
         const box = await curseur(nom).boundingBox();
         expect(box && box.height, nom).toBeGreaterThanOrEqual(48);
       }
@@ -283,8 +283,10 @@ test.describe('son du moteur en sortie', () => {
       await shot(page, 'son-origine-390', 'vague-o-sonsroute');
 
       // Les curseurs agissent tout de suite.
-      await curseur('Radio').fill('20');
-      await expect.poll(radioFacteur).toBeCloseTo(0.2, 2);
+      await curseur('Musique en course').fill('45');
+      await expect.poll(radioFacteur).toBeCloseTo(0.45, 2);
+      await curseur('Animations').fill('60');
+      await expect(mix).toHaveAttribute('data-animations', '0.60');
       await curseur('Moteur').fill('50');
       await expect(engine(page)).toHaveAttribute('data-niveau', '0.50');
       await expect(mix).toHaveAttribute('data-moteur-niveau', '0.50');
@@ -302,8 +304,8 @@ test.describe('son du moteur en sortie', () => {
       expect(petit && petit.x + petit.width).toBeLessThanOrEqual(360);
       await shot(page, 'son-deplaces-360', 'vague-o-sonsroute');
       await panneau.getByRole('button', { name: 'Valeurs d’origine' }).tap();
-      await expect(curseur('Radio')).toHaveValue('45');
-      await expect.poll(radioFacteur).toBeCloseTo(0.45, 2);
+      await expect(curseur('Musique en course')).toHaveValue('20');
+      await expect.poll(radioFacteur).toBeCloseTo(0.2, 2);
       await shot(page, 'son-origine-360', 'vague-o-sonsroute');
       await fermerReglages(page);
       await expect(panneau).toHaveCount(0);
@@ -313,16 +315,16 @@ test.describe('son du moteur en sortie', () => {
       await page.touchscreen.tap(180, 40);
       await expect(reglagesSortie(page)).toHaveCount(0);
       await expect(page.locator('.drive-mid')).toHaveAttribute('data-conduite', 'auto');
-      // La course : pause, la radio reprend son volume ; reprise, elle repasse derrière.
+      // La course : en pause, la musique reste à son volume de course.
       await commencerCourse(page);
       const top = page.locator('.drive-top');
       await top.getByRole('button', { name: 'Pause' }).tap();
-      await expect.poll(radioFacteur).toBe(1);
+      await expect(engine(page)).toHaveAttribute('data-moteur', 'coupe');
+      await expect.poll(radioFacteur).toBeCloseTo(0.2, 2);
       await top.getByRole('button', { name: 'Reprendre' }).tap();
       await expect(engine(page)).toHaveAttribute('data-moteur', 'tourne', { timeout: 30_000 });
-      await expect.poll(radioFacteur).toBeCloseTo(0.45, 2);
 
-      // Au garage, la radio reprend son volume ; les réglages sont gardés d'une sortie à l'autre.
+      // Les réglages sont gardés d'une sortie à l'autre.
       await ouvrirReglages(page);
       await curseur('Route').fill('55');
       await rentrerAuGarage(page);

@@ -92,35 +92,33 @@ describe('charge', () => {
 });
 
 describe('mélange de la sortie', () => {
-  it('en route, moteur voulu : la radio baisse au réglage « Radio », le moteur joue à plein', () => {
-    const m = melangeSortie({ roule: true, ralentiImage: false, reglages: MIXAGE_ORIGINE });
-    expect(m.radio).toBeCloseTo(0.45, 5);
-    expect(m.moteur).toBe(1);
-    expect(m.route).toBeCloseTo(0.7, 5);
-    expect(RAMPE_RADIO).toBeCloseTo(0.4, 5);
+  it('d’origine : musique 20 %, moteur et route 90 %, animations 30 %, rampe d’une seconde', () => {
+    expect(melangeSortie({ ralentiImage: false, reglages: MIXAGE_ORIGINE })).toEqual({ radio: 0.2, moteur: 0.9, route: 0.9, animations: 0.3 });
+    expect(RAMPE_RADIO).toBe(1);
   });
 
-  it('en pause, au bout du parcours, au garage ou moteur coupé : la radio reprend son volume', () => {
+  it('pause, bout du parcours, garage, moteur coupé : le moteur ne tourne pas', () => {
     expect(moteurVoulu({ ...EN_ROUTE, pause: true })).toBe(false);
     expect(moteurVoulu({ ...EN_ROUTE, finie: true })).toBe(false);
     expect(moteurVoulu({ ...EN_ROUTE, enSortie: false })).toBe(false);
     expect(moteurVoulu({ ...EN_ROUTE, voulu: false })).toBe(false);
-    expect(melangeSortie({ roule: false, ralentiImage: false, reglages: MIXAGE_ORIGINE }).radio).toBe(1);
   });
 
-  it('les trois curseurs agissent, bornés de 0 à 100 %', () => {
-    const m = melangeSortie({ roule: true, ralentiImage: false, reglages: { radio: 10, moteur: 60, route: 0 } });
-    expect(m).toEqual({ radio: 0.1, moteur: 0.6, route: 0 });
-    const hors = melangeSortie({ roule: true, ralentiImage: false, reglages: { radio: 150, moteur: -20, route: Number.NaN } });
-    expect(hors).toEqual({ radio: 1, moteur: 0, route: 0 });
+  it('chaque curseur agit seul, borné de 0 à 100 %', () => {
+    for (const voie of ['radio', 'moteur', 'route', 'animations'] as const) {
+      const avant = melangeSortie({ ralentiImage: false, reglages: MIXAGE_ORIGINE });
+      expect(melangeSortie({ ralentiImage: false, reglages: { ...MIXAGE_ORIGINE, [voie]: 55 } })).toEqual({ ...avant, [voie]: 0.55 });
+    }
+    expect(melangeSortie({ ralentiImage: false, reglages: { radio: 150, moteur: -20, route: Number.NaN, animations: 101 } })).toEqual({ radio: 1, moteur: 0, route: 0, animations: 1 });
   });
 
-  it('au ralenti d’image : moteur et route baissent, pas la radio', () => {
-    const normal = melangeSortie({ roule: true, ralentiImage: false, reglages: MIXAGE_ORIGINE });
-    const ralenti = melangeSortie({ roule: true, ralentiImage: true, reglages: MIXAGE_ORIGINE });
+  it('au ralenti d’image : moteur et route baissent, ni la musique ni les animations', () => {
+    const normal = melangeSortie({ ralentiImage: false, reglages: MIXAGE_ORIGINE });
+    const ralenti = melangeSortie({ ralentiImage: true, reglages: MIXAGE_ORIGINE });
     expect(ralenti.moteur).toBeCloseTo(normal.moteur * NIVEAU_RALENTI_IMAGE, 5);
     expect(ralenti.route).toBeCloseTo(normal.route * NIVEAU_RALENTI_IMAGE, 5);
     expect(ralenti.radio).toBe(normal.radio);
+    expect(ralenti.animations).toBe(normal.animations);
   });
 });
 

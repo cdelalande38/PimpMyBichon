@@ -13,6 +13,7 @@ import { COUPURE_OUVERTE, coupureBoucle, declenche, glisseMesuree, hauteurBoucle
 import { instantRepos, LecteurBruitages } from '../../src/audio/sfx/route.ts';
 import { MIXAGE_ORIGINE } from '../../src/drive/mixage.ts';
 import { sanitizeMixage } from '../../src/state/mixage.ts';
+import { feuxSon } from '../../src/audio/sfx/feux.ts';
 import { EMPLACEMENTS_MOTEUR, famille } from '../../tools/sons/emplacements.mjs';
 
 const boucle = (id: string) => BOUCLES_ROUTE.find((b) => b.emplacement === id) as BoucleRoute;
@@ -374,7 +375,10 @@ describe('lecteur des bruitages', () => {
         { emplacement: 'derapage-long', fichier: 'derapage-long.ogg', duree: 4, gain: 0, boucle: [0, 4] },
         { emplacement: 'nos', fichier: 'nos.ogg', duree: 4, gain: 0, boucle: [0, 4] },
       ],
-      ponctuels: [{ emplacement: 'nos-depart', fichier: 'nos-depart-1.ogg', duree: 0.8, gain: 0 }],
+      ponctuels: [
+        { emplacement: 'nos-depart', fichier: 'nos-depart-1.ogg', duree: 0.8, gain: 0 },
+        { emplacement: 'depart-feu', fichier: 'depart-feu-1.ogg', duree: 0.3, gain: 0 },
+      ],
     };
     vi.stubGlobal(
       'fetch',
@@ -417,7 +421,7 @@ describe('lecteur des bruitages', () => {
     await pas({}); // charge l'index et décode
     await new Promise((resolve) => setTimeout(resolve, 20));
     await pas({});
-    expect(lecteur.contenu).toEqual({ boucles: 2, ponctuels: 1 });
+    expect(lecteur.contenu).toEqual({ boucles: 2, ponctuels: 2 });
     // Le gain de la boucle de glisse : source → filtre → gain.
     const glisse = sources.find((s) => s.buffer.nom === 'derapage-long.ogg');
     expect(glisse).toBeDefined();
@@ -438,6 +442,15 @@ describe('lecteur des bruitages', () => {
     for (let i = 0; i < 4; i += 1) await pas({ nos: true });
     expect(parti).toEqual(['nos-depart', 'nos-depart']);
     expect(sources.filter((s) => s.buffer.nom === 'nos-depart-1.ogg')).toHaveLength(2);
+    // Feu de départ : au curseur « Animations », hors du gain de la route ; le NOS reste sur la route.
+    feuxSon.rouges = 1;
+    lecteur.mettreAJour(audio, true, 0, etat(), instant({ vitesseKmh: 0 }), null, 0.3);
+    feuxSon.rouges = 0;
+    const feu = sources.find((s) => s.buffer.nom === 'depart-feu-1.ogg')!.cible as Noeud;
+    expect(feu.cible).toBe(audio.sortie);
+    expect(feu.gain.value).toBeCloseTo(0.8 * 0.3, 5);
+    const nos = sources.find((s) => s.buffer.nom === 'nos-depart-1.ogg')!.cible as Noeud;
+    expect(nos.cible).not.toBe(audio.sortie);
   });
 
   it('aucune synthèse : ni oscillateur, ni onde, ni tampon fabriqué', () => {
@@ -449,13 +462,13 @@ describe('lecteur des bruitages', () => {
 });
 
 describe('réglages du panneau « Son »', () => {
-  it('valeurs d’origine : radio 45, moteur 100, route 70', () => {
-    expect(MIXAGE_ORIGINE).toEqual({ radio: 45, moteur: 100, route: 70 });
+  it('valeurs d’origine : musique en course 20, moteur 90, route 90, animations 30', () => {
+    expect(MIXAGE_ORIGINE).toEqual({ radio: 20, moteur: 90, route: 90, animations: 30 });
     expect(sanitizeMixage(undefined)).toEqual(MIXAGE_ORIGINE);
   });
 
   it('lecture tolérante : illisible → origine, hors bornes → bornée, arrondie', () => {
-    expect(sanitizeMixage({ radio: 'fort', moteur: 140, route: -3 })).toEqual({ radio: 45, moteur: 100, route: 0 });
-    expect(sanitizeMixage({ radio: 12.6, moteur: Number.NaN, route: 55 })).toEqual({ radio: 13, moteur: 100, route: 55 });
+    expect(sanitizeMixage({ radio: 'fort', moteur: 140, route: -3 })).toEqual({ radio: 20, moteur: 100, route: 0, animations: 30 });
+    expect(sanitizeMixage({ radio: 12.6, moteur: Number.NaN, route: 55 })).toEqual({ radio: 13, moteur: 90, route: 55, animations: 30 });
   });
 });
