@@ -271,6 +271,9 @@ describe('rendu de la livrée', () => {
     expect(shader.fragmentShader).toContain('#define PMB_LIV_N 2');
     expect(shader.fragmentShader.indexOf('pmbLivA = pmbAcc.a')).toBeLessThan(shader.fragmentShader.indexOf('metalnessFactor = mix( metalnessFactor, 0.0, pmbLivA )'));
     expect(shader.vertexShader).toContain('vPmbLivPos');
+    // Sur une laque candy, le sticker garde sa couleur : la teinte de la laque s'arrête à ses bords.
+    expect(shader.fragmentShader.split('float pmbLivA = 0.0;')).toHaveLength(2);
+    expect(shader.fragmentShader).toContain('pmbAbsorb, pmbCandy * ( 1.0 - pmbLivA )');
   });
 
   it('atlas : une cellule par cadre, sans chevauchement, 1 024 px au plus par côté', () => {

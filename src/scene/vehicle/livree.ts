@@ -99,10 +99,10 @@ uniform vec3 pmbLivFace[ PMB_LIV_N ];
 uniform sampler2D pmbLivMap;
 varying vec3 vPmbLivPos;
 varying vec3 vPmbLivNrm;
-float pmbLivA = 0.0;
 `;
 
-// Après la couleur de base : le sticker la recouvre (alpha prémultiplié), avant tout éclairage.
+// Après la couleur de base : le sticker la recouvre (alpha prémultiplié), avant tout éclairage. `pmbLivA`,
+// la part couverte, est déclarée par la peinture (src/render/paint.ts), qui s'en sert aussi.
 // Pas de branchement : chaque cadre est lu, puis masqué (dérivées sûres pour les mipmaps).
 const FRAGMENT_COLOR = /* glsl */ `
 {

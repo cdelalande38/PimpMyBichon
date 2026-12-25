@@ -95,6 +95,8 @@ uniform float pmbCandy;
 uniform vec3 pmbCandyColor;
 uniform float pmbFlip;
 uniform vec3 pmbFlipColor;
+// Part couverte par un autocollant (src/scene/vehicle/livree.ts) : posé sur la laque, il n'en prend pas la teinte.
+float pmbLivA = 0.0;
 
 vec3 pmbHash3( vec3 p ) {
   p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) );
@@ -217,7 +219,7 @@ float pmbBas = 1.0 - smoothstep(-0.21, 0.26, pmbVersCiel);
 #endif
 float pmbNV = saturate( dot( geometryNormal, geometryViewDir ) );
 vec3 pmbAbsorb = pow( max( pmbCandyColor, vec3( 1e-3 ) ), vec3( 0.8 + 0.6 / max( pmbNV, 0.2 ) ) );
-outgoingLight *= mix( vec3( 1.0 ), pmbAbsorb, pmbCandy );
+outgoingLight *= mix( vec3( 1.0 ), pmbAbsorb, pmbCandy * ( 1.0 - pmbLivA ) );
 #ifndef USE_CLEARCOAT
 // Sans vernis (chrome, mat), le genou se pose ici : une rampe reflétée noyait toute la caisse.
 ${shoulder(0.6, 1.1)}
