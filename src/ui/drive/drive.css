@@ -204,8 +204,14 @@
 .jouer-carte[data-mode='balade'] { --accent: var(--ok); }
 
 .jouer-carte[data-mode='carriere'],
+.jouer-carte:last-child,
 .jouer-continuer {
   grid-column: 1 / -1;
+}
+
+/* Le dernier mode ferme la liste sur toute la largeur, moins haut : tout tient sans défiler. */
+.jouer-carte:last-child {
+  min-height: 4rem;
 }
 
 .jouer-carte[data-mode='carriere'] {
@@ -503,6 +509,13 @@
   .jouer-carte .jouer-texte small {
     grid-column: 1 / -1;
   }
+  .jouer-carte:not([data-mode='carriere'], .jouer-continuer):last-child {
+    grid-template-columns: auto auto 1fr;
+    min-height: var(--tap);
+  }
+  .jouer-carte:last-child .jouer-texte small {
+    grid-column: auto;
+  }
   .jouer-texte b {
     font-size: 0.875rem;
   }
@@ -539,6 +552,11 @@
   }
   .parcours-liste:has(> :nth-child(7)) > .parcours-carte {
     min-height: 15dvh;
+    padding-inline: 5px;
+  }
+  /* « matheysin » tient en un mot sur un tiers du volet. */
+  .parcours-liste:has(> :nth-child(7)) .parcours-texte b {
+    font-size: clamp(0.6875rem, 1.54vw, 0.8125rem);
   }
   .parcours-carte[data-carte] .parcours-texte {
     max-width: 72%;
