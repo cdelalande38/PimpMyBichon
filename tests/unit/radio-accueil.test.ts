@@ -45,13 +45,16 @@ describe('station d’accueil : le manifeste embarqué', () => {
     expect(BUILTIN_STATIONS).toHaveLength(1);
     const [station] = BUILTIN_STATIONS;
     expect(station).toMatchObject({ id: 'accueil', packId: 'app-accueil', folder: 'accueil', name: 'Atelier FM', builtin: true });
-    expect(station!.tracks.map((track) => track.title)).toEqual(['Midnight Cruise', 'Midnight Glide', 'Midnight Lanes', 'Midnight Runway']);
+    expect(station!.tracks.slice(0, 4).map((track) => track.title)).toEqual(['Midnight Cruise', 'Midnight Glide', 'Midnight Lanes', 'Midnight Runway']);
+    // Les morceaux sur les thèmes des courses (25 décembre 2026) suivent, titres compris.
+    expect(station!.tracks).toHaveLength(20);
+    expect(station!.tracks.map((track) => track.title)).toContain('Néons mouillés');
     for (const track of station!.tracks) {
       // Lu en flux depuis le site (base de l'app + dossier de la station), jamais depuis le stockage privé.
       expect(track.src).toBe(`/assets/audio/radio/accueil/${track.file}`);
       expect(track.id).toBe(`accueil/${track.file}`);
       expect(track.mime).toBe('audio/mpeg');
-      expect(track.duration).toBeGreaterThan(140);
+      expect(track.duration).toBeGreaterThan(95);
       expect(existsSync(join(ROOT, 'public', track.src!)), track.src).toBe(true);
     }
   });

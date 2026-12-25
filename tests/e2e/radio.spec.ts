@@ -1047,7 +1047,7 @@ test('premier lancement sans pack : la station d’accueil joue, un seul morceau
   const asked = watchWelcomeRequests(page);
   await openRadio(page);
   await expect(page.getByText(NO_PACK)).toBeVisible();
-  await expect(station(page, WELCOME)).toContainText('4 morceaux');
+  await expect(station(page, WELCOME)).toContainText('20 morceaux');
   await expect(page.locator('.radio-now-station')).toHaveText(WELCOME);
   await expect(page.getByTestId('radio-titre')).toHaveText('Midnight Cruise');
   await expect(page.locator('.radio-player').getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 30_000 });
@@ -1069,7 +1069,7 @@ test('premier lancement sans pack : la station d’accueil joue, un seul morceau
 
   // Aucune suppression possible.
   await station(page, WELCOME).getByRole('button', { name: new RegExp(`^${WELCOME}`) }).click();
-  await expect(station(page, WELCOME).locator('.radio-tracks li')).toHaveCount(4);
+  await expect(station(page, WELCOME).locator('.radio-tracks li')).toHaveCount(20);
   await expect(station(page, WELCOME).getByRole('button', { name: /Supprimer/ })).toHaveCount(0);
   await expect(station(page, WELCOME)).toContainText('elle reste là');
   await page.screenshot({ path: 'test-results/radio-accueil-liste.png' });

@@ -6,6 +6,22 @@
     { "fichier": "midnight-cruise.mp3", "titre": "Midnight Cruise", "duree": 150.05 },
     { "fichier": "midnight-glide.mp3", "titre": "Midnight Glide", "duree": 150.05 },
     { "fichier": "midnight-lanes.mp3", "titre": "Midnight Lanes", "duree": 145.03 },
-    { "fichier": "midnight-runway.mp3", "titre": "Midnight Runway", "duree": 150.05 }
+    { "fichier": "midnight-runway.mp3", "titre": "Midnight Runway", "duree": 150.05 },
+    { "fichier": "brume.mp3", "titre": "Brume", "duree": 135.63 },
+    { "fichier": "corniche.mp3", "titre": "Corniche", "duree": 139.05 },
+    { "fichier": "dernier-virage.mp3", "titre": "Dernier virage", "duree": 99.55 },
+    { "fichier": "descente-de-nuit.mp3", "titre": "Descente de nuit", "duree": 134.58 },
+    { "fichier": "front-de-mer.mp3", "titre": "Front de mer", "duree": 138.45 },
+    { "fichier": "grille-de-depart.mp3", "titre": "Grille de départ", "duree": 134.64 },
+    { "fichier": "neige-sur-la-place.mp3", "titre": "Neige sur la place", "duree": 136.91 },
+    { "fichier": "neons-mouilles.mp3", "titre": "Néons mouillés", "duree": 139.83 },
+    { "fichier": "nuit-romaine.mp3", "titre": "Nuit romaine", "duree": 138.45 },
+    { "fichier": "poussiere-et-bitume.mp3", "titre": "Poussière et bitume", "duree": 125.44 },
+    { "fichier": "quai-de-nuit.mp3", "titre": "Quai de nuit", "duree": 122.04 },
+    { "fichier": "quais-de-seine.mp3", "titre": "Quais de Seine", "duree": 133.85 },
+    { "fichier": "rempart.mp3", "titre": "Rempart", "duree": 109.98 },
+    { "fichier": "sous-le-tunnel.mp3", "titre": "Sous le tunnel", "duree": 102.3 },
+    { "fichier": "vent-du-plateau.mp3", "titre": "Vent du plateau", "duree": 134.61 },
+    { "fichier": "vitrines.mp3", "titre": "Vitrines", "duree": 138.45 }
   ]
 }
