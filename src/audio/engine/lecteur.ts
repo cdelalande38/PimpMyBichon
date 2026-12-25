@@ -575,7 +575,7 @@ export class EngineSoundPlayer {
     const tours = this.rpm / plage.max;
     this.admission?.frequency.setTargetAtTime(ouvertureAdmission(this.loadLevel, tours, voix.ouverture), now, 0.03);
     // Filtre libre, cornets : l'admission gronde quand on ouvre.
-    this.corps?.frequency.setTargetAtTime(380 + 420 * tours, now, 0.055);
+    this.corps?.frequency.setTargetAtTime(200 + 160 * tours, now, 0.055);
     this.corps?.gain.setTargetAtTime(7 * voix.souffle * this.loadLevel, now, 0.04);
     const cycles = this.cycles ? partCycles(this.rpm, manifest.ralenti) : 0;
     if (this.cycles) {

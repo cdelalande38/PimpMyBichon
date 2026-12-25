@@ -12,7 +12,6 @@ import {
   choisirSonEchappement,
   courbeSaturation,
   echappementSon,
-  egalisationMoyenne,
   NIVEAU_MAX_DB,
   penteSaturation,
   reglageSon,
@@ -98,18 +97,19 @@ describe('son des lignes : traitement des prises', () => {
     }
   });
 
-  it('caractères : la sport plus grave et plus ouverte, la libre plus rauque et plus forte, la feutrée étouffée', () => {
+  it('caractères : la sport plus grave, la libre plus rauque et plus forte, la feutrée étouffée ; aucune ne pousse le médium qui sonne métallique', () => {
     const sport = ligneParId('sport')!.son;
     const feutree = ligneParId('feutree')!.son;
     expect(reponseDb(sport, 80)).toBeGreaterThan(3);
-    expect(reponseDb(sport, 6000)).toBeGreaterThan(1.5);
-    expect(reponseDb(libre.son, 1400)).toBeGreaterThan(4);
+    expect(reponseDb(sport, 5000)).toBeGreaterThan(reponseDb(feutree, 5000) + 6);
+    // Retour du 25 décembre 2026 (« encore un peu métallique ») : jamais de bosse entre 700 Hz et 3 kHz.
+    for (const ligne of LIGNES_ECHAPPEMENT) for (const f of [700, 1000, 1400, 2000, 3000]) expect(reponseDb(ligne.son, f), `${ligne.id} à ${f} Hz`).toBeLessThanOrEqual(0.01);
     expect(reglageSon(libre.son).pente).toBeGreaterThan(reglageSon(sport).pente);
     expect(libre.son.niveau).toBeGreaterThan(sport.niveau);
     expect(reponseDb(feutree, 4000)).toBeLessThan(-10);
     expect(feutree.niveau).toBeLessThan(0);
     // Ce que l'égalisation ajoute en moyenne est retiré par le gain de sortie.
-    expect(egalisationMoyenne(sport)).toBeGreaterThan(0);
+    expect(reglageSon(sport).ecartDb).toBeCloseTo(sport.niveau, 5);
   });
 
   it('retour du 22 novembre : plus la ligne est « course », plus elle est chargée en bas, saturée et forte ; la préparation y ajoute son grain, borné', () => {
@@ -193,14 +193,14 @@ describe('chaîne de traitement du moteur', () => {
     expect(chaine.active).toBe(true);
     expect(chaine.ligne).toBe('origine');
     expect([...new Set(f.appels)].sort()).toEqual(['createBiquadFilter', 'createGain', 'createWaveShaper']);
-    // Bus → quatre filtres → saturation → coupe-bas → gain → limiteur, rien d'autre.
+    // Bus → trois filtres → saturation → passe-bas (il adoucit la saturation) → coupe-bas → gain → limiteur, rien d'autre.
     expect(f.liens).toEqual([
       ['bus', 'filtre1'],
       ['filtre1', 'filtre2'],
       ['filtre2', 'filtre3'],
-      ['filtre3', 'filtre4'],
-      ['filtre4', 'saturation'],
-      ['saturation', 'filtre5'],
+      ['filtre3', 'saturation'],
+      ['saturation', 'filtre4'],
+      ['filtre4', 'filtre5'],
       ['filtre5', 'niveau'],
       ['niveau', 'limiteur'],
     ]);

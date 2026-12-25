@@ -1,7 +1,7 @@
 // Ligne d'échappement sur le son du moteur (§ 9 : « l'échappement choisi […] applique une égalisation
 // et une saturation propres à la pièce »). Entre le bus du moteur et le limiteur (src/audio/engine/
-// lecteur.ts) : plateau grave, cloche du médium, plateau aigu, passe-bas, saturation douce par courbe de
-// transfert (WaveShaper), coupe-bas, gain de sortie compensé. Ces nœuds TRAITENT les prises réelles du moteur :
+// lecteur.ts) : plateau grave, cloche du médium, plateau aigu, saturation douce par courbe de transfert
+// (WaveShaper), passe-bas (il adoucit ce que la saturation ajoute en haut), coupe-bas, gain de sortie compensé. Ces nœuds TRAITENT les prises réelles du moteur :
 // aucune source n'est créée ici et aucun échantillon n'est écrit par le code. Si un nœud ne peut pas
 // être créé, le bus est relié au limiteur tel quel (repli : le son d'origine).
 //
@@ -221,7 +221,7 @@ export function brancherEchappement(ctx: ContexteTraitement, entree: AudioNode, 
     return { ligne: LIGNE_ORIGINE.id, active: false, suivre: () => undefined };
   }
   const { graves, medium, aigus, coupure, saturation, coupeBas, niveau } = nodes;
-  entree.connect(graves).connect(medium).connect(aigus).connect(coupure).connect(saturation).connect(coupeBas).connect(niveau).connect(sortie);
+  entree.connect(graves).connect(medium).connect(aigus).connect(saturation).connect(coupure).connect(coupeBas).connect(niveau).connect(sortie);
   const chaine = { ligne: '', active: true, tour: -1, suivre };
   const poser = (param: AudioParam, value: number, now: number, premier: boolean) => {
     param.cancelScheduledValues(now);

@@ -125,9 +125,10 @@ export const LIGNES_ECHAPPEMENT: readonly LigneEchappement[] = [
     id: 'sport',
     label: 'Sport',
     hint: 'Plus grave, plus ouverte',
-    description: 'Plus de graves, un médium moins enfermé, des aigus qui respirent ; du grain.',
+    description: 'Plus de graves, un médium adouci ; du grain.',
     // Retour du 22 novembre 2026 (« ça fait jouet ») : plus de bas, plus de grain, plus fort.
-    son: { graves: { frequence: 110, gain: 6 }, medium: { frequence: 450, q: 1, gain: -2 }, aigus: { frequence: 3000, gain: 2.5 }, saturation: 1, niveau: 2 },
+    // Retour du 25 décembre 2026 (« encore un peu métallique ») : creux à 1 kHz, là où une boîte en fer résonne.
+    son: { graves: { frequence: 120, gain: 5 }, medium: { frequence: 1000, q: 0.8, gain: -2.5 }, aigus: { frequence: 3000, gain: 0 }, coupure: 5500, saturation: 1, niveau: 1.5 },
   },
   {
     id: 'libre',
@@ -135,7 +136,8 @@ export const LIGNES_ECHAPPEMENT: readonly LigneEchappement[] = [
     hint: 'Rauque, crache des flammes',
     description: 'Sans silencieux : rauque, agressive, plus forte, et ça crache au lever de pied.',
     // La plus course, la plus agressive : un gros plateau grave, la saturation la plus forte des lignes.
-    son: { graves: { frequence: 90, gain: 7 }, medium: { frequence: 1400, q: 0.8, gain: 4.5 }, aigus: { frequence: 4500, gain: 1.5 }, saturation: 2, niveau: 3.5 },
+    // Le rauque vient des graves poussés dans la saturation, pas d'une bosse du médium (elle sonnait métallique).
+    son: { graves: { frequence: 120, gain: 5.5 }, medium: { frequence: 1000, q: 0.8, gain: -2 }, aigus: { frequence: 4500, gain: 0 }, coupure: 4800, saturation: 1.8, niveau: 2 },
     // Vue de la poursuite, la gerbe fait jusqu'à 40 cm de large (son cœur, 25 cm) ; orangée, jaune au cœur, sans blanc brûlé.
     flammes: { regimeMin: 0.6, chance: 1, attente: 1.2, duree: 0.45, salves: 2, longueur: 0.7, largeur: 0.14, disque: 0.35, eclat: 1.15, coeur: 0.3, voile: 1.6, tenueGarage: 0.6 },
   },
