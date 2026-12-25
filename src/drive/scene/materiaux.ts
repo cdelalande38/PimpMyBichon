@@ -817,7 +817,7 @@ float pmbGrain = 0.5;
 // Le même programme lit les couronnes et les massifs. Les détails s’effacent avec leur taille à l’écran.
 float pmbSeed = pmbHash( floor( vPmbTree.xy ) );
 float pmbLeaf = 1.0;
-// Platane (0,75) : écorce claire qui s'écaille par plaques.
+// Platane (0,75) : écorce claire qui s'écaille par plaques. Pin (0,85) : écailles rousses, tout en hauteur.
 float pmbEcorce = vPmbTrunk > 0.5 && vPmbTrunk < 0.9 ? 1.0 : 0.0;
 if ( vPmbBranch.x >= 6.0 ) {
   // Feuillage des massifs. Découpe en bouquets et petits éclats de fleurs
@@ -910,6 +910,7 @@ vec3 pmbPlaques = mix( vec3( 0.2, 0.19, 0.13 ), vec3( 0.4, 0.38, 0.27 ), smooths
 pmbPlaques = 0.09 + pmbPlaques * vec3( 1.12, 1.1, 1.16 );
 if ( vPmbBranch.x >= 4.0 && vPmbBranch.x < 6.0 ) diffuseColor.rgb *= vec3( 0.62, 1.25, 0.5 );
 #endif
+if ( vPmbTrunk > 0.8 ) pmbPlaques = mix( vec3( 0.1, 0.058, 0.036 ), vec3( 0.35, 0.2, 0.12 ), smoothstep( 0.3, 0.62, pmbNoise( vec2( ( vPmbWorld.x + vPmbWorld.z ) * 9.0, vPmbWorld.y * 2.3 ) ) ) );
 if ( pmbEcorce > 0.5 ) diffuseColor.rgb = pmbPlaques * 0.45;
 if ( pmbJour > 0.0 ) {
   // Plein jour : chaque arbre a sa teinte (vert sombre, vert jaune, vert bleuté) ; le feuillage se

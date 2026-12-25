@@ -26,8 +26,8 @@ export function teinter(g: BufferGeometry, teinte: string | ((i: number) => Colo
   return piece;
 }
 
-/** Feuillage ou bois d'un arbre (attribut `pmbTrunk` : 1 pour l'écorce ; 0,75, écorce qui reste brune la nuit). */
-export function bois(g: BufferGeometry, tronc: boolean | 0.75): BufferGeometry {
+/** Feuillage ou bois d'un arbre (attribut `pmbTrunk` : 1 pour l'écorce ; peinte de nuit comme de jour, 0,75 celle, claire, d'un platane ou d'un eucalyptus, 0,85 celle, rousse, d'un pin). */
+export function bois(g: BufferGeometry, tronc: boolean | 0.75 | 0.85): BufferGeometry {
   g.setAttribute('pmbTrunk', new BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(Number(tronc)), 1));
   return g;
 }

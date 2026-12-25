@@ -109,9 +109,9 @@ describe('pins, terrasses et pavés', () => {
     }
   });
 
-  it('le bois du pin et du cyprès garde son écorce la nuit (entre 0,5 et 0,9 dans le nuanceur)', () => {
+  it('le bois du pin et du cyprès garde son écorce rousse la nuit (entre 0,8 et 0,9 dans le nuanceur, pas celle du platane)', () => {
     for (const g of [pinGeometry(), cypresGeometry()]) {
-      expect([...new Set(g.getAttribute('pmbTrunk').array)].sort()).toEqual([0, 0.75]);
+      expect([...new Set(g.getAttribute('pmbTrunk').array)].sort()).toEqual([0, Math.fround(0.85)]);
       g.dispose();
     }
   });

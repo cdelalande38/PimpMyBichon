@@ -7,10 +7,10 @@ import { bois, fondre, teinter } from './mobilier.ts';
 /** Pin parasol, 15 m : long fût nu un peu penché, charpentières en éventail, houppier plat en ombrelle (UV de 0 à 1). */
 export function pinGeometry(): BufferGeometry {
   const penche = (g: BufferGeometry) => g.rotateZ(-0.05);
-  const parts = [bois(penche(new CylinderGeometry(0.17, 0.36, 11.2, 6, 1, true).translate(0, 5.1, 0)), 0.75)];
+  const parts = [bois(penche(new CylinderGeometry(0.17, 0.36, 11.2, 6, 1, true).translate(0, 5.1, 0)), 0.85)];
   for (let k = 0; k < 4; k += 1) {
     const a = k * 1.62 + 0.3;
-    parts.push(bois(new CylinderGeometry(0.05, 0.13, 4.6, 4, 1, true).translate(0, 2.3, 0).rotateZ(-0.86).translate(0.5, 10, 0).rotateY(a), 0.75));
+    parts.push(bois(new CylinderGeometry(0.05, 0.13, 4.6, 4, 1, true).translate(0, 2.3, 0).rotateZ(-0.86).translate(0.5, 10, 0).rotateY(a), 0.85));
   }
   // Tranches debout en demi-lune aplatie, puis deux nappes couchées : l'ombrelle se lit de côté comme d'en dessous.
   for (let k = 0; k < 4; k += 1) parts.push(bois(new CircleGeometry(5.6, 8).scale(1, 0.32, 1).translate(0.5, 13.1 + (k % 2) * 0.25, 0).rotateY((k * Math.PI) / 4 + 0.2), false));
@@ -25,7 +25,7 @@ export function pinGeometry(): BufferGeometry {
 
 /** Cyprès, 13 m : une flamme étroite, feuillue presque jusqu'au pied (UV de 0 à 1). */
 export function cypresGeometry(): BufferGeometry {
-  const parts = [bois(new CylinderGeometry(0.1, 0.16, 2.4, 5, 1, true).translate(0, 0.9, 0), 0.75)];
+  const parts = [bois(new CylinderGeometry(0.1, 0.16, 2.4, 5, 1, true).translate(0, 0.9, 0), 0.85)];
   for (let k = 0; k < 3; k += 1)
     for (const [y, l, h] of [[4.1, 1.05, 3.9], [8.3, 0.85, 4.5]] as const) parts.push(bois(new CircleGeometry(1, 8).scale(l, h, 1).translate(0, y, 0).rotateY((k * Math.PI) / 3 + 0.2), false));
   return fondre(parts);
