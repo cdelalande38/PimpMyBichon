@@ -5,6 +5,7 @@
 
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, TextureLoader, type Texture } from 'three';
 import { CIRCUIT_STYLES } from './circuit.ts';
+import { PORT_STYLES } from './docks.ts';
 
 const VIDE = new DataTexture(new Uint8Array([0]), 1, 1, RedFormat);
 VIDE.needsUpdate = true;
@@ -178,7 +179,7 @@ export const NEON_FRAGMENT = /* glsl */ `
     totalEmissiveRadiance += vec3( 1.0, 0.95, 0.82 ) * vitre * monde * mix( 1.7, 0.25, pmbJour );
     roughnessFactor = 0.4;
   }
-${CIRCUIT_STYLES}
+${CIRCUIT_STYLES}${PORT_STYLES}
   else {
     diffuseColor.rgb = c * 0.6;
     pmbFacadeEmit = c * ( variante == 0 ? 0.6 : ( variante == 1 ? 1.9 : 1.2 ) );

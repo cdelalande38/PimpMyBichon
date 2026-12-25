@@ -45,6 +45,7 @@ import { HOULE_HEAD, HOULE_NORMAL, HOULE_REFLET, HOULE_SURFACE, HOULE_VERTEX, HO
 import { NEON_FACADE, NEON_FRAGMENT, NEON_FRAGMENT_HEAD, NEON_UNIFORMS, NEON_VERTEX, NEON_VERTEX_HEAD } from './villeNeon.ts';
 import { MONTAGNE_FACADE, MONTAGNE_FRAGMENT_HEAD, MONTAGNE_TOIT, MONTAGNE_VERTEX, MONTAGNE_VERTEX_HEAD } from './montagne.ts';
 import { PISTE_FRAGMENT_HEAD, PISTE_VERTEX, PISTE_VERTEX_HEAD } from './circuit.ts';
+import { definesPort, PORT_FRAGMENT_HEAD, PORT_NORMAL, PORT_VERTEX, PORT_VERTEX_HEAD } from './docks.ts';
 import { PIERRE_FRAGMENT, PIERRE_FRAGMENT_HEAD, PIERRE_VERTEX, PIERRE_VERTEX_HEAD } from './pierre.ts';
 import { SOL_FACADE, SOL_HEAD, SOL_NORMAL, SOL_ROLES, SOL_SURFACE, SOL_TOIT, SOL_UNIFORMS, loadSolTextures, releaseSolTextures, solDefines, type SolUse } from './sol.ts';
 
@@ -268,6 +269,7 @@ ${PIERRE_VERTEX_HEAD}
 ${NEON_VERTEX_HEAD}
 ${MONTAGNE_VERTEX_HEAD}
 ${PISTE_VERTEX_HEAD}
+${PORT_VERTEX_HEAD}
 ${HOULE_VERTEX_HEAD}
 #ifdef PMB_BALNEAIRE
 flat varying vec2 vPmbLot;
@@ -337,6 +339,7 @@ const VERTEX_BODY = /* glsl */ `
   ${NEON_VERTEX}
   ${MONTAGNE_VERTEX}
   ${PISTE_VERTEX}
+  ${PORT_VERTEX}
   ${HOULE_VERTEX}
   #ifdef PMB_BALNEAIRE
   vPmbLot = uv;
@@ -535,6 +538,7 @@ ${BRUIT_DECOR}
 ${MONTAGNE_FRAGMENT_HEAD}
 ${NEON_FRAGMENT_HEAD}
 ${PISTE_FRAGMENT_HEAD}
+${PORT_FRAGMENT_HEAD}
 ${HOULE_HEAD}
 #ifdef PMB_BALNEAIRE
 // Teintes de la maison (tools/maps/bungalows.mjs) : graine, et 1 sous le plancher.
@@ -1798,6 +1802,8 @@ export interface NightPatch {
   villeNeon?: boolean;
   /** Piste fermée (circuit.ts) : vibreurs et dégagements de l'accotement, tribunes et grillages du rôle « neon ». */
   piste?: boolean;
+  /** Port de commerce (docks.ts) : définitions du sol de béton, ou des volumes du rôle « neon ». */
+  port?: Record<string, string>;
 }
 
 /**
@@ -1883,6 +1889,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.neon) defines.PMB_NEON = '';
   if (patch.villeNeon) defines.PMB_VILLE_NEON = '';
   if (patch.piste) defines[patch.neon ? 'PMB_PISTE' : patch.grass ? 'PMB_PISTE_BORD' : 'PMB_LISSE'] = '';
+  if (patch.port) Object.assign(defines, patch.port);
   if (patch.snow !== undefined) defines.PMB_SNOW = fixed(patch.snow);
   if (patch.mark !== undefined) defines.PMB_MARK = fixed(patch.mark);
   if (patch.sky) {
@@ -1906,7 +1913,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
       FRAGMENT_HEAD +
       shader.fragmentShader
         .replace('#include <roughnessmap_fragment>', ROUGHNESS_PATCH)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SOL_NORMAL}\n${HOULE_NORMAL}\n${FOLIAGE_NORMAL}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SOL_NORMAL}\n${PORT_NORMAL}\n${HOULE_NORMAL}\n${FOLIAGE_NORMAL}`)
         .replace('#include <lights_fragment_begin>', LIGHTS_BEGIN)
         .replace('#include <emissivemap_fragment>', EMISSIVE_PATCH)
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + HEADLIGHT_PATCH)
@@ -1957,12 +1964,13 @@ export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
 const GLISSIERE_BLANCHE: RoleLook = { color: '#d8dad6', roughness: 0.55, envMapIntensity: 0, patch: { lamps: { diffuse: 3.2, spec: 0.8 }, retro: 1.2, head: { diffuse: 0.16, spec: 0.1 }, snow: 0.7 } };
 
 /** Matière d'un repère (monument) : celle de son rôle, sa brume étirée à `portee` mètres au lieu de `fogFar`. */
-export function createLandmarkMaterial(uniforms: NightUniforms, role: 'pierre' | 'treillis', fogFar: number, portee: number): MeshStandardMaterial {
+export function createLandmarkMaterial(uniforms: NightUniforms, role: 'pierre' | 'treillis' | 'neon', fogFar: number, portee: number): MeshStandardMaterial {
   const look = ROLE_LOOKS[role];
   const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, envMapIntensity: 0 });
   m.name = `nuit_repere_${role}`;
   if (role === 'treillis') ajourer(m);
-  return patchNight(m, uniforms, { ...look.patch, portee: Math.min(1, fogFar / portee) });
+  // Seul un port a des repères au rôle « neon » : grues, navire, pont et ville au large.
+  return patchNight(m, uniforms, { ...look.patch, portee: Math.min(1, fogFar / portee), ...(role === 'neon' ? { port: { PMB_DOCKS: '' } } : {}) });
 }
 
 /** Fer à claire-voie : vu des deux faces, son opacité est la part de métal du pixel. */
@@ -1976,14 +1984,17 @@ function ajourer(m: MeshStandardMaterial): void {
 const PORTEE_MER = 0.11;
 
 /** Les matières des rôles, une par rôle, partagées par tous les tronçons ; fleuve : l'eau prend le miroir planaire. */
-export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false, lieu: Pick<MapRoute, 'climat' | 'modeles' | 'paves' | 'mer' | 'pelouses' | 'rails' | 'dallage'> = {}): Map<string, MeshStandardMaterial> {
+export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false, lieu: Pick<MapRoute, 'climat' | 'modeles' | 'paves' | 'mer' | 'pelouses' | 'rails' | 'dallage' | 'piste'> = {}): Map<string, MeshStandardMaterial> {
   const out = new Map<string, MeshStandardMaterial>();
   const aride = lieu.climat !== undefined && CLIMATS[lieu.climat].aride === true;
   const automne = lieu.climat !== undefined && CLIMATS[lieu.climat].automne === true;
   const gres = lieu.climat !== undefined && CLIMATS[lieu.climat].gres === true;
   const montagne = lieu.climat !== undefined && CLIMATS[lieu.climat].montagne === true;
+  // Port de commerce : le même béton, mouillé et miroitant, de la chaussée aux terre-pleins.
+  const port = lieu.modeles?.bord === 'port' ? definesPort(lieu.piste) : undefined;
   for (const [role, ordinaire] of Object.entries(ROLE_LOOKS) as Array<[MapMaterialRole, RoleLook]>) {
-    const look = role === 'glissiere' && lieu.modeles?.glissiere === 'blanche' ? GLISSIERE_BLANCHE : ordinaire;
+    const beton = port && (role === 'accotement' || role === 'terrain');
+    const look = role === 'glissiere' && lieu.modeles?.glissiere === 'blanche' ? GLISSIERE_BLANCHE : beton ? { ...ROLE_LOOKS.chaussee, patch: { ...ROLE_LOOKS.chaussee.patch, road: role === 'accotement', snow: 0.45 } } : ordinaire;
     const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, metalness: look.metalness ?? 0, envMapIntensity: look.envMapIntensity ?? 1 });
     m.name = `nuit_${role}`;
     if (role === 'treillis') ajourer(m);
@@ -2010,7 +2021,8 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, 
       balneaire: (role === 'mur' || role === 'toit') && lieu.modeles?.bati === 'balneaire',
       deco: role === 'pierre' && lieu.modeles?.bati === 'deco',
       villeNeon: role === 'mur' && lieu.modeles?.bati === 'neon',
-      piste: lieu.modeles?.bord === 'piste' && (role === 'neon' || role === 'accotement' || role === 'chaussee'),
+      piste: (lieu.modeles?.bord === 'piste' && (role === 'neon' || role === 'accotement' || role === 'chaussee')) || (port !== undefined && (beton || role === 'chaussee')),
+      port: port && (role === 'neon' ? { PMB_DOCKS: '' } : beton || role === 'chaussee' ? port : undefined),
       montagne: (role === 'mur' || role === 'toit' ? lieu.modeles?.bati === 'montagne' : montagne && (role === 'terrain' || role === 'accotement' || role === 'eau')),
       gres: gres && (role === 'terrain' || role === 'accotement') ? (lieu.mer?.niveau ?? -1000) : undefined,
       ...(role === 'eau' && lieu.mer ? { houle: 'rivage', portee: PORTEE_MER } : {}),

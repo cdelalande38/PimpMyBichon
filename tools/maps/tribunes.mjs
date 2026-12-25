@@ -30,7 +30,7 @@ const GLISSIERE = 0.3;
 const MODULE = 22;
 
 /** Façade tournée vers `n`, coins dans un ordre quelconque de rotation. @param {Pinceau} p @param {number[][]} coins @param {number[]} n @param {number[]} uv @param {number[]} teinte @param {number} style @param {number} [variante] */
-function face(p, coins, n, uv, teinte, style, variante) {
+export function face(p, coins, n, uv, teinte, style, variante) {
   const [a = [], b = [], c = [], d = []] = coins;
   const U = [0, 1, 2].map((k) => (b[k] ?? 0) - (a[k] ?? 0));
   const V = [0, 1, 2].map((k) => (d[k] ?? 0) - (a[k] ?? 0));
@@ -45,7 +45,7 @@ function face(p, coins, n, uv, teinte, style, variante) {
 const RIEN = [0, 0, 0, 0];
 
 /** Outils d'un repère : point (u le long, w dehors, y), parois et boîtes. @param {Pinceau} p @param {Repere} r */
-function atelier(p, r) {
+export function atelier(p, r) {
   const P = (/** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ y) => [r.x + r.ux * u + r.ox * w, y, r.z + r.uz * u + r.oz * w];
   const vers = [-r.ox, 0, -r.oz];
   const dos = [r.ox, 0, r.oz];

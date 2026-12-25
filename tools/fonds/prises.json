@@ -36,6 +36,16 @@
       "orbite": { "yaw": 0.4, "pitch": 0.05, "distance": 6 },
       "portrait": { "s": 60, "orbite": { "yaw": 2.75, "pitch": 0.05, "distance": 9 } }
     },
+    "docks-yokohama": {
+      "vehicule": "concept",
+      "peinture": "candy:ffb000",
+      "moment": "nuit",
+      "meteo": "pluie",
+      "s": 1215,
+      "camera": "orbite",
+      "orbite": { "yaw": 0.2, "pitch": 0, "distance": 9 },
+      "portrait": { "s": 1215, "orbite": { "yaw": 0.12, "pitch": -0.07, "distance": 13 } }
+    },
     "tokyo-neons": {
       "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "pluie", "s": 7845, "camera": "orbite",
       "orbite": { "yaw": 2.95, "pitch": 0.08, "distance": 7.4 },

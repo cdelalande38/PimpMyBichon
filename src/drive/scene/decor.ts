@@ -792,7 +792,7 @@ export class DecorKit {
   }
 
   /** Matière d'un repère vu jusqu'à `portee` mètres : une par rôle et par portée. */
-  repere(role: 'pierre' | 'treillis', portee: number): MeshStandardMaterial {
+  repere(role: 'pierre' | 'treillis' | 'neon', portee: number): MeshStandardMaterial {
     const cle = `${role}|${portee}`;
     let m = this.reperes.get(cle);
     if (!m) this.reperes.set(cle, (m = createLandmarkMaterial(this.uniforms, role, this.fogFar, portee)));
@@ -1030,9 +1030,9 @@ export class Decor {
         continue;
       }
       const portee = fixe.portees[o.name];
-      o.material = portee ? this.kit.repere(role === 'treillis' ? role : 'pierre', portee) : (this.roles.get(role) as Material);
+      o.material = portee ? this.kit.repere(role === 'treillis' || role === 'neon' ? role : 'pierre', portee) : (this.roles.get(role) as Material);
       if (isNoMirror(role)) o.layers.set(NO_MIRROR_LAYER);
-      if (role === 'pierre') o.layers.enable(SUN_CASTER_LAYER);
+      if (role === 'pierre' || role === 'neon') o.layers.enable(SUN_CASTER_LAYER);
       this.permanents.push({ mesh: o, portee: portee ?? this.profile.fogFar, enseignes: role === 'pierre' && !portee });
       if (role === 'treillis') continue;
       // Garde des caméras : l'eau porte, le bâti ne se traverse pas (positions remises en mètres).
@@ -1383,7 +1383,7 @@ export class Decor {
    */
   private roadside(chunk: MapChunk): Mesh | null {
     // Une piste fermée a ses dégagements : ni piquet ni panneau dedans.
-    if (this.route.modeles?.bord === 'piste') return null;
+    if (this.route.modeles?.bord) return null;
     const parts: BufferGeometry[] = [];
     const kinds: Array<[number, number, number, BufferGeometry]> = [
       [50, 1, 0, this.kit.balise],

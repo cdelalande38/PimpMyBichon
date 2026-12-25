@@ -263,6 +263,7 @@ export function preparerPermanent(c) {
   }
   return {
     maille,
+    objets,
     emprises,
     etals,
     lanternes,

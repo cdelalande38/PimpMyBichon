@@ -14,6 +14,7 @@
 import { CHAUSSEE_PAVEE } from './hiver.ts';
 import { DataTexture, RepeatWrapping, TextureLoader, Vector4, type Texture } from 'three';
 import { PISTE_BORD } from './circuit.ts';
+import { PORT_SOL } from './docks.ts';
 import { CHAUSSEE_RAILS } from './rails.ts';
 import { MAPS_DIR } from '../../data/maps.ts';
 import type { MapMaterialRole } from '../../data/mapTypes.ts';
@@ -219,6 +220,9 @@ export const SOL_SURFACE = /* glsl */ `
   float px = length( fwidth( q ) );
   // Relief effacé quand la texture devient plus fine qu'un pixel (sinon il scintille au loin).
   float reliefNear = 1.0 - smoothstep( 0.008, 0.035, px );
+  #ifdef PMB_DOCKS_SOL
+${PORT_SOL}
+  #else
   #if defined( PMB_SOL_ROUTE ) || defined( PMB_SOL_MARQUAGE )
   {
     // Enrobé : granulats, liant, fissures fines ; en repère du monde pour que le marquage, posé
@@ -553,6 +557,7 @@ ${PISTE_BORD}
     vec2 n = ( t.xy - 0.5 ) * 2.0 * mix( 0.35, 1.0, rockM );
     pmbSolN = mix( vec3( n.x, 0.0, n.y ), abs( nW.x ) > abs( nW.z ) ? vec3( 0.0, n.y, n.x ) : vec3( n.x, n.y, 0.0 ), steep ) * 0.6 * reliefNear;
   }
+  #endif
   #endif
 }
 #endif

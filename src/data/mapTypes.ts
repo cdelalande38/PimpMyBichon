@@ -250,7 +250,7 @@ export type MapRoute = {
    */
   bords?: { pas: number; gauche: number[]; droite: number[]; bordure: number[]; rive?: number[] };
   /** Piste fermée (tools/maps/vibreurs.mjs) : place dessinée entre la chaussée et la glissière ou le mur de pneus, à gauche puis à droite (m), une valeur par station. */
-  piste?: { place: number[][] };
+  piste?: { place: number[][]; virages?: number[][] };
   /** Tronçons de décor, dans l'ordre du parcours. */
   chunks: MapChunk[];
   starts: MapStart[];
@@ -280,10 +280,10 @@ export type MapRoute = {
   /**
    * Modèle d'un objet répété, quand le lieu n'a pas celui de tous les jours. `axe` : ligne centrale jaune ;
    * `lampadaire: 'papier'` : lanterne de papier au bout d'une perche courte (`'globes'` : trois globes laiteux) ; `chaussee: 'dalles'` : dallage de pierre ;
-   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'rares'` : quelques-uns, dehors des virages serrés ; `'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`), maisons peintes de bord de mer (`balneaire`), petits hôtels pastel à néons (`deco`) ;
+   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'rares'` : quelques-uns, dehors des virages serrés ; `'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `'port'` : béton d'un port de commerce (docks.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`), maisons peintes de bord de mer (`balneaire`), petits hôtels pastel à néons (`deco`) ;
    * `conduite: 'gauche'` : les panneaux de bord de route sont tous à gauche. `trottoirs: false` : village au bas-côté de gravier.
    */
-  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu' | 'eucalyptus'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux' | 'rares'; bati?: 'bois' | 'neon' | 'balneaire' | 'deco' | 'montagne'; conduite?: 'gauche'; trottoirs?: false; bord?: 'piste' };
+  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu' | 'eucalyptus'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux' | 'rares'; bati?: 'bois' | 'neon' | 'balneaire' | 'deco' | 'montagne'; conduite?: 'gauche'; trottoirs?: false; bord?: 'piste' | 'port' };
   /** Ville de néons (tools/maps/neons.mjs) : atlas des mots d'enseigne, relatif au dossier de la carte. */
   neons?: { atlas: string };
   /** Climat du lieu (src/data/climats.ts) : sol, ciel et brume. Absent : celui de tous les jours. */

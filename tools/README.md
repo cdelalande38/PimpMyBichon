@@ -480,6 +480,15 @@ vue des captures). Aucun identifiant de carte dans le code.
   - Arbres et bâtiments : posés sur le terrain dessiné ; rien au-delà de 80 % du couloir, là où son bord plonge. Les noms
     de course des virages ne sont pas gardés dans `donnees.json`.
   - `marquage` : `axe: false` (pas de ligne au milieu), `grille` (`s`, `places` : places de départ peintes).
+- **Port de commerce** (bloc `port`, avec `piste` et `"modeles": { "bord": "port" }` ; `tools/maps/port.mjs`,
+  `src/drive/scene/docks.ts` ; modèle : `assets-src/maps/docks-yokohama/carte.json`) : une piste fermée (dégagements et
+  virages de `piste`, ici `"vibreurs": false`, et `"jointure": true` pour le virage qui passe la jointure de la boucle) sur le béton d'un port. Tout se place par l'abscisse `s` et le `cote` de la
+  marche : `bords` (murs de conteneurs au ras du dégagement, à la place de la glissière : `etages: [min, max]`, `rangs`),
+  `parcs` (blocs en retrait), `grues` (à cheval sur la route ou au bord de l'eau, `levee` : flèche en l'air), `portiques`
+  (`route: true` : enjambe la chaussée), `hangars`, `vrac`, `navire`, `remorqueur`, `bouees`, `enFace` (le quai d'en face),
+  `pont` et `ville` (au large). Le reste est semé : glissières de béton, pneus au dehors des virages de moins de 130 m de
+  rayon, mâts de trente mètres, lampadaires, engins, bollards. Rien ne mord sur la route ni sur l'eau : une pièce sans place
+  est écartée et nommée au journal. Les bâtiments d'OpenStreetMap deviennent hangars, ou cuves s'ils sont ronds.
 - **Chemin de ronde** (`rempart`, `tools/maps/crete.mjs`) : la route court sur un mur crénelé, de tour en tour.
   - `hauteur`, `hauteurMin` (m au-dessus du terrain), `pente` (la plus forte, 0,13 donne 14 % une fois lissée), `arrondi`
     (écart type du lissage en long, en points), `portee` (m : jusqu'où le relief est raccordé au mur).

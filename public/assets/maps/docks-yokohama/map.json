@@ -1,0 +1,34 @@
+{
+  "id": "docks-yokohama",
+  "name": "Les docks de Yokohama",
+  "hint": "La nuit entre les conteneurs, le grand quai et la digue, taillés pour le drift",
+  "kind": "route",
+  "order": 82,
+  "zone": {
+    "id": "japon",
+    "label": "Japon",
+    "circuit": "Les docks"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-3c9e1308.webp", "portrait": "fond-portrait-872dcd4f.webp" },
+  "droites": [
+    {
+      "id": "quai",
+      "label": "La ligne du grand quai",
+      "at": 2228,
+      "longueur": 400
+    }
+  ],
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, trait de côte)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "国土地理院 (GSI), tuiles d’altitude, données traitées (maps.gsi.go.jp/development/ichiran.html)",
+      "licence": "Libre avec mention de la source",
+      "date": "2026-12"
+    }
+  ]
+}

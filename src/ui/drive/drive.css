@@ -454,6 +454,13 @@
   display: none;
 }
 
+/* Trois circuits dans un lieu : les trois affiches entières, sans défiler. */
+@media (max-width: 699px) {
+  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) > .parcours-carte {
+    min-height: clamp(6rem, 14dvh, 8rem);
+  }
+}
+
 @media (min-width: 700px) and (min-height: 541px) {
   .parcours-liste,
   .parcours-liste:has(> :nth-child(4)) {
@@ -560,6 +567,16 @@
   }
   .parcours-carte[data-carte] .parcours-texte {
     max-width: 72%;
+  }
+  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) > .parcours-carte {
+    min-height: min(6rem, 22dvh);
+  }
+  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .parcours-texte {
+    max-width: 82%;
+  }
+  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) small {
+    font-size: 0.75rem;
+    line-height: 1.15;
   }
 }
 

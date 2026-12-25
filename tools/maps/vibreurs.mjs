@@ -7,8 +7,8 @@
 import { rayons } from './trace.mjs';
 
 /**
- * @typedef {{ accotement: number, virage: number, peint?: number[][] }} Piste largeur de l'accotement en ligne droite et
- *   au plus large d'un virage (m) ; `peint` : abscisses [de, a] où le dégagement est en bitume peint, en graviers ailleurs
+ * @typedef {{ accotement: number, virage: number, peint?: number[][], vibreurs?: boolean, jointure?: boolean }} Piste largeur de l'accotement en ligne droite et
+ *   au plus large d'un virage (m) ; `vibreurs: false` : sol plat d'un bord à l'autre ; `jointure` : le virage qui passe la jointure de la boucle compte aussi ; `peint` : abscisses [de, a] où le dégagement est en bitume peint, en graviers ailleurs
  * @typedef {{ de: number, a: number, cote: number, rayon: number }} Virage abscisses, côté de la corde (1 : à droite), rayon au plus serré
  */
 
@@ -20,13 +20,14 @@ const RAYON = 260;
 const PENTE = 0.12;
 
 /**
- * Virages du tracé, dans l'ordre : même sens, sans trou de plus de 20 m, 14 m au moins.
- * @param {number[][]} rail x, y, z @param {number} step @param {boolean} boucle @returns {Virage[]}
+ * Virages du tracé, dans l'ordre : même sens, sans trou de plus de 20 m, 14 m au moins. Avec `jointure`,
+ * celui qui passe la jointure d'une boucle est entier, et le dernier : sa fin dépasse la longueur du tour.
+ * @param {number[][]} rail x, y, z @param {number} step @param {boolean} boucle @param {boolean} [jointure] @returns {Virage[]}
  */
-export function viragesDePiste(rail, step, boucle) {
+export function viragesDePiste(rail, step, boucle, jointure = false) {
   const k = Math.max(1, Math.round(10 / step));
   const n = rail.length - (boucle ? 1 : 0);
-  const R = rayons(rail, k);
+  const R = boucle && jointure ? rayons([...rail.slice(n - k, n), ...rail, ...rail.slice(1, k + 1)], k).slice(k) : rayons(rail, k);
   const P = (/** @type {number} */ i) => /** @type {number[]} */ (rail[boucle ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))]);
   /** @type {Virage[]} */
   const out = [];
@@ -39,6 +40,11 @@ export function viragesDePiste(rail, step, boucle) {
     if (v && v.cote === cote && i * step - v.a <= 20) [v.a, v.rayon] = [i * step, Math.min(v.rayon, r)];
     else out.push({ de: i * step, a: i * step, cote, rayon: r });
   }
+  const [un, der] = [out[0], out[out.length - 1]];
+  if (boucle && jointure && un && der && un !== der && un.cote === der.cote && un.de + n * step - der.a <= 20) {
+    [der.a, der.rayon] = [un.a + n * step, Math.min(un.rayon, der.rayon)];
+    out.shift();
+  }
   return out.filter((v) => v.a - v.de >= 14);
 }
 
@@ -48,7 +54,7 @@ export function viragesDePiste(rail, step, boucle) {
  * @returns {{ virages: Virage[], sw: number[], bordure: number[], teintes: number[][][] }} teintes[côté][station] : r, v, b, 255
  */
 export function abordsDePiste(conf, { rail, step, stations, demi, boucle, longueur }) {
-  const virages = viragesDePiste(rail, step, boucle);
+  const virages = viragesDePiste(rail, step, boucle, conf.jointure);
   const R = rayons(rail, Math.max(1, Math.round(10 / step)));
   const NS = stations.length;
   /** Abscisse dans l'intervalle, tour bouclé compris. @param {number} s @param {number} de @param {number} a */
@@ -74,7 +80,7 @@ export function abordsDePiste(conf, { rail, step, stations, demi, boucle, longue
       const s = i * step;
       let [vib, dehors] = [0, 0];
       for (const v of virages) {
-        if (v.cote === cote ? dans(s, v.de - 4, v.a + 4) : dans(s, v.de - 32, v.de - 6) || dans(s, v.a - 24, v.a + 30)) vib = 1;
+        if (conf.vibreurs !== false && (v.cote === cote ? dans(s, v.de - 4, v.a + 4) : dans(s, v.de - 32, v.de - 6) || dans(s, v.a - 24, v.a + 30))) vib = 1;
         if (v.cote !== cote && v.rayon < 200 && dans(s, v.de - 14, v.a + 45)) dehors = 1;
       }
       const peint = (conf.peint ?? []).some(([de = 0, a = 0]) => dans(s, de, a)) ? 1 : 0;

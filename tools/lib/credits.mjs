@@ -55,6 +55,7 @@ export const SCOPED_LICENSES = Object.freeze([
   Object.freeze({ license: 'son généré par le commanditaire', scope: 'public/assets/audio/sfx/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/mont-haruna/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/tokyo-neons/' }),
+  Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/docks-yokohama/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/spa-ardennes/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/rome-nuit/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/pise-nuit/' }),

@@ -5,7 +5,7 @@
 import type { Weather } from '../drive/contrat.ts';
 import type { Look, Moment } from './moments.ts';
 
-export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal' | 'austral' | 'tropical' | 'montagnard';
+export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal' | 'austral' | 'tropical' | 'montagnard' | 'port';
 
 type Bloc = 'ciel' | 'astre' | 'ambiance' | 'reflet' | 'brouillard' | 'brume' | 'lointain' | 'matieres';
 type Retouche = { [K in Bloc]?: Partial<Look[K]> };
@@ -227,6 +227,34 @@ export const CLIMATS: Readonly<Record<ClimatId, Climat>> = {
         brouillard: { couleur: '#dd9a98' },
         lointain: { voile: '#c98aa0' },
         matieres: { terrain: '#64703f', accotement: '#96836c', chaussee: '#6b6769', eau: '#0a4a58' },
+      },
+    },
+  },
+  // Port de commerce : la nuit, le sodium et les projecteurs teintent une brume légère au ras de l'eau ; le jour, un ciel lavé et une mer verte.
+  port: {
+    creux: 5,
+    retouches: {
+      nuit: {
+        ciel: { zenith: '#030818', milieu: '#09182f', horizon: '#263c4a', lueur: '#6b4a10' },
+        ambiance: { ciel: '#7f8fc0', sol: '#6a5648', intensite: 1.25 },
+        reflet: { horizon: '#453d3c', zenith: '#081024' },
+        brouillard: { couleur: '#1c2430' },
+        brume: { couleur: '#6b5a48', densite: 0.007 },
+        lointain: { voile: '#333c49', voileForce: 0.55, voileMin: 0.1 },
+        matieres: { eau: '#02060b', lointain: '#12131c' },
+      },
+      jour: {
+        ciel: { zenith: '#2163ae', milieu: '#62a8dc', horizon: '#e4edf2', nuages: 0.35 },
+        astre: { couleur: '#ffeccf', intensite: 4.5 },
+        ambiance: { ciel: '#b4d0f2', sol: '#a39c90', intensite: 1.7 },
+        brouillard: { couleur: '#b3c7d4' },
+        brume: { couleur: '#e2eaee', densite: 0.0012 },
+        lointain: { voile: '#aec6d6', voileForce: 0.85, voileMin: 0.25 },
+        matieres: { eau: '#0c3a44', lointain: '#6c7672' },
+      },
+      aurore: {
+        brume: { couleur: '#ffbf9a', densite: 0.003 },
+        matieres: { eau: '#0e2f3a', lointain: '#6c6a68' },
       },
     },
   },

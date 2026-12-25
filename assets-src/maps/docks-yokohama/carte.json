@@ -1,0 +1,895 @@
+{
+ "id": "docks-yokohama",
+ "nom": "Les docks de Yokohama",
+ "fournisseur": "osm",
+ "relief": "japon",
+ "climat": "port",
+ "note": "Boucle de nuit sur une jetée du port de Yokohama, faite pour le drift : la route du sud, le rivage en S, le tour de la pointe, 750 m de quai tout droit, quatre angles droits autour des piles de conteneurs, puis la digue. Voies réelles d'OpenStreetMap ; les voies de service, sans nom, sont données point par point (liaisons). Deux raccords inventés : 70 m à travers le parking de la pointe, 25 m à son bout.",
+ "emprise": {
+  "lonMin": 139.66,
+  "latMin": 35.42,
+  "lonMax": 139.696,
+  "latMax": 35.449
+ },
+ "itineraire": {
+  "boucle": true,
+  "sensIgnore": true,
+  "penalite": 6,
+  "liaisons": [
+   {
+    "nom": "Le rivage",
+    "points": [
+     [
+      139.6864734,
+      35.4295053
+     ],
+     [
+      139.6862326,
+      35.4296949
+     ],
+     [
+      139.6861793,
+      35.4297495
+     ],
+     [
+      139.6861117,
+      35.4298271
+     ],
+     [
+      139.6861005,
+      35.4299015
+     ],
+     [
+      139.6861132,
+      35.4299831
+     ],
+     [
+      139.686375,
+      35.4305964
+     ],
+     [
+      139.6864136,
+      35.4306494
+     ],
+     [
+      139.686578,
+      35.4307424
+     ],
+     [
+      139.6869161,
+      35.4309094
+     ],
+     [
+      139.6869972,
+      35.4309646
+     ],
+     [
+      139.6870818,
+      35.4310607
+     ],
+     [
+      139.6879302,
+      35.4332062
+     ],
+     [
+      139.6879552,
+      35.433298
+     ],
+     [
+      139.6879402,
+      35.4333593
+     ],
+     [
+      139.6878776,
+      35.4335103
+     ],
+     [
+      139.6878364,
+      35.4336374
+     ],
+     [
+      139.6878539,
+      35.4337415
+     ],
+     [
+      139.6880623,
+      35.434248
+     ],
+     [
+      139.6881024,
+      35.4343052
+     ],
+     [
+      139.6881575,
+      35.4343399
+     ],
+     [
+      139.6884223,
+      35.4344677
+     ],
+     [
+      139.6884706,
+      35.4345011
+     ],
+     [
+      139.6885382,
+      35.4346072
+     ],
+     [
+      139.688917,
+      35.4355723
+     ],
+     [
+      139.6891583,
+      35.4361868
+     ],
+     [
+      139.6894061,
+      35.4367468
+     ],
+     [
+      139.689533,
+      35.4370338
+     ]
+    ]
+   },
+   {
+    "nom": "La pointe et la jetée",
+    "points": [
+     [
+      139.689533,
+      35.4370338
+     ],
+     [
+      139.6898046,
+      35.4375743
+     ],
+     [
+      139.690133,
+      35.438377
+     ],
+     [
+      139.690481,
+      35.4392275
+     ],
+     [
+      139.6904409,
+      35.4392622
+     ],
+     [
+      139.6898752,
+      35.4396067
+     ],
+     [
+      139.6893904,
+      35.4399068
+     ],
+     [
+      139.6889237,
+      35.4400986
+     ],
+     [
+      139.6887935,
+      35.4401113
+     ],
+     [
+      139.6887047,
+      35.4400558
+     ],
+     [
+      139.6886421,
+      35.4400047
+     ],
+     [
+      139.6885419,
+      35.4398644
+     ],
+     [
+      139.6882217,
+      35.439344
+     ],
+     [
+      139.6874027,
+      35.4379735
+     ],
+     [
+      139.6861584,
+      35.4359079
+     ],
+     [
+      139.6861126,
+      35.4356783
+     ],
+     [
+      139.6859983,
+      35.4356111
+     ],
+     [
+      139.6848875,
+      35.4337769
+     ]
+    ]
+   },
+   {
+    "nom": "Les conteneurs",
+    "points": [
+     [
+      139.6848875,
+      35.4337769
+     ],
+     [
+      139.6822864,
+      35.4348365
+     ],
+     [
+      139.6812753,
+      35.4331803
+     ],
+     [
+      139.6838806,
+      35.4321142
+     ],
+     [
+      139.6828906,
+      35.4304794
+     ],
+     [
+      139.6822874,
+      35.4294833
+     ],
+     [
+      139.6821902,
+      35.4292883
+     ]
+    ]
+   },
+   {
+    "nom": "La digue",
+    "points": [
+     [
+      139.6821902,
+      35.4292883
+     ],
+     [
+      139.6804316,
+      35.4291873
+     ],
+     [
+      139.6798229,
+      35.4291485
+     ],
+     [
+      139.679615,
+      35.4291423
+     ],
+     [
+      139.6795023,
+      35.4291526
+     ],
+     [
+      139.679382,
+      35.429177
+     ],
+     [
+      139.6792768,
+      35.4292117
+     ],
+     [
+      139.6791491,
+      35.4292485
+     ],
+     [
+      139.6790438,
+      35.4292607
+     ],
+     [
+      139.6789562,
+      35.4292607
+     ],
+     [
+      139.6788635,
+      35.4292322
+     ],
+     [
+      139.6787428,
+      35.4291762
+     ],
+     [
+      139.6786332,
+      35.4290883
+     ],
+     [
+      139.6785421,
+      35.4289699
+     ],
+     [
+      139.6784186,
+      35.4287648
+     ],
+     [
+      139.6781313,
+      35.428279
+     ],
+     [
+      139.6783074,
+      35.4280317
+     ],
+     [
+      139.6785971,
+      35.4280018
+     ],
+     [
+      139.6789018,
+      35.4280182
+     ]
+    ]
+   }
+  ],
+  "etapes": [
+   {
+    "nom": "La route du sud",
+    "lon": 139.6789018,
+    "lat": 35.4280182,
+    "par": [
+     "La digue"
+    ]
+   },
+   {
+    "nom": "Le début du rivage",
+    "lon": 139.6864734,
+    "lat": 35.4295053
+   },
+   {
+    "nom": "Le parking de la pointe",
+    "lon": 139.689533,
+    "lat": 35.4370338,
+    "par": [
+     "Le rivage"
+    ]
+   },
+   {
+    "nom": "Le bout de la jetée",
+    "lon": 139.6848875,
+    "lat": 35.4337769,
+    "par": [
+     "La pointe et la jetée"
+    ]
+   },
+   {
+    "nom": "Le bas des conteneurs",
+    "lon": 139.6821902,
+    "lat": 35.4292883,
+    "par": [
+     "Les conteneurs"
+    ]
+   }
+  ]
+ },
+ "couloir": {
+  "demiLargeur": 160,
+  "pasRelief": 10
+ },
+ "lointain": {
+  "proche": {
+   "pas": 100,
+   "marge": 2500
+  },
+  "loin": {
+   "pas": 400,
+   "marge": 4500
+  }
+ },
+ "massifs": false,
+ "fabrication": {
+  "vitesseMin": 40,
+  "rayonMin": 20,
+  "largeurMin": {
+   "uneVoie": 12,
+   "plusieursVoies": 12,
+   "virage": 14
+  },
+  "pasRail": 2,
+  "pasProfil": 2,
+  "lissagePlan": 5,
+  "lissageAltitude": 25,
+  "longueurTroncon": 250,
+  "hauteurMax": 60,
+  "etagesDefaut": [
+   {
+    "surface": 45,
+    "de": 1,
+    "a": 2
+   },
+   {
+    "surface": 300,
+    "de": 1,
+    "a": 3
+   },
+   {
+    "surface": 1000000,
+    "de": 2,
+    "a": 4
+   }
+  ],
+  "raserBosses": 3,
+  "glissieres": "partout"
+ },
+ "departs": [
+  {
+   "id": "boucle",
+   "label": "Le tour des docks",
+   "debut": true,
+   "decalage": 28
+  },
+  {
+   "id": "rivage",
+   "label": "Le rivage en S",
+   "debut": true,
+   "decalage": 545,
+   "arrivee": 1250,
+   "drift": true
+  },
+  {
+   "id": "conteneurs",
+   "label": "Entre les conteneurs",
+   "debut": true,
+   "decalage": 2800,
+   "arrivee": 1740,
+   "drift": true
+  },
+  {
+   "id": "digue",
+   "label": "La digue à ras des murs",
+   "debut": true,
+   "decalage": 3740,
+   "arrivee": 1420,
+   "drift": true
+  },
+  {
+   "id": "nuit",
+   "label": "Course de nuit",
+   "debut": true,
+   "decalage": 2250,
+   "arrivee": 3400
+  }
+ ],
+ "captures": [
+  {
+   "nom": "plan",
+   "vue": "dessus",
+   "s": 2300,
+   "regard": 0,
+   "hauteur": 3200
+  }
+ ],
+ "sol": "pave",
+ "nivellement": {
+  "profil": [
+   [
+    0,
+    0
+   ]
+  ],
+  "sol": [
+   [
+    139.661,
+    35.421,
+    0
+   ],
+   [
+    139.695,
+    35.421,
+    0
+   ],
+   [
+    139.661,
+    35.448,
+    0
+   ],
+   [
+    139.695,
+    35.448,
+    0
+   ],
+   [
+    139.678,
+    35.4345,
+    0
+   ]
+  ]
+ },
+ "quais": {
+  "parapet": 0.28,
+  "surface": 100000,
+  "niveau": -2.64
+ },
+ "modeles": {
+  "bord": "port",
+  "virage": "rares"
+ },
+ "marquage": {
+  "axe": false
+ },
+ "piste": {
+  "accotement": 4.2,
+  "virage": 7.5,
+  "vibreurs": false,
+  "jointure": true
+ },
+ "port": {
+  "bords": [
+   {
+    "de": 2966,
+    "a": 3990,
+    "cote": "deux",
+    "genre": "conteneurs",
+    "etages": [
+     2,
+     5
+    ],
+    "rangs": 4
+   },
+   {
+    "de": 1330,
+    "a": 1470,
+    "cote": "gauche",
+    "genre": "conteneurs",
+    "etages": [
+     1,
+     3
+    ],
+    "rangs": 3
+   },
+   {
+    "de": 4360,
+    "a": 4420,
+    "cote": "gauche",
+    "genre": "conteneurs",
+    "etages": [
+     2,
+     4
+    ],
+    "rangs": 3
+   }
+  ],
+  "parcs": [
+   {
+    "de": 16,
+    "a": 176,
+    "cote": "gauche",
+    "ecart": 5,
+    "rangs": 4,
+    "files": 1,
+    "etages": [
+     2,
+     4
+    ]
+   },
+   {
+    "de": 60,
+    "a": 176,
+    "cote": "droite",
+    "ecart": 6,
+    "rangs": 3,
+    "files": 1,
+    "etages": [
+     1,
+     3
+    ]
+   },
+   {
+    "de": 268,
+    "a": 480,
+    "cote": "gauche",
+    "ecart": 7,
+    "rangs": 5,
+    "files": 1,
+    "etages": [
+     2,
+     5
+    ]
+   },
+   {
+    "de": 560,
+    "a": 640,
+    "cote": "gauche",
+    "ecart": 4,
+    "rangs": 4,
+    "files": 1,
+    "etages": [
+     1,
+     3
+    ]
+   },
+   {
+    "de": 690,
+    "a": 1000,
+    "cote": "gauche",
+    "ecart": 8,
+    "rangs": 5,
+    "files": 3,
+    "etages": [
+     2,
+     5
+    ]
+   },
+   {
+    "de": 1060,
+    "a": 1500,
+    "cote": "gauche",
+    "ecart": 26,
+    "rangs": 5,
+    "files": 3,
+    "etages": [
+     2,
+     5
+    ]
+   },
+   {
+    "de": 1500,
+    "a": 1990,
+    "cote": "gauche",
+    "ecart": 8,
+    "rangs": 5,
+    "files": 3,
+    "etages": [
+     1,
+     5
+    ]
+   },
+   {
+    "de": 2240,
+    "a": 2940,
+    "cote": "gauche",
+    "ecart": 8,
+    "rangs": 5,
+    "files": 3,
+    "etages": [
+     2,
+     5
+    ]
+   },
+   {
+    "de": 2700,
+    "a": 2950,
+    "cote": "droite",
+    "ecart": 8,
+    "rangs": 5,
+    "files": 2,
+    "etages": [
+     2,
+     5
+    ]
+   },
+   {
+    "de": 3010,
+    "a": 3980,
+    "cote": "droite",
+    "ecart": 17,
+    "rangs": 4,
+    "files": 2,
+    "etages": [
+     3,
+     5
+    ]
+   },
+   {
+    "de": 3010,
+    "a": 3980,
+    "cote": "gauche",
+    "ecart": 17,
+    "rangs": 4,
+    "files": 2,
+    "etages": [
+     3,
+     5
+    ]
+   },
+   {
+    "de": 4040,
+    "a": 4280,
+    "cote": "droite",
+    "ecart": 9,
+    "rangs": 4,
+    "files": 1,
+    "etages": [
+     1,
+     4
+    ]
+   }
+  ],
+  "grues": [
+   {
+    "s": 60,
+    "levee": true
+   },
+   {
+    "s": 1118,
+    "levee": false
+   },
+   {
+    "s": 1156,
+    "levee": false
+   },
+   {
+    "s": 1232,
+    "levee": false
+   },
+   {
+    "s": 1286,
+    "levee": true
+   },
+   {
+    "s": 1560,
+    "levee": true
+   },
+   {
+    "s": 1700,
+    "levee": true
+   }
+  ],
+  "navire": {
+   "s": 1190,
+   "longueur": 236,
+   "largeur": 32
+  },
+  "portiques": [
+   {
+    "s": 400,
+    "route": true
+   },
+   {
+    "s": 860,
+    "cote": "gauche",
+    "w": [
+     5.5,
+     25
+    ]
+   },
+   {
+    "s": 1820,
+    "cote": "gauche",
+    "w": [
+     6,
+     24.5
+    ]
+   },
+   {
+    "s": 2420,
+    "cote": "gauche",
+    "w": [
+     6,
+     24.5
+    ]
+   },
+   {
+    "s": 2620,
+    "cote": "gauche",
+    "w": [
+     6,
+     24.5
+    ]
+   },
+   {
+    "s": 3110,
+    "route": true
+   },
+   {
+    "s": 3540,
+    "route": true
+   },
+   {
+    "s": 3800,
+    "route": true
+   },
+   {
+    "s": 3920,
+    "route": true
+   }
+  ],
+  "hangars": [
+   {
+    "s": 2450,
+    "cote": "droite",
+    "ecart": 11,
+    "longueur": 84,
+    "profondeur": 30,
+    "hauteur": 11
+   },
+   {
+    "s": 4180,
+    "cote": "gauche",
+    "ecart": 10,
+    "longueur": 60,
+    "profondeur": 24,
+    "hauteur": 9
+   }
+  ],
+  "vrac": [
+   [
+    20,
+    470
+   ],
+   [
+    690,
+    1050
+   ],
+   [
+    1480,
+    2170
+   ],
+   [
+    2230,
+    2950
+   ],
+   [
+    4030,
+    4300
+   ]
+  ],
+  "enFace": {
+   "a": [
+    591,
+    -1556
+   ],
+   "b": [
+    152,
+    -679
+   ],
+   "grues": [
+    0.16,
+    0.33,
+    0.5,
+    0.68,
+    0.86
+   ],
+   "navire": 0.52
+  },
+  "remorqueur": [
+   1180,
+   -1130,
+   20
+  ],
+  "bouees": [
+   [
+    1240,
+    -1290
+   ],
+   [
+    1330,
+    -1040
+   ],
+   [
+    1150,
+    -760
+   ],
+   [
+    1290,
+    -560
+   ],
+   [
+    1060,
+    -280
+   ]
+  ],
+  "pont": {
+   "a": [
+    1300,
+    -2900
+   ],
+   "b": [
+    2450,
+    -1930
+   ]
+  },
+  "ville": {
+   "centre": [
+    700,
+    -700
+   ],
+   "de": -100,
+   "a": 84,
+   "n": 190
+  }
+ }
+}

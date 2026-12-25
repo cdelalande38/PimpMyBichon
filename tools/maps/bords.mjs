@@ -215,6 +215,31 @@ export function placePermise(route, obs, rive) {
 }
 
 /**
+ * Place permise réduite au passage du véhicule entier, puis adoucie le long de la route : une valeur tous les `pas`.
+ * @param {any} route @param {number[]} permis par segment du rail @param {number} n @param {number} pas
+ */
+export function adoucirPlace(route, permis, n, pas) {
+  const m = permis.length;
+  const portee = BORDS.demiLongueur + pas;
+  const v = Array.from({ length: n }, (_, k) => {
+    let mini = Infinity;
+    for (let i = Math.floor((k * pas - portee) / route.step); i * route.step < k * pas + portee; i += 1) {
+      if (!route.loop && (i < 0 || i >= m)) continue;
+      mini = Math.min(mini, permis[((i % m) + m) % m] ?? 0);
+    }
+    return mini;
+  });
+  // Pente bornée, dans les deux sens (deux tours en boucle).
+  for (const sens of [1, -1])
+    for (let q = 1; q < n * 2; q += 1) {
+      const k = sens > 0 ? q : 2 * n - 1 - q;
+      if (!route.loop && k % n === (sens > 0 ? 0 : n - 1)) continue;
+      v[k % n] = Math.min(v[k % n] ?? 0, (v[(k - sens + n) % n] ?? 0) + BORDS.pente * pas);
+    }
+  return v;
+}
+
+/**
  * `MapRoute.bords` : la place permise, réduite au passage du véhicule entier et d'une maille à l'autre (l'interpolation
  * du rail ne dépasse jamais la place réelle), puis adoucie le long de la route.
  * @param {any} route sans `bords`
@@ -232,26 +257,7 @@ export function bordsDe(route, maillages, pasProfil, profil) {
   const profils = Array.from({ length: n }, (_, k) => profil(Math.min(L, k * pas)));
   const rive = profils.map((p) => cm(p.rive));
   const permis = placePermise(route, obs, (s) => lireBord(rive, pas, Math.min(s, L), route.loop));
-  const m = permis[0]?.length ?? 0;
-  const portee = BORDS.demiLongueur + pas;
-  const [gauche, droite] = permis.map((p) => {
-    const v = Array.from({ length: n }, (_, k) => {
-      let mini = Infinity;
-      for (let i = Math.floor((k * pas - portee) / route.step); i * route.step < k * pas + portee; i += 1) {
-        if (!route.loop && (i < 0 || i >= m)) continue;
-        mini = Math.min(mini, p[((i % m) + m) % m] ?? 0);
-      }
-      return mini;
-    });
-    // Pente bornée, dans les deux sens (deux tours en boucle).
-    for (const sens of [1, -1])
-      for (let q = 1; q < n * 2; q += 1) {
-        const k = sens > 0 ? q : 2 * n - 1 - q;
-        if (!route.loop && k % n === (sens > 0 ? 0 : n - 1)) continue;
-        v[k % n] = Math.min(v[k % n] ?? 0, (v[(k - sens + n) % n] ?? 0) + BORDS.pente * pas);
-      }
-    return v.map((x) => Math.floor(x * 100 + 1e-9) / 100);
-  });
+  const [gauche, droite] = permis.map((p) => adoucirPlace(route, p, n, pas).map((x) => Math.floor(x * 100 + 1e-9) / 100));
   return { bords: { pas, gauche: gauche ?? [], droite: droite ?? [], bordure: profils.map((p) => cm(p.bordure)), rive }, obstacles: obs };
 }
 
