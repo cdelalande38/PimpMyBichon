@@ -249,7 +249,7 @@ test.describe('tutoriels', () => {
 });
 
 test('première course : le tutoriel laisse voir le chargement puis attend le joueur aux feux', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   let liberer!: () => void;
   const attente = new Promise<void>((resolve) => { liberer = resolve; });
   await page.route('**/assets/maps/*/chunks/**', async (route) => {
@@ -270,5 +270,6 @@ test('première course : le tutoriel laisse voir le chargement puis attend le jo
   await page.waitForTimeout(3600);
   await expect(route).toHaveAttribute('data-depart', 'feux');
   await passer.tap();
-  await expect(route).toHaveAttribute('data-depart', 'parti', { timeout: 45_000 });
+  // Les feux durent quatre secondes de route : jusqu'à une minute et demie au rendu logiciel de la CI.
+  await expect(route).toHaveAttribute('data-depart', 'parti', { timeout: 120_000 });
 });

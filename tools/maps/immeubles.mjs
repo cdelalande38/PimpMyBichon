@@ -55,8 +55,14 @@ export function cotesVus(batis, yeux) {
   );
   const vus = batis.map((b) => new Uint8Array(b.an.length));
   const plafond = Math.max(...batis.map((b) => b.egout)) + DEPASSE;
-  /** Impacts d'une case, triés par distance : distance, côté. @type {Array<[number, number]>} */
-  const impacts = [];
+  // À plat pour aller vite : des millions de cases traversées.
+  const plat = Float64Array.from(cotes);
+  const vides = new Int32Array(0);
+  /** @type {Map<number, Int32Array>} */
+  const cases = new Map([...grille].map(([c, l]) => [c, Int32Array.from(l)]));
+  /** Impacts d'une case, triés par distance. */
+  const plein = Math.max(1, ...Array.from(cases.values(), (l) => l.length));
+  const [loin, qui] = [new Float64Array(plein), new Int32Array(plein)];
   for (const [ox = 0, oz = 0, oy = 0] of yeux)
     for (let r = 0; r < RAYONS; r += 1) {
       const a = (2 * Math.PI * (r + 0.5)) / RAYONS;
@@ -69,23 +75,37 @@ export function cotesVus(batis, yeux) {
       let pente = -Infinity;
       while (t0 < PORTEE && pente * Math.max(t0, 1) < plafond - oy) {
         const t1 = Math.min(ti, tj);
-        impacts.length = 0;
-        for (const id of grille.get(cle(i, j)) ?? []) {
-          const [x0, z0, ex, ez] = [/** @type {number} */ (cotes[id + 2]), /** @type {number} */ (cotes[id + 3]), /** @type {number} */ (cotes[id + 4]), /** @type {number} */ (cotes[id + 5])];
+        let nb = 0;
+        for (const id of cases.get(cle(i, j)) ?? vides) {
+          const x0 = /** @type {number} */ (plat[id + 2]);
+          const z0 = /** @type {number} */ (plat[id + 3]);
+          const ex = /** @type {number} */ (plat[id + 4]);
+          const ez = /** @type {number} */ (plat[id + 5]);
           const det = dz * ex - dx * ez;
           if (Math.abs(det) < 1e-9) continue;
           const t = ((z0 - oz) * ex - (x0 - ox) * ez) / det;
-          const s = ((z0 - oz) * dx - (x0 - ox) * dz) / det;
           // Un impact ne compte que dans sa case : un côté long passe par plusieurs.
-          if (t > 0.01 && t >= t0 && t < t1 && s >= 0 && s <= 1) impacts.push([t, id]);
+          if (!(t > 0.01 && t >= t0 && t < t1)) continue;
+          const s = ((z0 - oz) * dx - (x0 - ox) * dz) / det;
+          if (!(s >= 0 && s <= 1)) continue;
+          // Rangé à sa place ; à égalité, dans l'ordre des côtés.
+          let p = nb;
+          for (; p > 0 && /** @type {number} */ (loin[p - 1]) > t; p -= 1) {
+            loin[p] = /** @type {number} */ (loin[p - 1]);
+            qui[p] = /** @type {number} */ (qui[p - 1]);
+          }
+          loin[p] = t;
+          qui[p] = id;
+          nb += 1;
         }
-        if (impacts.length > 1) impacts.sort((p, q) => p[0] - q[0]);
-        for (const [t, id] of impacts) {
-          const k = /** @type {number} */ (cotes[id]);
+        for (let p = 0; p < nb; p += 1) {
+          const t = /** @type {number} */ (loin[p]);
+          const id = /** @type {number} */ (qui[p]);
+          const k = /** @type {number} */ (plat[id]);
           const { egout } = /** @type {{ egout: number }} */ (batis[k]);
           // Extérieur du côté : (dz, −dx) ; tourné vers l'œil quand le rayon entre.
-          const entre = dx * /** @type {number} */ (cotes[id + 5]) - dz * /** @type {number} */ (cotes[id + 4]) < 0;
-          if (entre && (egout + DEPASSE - oy) / t > pente + (t > LOIN ? PENTE_LOIN : 0)) /** @type {Uint8Array} */ (vus[k])[/** @type {number} */ (cotes[id + 1])] = 1;
+          const entre = dx * /** @type {number} */ (plat[id + 5]) - dz * /** @type {number} */ (plat[id + 4]) < 0;
+          if (entre && (egout + DEPASSE - oy) / t > pente + (t > LOIN ? PENTE_LOIN : 0)) /** @type {Uint8Array} */ (vus[k])[/** @type {number} */ (plat[id + 1])] = 1;
           pente = Math.max(pente, (egout - oy) / t);
         }
         t0 = t1;

@@ -12,8 +12,9 @@ export function indexPolyligne(pts, o = {}) {
   const cellule = o.cellule ?? 50;
   const ix = o.ix ?? 0;
   const iz = o.iz ?? 1;
-  /** @type {Map<string, number[]>} */
+  /** @type {Map<number, number[]>} */
   const cases = new Map();
+  const cle = (/** @type {number} */ a, /** @type {number} */ b) => (a + 1048576) * 2097152 + b + 1048576;
   const X = pts.map((p) => p[ix] ?? 0);
   const Z = pts.map((p) => p[iz] ?? 0);
   for (let i = 0; i < pts.length - 1; i += 1) {
@@ -23,7 +24,7 @@ export function indexPolyligne(pts, o = {}) {
     const z1 = Math.floor(Math.max(Z[i] ?? 0, Z[i + 1] ?? 0) / cellule);
     for (let a = x0; a <= x1; a += 1)
       for (let b = z0; b <= z1; b += 1) {
-        const k = `${a}|${b}`;
+        const k = cle(a, b);
         const l = cases.get(k);
         if (l) l.push(i);
         else cases.set(k, [i]);
@@ -36,27 +37,41 @@ export function indexPolyligne(pts, o = {}) {
      * @returns {{ d: number, i: number, t: number, cote: number }} cote > 0 à droite du sens de parcours
      */
     proche(x, z, rayon) {
-      let best = { d: Infinity, i: -1, t: 0, cote: 0 };
+      const best = { d: Infinity, i: -1, t: 0, cote: 0 };
       const r = Math.ceil(rayon / cellule);
       const cx = Math.floor(x / cellule);
       const cz = Math.floor(z / cellule);
-      for (let a = cx - r; a <= cx + r; a += 1)
-        for (let b = cz - r; b <= cz + r; b += 1) {
-          for (const i of cases.get(`${a}|${b}`) ?? []) {
-            const ax = X[i] ?? 0;
-            const az = Z[i] ?? 0;
-            const dx = (X[i + 1] ?? 0) - ax;
-            const dz = (Z[i + 1] ?? 0) - az;
-            const L2 = dx * dx + dz * dz;
-            const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
-            const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
-            if (d < best.d || (d === best.d && i < best.i)) {
-              // Repère direct X est, Z sud : la droite du sens de marche (dx, dz) est (−dz, dx).
-              const cote = Math.sign((x - ax) * -dz + (z - az) * dx);
-              best = { d, i, t, cote };
-            }
+      const [fx, fz] = [x - cx * cellule, z - cz * cellule];
+      const bord = Math.min(fx, cellule - fx, fz, cellule - fz) - 1e-6;
+      // Cases par anneaux, du plus près au plus loin : on s'arrête quand l'anneau est plus loin que le segment trouvé.
+      for (let k = 0; k <= r; k += 1) {
+        const loin = k ? bord + (k - 1) * cellule : 0;
+        if (loin > best.d || loin > rayon) break;
+        for (let a = cx - k; a <= cx + k; a += 1)
+          for (let b = cz - k; b <= cz + k; b += k && a > cx - k && a < cx + k ? 2 * k : 1) {
+            const l = cases.get(cle(a, b));
+            if (l)
+              for (const i of l) {
+                const ax = X[i] ?? 0;
+                const az = Z[i] ?? 0;
+                const dx = (X[i + 1] ?? 0) - ax;
+                const dz = (Z[i + 1] ?? 0) - az;
+                const L2 = dx * dx + dz * dz;
+                const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+                const [ex, ez] = [x - (ax + dx * t), z - (az + dz * t)];
+                // Tri rapide au carré ; `hypot` seul départage.
+                if (ex * ex + ez * ez > best.d * best.d * 1.000001) continue;
+                const d = Math.hypot(ex, ez);
+                if (d < best.d || (d === best.d && i < best.i)) {
+                  best.d = d;
+                  best.i = i;
+                  best.t = t;
+                  // Repère direct X est, Z sud : la droite du sens de marche (dx, dz) est (−dz, dx).
+                  best.cote = Math.sign((x - ax) * -dz + (z - az) * dx);
+                }
+              }
           }
-        }
+      }
       return best.d <= rayon ? best : { d: Infinity, i: -1, t: 0, cote: 0 };
     },
     /**
@@ -73,7 +88,7 @@ export function indexPolyligne(pts, o = {}) {
       const vus = new Set();
       for (let a = cx - r; a <= cx + r; a += 1)
         for (let b = cz - r; b <= cz + r; b += 1)
-          for (const i of cases.get(`${a}|${b}`) ?? []) {
+          for (const i of cases.get(cle(a, b)) ?? []) {
             if (vus.has(i)) continue;
             vus.add(i);
             const ax = X[i] ?? 0;

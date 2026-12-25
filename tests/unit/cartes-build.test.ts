@@ -449,6 +449,7 @@ describe('cartes du dépôt', () => {
       expect(mesures.solSurRoute.fautes, id).toBe(0);
       expect(mesures.batimentsEcartes, id).toBeLessThanOrEqual(mesures.batiments * 0.01);
     },
-    120_000,
+    // Paris : 46 s sur la CI, plus de deux minutes sur un poste chargé.
+    300_000,
   );
 });

@@ -64,19 +64,34 @@ export function obstacles(route, maillages) {
         else cases.set(k, [i]);
       }
   }
+  /** Segments du rail à plat : x, z, dx, dz, longueur, altitude, dénivelé. */
+  const plat = new Float64Array(n * 7);
+  for (let i = 0; i < n; i += 1) {
+    const [ax = 0, az = 0, ay = 0] = rail[i] ?? [];
+    const [bx = 0, bz = 0, by = 0] = rail[i + 1] ?? [];
+    plat.set([ax, az, bx - ax, bz - az, Math.hypot(bx - ax, bz - az) || 1, ay, by - ay], i * 7);
+  }
+  let caseLue = NaN;
+  /** @type {number[]} */
+  let segments = [];
   /** @param {number} x @param {number} y @param {number} z @param {string} quoi @param {boolean} [partout] sans regarder la hauteur */
   const point = (x, y, z, quoi, partout = false) => {
-    for (const i of cases.get(cle(x, z)) ?? []) {
-      const [a = [], b = []] = [rail[i], rail[i + 1]];
-      const [dx, dz] = [(b[0] ?? 0) - (a[0] ?? 0), (b[1] ?? 0) - (a[1] ?? 0)];
-      const L = Math.hypot(dx, dz) || 1;
-      const t = ((x - (a[0] ?? 0)) * dx + (z - (a[1] ?? 0)) * dz) / (L * L);
+    const c = cle(x, z);
+    if (c !== caseLue) [caseLue, segments] = [c, cases.get(c) ?? []];
+    for (const i of segments) {
+      const o = i * 7;
+      const ex = x - /** @type {number} */ (plat[o]);
+      const ez = z - /** @type {number} */ (plat[o + 1]);
+      const dx = /** @type {number} */ (plat[o + 2]);
+      const dz = /** @type {number} */ (plat[o + 3]);
+      const L = /** @type {number} */ (plat[o + 4]);
+      const t = (ex * dx + ez * dz) / (L * L);
       // Au droit du segment seulement (un peu plus, pour l'extérieur des virages) : le long d'une rampe, ce qui est
       // devant n'est pas à côté.
       if (t < -0.3 || t > 1.3) continue;
-      const h = y - ((a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * t);
+      const h = y - (/** @type {number} */ (plat[o + 5]) + /** @type {number} */ (plat[o + 6]) * t);
       if (partout ? Math.abs(h) > 2.5 : h < BORDS.bas || h > BORDS.haut) continue;
-      const u = ((x - (a[0] ?? 0)) * -dz + (z - (a[1] ?? 0)) * dx) / L;
+      const u = (ex * -dz + ez * dx) / L;
       const cote = u > 0 ? droite : gauche;
       if (Math.abs(u) >= (cote[i] ?? 0) || Math.abs(u) > R) continue;
       cote[i] = Math.abs(u);
