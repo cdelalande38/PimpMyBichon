@@ -11,7 +11,8 @@
 // défile seule : aucune moitié d'écran vide, à aucun moment du défilement.
 // Le bilan vient de `cloturerCourse` (src/jeu/bilan.ts) : vide, l'écran le dit en clair.
 // Format « Drift » (vague V) : le score à la place du temps, le palier de la médaille d'au-dessus, puis le
-// meilleur drift et le plus long à la place du record ; le temps passe dans les chiffres de la course.
+// meilleur drift et le plus long à la place du record ; le temps passe dans les chiffres de la course. Entre les deux,
+// les virages notés (ViragesFin.tsx).
 //
 // Les gains ARRIVENT un par un (vague U, 18 novembre 2026) : tant que le défilé tourne, le bloc « Gains » est une
 // liste de notifications (prime, médaille, record, chaque haut fait, chaque objet) qui s'ajoutent toutes les
@@ -27,7 +28,7 @@ import { formatSpec, seuilsDe } from '../../data/courses.ts';
 import { formatPoints, paliersDrift, scoreReference } from '../../data/drift.ts';
 import { secondesRodeo } from '../../data/rodeo.ts';
 import { verdictDe, type VerdictRendezVous } from '../../jeu/carriereCloture.ts';
-import type { Bilan, Medaille, MeteoCourse } from '../../jeu/contrat.ts';
+import type { Bilan, Medaille, MeteoCourse, StatsDrift } from '../../jeu/contrat.ts';
 import { AnnonceVocale, ListeNotifications, useDefilement } from '../jeu/NotificationsGain.tsx';
 import { FAMILLES_ARTICLE, notificationsDuBilan } from '../jeu/notifications.ts';
 import { DriveIcon, type DriveIconName } from './icones.tsx';
@@ -35,6 +36,7 @@ import { resumeRendezVous } from '../carriere/FicheRendezVous.tsx';
 import { ProchainRendezVous } from '../carriere/ProchainRendezVous.tsx';
 import { boutonsDuel, VerdictDuelFin } from './Duel.tsx';
 import { DetailRodeo } from './Rodeo.tsx';
+import { ViragesFin } from './ViragesFin.tsx';
 
 const MEDAILLE_LABEL: Readonly<Record<Medaille, string>> = { or: 'Médaille d’or', argent: 'Médaille d’argent', bronze: 'Médaille de bronze' };
 
@@ -141,7 +143,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
   const notifications = useMemo(() => notificationsDuBilan(bilan), [bilan]);
   const defilement = useDefilement({ notifications, anime, onSon });
   const defile = !defilement.fini;
-  const drift = r.format === 'drift' ? (r.drift ?? { score: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1 }) : null;
+  const drift: StatsDrift | null = r.format === 'drift' ? (r.drift ?? { score: 0, meilleur: 0, plusLong: 0, nombre: 0, multMax: 1 }) : null;
   const marque = drift && ligneRecordDrift(drift.score, r.meteo, r.ancienScore, r.ancienScoreVehicule);
   const record = drift
     ? {
@@ -184,6 +186,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
             {drift ? formatPoints(drift.score) : temps}
           </p>
           {prochaine && <p className="fin-course-note">{prochaine}</p>}
+          {drift?.virages && drift.virages.length > 0 && <ViragesFin virages={drift.virages} />}
           <p className="fin-course-record" data-record={record.record || undefined}>
             {record.texte}
           </p>

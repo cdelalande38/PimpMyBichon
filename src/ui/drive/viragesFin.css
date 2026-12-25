@@ -1,0 +1,94 @@
+/* Les virages notés, sur l'écran de fin d'un drift (src/ui/drive/ViragesFin.tsx). Rien à toucher : des pastilles serrées,
+   qui passent à la ligne. */
+.virages-fin {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.virages-fin ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.virages-fin li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.125rem;
+  min-width: 2.125rem;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--note);
+  color: #14101c;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.375rem;
+}
+
+/* Raté : la pastille est vide. */
+.virages-fin li[data-note='rate'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--note);
+  color: var(--note);
+}
+
+.virages-fin li span {
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.virages-fin-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: var(--mute);
+  font-size: 0.8125rem;
+}
+
+.virages-fin-legende i {
+  color: var(--note);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.virages-fin-phrase {
+  font-size: 0.9375rem;
+}
+
+/* Téléphone couché : la phrase et la légende d'abord, et des pastilles resserrées au-delà de deux rangées, pour que trente
+   virages tiennent au-dessus des boutons. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .virages-fin {
+    gap: 0.25rem;
+  }
+
+  .virages-fin-phrase {
+    order: -2;
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .virages-fin-legende {
+    order: -1;
+    column-gap: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .virages-fin ol:has(li:nth-child(15)) {
+    gap: 0.1875rem;
+  }
+
+  .virages-fin ol:has(li:nth-child(15)) li {
+    gap: 0;
+    min-width: 1.625rem;
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}

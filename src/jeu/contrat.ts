@@ -86,6 +86,19 @@ export interface StatsRodeo {
   fauxDepart: boolean;
 }
 
+/** La note d'un virage au format « Drift », et ce qui lui a le plus manqué (src/jeu/viragesDrift.ts). */
+export type NoteVirage = 'rate' | 'correct' | 'propre' | 'enorme';
+export type ManqueVirage = 'bord' | 'absent' | 'cuit' | 'tard' | 'tot' | 'coupe' | 'angle';
+
+export interface BilanVirage {
+  note: NoteVirage;
+  manque: ManqueVirage;
+  /** De 0 à 1 : la part du virage tenue, à la mesure de l'angle. */
+  qualite: number;
+  /** Mètres de glisse qu'il reste à y prendre. */
+  reste: number;
+}
+
 /** Ce que les drifts d'une course ont rapporté (src/jeu/drift.ts). */
 export interface StatsDrift {
   /** Score total, en points. */
@@ -98,6 +111,8 @@ export interface StatsDrift {
   nombre: number;
   /** Multiplicateur le plus haut atteint. */
   multMax: number;
+  /** Ses virages, dans l'ordre du parcours. */
+  virages?: readonly BilanVirage[];
 }
 
 export interface LigneGain {

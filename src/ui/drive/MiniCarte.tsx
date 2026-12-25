@@ -14,7 +14,9 @@
 // data-dedans (indice du virage où l'on est, « non » sinon), data-annonce (la flèche est levée).
 
 import { useEffect, useRef } from 'react';
+import { COULEURS_VIRAGE, NOTES_VIRAGE } from '../../data/drift.ts';
 import { REGLAGES_VIRAGES } from '../../data/virages.ts';
+import { viragesEnDirect } from '../../drive/course.ts';
 import { createPose } from '../../drive/rail.ts';
 import { annonceActive, couleurDuCran, liveVirages, situationNeuve, situer } from '../../drive/virages.ts';
 import { liveDepart, livePilot } from '../../state/drive.ts';
@@ -60,6 +62,9 @@ export function MiniCarte() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    ctx.font = '700 11px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
 
     const N = CARTE.points;
     const xs = new Float32Array(N + 1);
@@ -127,6 +132,11 @@ export function MiniCarte() {
       const prochain = situation.prochain;
       const courant = situation.courant;
 
+      // Drift : ce sont les virages à drifter que montre la carte (src/jeu/viragesDrift.ts), en mètres depuis la ligne.
+      const drift = viragesEnDirect.current;
+      const parcouru = depart?.parcouru ?? 0;
+      let j = drift ? Math.max(0, drift.ici - 4) : 0;
+
       // Points du tracé et virage où tombe chacun (−1 : en ligne).
       for (let i = 0; i <= N; i += 1) {
         const si = s - derriere + (i * total) / N;
@@ -134,7 +144,11 @@ export function MiniCarte() {
         projeter(i, px, pz, fx, fz, k);
         abscisses[i] = si;
         let c = -1;
-        if (virages.liste.length > 0) {
+        if (drift) {
+          const d = parcouru + si - s;
+          while (j < drift.liste.length && drift.liste[j]!.fin <= d) j += 1;
+          if (j < drift.liste.length && drift.liste[j]!.debut <= d) c = j;
+        } else if (virages.liste.length > 0) {
           situer(virages, si, situation);
           c = situation.courant;
         }
@@ -161,18 +175,19 @@ export function MiniCarte() {
       trait(iv, N);
       ctx.stroke();
 
-      // Virages : chacun de la couleur de son cran ; le prochain (et celui où l'on est) en plein et plus épais.
+      // Virages : chacun de la couleur de son cran, ou, en drift, de sa note une fois passé ; le prochain (et celui où
+      // l'on est) en plein et plus épais.
       let debut = 0;
       while (debut <= N) {
         const c = cases[debut]!;
         let fin = debut;
         while (fin + 1 <= N && cases[fin + 1] === c) fin += 1;
         if (c >= 0 && fin > debut) {
-          const v = virages.liste[c]!;
-          const mis = c === prochain || c === courant;
+          const note = drift?.liste[c]!.note;
+          const mis = drift ? c === drift.ici || note !== null : c === prochain || c === courant;
           ctx.lineWidth = mis ? 5.2 : 3.6;
           ctx.globalAlpha = mis ? 1 : 0.55;
-          ctx.strokeStyle = couleurDuCran(v.cran);
+          ctx.strokeStyle = note ? NOTES_VIRAGE[note].couleur : drift ? COULEURS_VIRAGE.entree : couleurDuCran(virages.liste[c]!.cran);
           ctx.beginPath();
           trait(debut, fin);
           ctx.stroke();
@@ -180,6 +195,22 @@ export function MiniCarte() {
         debut = fin + 1;
       }
       ctx.globalAlpha = 1;
+
+      // Drift : le numéro du prochain virage (l'écran de fin en parle ainsi), tant qu'il ne couvre pas le véhicule.
+      const suivant = drift?.liste[drift.ici];
+      if (drift && suivant) {
+        const d = (suivant.debut + suivant.fin) / 2 - parcouru;
+        if (d * k > 16 && d < portee) {
+          rail.poseAt(s + d, pose);
+          projeter(0, px, pz, fx, fz, k);
+          ctx.beginPath();
+          ctx.arc(xs[0]!, ys[0]!, 8, 0, Math.PI * 2);
+          ctx.fillStyle = COULEURS_VIRAGE.entree;
+          ctx.fill();
+          ctx.fillStyle = '#0d0d10';
+          ctx.fillText(String(drift.ici + 1), xs[0]!, ys[0]! + 0.5);
+        }
+      }
 
       // Ligne d'arrivée (propre au départ, ou bout d'un parcours ouvert) ou de tour (boucle) quand elle est dans le cadre.
       let ligne = Number.NaN;

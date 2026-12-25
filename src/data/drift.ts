@@ -33,7 +33,7 @@
 // le format se court, sans médaille.
 
 import type { Weather } from '../drive/contrat.ts';
-import type { Medaille } from '../jeu/contrat.ts';
+import type { ManqueVirage, Medaille, NoteVirage } from '../jeu/contrat.ts';
 
 export const POINTS_DRIFT = {
   angleMin: 0.17,
@@ -58,6 +58,53 @@ export const POINTS_DRIFT = {
   bon: 0.5,
   pneus: { cuits: 1.5, max: 6, droit: 0.5, virage: 0.3 },
 } as const;
+
+/**
+ * La note d'un virage, à sa sortie (src/jeu/viragesDrift.ts) : elle juge le geste, jamais les points.
+ * - `correct`, `enorme` : part de sa longueur à passer en glisse payée ; en dessous de `correct`, ou un drift perdu contre le
+ *   bord, il est raté.
+ * - `familles` : ce que le véhicule sait tenir : la part du virage qu'il faut pour Propre (une moto repart moins vite d'un
+ *   côté à l'autre), et l'angle moyen (rad) pour Propre et pour Énorme (une propulsion ouvre plus qu'une traction).
+ * - `elan` : mètres après la ligne qui ne se jugent pas (on part arrêté) ; `longueurMin` : un bout de virage plus court non plus.
+ * - `trou` : deux zones du même côté que moins de mètres séparent ne font qu'un virage.
+ * Calé sur les conducteurs simulés (src/drive/simulationDrift.ts), avec chaque véhicule, par chaque météo : le maladroit a surtout Correct,
+ * l'appliqué surtout Propre, Énorme reste rare.
+ */
+export const NOTES_DRIFT = {
+  correct: 0.3,
+  enorme: 0.95,
+  familles: {
+    propulsion: { part: 0.82, propre: 0.35, enorme: 0.55 },
+    integrale: { part: 0.82, propre: 0.35, enorme: 0.5 },
+    traction: { part: 0.82, propre: 0.35, enorme: 0.495 },
+    moto: { part: 0.72, propre: 0.2, enorme: 0.28 },
+  },
+  elan: 20,
+  longueurMin: 30,
+  trou: 15,
+} as const;
+
+/** Un virage à drifter : son entrée et sa sortie peintes sur la chaussée ; la mini-carte le montre de la teinte de l'entrée. */
+export const COULEURS_VIRAGE = { entree: '#5fc2ff', sortie: '#ff8a1f' } as const;
+
+/** Chaque note : son nom, sa lettre (lisible sans la couleur) et sa teinte, sur fond sombre comme sous un texte sombre. */
+export const NOTES_VIRAGE = {
+  rate: { label: 'Raté', lettre: 'R', couleur: '#ff7585' },
+  correct: { label: 'Correct', lettre: 'C', couleur: '#ffb224' },
+  propre: { label: 'Propre', lettre: 'P', couleur: '#22d3b6' },
+  enorme: { label: 'Énorme', lettre: 'É', couleur: '#ff7ddb' },
+} as const satisfies Record<NoteVirage, { label: string; lettre: string; couleur: string }>;
+
+/** Ce qui a manqué à un virage, après « Le 4 t’attend : » : court, pour que la phrase tienne en deux lignes, téléphone couché. */
+export const MANQUES_VIRAGE = {
+  bord: 'drift perdu contre le bord',
+  absent: 'tu ne glisses pas du bon côté',
+  cuit: 'pneus cuits, roule droit avant',
+  tard: 'tu pars trop tard',
+  tot: 'tu lâches trop tôt',
+  coupe: 'ta glisse se coupe en route',
+  angle: 'mets plus d’angle',
+} as const satisfies Record<ManqueVirage, string>;
 
 /**
  * Clé d'un record de drift dans `meilleurs`, par météo : toutes catégories, ou celui d'un véhicule. Les scores d'avant le

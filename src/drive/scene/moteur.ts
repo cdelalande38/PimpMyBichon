@@ -60,6 +60,7 @@ import { driveDebug, type DriveMeasure } from './debug.ts';
 import { Decor, DecorKit, teteLampe } from './decor.ts';
 import { Chevrons, RARES } from './chevrons.ts';
 import { LignesDepart } from './lignes.ts';
+import { BandesDrift } from './bandesDrift.ts';
 import { createReflets } from './reflets.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
 import type { Relief } from './relief.ts';
@@ -229,6 +230,8 @@ export class DriveEngine {
   private mission: ReturnType<typeof rendezVousParId>;
   private seuilMission: number | null = null;
   private readonly lignes: LignesDepart;
+  /** Entrée et sortie des virages à drifter, peintes sur la chaussée (format « Drift »). */
+  private readonly bandes: BandesDrift;
   /** Balises à chevrons des virages (src/drive/scene/chevrons.ts) ; publie les virages pour la mini-carte. */
   private readonly chevrons: Chevrons;
   private startId = '';
@@ -403,6 +406,7 @@ export class DriveEngine {
     this.vehicleId = vehicle.id;
     this.halfLengthHint = vehicle.halfLengthHint;
     this.lignes = new LignesDepart(this.uniforms);
+    this.bandes = new BandesDrift(this.uniforms);
     this.chevrons = new Chevrons(this.uniforms, this.rail, undefined, route.modeles?.virage === 'rares' ? RARES : undefined, route.modeles?.virage !== undefined, route.modeles?.virage === 'creneaux' ? 1.2 : 0);
     liveDepart.current = this.depart;
     // Lumières lointaines : les lampadaires de toute la carte, la lueur des villages.
@@ -434,7 +438,7 @@ export class DriveEngine {
   attach(scene: Scene, camera: PerspectiveCamera): void {
     this.attached = { scene, fog: scene.fog, environment: scene.environment };
     this.band.layers.set(PROBE_ONLY_LAYER);
-    scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
+    scene.add(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.bandes.mesh, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
     if (this.townGlow) scene.add(this.townGlow);
     if (this.filets) scene.add(this.filets.mesh);
     this.fogBase = fogDensity(this.profile.fogFar);
@@ -452,7 +456,7 @@ export class DriveEngine {
   detach(): void {
     const a = this.attached;
     if (!a) return;
-    a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
+    a.scene.remove(this.hemi, this.sun, this.decor.root, this.sky, this.rain, this.farLights, this.band, this.lignes.group, this.bandes.mesh, this.chevrons.group, this.etincelles.mesh, this.glisse.group, ...this.lampLights);
     if (this.townGlow) a.scene.remove(this.townGlow);
     if (this.filets) a.scene.remove(this.filets.mesh);
     a.scene.fog = a.fog;
@@ -487,7 +491,10 @@ export class DriveEngine {
     const aCourir = distanceArrivee(this.rail, { at: start.at, arrivee: this.arrivee });
     const tours = toursDuFormat(formatCouru(drive.format, this.rail.loop && !aCourir));
     armerDepart(this.depart, this.pilot.motion.s, this.rail.loop, drive.apercu, tours, aCourir);
-    this.suivi.remettre();
+    const longueur = longueurSortie(this.depart, this.rail);
+    const famille = this.kind === 'bike' ? 'moto' : (this.pilot.transmission ?? 'propulsion');
+    this.suivi.remettre(drive.format === 'drift' && !drive.apercu ? { at: this.depart.ligne, longueur, famille } : undefined);
+    this.bandes.poser(this.rail, this.suivi.virages, this.depart.ligne, longueur);
     this.pilot.setHold?.(true);
     this.lignes.poser(this.rail, this.pilot.motion.s, this.rig.measure?.halfLength ?? this.halfLengthHint, this.arrivee);
     useDrive.getState().effacerArrivee();
@@ -733,6 +740,9 @@ export class DriveEngine {
     }
     decor.update(motion.s, now, camera.position.x, camera.position.z);
     this.lignes.update(decor.relief, motion.s);
+    // Le pilote automatique a pris le volant : plus de virages à noter.
+    this.bandes.mesh.visible &&= this.suivi.virages !== null;
+    this.bandes.update(decor.relief);
     this.chevrons.update(decor.relief, motion.s, decor.root, decor.status.loaded);
     // Plan proche : la profondeur garde sa précision au loin (marquage, fenêtres, relief).
     const near = cameraId === 'embarquee' ? NEAR.cockpit : NEAR.default;
@@ -1185,6 +1195,7 @@ export class DriveEngine {
     feuxSon.vert = false;
     this.detach();
     this.lignes.dispose();
+    this.bandes.dispose();
     this.chevrons.dispose();
     this.decor.dispose();
     this.kit.dispose();

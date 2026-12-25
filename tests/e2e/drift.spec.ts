@@ -109,11 +109,11 @@ async function centre(page: Page, selector: string): Promise<{ x: number; y: num
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Relève, sur le compteur du drift, les points les plus hauts et les états vus (glisse, compte, perdu), et si le bouton DRIFT a dit la glisse, plein gaz. */
+/** Relève, sur le compteur du drift, les points les plus hauts, les états vus (glisse, compte, perdu) et la première note de virage, et si le bouton DRIFT a dit la glisse, plein gaz. */
 async function suivreCompteur(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const w = window as unknown as { __drift: { points: number; etats: string[]; bouton: boolean } };
-    w.__drift = { points: 0, etats: [], bouton: false };
+    const w = window as unknown as { __drift: { points: number; etats: string[]; bouton: boolean; note: string } };
+    w.__drift = { points: 0, etats: [], bouton: false, note: '' };
     const el = document.querySelector<HTMLElement>('.drive-drift');
     if (!el) return;
     // Le bouton dit la glisse, et DRIFT seul vaut plein gaz : le pavé GAZ s'allume sans doigt dessus.
@@ -123,12 +123,13 @@ async function suivreCompteur(page: Page): Promise<void> {
     new MutationObserver(() => {
       auBouton();
       w.__drift.points = Math.max(w.__drift.points, Number(el.dataset.points) || 0);
+      w.__drift.note ||= el.dataset.note ?? '';
       const etat = el.dataset.etat ?? '';
       if (!w.__drift.etats.includes(etat)) w.__drift.etats.push(etat);
-    }).observe(el, { attributes: true, attributeFilter: ['data-points', 'data-etat'] });
+    }).observe(el, { attributes: true, attributeFilter: ['data-points', 'data-etat', 'data-note'] });
   });
 }
-const compteur = (page: Page) => page.evaluate(() => (window as unknown as { __drift: { points: number; etats: string[]; bouton: boolean } }).__drift);
+const compteur = (page: Page) => page.evaluate(() => (window as unknown as { __drift: { points: number; etats: string[]; bouton: boolean; note: string } }).__drift);
 
 /**
  * Direction libre : le pouce de la main gauche, tenu image par image DANS la page (sur une machine chargée, un aller-retour
@@ -280,8 +281,13 @@ test.describe('format « Drift »', () => {
     // En portrait, sur la grille : un seul pouce, le manche poussé plus haut que Gaz tient DRIFT, plein gaz, et garde la direction.
     const pouce = new Doigts(await page.context().newCDPSession(page));
     const manche = page.locator('.drive-manche');
-    const haut = await page.locator('.drive-mid').boundingBox();
-    if (!haut) throw new Error('zone des gestes introuvable');
+    // La zone des gestes se remonte quand le téléphone se redresse : mesurer jusqu'à tenir la nouvelle.
+    let haut = { x: 0, y: 0, width: 0, height: 0 };
+    await expect(async () => {
+      const zone = await page.locator(".drive-mid[data-commande='manche']").boundingBox();
+      if (!zone || zone.width > 390) throw new Error('zone des gestes introuvable');
+      haut = zone;
+    }).toPass();
     const px = haut.x + haut.width / 2;
     const py = haut.y + haut.height * 0.75;
     await pouce.poser(1, px, py);
@@ -399,6 +405,12 @@ test.describe('format « Drift »', () => {
     expect(score).toBeGreaterThan(0);
     await expect(fin.locator('.fin-course-temps')).toHaveText(/^[\d\s ]+ points$/);
     await expect(fin.locator('.fin-course-record')).toContainText('Meilleur drift');
+    // Les virages notés : la longue courbe à gauche, sa note tombée à la sortie, puis le début du suivant coupé par l'arrivée.
+    const { note } = await compteur(page);
+    expect(note).toMatch(/^(rate|correct|propre|enorme)$/);
+    await expect(fin.locator('.virages-fin li')).toHaveCount(2);
+    await expect(fin.locator('.virages-fin li').first()).toHaveAttribute('data-note', note);
+    await expect(fin.locator('.virages-fin-phrase')).toHaveText(/t’attend\s: .+\.$|^Rien à redire/);
     await expect(fin.locator('.fin-course-gains')).toContainText('Parcours de drift fini');
     await expect(fin.locator('.fin-course-debloque')).toContainText('Premières glisses');
     await boutonsDeFin(page, ['Rejouer', 'Rentrer au garage']);

@@ -4,7 +4,8 @@
 // quoi faire (plein tarif dans le virage, enchaîner) et sa barre (le prochain cran, ou le temps qui
 // reste) ; puis le score et ce qui manque pour la prochaine médaille (src/ui/drive/driftSignes.ts). Le drift fini
 // s'affiche « + 1 240 » un instant ; perdu (vrai choc contre le bord), « Perdu » ; sous
-// `POINTS_DRIFT.affichage` points, rien (un drift de 2 points clignotait). Compté, monté d'un cran ou perdu, il
+// `POINTS_DRIFT.affichage` points, rien (un drift de 2 points clignotait). À la sortie d'un virage, sa note (« 4 · Propre »)
+// prend un instant la place de la ligne, sous ces points (src/jeu/viragesDrift.ts). Compté, monté d'un cran ou perdu, il
 // s'entend et se sent (`RETOURS_DRIFT`). Pendant les feux et les `AIDE_S` secondes qui suivent, une
 // ligne dit le geste (`AIDE_DRIFT`), puis la vue est dégagée (demande du 23 décembre 2026). Au milieu,
 // sous le compte-tours en portrait et sous le chrono en paysage : la route et le véhicule restent dégagés.
@@ -14,9 +15,9 @@
 
 import { useEffect, useRef } from 'react';
 import { jouerSonInterface, sonsInterface } from '../../audio/sfx/interface.ts';
-import { driftEnDirect } from '../../drive/course.ts';
+import { driftEnDirect, viragesEnDirect } from '../../drive/course.ts';
 import { RETOURS_DRIFT } from '../../data/bruitages.ts';
-import { AIDE_DRIFT, paliersDrift, POINTS_DRIFT, scoreReference, type SeuilsDrift } from '../../data/drift.ts';
+import { AIDE_DRIFT, NOTES_VIRAGE, paliersDrift, POINTS_DRIFT, scoreReference, type SeuilsDrift } from '../../data/drift.ts';
 import { resolveMap, resolveStart } from '../../data/maps.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import { pointsEnCours } from '../../jeu/drift.ts';
@@ -31,6 +32,8 @@ import './drift.css';
 /** Durée de l'annonce d'un drift fini ou perdu (ms) ; « Perdu » se lit au moins `PERDU_MS`, même si un drift repart. */
 const ANNONCE_MS = 1400;
 const PERDU_MS = 700;
+/** La note du virage qu'on vient de passer prend la place de la ligne, sous les points (ms). */
+const NOTE_MS = 1200;
 /** L'aide s'efface ce temps après le vert (s de sortie). */
 const AIDE_S = 3;
 
@@ -62,10 +65,11 @@ function Compteur() {
   const mult = useRef<HTMLElement>(null);
   const barre = useRef<HTMLElement>(null);
   const signe = useRef<HTMLElement>(null);
+  const note = useRef<HTMLElement>(null);
   const cran = useRef<HTMLElement>(null);
   const total = useRef<HTMLElement>(null);
   const medaille = useRef<HTMLElement>(null);
-  const vu = useRef({ etat: '', points: -1, mult: -1, total: -1, reference: null as SeuilsDrift | null, fins: -1, crans: 1, depuis: 0, aide: '', changements: 0, zone: 'droit', angle: 0, signe: '', cran: '', barre: -1 });
+  const vu = useRef({ etat: '', points: -1, mult: -1, total: -1, reference: null as SeuilsDrift | null, fins: -1, crans: 1, depuis: 0, aide: '', changements: 0, zone: 'droit', angle: 0, signe: '', cran: '', barre: -1, ici: 0, depuisNote: -Infinity, note: '' });
 
   // Le premier drift compté s'entend sans attendre le chargement.
   useEffect(() => sonsInterface.precharger(), []);
@@ -73,7 +77,7 @@ function Compteur() {
   useBoucleImage((pilot) => {
     const e = driftEnDirect.current;
     const el = root.current;
-    if (!e || !el || !aiguille.current || !points.current || !mult.current || !barre.current || !signe.current || !cran.current || !total.current || !medaille.current) return;
+    if (!e || !el || !aiguille.current || !points.current || !mult.current || !barre.current || !signe.current || !note.current || !cran.current || !total.current || !medaille.current) return;
     const v = vu.current;
     const now = performance.now();
     if (v.fins >= 0) {
@@ -89,6 +93,21 @@ function Compteur() {
     const seuil = POINTS_DRIFT.affichage;
     const annonce = e.fins > 0 && now - v.depuis < ANNONCE_MS && Math.abs(e.dernier) >= seuil;
     const perduLu = annonce && e.dernier < 0 && now - v.depuis < PERDU_MS;
+    // La note du virage tombe à sa sortie ; un nouveau départ l'efface.
+    const virages = viragesEnDirect.current;
+    const ici = virages?.ici ?? 0;
+    if (ici !== v.ici) {
+      v.depuisNote = ici > v.ici ? now : -Infinity;
+      v.ici = ici;
+    }
+    const passe = now - v.depuisNote < NOTE_MS ? (virages?.liste[ici - 1]?.note ?? '') : '';
+    const noteVue = passe && `${ici} · ${NOTES_VIRAGE[passe].label}`;
+    if (noteVue !== v.note) {
+      v.note = noteVue;
+      el.dataset.note = passe;
+      note.current.textContent = noteVue;
+      if (passe) note.current.style.background = NOTES_VIRAGE[passe].couleur;
+    }
     const etat = e.cote !== 0 && pointsEnCours(e) >= seuil && !perduLu ? 'glisse' : annonce ? (e.dernier < 0 ? 'perdu' : 'compte') : 'non';
     const drive = useDrive.getState();
     const depart = liveDepart.current;
@@ -144,7 +163,7 @@ function Compteur() {
   });
 
   return (
-    <div ref={root} className="drive-drift" data-etat="non" data-points="0" data-score="0" data-aide="non" data-changements="0" data-angle="droit" data-signe="" aria-hidden="true">
+    <div ref={root} className="drive-drift" data-etat="non" data-points="0" data-score="0" data-aide="non" data-changements="0" data-angle="droit" data-signe="" data-note="" aria-hidden="true">
       <div className="drive-drift-en-cours">
         <svg className="drive-drift-angle" viewBox="-30 -29 60 43">
           <path className="drive-drift-bon" d={arcs((POINTS_DRIFT.angleMin / jauge) * BOUT, BOUT)} />
@@ -160,6 +179,7 @@ function Compteur() {
           <i ref={barre} />
           <span ref={signe} />
           <b ref={cran} />
+          <em ref={note} />
         </p>
       </div>
       <p className="drive-drift-score">

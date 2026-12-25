@@ -117,7 +117,26 @@
   background: #c21f3a;
 }
 
-.drive-drift[data-etat='non'] .drive-drift-en-cours {
+/* La note du virage, à sa sortie : par-dessus la ligne, le temps de la lire. */
+.drive-drift .drive-drift-signe em {
+  position: absolute;
+  inset: 0;
+  display: none;
+  color: #14101c;
+  font-style: normal;
+  text-shadow: none;
+}
+
+.drive-drift:not([data-note='']) .drive-drift-signe {
+  visibility: visible;
+  box-shadow: none;
+}
+
+.drive-drift:not([data-note='']) .drive-drift-signe em {
+  display: block;
+}
+
+.drive-drift[data-etat='non'][data-note=''] .drive-drift-en-cours {
   opacity: 0;
 }
 
@@ -198,7 +217,7 @@
     font-size: 1.875rem;
   }
 
-  .drive-drift[data-etat='non'][data-aide='oui'] .drive-drift-en-cours {
+  .drive-drift[data-etat='non'][data-note=''][data-aide='oui'] .drive-drift-en-cours {
     display: none;
   }
 

@@ -10,7 +10,8 @@
 //   compte s'il vient au moins 0,5 s après la fin du précédent ;
 // - NOS : poussées parties (le NOS s'allume) ;
 // - drifts (format « Drift », src/jeu/drift.ts) : le score des drifts, compté dans toute course, rendu à
-//   l'arrivée dans le format « Drift » seulement ; l'affichage du drift en cours le lit par `driftEnDirect`.
+//   l'arrivée dans le format « Drift » seulement ; l'affichage du drift en cours le lit par `driftEnDirect` ;
+// - virages notés (même format, src/jeu/viragesDrift.ts) : ils lisent le score sans y toucher.
 //
 // Le pilote automatique ne court pas : s'il prend le volant pendant une course (réglages, « Pilote
 // automatique »), la course devient une balade (pas d'arrivée de course, pas de résultat).
@@ -18,6 +19,7 @@
 import type { FormatCourse, MeteoCourse, MomentCourse, ResultatCourse, StatsCourse } from '../jeu/contrat.ts';
 import { vitesseLue, type DriveInput, type DriveMotion } from './contrat.ts';
 import { enCourse, type EtatDepart } from './depart.ts';
+import { bilanVirages, pasVirages, trouverViragesDrift, type FamilleDrift, type ViragesDrift } from '../jeu/viragesDrift.ts';
 import { bilanDrift, cotesPayes, createEtatDrift, pasDrift, remettreDrift, zonesDrift, type EtatDrift, type ZonesDrift } from '../jeu/drift.ts';
 import { liveVirages } from './virages.ts';
 
@@ -95,6 +97,9 @@ export interface ContexteCourse {
 /** Score des drifts de la course qui roule (celui de la scène publiée), pour l'affichage du drift en cours. */
 export const driftEnDirect: { current: EtatDrift | null } = { current: null };
 
+/** Les virages notés de la course de drift qui roule (`null` dans les autres formats) : la chaussée, la mini-carte, le compteur et le bilan les lisent. */
+export const viragesEnDirect: { current: ViragesDrift | null } = { current: null };
+
 /** Résultat d'une course arrivée (une seule allocation, à l'arrivée) ; `null` hors course. `drift` : le score des drifts (format « Drift »). */
 export function courseFinie(etat: EtatDepart, mesures: MesuresCourse, contexte: ContexteCourse, drift?: EtatDrift): CourseFinie | null {
   if (!enCourse(etat) || etat.phase !== 'arrive' || etat.arrivee <= 0 || contexte.format === 'balade') return null;
@@ -111,7 +116,7 @@ export function courseFinie(etat: EtatDepart, mesures: MesuresCourse, contexte: 
     tours,
     stats: { distance: mesures.distance, vitesseMax: mesures.vitesseMax, glisse: mesures.glisse, chocs: mesures.chocs, nos: mesures.nos },
     // Sans `drift`, celui du suivi publié : la scène vient de l'avancer, dans la même image.
-    ...(contexte.format === 'drift' ? { drift: bilanDrift(drift ?? driftEnDirect.current ?? createEtatDrift()) } : {}),
+    ...(contexte.format === 'drift' ? { drift: { ...bilanDrift(drift ?? driftEnDirect.current ?? createEtatDrift()), ...(viragesEnDirect.current && { virages: bilanVirages(viragesEnDirect.current) }) } } : {}),
   };
 }
 
@@ -123,26 +128,33 @@ export class SuiviCourse {
   readonly mesures = createMesures();
   /** Score des drifts. */
   readonly drift = createEtatDrift();
+  /** Ses virages notés, au format « Drift » seulement. */
+  virages: ViragesDrift | null = null;
   private zones: ZonesDrift | null = null;
   /** Le plus loin atteint depuis la ligne (m) : un virage refait après une marche arrière ne se paie pas une seconde fois. */
   private loin = 0;
 
-  remettre(): void {
+  /** `aDrifter` : au format « Drift », d'où part la course, ses mètres à courir et ce que le véhicule sait tenir. */
+  remettre(aDrifter?: { at: number; longueur: number; famille: FamilleDrift }): void {
     remettreMesures(this.mesures);
     remettreDrift(this.drift);
     this.loin = 0;
     const route = liveVirages.current;
     this.zones = route && zonesDrift(route.rail, route.virages);
+    this.virages = aDrifter && route && this.zones ? trouverViragesDrift(route.rail, this.zones, aDrifter.at, aDrifter.longueur, aDrifter.famille) : null;
+    viragesEnDirect.current = this.virages;
   }
 
   /** Après le pas du départ : `input` du joueur, `motion` et `contact` du pilote, NOS allumé. */
   pas(etat: EtatDepart, dt: number, input: Pick<DriveInput, 'auto'>, motion: Pick<DriveMotion, 's' | 'speed' | 'slip' | 'drift' | 'elan' | 'choc' | 'reversing'>, contact: number, nosAllume: boolean): void {
     // Le suivi publié est celui de la scène qui roule (en mode strict de React, une scène écartée a pu le publier).
     driftEnDirect.current = this.drift;
+    viragesEnDirect.current = this.virages;
     if (!enCourse(etat) || etat.phase !== 'parti') return;
     if (input.auto) {
       // Le pilote automatique ne court pas : la course devient une balade.
       etat.toursCourse = 0;
+      this.virages = viragesEnDirect.current = null;
       return;
     }
     // Une manœuvre ne rapporte ni mètres de course, ni glisse ; la chaîne s'y éteint comme en ligne droite.
@@ -153,6 +165,9 @@ export class SuiviCourse {
     pasMesures(this.mesures, dt, motion, contact, nosAllume);
     const neuf = etat.parcouru >= this.loin;
     if (neuf) this.loin = etat.parcouru;
+    const { fins } = this.drift;
     pasDrift(this.drift, dt, motion.drift ?? 0, motion.speed, contact, neuf ? cotesPayes(this.zones, motion.s) : 0, motion.elan ?? 0, motion.choc === true);
+    // Un vrai choc ne finit un drift qu'en le perdant.
+    if (this.virages) pasVirages(this.virages, this.drift, motion.drift ?? 0, etat.parcouru, motion.choc === true && this.drift.fins !== fins);
   }
 }
