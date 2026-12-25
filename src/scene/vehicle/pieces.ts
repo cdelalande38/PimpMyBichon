@@ -17,7 +17,8 @@ import { finish as findFinish } from '../../data/finishes.ts';
 import { MATERIAL_ROLES } from '../../data/materialRoles.ts';
 import { fitPositions, flipWinding, isLidMount, mirrorZ, optionsFor, PIECE_NODES, PIECES_DIR, pieceFile, piecePaint, postesOf as tousLesPostes, resolvePiece, type PieceOption } from '../../data/pieces.ts';
 import type { Build, Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
-import { applyPaint, createPaintMaterial } from '../../render/paint.ts';
+import { softenMetal } from '../../render/metal.ts';
+import { applyPaint, createPaintMaterial, setRoom, type Room } from '../../render/paint.ts';
 import { masterZone, resolvePaint, useBuilds } from '../../state/builds.ts';
 import type { Prepared } from './VehicleModel.tsx';
 
@@ -65,6 +66,7 @@ function roleMaterial(name: string): MeshStandardMaterial {
     material = new MeshStandardMaterial({ color: role?.color ?? '#121214', metalness: role?.metalness ?? 0, roughness: role?.roughness ?? 0.6 });
     material.envMapIntensity = role?.envMapIntensity ?? 1;
     material.name = id;
+    if (role?.metalness === 1) softenMetal(material);
     roleMaterials.set(id, material);
   }
   return material;
@@ -136,13 +138,17 @@ function usePieceSources(vehicle: VehicleManifest, choice: string): Loaded {
  * Rend la signature de ce qui est posé (« aileron:haut ») : elle change quand une pièce arrive ou part.
  * Qui dépend de la silhouette du véhicule (l'ombre portée de la sortie) s'y abonne pour se refaire.
  */
-export function usePieces(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void, bodyEnv: number, options: { preload?: boolean } = {}): string {
+export function usePieces(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void, bodyEnv: number, options: { preload?: boolean; room?: Room } = {}): string {
   const choice = useBuilds((state) => choiceSignature(vehicle, state.builds[vehicle.id]));
   const painted = useBuilds((state) => paintSignature(vehicle, state.builds[vehicle.id]));
   const loaded = usePieceSources(vehicle, choice);
   const postes = useMemo(() => postesOf(vehicle), [vehicle]);
   // Un matériau de peinture par poste, à la pièce seule.
-  const paints = useMemo(() => new Map<string, MeshPhysicalMaterial>(postes.map((poste) => [poste.id, createPaintMaterial()])), [postes]);
+  const paints = useMemo(() => {
+    const made = new Map<string, MeshPhysicalMaterial>(postes.map((poste) => [poste.id, createPaintMaterial()]));
+    if (options.room) for (const material of made.values()) setRoom(material, options.room, prepared.height);
+    return made;
+  }, [postes, options.room, prepared.height]);
   useEffect(
     () => () => {
       for (const material of paints.values()) material.dispose();

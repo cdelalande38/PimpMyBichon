@@ -53,6 +53,13 @@ export async function parseModel(bytes: Uint8Array): Promise<Group> {
   turn.rotation.y = size.z > size.x ? Math.PI / 2 : 0;
   turn.updateMatrixWorld(true);
   const box = new Box3().setFromObject(turn, true);
+  // Une roue vide (ancre) compte pour son rayon, comme dans l'app : elle dépasse d'une caisse sans ailes.
+  turn.traverse((node) => {
+    if (!/^(roue|wheel)_/i.test(node.name) || !new Box3().setFromObject(node, true).isEmpty()) return;
+    const at = node.getWorldPosition(new Vector3());
+    const r = Math.max(0.05, at.y);
+    box.expandByPoint(at.clone().addScalar(r)).expandByPoint(at.clone().subScalar(r));
+  });
   const center = box.getCenter(new Vector3());
   turn.position.set(-center.x, -Math.min(0, box.min.y), -center.z);
   const root = new Group();

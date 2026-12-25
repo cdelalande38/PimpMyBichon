@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, Color, Mesh, MeshPhysicalMaterial, Sha
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { noeudsFamille, type MoteurFamille } from '../../data/moteurs.ts';
 import type { Build } from '../../data/vehicleTypes.ts';
+import { METAL_OPAQUE } from '../../render/metal.ts';
 import { envOf, lookOf, looksOf, morceauDe, noeudMontre, optionsPosees } from '../moteur/habillage.ts';
 
 /** Matériau du moteur posé : un matériau physique dont les réglages viennent des sommets. */
@@ -26,7 +27,8 @@ export function createMoteurMaterial(): MeshPhysicalMaterial {
         '#include <lights_physical_fragment>',
         ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;', 'material.clearcoat = vPmbMat.z;').replace('material.clearcoatRoughness = clearcoatRoughness;', 'material.clearcoatRoughness = vPmbMat.w;'),
       )
-      .replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replaceAll('envMapIntensity', '( envMapIntensity * vPmbEnv )'));
+      .replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replaceAll('envMapIntensity', '( envMapIntensity * vPmbEnv )'))
+      .replace('#include <opaque_fragment>', METAL_OPAQUE);
   };
   material.customProgramCacheKey = () => 'pmb-moteur-pose';
   return material;

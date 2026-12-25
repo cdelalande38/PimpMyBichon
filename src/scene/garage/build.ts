@@ -1052,10 +1052,14 @@ export function createGarage(layout: GarageLayout, options: GarageOptions = {}):
     // Les deux murs peints portent déjà leurs halos. Seules les nappes
     // du sol et du lambris restent des plans additifs.
     for (const mur of murs) mur.update(ambiance);
-    const halos = layout.halos.filter(item => item.facing !== '+z' && item.facing !== '-x').map(item =>
-      paint(plane(item.size[0], item.size[1], item.at, item.facing, false), hdr(ambiance, item.color, item.gain * ambiance.haloGain * (item.facing === '+y' ? 0.62 : 1))),
-    );
-    if (halos.length) put(merge(halos), haloMaterials.rond, 'garage_halos_rond');
+    for (const probeOnly of [false, true]) {
+      const halos = layout.halos.filter(item => (item.probeOnly ?? false) === probeOnly && (probeOnly || (item.facing !== '+z' && item.facing !== '-x'))).map(item =>
+        paint(plane(item.size[0], item.size[1], item.at, item.facing, false), hdr(ambiance, item.color, item.gain * ambiance.haloGain * (item.facing === '+y' ? 0.62 : 1))),
+      );
+      if (halos.length === 0) continue;
+      const mesh = put(merge(halos), haloMaterials.rond, probeOnly ? 'garage_halos_sonde' : 'garage_halos_rond');
+      if (probeOnly) mesh.layers.set(PROBE_ONLY_LAYER);
+    }
 
     // Atmosphère : cônes croisés sous les spots, nappes au ras du sol. Calque 1, additifs.
     for (const geometry of atmosphereGeometries) geometry.dispose();

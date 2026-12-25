@@ -108,6 +108,7 @@ describe.each([
   ['van', van],
   ['buggy', read('buggy')],
   ['quatre-quatre', quatreQuatre],
+  ['hot-rod', read('hot-rod')],
 ] as const)('places de %s, sur chaque siège du catalogue', (id, manifest) => {
   let model: Group;
   beforeAll(async () => {

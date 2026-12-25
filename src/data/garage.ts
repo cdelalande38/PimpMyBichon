@@ -67,6 +67,8 @@ export interface Halo {
   facing: Facing;
   color: ColorKey;
   gain: number;
+  /** Vue de la sonde seule : elle se lit dans la caisse, pas à l'écran. */
+  probeOnly?: boolean;
 }
 
 export const SPOT_SLOTS: readonly ColorKey[] = ['spotLeft', 'spotCenter', 'spotRight'];
@@ -227,7 +229,7 @@ export const GARAGE: GarageLayout = {
     { size: [3.8, 0.4], at: [0, H - 0.08, 0.55] },
     { size: [3.8, 0.4], at: [0, H - 0.08, 1.75] },
     // Sur le mur du canapé, tournée vers le véhicule : elle trace la longue ligne claire du flanc.
-    { size: [6.2, 0.3], at: [0, 2.2, D / 2 - 0.04], facing: '-z' },
+    { size: [6.2, 0.2], at: [0, 2.2, D / 2 - 0.04], facing: '-z' },
   ],
   // Nappes au ras du sol : le long du fond, devant le véhicule et sur les côtés.
   mists: [
@@ -320,6 +322,20 @@ export const GARAGE: GarageLayout = {
     { size: [1.8, 1.4], at: [-1.7, 0.006, -2.45], facing: '+y', color: 'spotLeft', gain: 0.35 },
     { size: [1.8, 1.4], at: [0.9, 0.007, -2.45], facing: '+y', color: 'spotRight', gain: 0.3 },
     { size: [6.2, 4.2], at: [0, 0.008, 0.5], facing: '+y', color: 'bar', gain: 0.04 },
+    // Sonde seule : devant le véhicule, le carrelage que la caisse reflète. La sonde ne voit pas la
+    // réflexion du sol, et ce carrelage lui paraissait gris : bas de caisse ternes. Le bleu-violet
+    // passe ainsi par le nez, le rouge par la poupe, comme au sol.
+    { size: [5.4, 4.6], at: [-2.3, 0.0085, 1.9], facing: '+y', color: 'left', gain: 0.14, probeOnly: true },
+    { size: [3.6, 4.2], at: [0.1, 0.009, 2.1], facing: '+y', color: 'center', gain: 0.12, probeOnly: true },
+    { size: [5.4, 4.6], at: [2.4, 0.0095, 1.9], facing: '+y', color: 'right', gain: 0.18, probeOnly: true },
+    // Même idée face au véhicule et à ses deux bouts : la signature du lieu passe dans la laque.
+    { size: [4.4, 2.8], at: [-3.2, 1.1, D / 2 - 0.05], facing: '-z', color: 'left', gain: 0.25, probeOnly: true },
+    { size: [4.2, 2.8], at: [3.2, 1.1, D / 2 - 0.05], facing: '-z', color: 'right', gain: 0.42, probeOnly: true },
+    // Entre les deux, un voile blanc : au milieu du flanc, c'est la teinte choisie qu'on lit.
+    { size: [5.4, 3], at: [0, 1.2, D / 2 - 0.06], facing: '-z', color: 'bar', gain: 0.12, probeOnly: true },
+    // Une longue lueur blanche à hauteur d'épaule : la ligne de lumière du flanc.
+    { size: [7.4, 0.45], at: [0, 1.05, D / 2 - 0.07], facing: '-z', color: 'bar', gain: 6, probeOnly: true },
+    { size: [4.6, 2.8], at: [RIGHT - 0.06, 1.1, 1.1], facing: '-x', color: 'right', gain: 1.2, probeOnly: true },
   ],
   panels: [
     { name: 'placeholder_ecran', texture: 'ecran', size: [1.45, 0.82], at: [2.25, 1.5, BACK + 0.405], facing: '+z', glow: 2.6 },

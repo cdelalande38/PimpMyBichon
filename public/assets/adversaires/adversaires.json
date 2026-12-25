@@ -50,6 +50,13 @@
       "phrase": "Là où la route s’arrête, il met les gaz.",
       "vehicule": "quatre-quatre",
       "couleur": "#d98a2b"
+    },
+    {
+      "id": "nono",
+      "nom": "Nono Gomina",
+      "phrase": "Le peigne dans la poche, le V8 au grand air.",
+      "vehicule": "hot-rod",
+      "couleur": "#2f6b4f"
     }
   ],
   "niveaux": [

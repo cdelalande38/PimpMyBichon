@@ -16,6 +16,8 @@ import {
   Group,
   Mesh,
   MeshPhysicalMaterial,
+  ShaderChunk,
+  Vector3,
   type Camera,
   type Material,
   type Object3D,
@@ -26,6 +28,7 @@ import {
 } from 'three';
 import { FINISHES, type Finish } from '../data/finishes.ts';
 import type { CutDitherProgram } from './cutDither.ts';
+import { shoulder } from './metal.ts';
 
 /** Couleur d'un métal nu, vers laquelle tire une finition peu teintée (chrome, fond de candy). */
 const BARE_METAL = new Color('#e4e6ea');
@@ -39,6 +42,10 @@ interface PaintUniforms {
   pmbCandyColor: { value: Color };
   pmbFlip: { value: number };
   pmbFlipColor: { value: Color };
+  pmbRoomMin: { value: Vector3 };
+  pmbRoomMax: { value: Vector3 };
+  pmbRoomProbe: { value: Vector3 };
+  pmbRoomTall: { value: number };
 }
 
 function createUniforms(): PaintUniforms {
@@ -51,6 +58,10 @@ function createUniforms(): PaintUniforms {
     pmbCandyColor: { value: new Color(1, 1, 1) },
     pmbFlip: { value: 0 },
     pmbFlipColor: { value: new Color(1, 1, 1) },
+    pmbRoomMin: { value: new Vector3() },
+    pmbRoomMax: { value: new Vector3() },
+    pmbRoomProbe: { value: new Vector3() },
+    pmbRoomTall: { value: 1 },
   };
 }
 
@@ -158,6 +169,10 @@ vec3 pmbPeelCell = vPmbWorldScaleLocal * 55.0;
 float pmbPeelFootprint = max( length( dFdx( pmbPeelCell ) ), length( dFdy( pmbPeelCell ) ) );
 float pmbPeelSeen = 1.0 - smoothstep( 0.35, 1.0, pmbPeelFootprint );
 #ifdef USE_CLEARCOAT
+#ifdef PMB_ROOM
+  // Au garage, un néon fin se lit dans les flancs : la même ondulation le dessinait en zigzag.
+  pmbPeelSeen *= 0.25;
+#endif
   clearcoatNormal = normalize( clearcoatNormal + ( viewMatrix * vec4( pmbNoise3( pmbPeelCell ), 0.0 ) ).xyz * pmbPeel * 0.016 * pmbPeelSeen );
 #endif
 `;
@@ -177,34 +192,105 @@ const FRAGMENT_CANDY = /* glsl */ `
 // global. Ici seule la réflexion de la sonde suit la finition de la pièce.
 // Le gain est comprimé pour conserver la teinte sous les enseignes et les LED.
 float pmbGain = sqrt( max( 0.0, pmbReflectionGain ) );
+#if defined( PMB_ROOM ) && ! defined( USE_CLEARCOAT )
+  // Un chrome renvoie la pièce telle qu'elle est : le noir y reste noir. Coloré, il lui faut plus de
+  // lumière pour que sa teinte se lise.
+  pmbGain = mix( min( pmbGain, 1.2 ), 1.3 * pmbGain, pmbVifNu );
+#endif
 outgoingLight += reflectedLight.indirectSpecular * ( pmbGain - 1.0 );
 // Un flanc incliné vers le sol reçoit moins de lumière diffuse que l'épaule
 // tournée vers le ciel. Conserver les reflets directs, y compris sur le blanc.
 float pmbVersCiel = (geometryNormal * mat3(viewMatrix)).y;
 float pmbBas = 1.0 - smoothstep(-0.21, 0.26, pmbVersCiel);
-outgoingLight -= totalDiffuse * (0.4 * pmbBas);
+#ifdef PMB_ROOM
+  // Au garage, la lumière tombe des rampes : le flanc s'assombrit en tournant vers le sol et en
+  // descendant vers lui. Une caisse blanche ou satinée, même à panneaux plats, garde son volume.
+  // Une teinte claire, vite au bout de l'échelle, en demande davantage.
+  float pmbHaut = smoothstep( 0.0, pmbRoomTall, pmbRoomAt().y );
+  float pmbClair = smoothstep( 0.3, 0.9, dot( diffuseColor.rgb, vec3( 1.0 / 3.0 ) ) );
+  outgoingLight -= totalDiffuse * ( 1.0 - ( 1.0 - 0.48 * ( 1.0 - smoothstep( -0.45, 0.95, pmbVersCiel ) ) ) * mix( mix( 0.75, 0.22, pmbClair ), 1.0, pmbHaut ) );
+#else
+  outgoingLight -= totalDiffuse * (0.4 * pmbBas);
+#endif
 #ifdef USE_CLEARCOAT
   clearcoatSpecularIndirect *= pmbGain;
 #endif
 float pmbNV = saturate( dot( geometryNormal, geometryViewDir ) );
 vec3 pmbAbsorb = pow( max( pmbCandyColor, vec3( 1e-3 ) ), vec3( 0.8 + 0.6 / max( pmbNV, 0.2 ) ) );
 outgoingLight *= mix( vec3( 1.0 ), pmbAbsorb, pmbCandy );
+#ifndef USE_CLEARCOAT
+// Sans vernis (chrome, mat), le genou se pose ici : une rampe reflétée noyait toute la caisse.
+${shoulder(0.6, 1.1)}
+#endif
 `;
 
 // Fresnel marqué : le vernis renvoie davantage l'environnement au ras de la caisse.
 const FRAGMENT_FRESNEL = /* glsl */ `
 outgoingLight += clearcoatSpecularIndirect * material.clearcoat * pmbFresnel * pow( 1.0 - dotNVcc, 3.0 );
 // Genou doux avant le bloom. Le pic d'une lampe conserve ses proportions RVB.
-float pmbPeak = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) );
-outgoingLight /= 1.0 + 0.33 * max( 0.0, pmbPeak - 0.8 );
+${shoulder(0.8, 1.3)}`;
+
+// Reflets à leur place dans la pièce (au garage seulement, `setRoom`). La sonde est prise au milieu du
+// véhicule ; lue telle quelle, elle suppose tout à l'infini, et un flanc plat ne montrait qu'une seule
+// couleur. Le rayon réfléchi va jusqu'au mur, au sol ou au plafond de la pièce, et l'on lit la sonde
+// vers ce point : le bleu passe par le nez, le rouge par la poupe, et les rampes filent quand on tourne.
+const ROOM_PARS = /* glsl */ `
+#ifdef PMB_ROOM
+uniform vec3 pmbRoomMin;
+uniform vec3 pmbRoomMax;
+uniform vec3 pmbRoomProbe;
+uniform float pmbRoomTall;
+vec3 pmbRoomAt() {
+  return cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz;
+}
+vec3 pmbRoomDirection( vec3 direction ) {
+  vec3 at = pmbRoomAt();
+  vec3 ways = max( ( pmbRoomMax - at ) / direction, ( pmbRoomMin - at ) / direction );
+  return at + direction * max( 0.0, min( ways.x, min( ways.y, ways.z ) ) ) - pmbRoomProbe;
+}
+#endif
+`;
+const ROOM_READ = 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );';
+const ROOM_SAMPLE = /* glsl */ `
+#ifdef PMB_ROOM
+reflectVec = pmbRoomDirection( reflectVec );
+#endif
+${ROOM_READ}
+`;
+// La couche colorée (métal, candy, chrome) reçoit la lumière de la pièce pâlie : sous un néon bleu, un
+// rouge filtré par sa propre teinte virait au bleu ou au noir. Le vernis garde
+// les couleurs du lieu, à moitié éteintes (ramenées à leur luminance : un voile bleu pèse alors peu) ;
+// celui du candy, teinté lui aussi, en garde moins encore.
+const FRAGMENT_LIGHT = /* glsl */ `
+#ifdef PMB_ROOM
+vec3 pmbTon = diffuseColor.rgb * mix( vec3( 1.0 ), pmbCandyColor, pmbCandy );
+float pmbVif = 1.0 - min( pmbTon.r, min( pmbTon.g, pmbTon.b ) ) / max( max( pmbTon.r, max( pmbTon.g, pmbTon.b ) ), 1e-3 );
+radiance = mix( vec3( dot( radiance, vec3( 1.0 / 3.0 ) ) ), radiance, mix( 0.5, 0.1, pmbVif ) );
+#ifdef USE_CLEARCOAT
+float pmbFond = 0.55 * pmbCandy;
+#else
+// Le mat, sans vernis lui aussi, n'est pas concerné.
+float pmbVifNu = pmbVif * metalnessFactor;
+float pmbFond = 0.05 * pmbVifNu;
+// L'étalonnage de l'image tire les tons sombres vers le bleu : un chrome violet passait pour indigo.
+radiance *= mix( vec3( 1.0 ), vec3( 1.4, 1.0, 0.85 ), pmbVifNu );
+#endif
+// Candy et chrome coloré : le fond ramasse la lumière de tous côtés. Face à un mur sombre, la teinte reste là.
+radiance = max( radiance, vec3( dot( iblIrradiance, vec3( RECIPROCAL_PI / 3.0 ) ) * pmbFond ) );
+#ifdef USE_CLEARCOAT
+clearcoatRadiance = mix( vec3( luminance( clearcoatRadiance ) ), clearcoatRadiance, mix( 0.8, 0.4, pmbCandy ) );
+#endif
+#endif
 `;
 
 const ANCHORS = {
+  environment: '#include <envmap_physical_pars_fragment>',
   vertexPars: '#include <common>',
   vertexMain: '#include <project_vertex>',
   fragmentPars: '#include <common>',
   surface: '#include <clearcoat_normal_fragment_maps>',
   material: '#include <lights_physical_fragment>',
+  light: '#include <lights_fragment_maps>',
   candy: 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;',
   fresnel:
     'outgoingLight = outgoingLight * ( 1.0 - material.clearcoat * Fcc ) + ( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat;',
@@ -222,10 +308,37 @@ export function patchPaintShader(shader: Pick<WebGLProgramParametersWithUniforms
   let fragment = insertAfter(shader.fragmentShader, ANCHORS.fragmentPars, FRAGMENT_PARS);
   fragment = insertAfter(fragment, ANCHORS.surface, FRAGMENT_SURFACE);
   fragment = insertAfter(fragment, ANCHORS.material, FRAGMENT_MATERIAL);
+  fragment = insertAfter(fragment, ANCHORS.light, FRAGMENT_LIGHT);
   fragment = insertAfter(fragment, ANCHORS.candy, FRAGMENT_CANDY);
   fragment = insertAfter(fragment, ANCHORS.fresnel, FRAGMENT_FRESNEL);
+  if (!fragment.includes(ANCHORS.environment) || !ShaderChunk.envmap_physical_pars_fragment.includes(ROOM_READ)) throw new Error('Peinture : lecture de la sonde introuvable');
+  fragment = fragment.replace(
+    ANCHORS.environment,
+    ROOM_PARS + ShaderChunk.envmap_physical_pars_fragment.replace(ROOM_READ, ROOM_SAMPLE),
+  );
   shader.vertexShader = vertex;
   shader.fragmentShader = fragment;
+}
+
+/** Pièce où se lisent les reflets : ses bornes et la position de la sonde, en mètres. */
+export interface Room {
+  min: readonly [number, number, number];
+  max: readonly [number, number, number];
+  probe: readonly [number, number, number];
+}
+
+/**
+ * Reflets à leur place dans `room`, flanc ombré du toit au sol pour un véhicule haut de `height` mètres :
+ * une variante de programme de plus, à poser avant la première image.
+ */
+export function setRoom(material: MeshPhysicalMaterial, room: Room, height: number): void {
+  const uniforms = uniformsOf(material);
+  uniforms.pmbRoomMin.value.set(...room.min);
+  uniforms.pmbRoomMax.value.set(...room.max);
+  uniforms.pmbRoomProbe.value.set(...room.probe);
+  uniforms.pmbRoomTall.value = height;
+  material.defines = { ...material.defines, PMB_ROOM: '' };
+  material.needsUpdate = true;
 }
 
 function uniformsOf(material: MeshPhysicalMaterial): PaintUniforms {
@@ -303,6 +416,8 @@ export function paintWitnesses(root: Object3D, paints: readonly MeshPhysicalMate
     for (const item of variants) {
       const material = createPaintMaterial(paint);
       applyPaint(material, '#808080', item);
+      // Même variante que la zone : sinon le témoin préparerait un programme que rien n'utilise.
+      if (paint.defines?.PMB_ROOM !== undefined) material.defines = { ...material.defines, PMB_ROOM: '' };
       group.add(new Mesh(geometry, material));
       materials.push(material);
     }

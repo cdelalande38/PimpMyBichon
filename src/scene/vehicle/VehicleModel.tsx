@@ -35,7 +35,8 @@ import { modelUrl } from '../../data/vehicles.ts';
 import type { Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { primeCutDither, programsReady, type CutDitherProgram } from '../../render/cutDither.ts';
 import { gouttes } from '../../render/gouttes.ts';
-import { applyPaint, createPaintMaterial, paintWitnessPrograms, paintWitnesses, warmPaintPrograms } from '../../render/paint.ts';
+import { softenMetal } from '../../render/metal.ts';
+import { applyPaint, createPaintMaterial, paintWitnessPrograms, paintWitnesses, setRoom, warmPaintPrograms, type Room } from '../../render/paint.ts';
 import { precompileSeen } from '../../render/ReflectionProbe.tsx';
 import { useRenderStats } from '../../render/renderStats.ts';
 import { shadowSize, VehicleShadowRig } from '../../render/vehicleShadow.ts';
@@ -356,6 +357,7 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
     material.roughness = role.roughness;
     material.envMapIntensity = role.envMapIntensity;
     if (role.emissive) makeLamp(material, role.emissive.color, role.emissive.intensity);
+    if (role.metalness === 1) softenMetal(material);
   }
 
   // 4. Vitrages et optiques d'un modèle adapté.
@@ -668,9 +670,11 @@ interface VehicleModelProps {
   onMeasured: (id: string, measure: VehicleMeasure) => void;
   /** Part du reflet de l'environnement propre à la carrosserie, selon l'ambiance. */
   bodyEnv: number;
+  /** Pièce où se lisent les reflets de la peinture. */
+  room: Room;
 }
 
-export function VehicleModel({ vehicle, onMeasured, bodyEnv }: VehicleModelProps) {
+export function VehicleModel({ vehicle, onMeasured, bodyEnv, room }: VehicleModelProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const url = modelUrl(vehicle);
@@ -681,7 +685,11 @@ export function VehicleModel({ vehicle, onMeasured, bodyEnv }: VehicleModelProps
     mounted.set(url, (mounted.get(url) ?? 0) + 1);
     return () => releaseModel(url, gltf);
   }, [url, gltf]);
-  const prepared = useMemo(() => prepare(gltf.scene, vehicle), [gltf, vehicle]);
+  const prepared = useMemo(() => {
+    const made = prepare(gltf.scene, vehicle);
+    for (const paint of made.paints) setRoom(paint, room, made.height);
+    return made;
+  }, [gltf, vehicle, room]);
   useEffect(() => () => disposePrepared(prepared), [prepared]);
 
   // Peintures du store : chaque changement repeint, sans recharger le modèle.
@@ -701,7 +709,7 @@ export function VehicleModel({ vehicle, onMeasured, bodyEnv }: VehicleModelProps
   // Phares du build : lueur et glace des optiques, feux arrière (src/scene/vehicle/phares.ts).
   useVehicleLights(prepared.root, vehicle, { cloneRear: true, stageClass: 'stage', invalidate });
   // Pièces montées (aileron…) du build, sur la caisse (src/scene/vehicle/pieces.ts).
-  const pieces = usePieces(prepared, vehicle, invalidate, bodyEnv, { preload: true });
+  const pieces = usePieces(prepared, vehicle, invalidate, bodyEnv, { preload: true, room });
   // Finition des sorties d'échappement du build (./echappement.ts).
   useFinitionEchappement(prepared.root, vehicle, invalidate);
   // Retour de flammes au garage, au lâcher d'un coup de gaz (Mécanique · Échappement, ligne libre).

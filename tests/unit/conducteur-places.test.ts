@@ -55,7 +55,7 @@ function surfaceBelow(model: Object3D, p: Vector3, keep: (object: Object3D) => b
 }
 
 describe('le conducteur en voiture', () => {
-  for (const id of ['cox', 'van', 'buggy', 'quatre-quatre']) {
+  for (const id of ['cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod']) {
     const vehicle = manifest(id);
     const steering = resolveInterior(vehicle, { paints: {} })?.steering?.id ?? 'sport';
     for (const seat of SEATS) {

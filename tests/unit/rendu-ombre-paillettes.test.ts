@@ -46,8 +46,8 @@ describe('ombre de contact : plan, halo, libération', () => {
     expect((moto.depth - 0.8) / 2).toBeCloseTo(VEHICLE_SHADOW.margin);
     expect((moto.width - 2.2) / 2).toBeGreaterThanOrEqual(VEHICLE_SHADOW.margin - 1e-9);
     // Véhicule long : 2,5 × demi-longueur l'emporte, comme avant.
-    const long = shadowSize({ halfLength: 3, halfWidth: 1, height: 2 });
-    expect(long.width).toBe(3 * VEHICLE_SHADOW.spread[0]);
+    const long = shadowSize({ halfLength: 4, halfWidth: 1, height: 2 });
+    expect(long.width).toBe(4 * VEHICLE_SHADOW.spread[0]);
     // Le halo tient dans le plan : sa portée (deux flous, le second de moitié) reste sous le bord.
     expect(VEHICLE_SHADOW.halo.radius * 1.5).toBeLessThan(VEHICLE_SHADOW.margin + 1e-9);
   });
@@ -59,26 +59,29 @@ describe('ombre de contact : plan, halo, libération', () => {
     world.add(rig.root);
     const { gl, passes } = recorder();
     rig.render(gl, vehicle, world);
-    // Profondeur, quatre flous du cœur, quatre du halo, réunion.
-    expect(passes).toHaveLength(10);
+    // Profondeur, tache d'appui et ses deux flous, quatre flous du cœur, quatre du halo, réunion.
+    expect(passes).toHaveLength(13);
+    const { contact } = VEHICLE_SHADOW;
+    expect(passes.slice(1, 4).every((pass) => pass.target?.width === contact.resolution)).toBe(true);
+    expect(passes[2]?.h).toBeCloseTo(contact.radius / 4 / size.width);
     const { radius, resolution, strength } = VEHICLE_SHADOW.halo;
-    const halo = passes.slice(5, 9);
+    const halo = passes.slice(8, 12);
     expect(halo[0]?.h).toBeCloseTo(radius / 4 / size.width);
     expect(halo[1]?.v).toBeCloseTo(radius / 4 / size.depth);
     expect(halo[2]?.h).toBeCloseTo(radius / 8 / size.width);
     expect(halo.every((pass) => pass.target?.width === resolution && pass.target.height === resolution)).toBe(true);
-    const combine = passes[9]!;
+    const combine = passes[12]!;
     expect(combine.strength).toBe(strength);
     expect(combine.target?.width).toBe(VEHICLE_SHADOW.resolution);
     expect((rig.plane.material as unknown as { map: unknown }).map).toBe(combine.target?.texture);
     rig.dispose();
   });
 
-  it('libérée au démontage : chaque cible, le plan et les quatre matériaux, une fois chacun', () => {
+  it('libérée au démontage : chaque cible, le plan et les matériaux, une fois chacun', () => {
     const rig = new VehicleShadowRig(shadowSize({ halfLength: 2, halfWidth: 1, height: 1.4 }));
     const counts = new Map<string, number>();
     const internals = rig as unknown as Record<string, { addEventListener: (type: 'dispose', listener: () => void) => void }>;
-    const keys = ['target', 'blurTarget', 'output', 'haloTarget', 'haloBlurTarget', 'geometry', 'depth', 'horizontal', 'vertical', 'combine', 'planeMaterial'];
+    const keys = ['target', 'blurTarget', 'output', 'haloTarget', 'haloBlurTarget', 'contactTarget', 'contactBlurTarget', 'geometry', 'depth', 'horizontal', 'vertical', 'contact', 'combine', 'planeMaterial'];
     for (const key of keys) internals[key]!.addEventListener('dispose', () => counts.set(key, (counts.get(key) ?? 0) + 1));
     rig.dispose();
     expect([...counts.keys()].sort()).toEqual([...keys].sort());

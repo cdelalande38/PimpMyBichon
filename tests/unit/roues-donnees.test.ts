@@ -23,7 +23,7 @@ import { rimFile as toolRimFile, tireFile as toolTireFile } from '../../tools/ve
 import { sanitizeBuilds, useBuilds } from '../../src/state/builds.ts';
 
 const byId = (id: string) => VEHICLES.find((vehicle) => vehicle.id === id) as VehicleManifest;
-const substitutes = ['cox', 'buggy', 'van', 'quatre-quatre', 'bobber', 'sportive'];
+const substitutes = ['cox', 'buggy', 'van', 'quatre-quatre', 'hot-rod', 'bobber', 'sportive'];
 
 describe('catalogue des roues partagées', () => {
   it('six dessins de jantes pour les voitures, trois pour les motos, quatre pneus', () => {

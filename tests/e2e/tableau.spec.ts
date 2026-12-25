@@ -54,7 +54,7 @@ async function lire(page: Page): Promise<{ ecran: number; tableau: number }> {
   }, DRIVE_STAGE_CLASS);
 }
 
-for (const vehicle of ['concept', 'cox', 'buggy', 'van', 'quatre-quatre']) {
+for (const vehicle of ['concept', 'cox', 'buggy', 'van', 'quatre-quatre', 'hot-rod']) {
   test(`sortie de nuit : le tableau de bord suit le compteur (${vehicle})`, async ({ page }) => {
     test.setTimeout(600_000);
     const dir = process.env.PMB_CAPTURES ?? resolve('captures', 'vague-p-tableau');

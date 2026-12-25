@@ -123,7 +123,7 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
     const dock = page.locator('footer.dock');
     const adversaires = dock.getByRole('group', { name: 'Adversaire' });
     const niveaux = dock.getByRole('group', { name: 'Difficulté' });
-    await expect(adversaires.getByRole('button')).toHaveCount(7);
+    await expect(adversaires.getByRole('button')).toHaveCount(8);
     await expect(niveaux.getByRole('button')).toHaveCount(3);
     await expect(adversaires.locator('small', { hasText: 'à ta mesure' })).toHaveCount(1);
     const sortir = dock.getByRole('button', { name: 'Jouer', exact: true });

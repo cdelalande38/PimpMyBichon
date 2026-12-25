@@ -11,6 +11,7 @@ import { finitionDe, POSTE_ECHAPPEMENT, type FinitionEchappement } from '../../d
 import type { FinishId } from '../../data/finishes.ts';
 import { materialRole } from '../../data/materialRoles.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
+import { softenMetal } from '../../render/metal.ts';
 import { useBuilds } from '../../state/builds.ts';
 
 /** Nom de la matière propre aux pièces de métal des sorties. */
@@ -44,6 +45,7 @@ export function monterEmbouts(caisse: Object3D, spec: VehicleManifest['exhaust']
   };
   const acier = new MeshStandardMaterial({ name: MATIERE_SORTIE });
   poserFinition([acier], finitionDe(undefined));
+  softenMetal(acier);
   surface([[1.13, -2.6], [1.13, -0.46], [1.17, -0.4], [1.17, -0.13], [1.14, -0.03], [1.1, 0], [1.03, 0], [1, -0.04], [1, -0.15]], acier);
   const suie = new MeshStandardMaterial({ name: 'gorge_sortie', color: 0x101116, metalness: 0.12, roughness: 0.87 });
   // Le conduit plus étroit remonte sous le plancher. Les deux faces du fond se rejoignent sur
@@ -71,6 +73,7 @@ export function separerEchappement(scene: Object3D, vehicle: Pick<VehicleManifes
     if (!copy) {
       copy = material.clone();
       copy.name = MATIERE_SORTIE;
+      softenMetal(copy);
       copies.set(material, copy);
       owned.push(copy);
     }

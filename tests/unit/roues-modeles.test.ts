@@ -105,6 +105,7 @@ describe('budgets du véhicule complet (§ 8), roues les plus lourdes posées', 
     ['buggy', 'car', 4],
     ['van', 'car', 4],
     ['quatre-quatre', 'car', 4],
+    ['hot-rod', 'car', 4],
     ['bobber', 'bike', 2],
     ['sportive', 'bike', 2],
   ] as const)('%s', async (id, kind, anchors) => {

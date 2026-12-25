@@ -62,8 +62,8 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(posteCapot(car('cox'))?.mount.lid).toBe('capot_moteur');
     expect(posteCapot(car('cox'))?.mount.carries).toEqual(['aileron']);
     for (const id of ['concept', 'bobber', 'sportive']) expect(moteurPose(car(id))).toBeNull();
-    // Le buggy n'a pas de capot moteur : son moteur est à l'air libre, toujours posé.
-    expect(moteurPose(car('buggy'))?.pose.apparent).toBe(true);
+    // Le buggy et le hot rod n'ont pas de capot moteur : leur moteur est à l'air libre, toujours posé.
+    for (const id of ['buggy', 'hot-rod']) expect(moteurPose(car(id))?.pose.apparent, id).toBe(true);
     const posed = moteurPose(car('cox'));
     expect(posed?.famille.id).toBe('quatre-a-plat');
     expect(posed?.pose).toEqual({ position: [-1.6, -0.21, 0], yaw: 0, scale: 0.84, apparent: false });

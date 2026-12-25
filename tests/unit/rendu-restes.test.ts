@@ -425,13 +425,13 @@ describe('ombre du véhicule (revue d, D1 et m5)', () => {
     depth?.scene?.traverse((object) => drawn.push(object));
     expect(drawn).not.toContain(quad);
     expect(drawn.filter((object) => object instanceof Mesh)).toHaveLength(2);
-    // Le cœur : deux flous (horizontal puis vertical), deux fois (drei, `smooth`), rendus dans la
+    // La tache d'appui et ses deux flous. Le cœur : deux flous (horizontal puis vertical), deux fois (drei, `smooth`), rendus dans la
     // cible de profondeur. Puis le halo (deux fois deux flous larges) et la réunion des deux.
-    expect(passes).toHaveLength(9);
+    expect(passes).toHaveLength(12);
     expect(passes.every((call) => call.kind === 'render')).toBe(true);
-    const blurs = passes.slice(0, 4);
+    const blurs = passes.slice(3, 7);
     expect(blurs[3]?.target).toBe(first?.target);
-    const output = passes[8]?.target;
+    const output = passes[11]?.target;
     expect(output).not.toBe(first?.target);
     expect((rig.plane.material as unknown as { map: unknown }).map).toBe(output?.texture);
     expect(bound()).toBeNull();
@@ -444,10 +444,10 @@ describe('ombre du véhicule (revue d, D1 et m5)', () => {
     rig.dispose();
   });
 
-  it('même flou et même opacité que l’ancien appel à ContactShadows ; plan élargi pour le halo', () => {
-    expect(VEHICLE_SHADOW).toMatchObject({ spread: [2.5, 3], blur: 2.2, opacity: 0.8, resolution: 512, smooth: true });
+  it('même flou que l’ancien appel à ContactShadows, un peu plus sombre ; plan élargi pour le halo', () => {
+    expect(VEHICLE_SHADOW).toMatchObject({ spread: [2.5, 3], blur: 2.2, opacity: 0.88, resolution: 512, smooth: true });
     const size = shadowSize({ halfLength: 2.2, halfWidth: 0.9, height: 1.45 });
-    // Les facteurs de drei laissaient 0,55 m devant et 0,45 m sur le côté : le bord passe à 0,7 m.
+    // Les facteurs de drei laissaient 0,55 m devant et 0,45 m sur le côté : le bord passe à 0,95 m.
     expect(size.width).toBeCloseTo(2 * (2.2 + VEHICLE_SHADOW.margin));
     expect(size.depth).toBeCloseTo(2 * (0.9 + VEHICLE_SHADOW.margin));
     expect(size.far).toBe(1.45);
@@ -462,17 +462,17 @@ describe('ombre du véhicule (revue d, D1 et m5)', () => {
       size.far,
     ]);
     const material = rig.plane.material as unknown as { transparent: boolean; opacity: number; depthWrite: boolean };
-    expect(material).toMatchObject({ transparent: true, opacity: 0.8, depthWrite: false });
+    expect(material).toMatchObject({ transparent: true, opacity: 0.88, depthWrite: false });
     // Profondeur testée : la surface la plus proche du sol, quel que soit l'ordre de dessin.
     const depth = (rig as unknown as { depth: { depthTest: boolean; depthWrite: boolean } }).depth;
     expect(depth).toMatchObject({ depthTest: true, depthWrite: true });
     rig.dispose();
   });
 
-  it('libère ses cinq cibles, son plan et ses matériaux au démontage', () => {
+  it('libère ses cibles, son plan et ses matériaux au démontage', () => {
     const rig = new VehicleShadowRig(shadowSize({ halfLength: 2, halfWidth: 1, height: 1.4 }));
     const internals = rig as unknown as Record<string, { addEventListener: (type: 'dispose', listener: () => void) => void }>;
-    const keys = ['target', 'blurTarget', 'output', 'haloTarget', 'haloBlurTarget', 'geometry', 'depth', 'horizontal', 'vertical', 'combine', 'planeMaterial'];
+    const keys = ['target', 'blurTarget', 'output', 'haloTarget', 'haloBlurTarget', 'contactTarget', 'contactBlurTarget', 'geometry', 'depth', 'horizontal', 'vertical', 'contact', 'combine', 'planeMaterial'];
     const owned = keys.map((key) => internals[key]!);
     expect(owned.every(Boolean)).toBe(true);
     const disposed = watchDispose(owned);

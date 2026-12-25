@@ -89,7 +89,7 @@ export function eclairageMur(mur: Mur, layout: GarageLayout, meubles: readonly B
     // Le centre d'une tache lumineuse descend depuis la source ; son
     // ouverture augmente avec la distance, son intensité décroît.
     const sources = layout.halos
-      .filter((h) => h.facing === mur)
+      .filter((h) => h.facing === mur && !h.probeOnly)
       .map((h) => ({
         x: abscisse(h.at),
         y: h.at[1],

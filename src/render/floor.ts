@@ -101,9 +101,21 @@ varying vec4 vPmbReflCoord;
 #endif`;
 
 const FRAGMENT_BODY = /* glsl */ `
+// Les lampes ponctuelles du calcul ne sont pas des objets de la pièce : leur point blanc sur le
+// carrelage ne correspondait à rien. Les reflets du sol viennent de la scène. Le plafond, qui partage
+// ce nuanceur, garde ses lueurs.
+if ( vPmbWorld.y < 1.0 ) outgoingLight -= reflectedLight.directSpecular;
 #ifdef PMB_REFLECTION
 {
   vec2 pmbUv = vPmbReflCoord.xy / vPmbReflCoord.w;
+  float pmbPoli = 1.0;
+#ifdef USE_ROUGHNESSMAP
+  // Des carreaux posés un à un (2 × 2 par motif) : à peine de travers et pas tous aussi polis, le reflet
+  // se casse à chaque joint. D'un seul tenant, le sol faisait plaque de plastique.
+  vec3 pmbCarreau = fract( sin( dot( floor( vRoughnessMapUv * 2.0 ), vec2( 12.99, 78.23 ) ) ) * vec3( 4375.85, 2800.18, 5084.94 ) );
+  pmbUv += ( pmbCarreau.xy - 0.5 ) * vec2( 0.012, 0.01 );
+  pmbPoli = 0.78 + 0.44 * pmbCarreau.z;
+#endif
   // Quatre lectures comme auparavant. Les trois premières répartissent
   // le reflet net sur un triangle étiré, centré sur l'échantillon. Le
   // tampon flou est déjà filtré verticalement par PlanarReflection.
@@ -119,7 +131,7 @@ const FRAGMENT_BODY = /* glsl */ `
   vec3 pmbRefl = mix( pmbSharp, pmbSoft, pmbBlur );
   float pmbNdV = saturate( dot( normal, normalize( vViewPosition ) ) );
   float pmbFresnel = 0.04 + 0.96 * pow( 1.0 - pmbNdV, 5.0 );
-  outgoingLight += pmbRefl * pmbReflectionStrength * ( 1.0 - smoothstep( 0.04, 0.29, roughnessFactor ) ) * mix( 0.27, 0.90, pmbFresnel );
+  outgoingLight += pmbRefl * pmbReflectionStrength * ( 1.0 - smoothstep( 0.04, 0.29, roughnessFactor ) ) * mix( 0.27, 0.90, pmbFresnel ) * pmbPoli;
 }
 #endif
 {

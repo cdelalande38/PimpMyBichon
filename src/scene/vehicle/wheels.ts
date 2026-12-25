@@ -15,6 +15,7 @@ import { create } from 'zustand';
 import { MATERIAL_ROLES } from '../../data/materialRoles.ts';
 import type { VehicleManifest, VehiclePoint } from '../../data/vehicleTypes.ts';
 import { ORIGINE, outerRadius, rimFile, rimRadius, tireFile, WHEEL_CATALOGUE, WHEELS_DIR, wheelKind, type AxleWheel, type ResolvedWheels, type WheelReference } from '../../data/wheels.ts';
+import { softenMetal } from '../../render/metal.ts';
 
 /** Ancre d'une roue dans le repère du véhicule posé (nœud roue_* du modèle, rangé à part de la caisse). */
 export interface WheelAnchor {
@@ -68,6 +69,7 @@ function roleMaterial(name: string): MeshStandardMaterial {
     material = new MeshStandardMaterial({ color: role?.color ?? '#121214', metalness: role?.metalness ?? 0, roughness: role?.roughness ?? 0.6 });
     material.envMapIntensity = role?.envMapIntensity ?? 1;
     material.name = id;
+    if (role?.metalness === 1) softenMetal(material);
     roleMaterials.set(id, material);
   }
   return material;

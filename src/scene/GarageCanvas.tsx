@@ -34,6 +34,7 @@ import { frontFromTurn } from '../render/photo/framing.ts';
 import { PhotoDirector } from '../render/photo/PhotoDirector.tsx';
 import { photoPlan } from '../render/photo/plan.ts';
 import { PostChain } from '../render/PostChain.tsx';
+import type { Room } from '../render/paint.ts';
 import { QUALITY_PROFILES, resolveQuality, type QualityLevel, type QualityProfile } from '../render/quality.ts';
 import { ReflectionProbe } from '../render/ReflectionProbe.tsx';
 import { useRenderStats, type RenderStatsState } from '../render/renderStats.ts';
@@ -90,6 +91,12 @@ import { bodyPoint, STILL_BODY, useBodyPose } from './vehicle/wheels.ts';
 
 /** Angle vertical borné de l'orbite (src/data/garage.ts). */
 const { minPolar: MIN_POLAR, maxPolar: MAX_POLAR } = GARAGE.orbit;
+/** La pièce, telle que la peinture y lit ses reflets (src/render/paint.ts, setRoom). */
+const ROOM: Room = {
+  min: [-GARAGE.room.width / 2, 0, -GARAGE.room.depth / 2],
+  max: [GARAGE.room.width / 2, GARAGE.room.height, GARAGE.room.depth / 2],
+  probe: GARAGE.probe,
+};
 const POLAR_RANGE = { min: MIN_POLAR, max: MAX_POLAR } as const;
 /** Plan proche de l'atelier (la vue intérieure le rapproche). */
 const NEAR = 0.1;
@@ -919,7 +926,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
         {buildsRead && present !== false && (
           <SceneBoundary key={`${vehicle.id}:${attempt}`} onFail={onFail}>
             <Suspense fallback={null}>
-              <VehicleModel vehicle={vehicle} onMeasured={onMeasured} bodyEnv={ambiance.bodyEnv} />
+              <VehicleModel vehicle={vehicle} onMeasured={onMeasured} bodyEnv={ambiance.bodyEnv} room={ROOM} />
             </Suspense>
           </SceneBoundary>
         )}

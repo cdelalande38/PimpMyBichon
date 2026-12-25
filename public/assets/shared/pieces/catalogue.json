@@ -7,7 +7,7 @@
     {
       "id": "aileron",
       "label": "Aileron",
-      "absent": "n’a pas de place pour un aileron : sur une moto, c’est toi qui fends l’air.",
+      "absent": "n’a pas de place pour un aileron : ici, c’est toi qui fends l’air.",
       "colorLabel": "Couleur de l’aileron",
       "none": { "id": "aucun", "label": "Sans aileron", "hint": "La ligne d’origine", "phrase": "sans aileron" },
       "reference": { "width": 1.2, "feet": 0.3 },
