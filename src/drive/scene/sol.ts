@@ -478,6 +478,14 @@ ${PISTE_BORD}
       float dalle = smoothstep( 0.46, 0.54, pmbNoise( q * 0.021 + 4.1 ) );
       vec3 sol = lum * mix( 1.3, 1.75, pmbJour ) * mix( vec3( 0.95, 0.95, 0.98 ) * gres, vec3( 1.16, 1.07, 0.92 ) * ( 0.5 + d.b ), dalle );
       sol *= ( 0.8 + 0.4 * g.b ) * ( 0.8 + 0.4 * macro );
+      // Trame des places, ce qui se lit depuis la route : panneaux de sept mètres plus ou moins usés, cernés d'un rang clair ;
+      // rien sur un talus, où elle se déformerait.
+      float plat = smoothstep( 0.965, 0.99, up );
+      vec2 k = r / 7.0;
+      vec2 kw = fwidth( k );
+      float rang = 1.0 - pmbBox( fract( k.x ), 0.055, 0.945, kw.x ) * pmbBox( fract( k.y ), 0.055, 0.945, kw.y );
+      sol *= mix( 1.0, 0.7 + 0.5 * pmbHash( floor( k ) ), plat );
+      sol = mix( sol, lum * mix( 1.7, 2.35, pmbJour ) * vec3( 1.1, 1.05, 0.95 ) * ( 0.7 + 0.6 * d.b ), 0.65 * rang * plat );
       sol = mix( sol, lum * vec3( 2.1, 2.0, 1.8 ), pmbBox( rive, -1.0, 0.24, px ) * net );
       diffuseColor.rgb = mix( diffuseColor.rgb, sol, paveM );
       t.xy = mix( t.xy, mix( vec2( 0.5 ), d.xy, dalle ), paveM );

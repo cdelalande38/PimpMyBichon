@@ -46,6 +46,7 @@ Dernière mise à jour le 25 décembre 2026.
 - **Rodéo** : passé la ligne, chacun garde sa voie. Sur la neige à Pise, le van coupait celle de l'adversaire en rejoignant sa trajectoire de virage ; mesuré sur les 18 lignes droites, sept véhicules et trois météos, plus aucun contact.
 - **Écran « Jouer » en paysage** : avec onze lieux, « matheysin » se coupait au milieu du mot et la tuile « Balade » sortait de l'écran. Tout tient, vu en 740 × 360, 844 × 390, 915 × 412, 390 × 844 et 1 440 × 810.
 - **Pavés de Rome** : à dix mètres devant la voiture, la rue virait à l'enrobé uni. Au loin, les pavés se groupent maintenant par deux, quatre, huit, et la pierre se lit jusqu'au bout de la rue (`sol.ts`). Écart mesuré d'une image à la suivante à 60 km/h, pour ne pas scintiller : 8 → 13 sur 255 la nuit dans les phares, 5 → 6 le jour.
+- **Places des villes** (Rome, Moscou, Paris, Pise, Milan) : leur sol se perdait en un aplat beige à quelques mètres. Des panneaux de sept mètres, plus ou moins usés et cernés d'un rang de pierre claire, se lisent maintenant depuis la route ; rien sur les talus (`sol.ts`).
 
 ### 24 décembre
 
