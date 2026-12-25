@@ -39,11 +39,17 @@ test.describe('son du moteur', () => {
   test('démarrer, ralenti, coup de gaz maintenu, couper ; changer de véhicule coupe le moteur', async ({ page }) => {
     test.setTimeout(180_000);
     const sounds: string[] = [];
-    let lecteurCycles = 0;
     page.on('request', (request) => {
       const url = new URL(request.url());
       if (url.pathname.includes('/assets/audio/engines/')) sounds.push((url.pathname + url.search).split('/assets/audio/engines/')[1] ?? '');
-      if (url.pathname.includes('cycles.worklet')) lecteurCycles += 1;
+    });
+    // Playwright ne voit pas passer un module du fil audio : la page dit elle-même quand il est chargé.
+    await page.addInitScript(() => {
+      const charger = AudioWorklet.prototype.addModule;
+      AudioWorklet.prototype.addModule = async function (url, options) {
+        await charger.call(this, url, options);
+        document.documentElement.dataset.lecteurCycles = String(url);
+      };
     });
     await openApp(page);
     await putOnScreen(page, 'sportive');
@@ -81,7 +87,7 @@ test.describe('son du moteur', () => {
     expect(sounds.every((path) => path.startsWith('quatre-en-ligne-moto/'))).toBe(true);
     // Le moteur dans les tours : ses cycles, et le lecteur qui les rejoue dans le fil audio.
     expect(sounds.some((path) => path.startsWith('quatre-en-ligne-moto/cycles.ogg?v='))).toBe(true);
-    expect(lecteurCycles).toBeGreaterThan(0);
+    await expect(page.locator('html')).toHaveAttribute('data-lecteur-cycles', /cycles\.worklet/);
     await capture(page, 'sons-ralenti');
 
     // Coup de gaz : en charge tant qu'on appuie, retour au ralenti quand on lâche.
