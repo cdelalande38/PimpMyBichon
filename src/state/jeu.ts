@@ -11,6 +11,7 @@ import { acheterDans, possedeDans, type IssueAchat } from '../jeu/achats.ts';
 import { nettoyerProgression, progressionVide, type ProgressionCarriere } from '../jeu/carriere.ts';
 import { verifierCumuls } from '../jeu/cloture.ts';
 import { etatVide, nettoyerEtat, type EtatJeu } from '../jeu/etat.ts';
+import { cleScene, nettoyerScenesVues, type Scene, type ScenesVues } from '../jeu/histoire.ts';
 import { visible } from '../jeu/hautsFaits.ts';
 import { notificationsDeHautsFaits, type NotificationGain } from '../ui/jeu/notifications.ts';
 import { idbStorage, shareAcrossTabs } from './persistence.ts';
@@ -25,6 +26,9 @@ export interface JeuState extends EtatJeu {
   hydrated: boolean;
   /** Mode carrière (src/jeu/carriere.ts) : les rendez-vous réussis et leurs résultats ; remis à zéro avec le reste. */
   carriere: ProgressionCarriere;
+  /** Scènes de l'histoire déjà vues (src/jeu/histoire.ts) ; remises à zéro avec le reste. */
+  histoire: ScenesVues;
+  marquerVue: (scene: Scene) => void;
   /**
    * Hauts faits obtenus hors course (le premier achat) et pas encore annoncés, un lot par achat : `AnnoncesJeu`
    * (src/ui/jeu/AnnoncesJeu.tsx) montre le premier lot et le retire (`lotAnnonce`) une fois montré. Jamais sauvegardé.
@@ -45,11 +49,19 @@ export function etatDe(state: EtatJeu): EtatJeu {
   return { solde: state.solde, articles: state.articles, hautsFaits: state.hautsFaits, cumuls: state.cumuls };
 }
 
+/** Lecture tolérante de la sauvegarde. */
+function relire(persisted: unknown) {
+  const source = persisted as { carriere?: unknown; histoire?: unknown } | null | undefined;
+  return { ...nettoyerEtat(persisted), carriere: nettoyerProgression(source?.carriere), histoire: nettoyerScenesVues(source?.histoire) };
+}
+
 export const useJeu = create<JeuState>()(
   persist(
     (set, get) => ({
       ...etatVide(),
       carriere: progressionVide(),
+      histoire: {},
+      marquerVue: (scene) => set((state) => ({ histoire: { ...state.histoire, [cleScene(scene)]: true } })),
       hydrated: false,
       annonces: [],
       lotAnnonce: () => set((state) => (state.annonces.length === 0 ? state : { annonces: state.annonces.slice(1) })),
@@ -63,16 +75,16 @@ export const useJeu = create<JeuState>()(
         set({ ...etatDe(suite.etat), ...(faits.length > 0 ? { annonces: [...get().annonces, notificationsDeHautsFaits(faits, suite.deblocages)] } : {}) });
         return { ...issue, etat: suite.etat, hautsFaits: faits };
       },
-      remettreAZero: () => set({ ...etatVide(), carriere: progressionVide() }),
+      remettreAZero: () => set({ ...etatVide(), carriere: progressionVide(), histoire: {} }),
     }),
     {
       name: JEU_KEY,
       version: JEU_VERSION,
       storage: createJSONStorage(() => idbStorage),
       // La progression de la carrière voyage avec le jeu ; une sauvegarde d'avant la carrière part de zéro.
-      partialize: (state) => ({ ...etatDe(state), carriere: state.carriere }),
-      migrate: (persisted) => ({ ...nettoyerEtat(persisted), carriere: nettoyerProgression((persisted as { carriere?: unknown } | null)?.carriere) }),
-      merge: (persisted, current) => ({ ...current, ...nettoyerEtat(persisted), carriere: nettoyerProgression((persisted as { carriere?: unknown } | null)?.carriere) }),
+      partialize: (state) => ({ ...etatDe(state), carriere: state.carriere, histoire: state.histoire }),
+      migrate: (persisted) => relire(persisted),
+      merge: (persisted, current) => ({ ...current, ...relire(persisted) }),
       onRehydrateStorage: () => () => {
         useJeu.setState({ hydrated: true });
       },

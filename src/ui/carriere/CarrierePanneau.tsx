@@ -11,10 +11,11 @@
 //   médaille ou le temps ; la prime n'est versée qu'une fois).
 // Le bouton d'action est collé en bas, sous le pouce et toujours entier : il part avec TOUT imposé.
 
-import { useState } from 'react';
+import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { MEDAILLES } from '../../data/courses.ts';
 import { SAISONS, type RendezVous, type Saison } from '../../data/carriere.ts';
 import { formatPoints } from '../../data/drift.ts';
+import { HISTOIRE, neonDe } from '../../data/histoire.ts';
 import { secondesRodeo } from '../../data/rodeo.ts';
 import { formatChrono } from '../../drive/depart.ts';
 import { modelPresent, resolveVehicle, VEHICLES } from '../../data/vehicles.ts';
@@ -22,8 +23,11 @@ import { useBuilds } from '../../state/builds.ts';
 import { Apercu } from '../catalogue/Apercu.tsx';
 import { familleRequise, indexCourant, saisonBouclee, saisonOuverte, type ProgressionCarriere, type ResultatRendezVous } from '../../jeu/carriere.ts';
 import type { Medaille } from '../../jeu/contrat.ts';
+import { lettreDe, sceneAJouer, type Scene } from '../../jeu/histoire.ts';
 import { useDock } from '../../state/dock.ts';
+import { jouerScene, useHistoire } from '../../state/histoire.ts';
 import { useJeu } from '../../state/jeu.ts';
+import { LettreNeon } from '../histoire/Enseigne.tsx';
 import { sortirSurRendezVous } from './actions.ts';
 import { Padlock } from '../paint/Padlock.tsx';
 import { epreuveSpeciale, FicheRendezVous } from './FicheRendezVous.tsx';
@@ -32,13 +36,15 @@ import './carriere.css';
 
 const NOM_MEDAILLE: Readonly<Record<Medaille, string>> = Object.fromEntries(MEDAILLES.map((m) => [m.id, m.label])) as Record<Medaille, string>;
 
-/** Une case par rendez-vous de la saison : réussi, courant, à venir. */
+/** Un rendez-vous, une lettre de l'enseigne : réussi (allumée), courant (elle respire), à venir (éteinte). Une saison qui n'en a pas douze garde ses cases. */
 function Jalons({ saison, progression, courant }: { saison: Saison; progression: ProgressionCarriere; courant: RendezVous | null }) {
   const reussis = saison.rendezVous.filter((rdv) => progression.resultats[rdv.id]?.reussi).length;
   const total = saison.rendezVous.length;
   return (
     <ol
       className="carriere-jalons"
+      data-enseigne={lettreDe(1, total) ? '' : undefined}
+      style={{ '--neon': neonDe(saison.id) } as CSSProperties}
       role="progressbar"
       aria-label="Rendez-vous réussis"
       aria-valuemin={0}
@@ -46,9 +52,14 @@ function Jalons({ saison, progression, courant }: { saison: Saison; progression:
       aria-valuenow={reussis}
       aria-valuetext={`${reussis} sur ${total}`}
     >
-      {saison.rendezVous.map((rdv) => (
-        <li key={rdv.id} data-etat={progression.resultats[rdv.id]?.reussi ? 'reussi' : rdv === courant ? 'courant' : 'a-venir'} />
-      ))}
+      {saison.rendezVous.map((rdv, i) => {
+        const lettre = lettreDe(i + 1, total);
+        return (
+          <li key={rdv.id} data-etat={progression.resultats[rdv.id]?.reussi ? 'reussi' : rdv === courant ? 'courant' : 'a-venir'}>
+            {lettre && <LettreNeon lettre={lettre} />}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -161,6 +172,16 @@ function ListeSaisons({ progression }: { progression: ProgressionCarriere }) {
   );
 }
 
+/** Revoir une scène de l'histoire. */
+function Revoir({ scene, children }: { scene: Scene; children: string }) {
+  if (scene.type !== 'intro' && !HISTOIRE.saisons[scene.saison]?.[scene.type].length) return null;
+  return (
+    <button type="button" className="btn carriere-revoir" onClick={() => jouerScene(scene)}>
+      {children}
+    </button>
+  );
+}
+
 /** Une saison : ses rendez-vous, réussis ou non, avec leur médaille et leur record. */
 function VueSaison({ index, progression }: { index: number; progression: ProgressionCarriere }) {
   const saison = SAISONS[index]!;
@@ -178,6 +199,10 @@ function VueSaison({ index, progression }: { index: number; progression: Progres
       </header>
       <h3 className="carriere-saison-titre">{saison.titre}</h3>
       <p className="carriere-note">{saison.sousTitre}</p>
+      <div className="carriere-revoirs">
+        <Revoir scene={{ type: 'ouverture', saison: saison.id }}>Revoir l’ouverture</Revoir>
+        {saisonBouclee(progression, saison) && <Revoir scene={{ type: 'fin', saison: saison.id }}>Revoir la fin</Revoir>}
+      </div>
       <ul className="carriere-lignes" aria-label={`Les rendez-vous de la saison ${index + 1}`}>
         {saison.rendezVous.map((rdv, i) => {
           const r = progression.resultats[rdv.id];
@@ -252,6 +277,12 @@ export function CarrierePanneau() {
   const carriere = useCarriere();
   const progression = useJeu((state) => state.carriere);
   const levels = useDock((state) => state.levels);
+  const vues = useJeu((state) => state.histoire);
+  const scene = useHistoire((state) => state.scene);
+  // L'histoire se joue en arrivant ici, une scène après l'autre, avant que l'écran ne se peigne.
+  useLayoutEffect(() => {
+    if (carriere.hydrated && !scene) jouerScene(sceneAJouer(vues, progression, SAISONS));
+  }, [carriere.hydrated, scene, vues, progression]);
   if (!carriere.hydrated) return <p className="carriere-note">Ta carrière se relit…</p>;
   if (carriere.total === 0 || !carriere.saison) return <p className="carriere-note">Pas de carrière dans cette version : les courses libres t’attendent.</p>;
   // Les niveaux sous l'étape : la saison choisie, puis le rendez-vous choisi (une saison fermée ne s'ouvre pas).
@@ -277,8 +308,8 @@ export function CarrierePanneau() {
           <span className="carriere-compte">
             {reussis} sur {total} réussi{reussis > 1 ? 's' : ''}
           </span>
+          <span className="carriere-saison-nom">{saison.titre}</span>
         </header>
-        <p className="carriere-saison-nom">{saison.titre}</p>
         <Jalons saison={saison} progression={progression} courant={courant} />
         {courant ? (
           <FicheRendezVous panneau rdv={courant} numero={numero} total={total} />
@@ -289,6 +320,7 @@ export function CarrierePanneau() {
           </div>
         )}
         <ListeSaisons progression={progression} />
+        {HISTOIRE.intro.length > 0 && <Revoir scene={{ type: 'intro' }}>Revoir l’intro</Revoir>}
       </div>
       {courant && <Action rdv={courant} numero={numero} total={total} label="Jouer" aide={`Rendez-vous ${numero} · ${courant.titre}`} />}
     </section>

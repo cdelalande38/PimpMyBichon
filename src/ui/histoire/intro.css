@@ -1,0 +1,559 @@
+/* L'intro de la carrière (Intro.tsx). Tout bouge par transform et opacity seulement. L'image de cinéma : deux bandes
+   noires, le texte dans celle du bas. */
+
+.intro {
+  --haut: calc(3.5rem + var(--safe-t));
+  --bas: calc(30vh + var(--safe-b));
+  background: #000;
+}
+
+/* La vraie scène du garage est derrière : la coque s'efface le temps de l'intro. */
+.intro-noir,
+.intro-garage,
+.intro-titre {
+  background: transparent;
+}
+
+body:has(dialog.intro) :is(.app > :not(.stage), .tuto-aide) {
+  visibility: hidden;
+}
+
+.intro-bandeaux::before,
+.intro-bandeaux::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  background: #000;
+}
+
+.intro-bandeaux::before {
+  top: 0;
+  height: var(--haut);
+}
+
+.intro-bandeaux::after {
+  bottom: 0;
+  height: var(--bas);
+}
+
+.intro-texte {
+  position: absolute;
+  right: calc(var(--gutter) + var(--safe-r));
+  bottom: var(--safe-b);
+  left: calc(var(--gutter) + var(--safe-l));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  height: calc(var(--bas) - var(--safe-b));
+  padding-top: 1.5rem;
+  animation: scene-entre 300ms 100ms ease-out both;
+}
+
+.intro .bulle-narrateur {
+  max-width: 34rem;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ───────────── Le rideau ───────────── */
+
+.intro-penombre {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgb(5 4 10 / 22%), rgb(5 4 10 / 78%) 80%);
+}
+
+/* Treize lames et la barre du bas ; le rideau descend jusqu'à la bande noire. */
+.intro-rideau {
+  position: absolute;
+  top: var(--haut);
+  right: 0;
+  bottom: var(--bas);
+  left: 0;
+  border-bottom: 0.75rem solid #1b1a22;
+  background: repeating-linear-gradient(to bottom, #55525f 0, #3b3945 calc(100% / 13 * 0.12), #2a2833 calc(100% / 13 * 0.55), #17151e calc(100% / 13 * 0.9), #050408 calc(100% / 13));
+}
+
+/* Avant la lumière : on le devine, éclairé du bas. */
+.intro-rideau-ombre {
+  position: absolute;
+  inset: 0 0 -0.75rem;
+  background: radial-gradient(ellipse 75% 55% at 50% 100%, rgb(0 0 0 / 15%), rgb(0 0 0 / 92%) 100%);
+}
+
+/* Le trait de lumière au ras du sol. */
+.intro-rai {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bas) - 2px);
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: linear-gradient(to right, transparent 4%, #ffd9a0 30%, #fff6e4 50%, #ffd9a0 70%, transparent 96%);
+  box-shadow: 0 0 18px 3px rgb(255 190 110 / 55%);
+}
+
+.intro-rideau-nuit {
+  position: absolute;
+  inset: 0 0 -0.75rem;
+  background: #000;
+  opacity: 0;
+}
+
+.intro-noir .intro-rideau-nuit {
+  animation: intro-parait 1.8s 0.4s ease-out both;
+}
+
+.intro-noir .intro-rai {
+  animation: intro-rai 1.6s 0.15s ease-out both;
+}
+
+@keyframes intro-parait {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-rai {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  38% {
+    opacity: 0.25;
+  }
+  46% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* Il monte lame par lame : un à-coup par lame, de plus en plus vite. */
+.intro-garage .intro-rideau {
+  transform: translateY(-110%);
+  animation: intro-monte 2.6s 0.15s ease-in both;
+  animation-timing-function: linear(0, 0 2.2%, 0.041 7.7%, 0.041 9.8%, 0.096 15.4%, 0.096 17.5%, 0.16 23.1%, 0.16 25.2%, 0.229 30.8%, 0.229 32.9%, 0.303 38.5%, 0.303 40.6%, 0.38 46.2%, 0.38 48.3%, 0.461 53.8%, 0.461 56%, 0.545 61.5%, 0.545 63.7%, 0.632 69.2%, 0.632 71.4%, 0.72 76.9%, 0.72 79.1%, 0.812 84.6%, 0.812 86.8%, 0.905 92.3%, 0.905 94.5%, 1);
+}
+
+@keyframes intro-monte {
+  from {
+    transform: none;
+  }
+}
+
+.intro-garage .intro-rai {
+  opacity: 0;
+  animation: intro-eteint 700ms 200ms ease-in both;
+}
+
+@keyframes intro-eteint {
+  from {
+    opacity: 1;
+  }
+}
+
+/* ───────────── L'enseigne ───────────── */
+
+/* Les deux lignes ont la même largeur : 4,6 hauteurs de capitale de la seconde. */
+.enseigne {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: min(calc((100vw - 2.5rem - var(--safe-l) - var(--safe-r)) / 4.9), 22vh, 10rem);
+  line-height: 0;
+  white-space: nowrap;
+  transform: skewX(-9deg);
+}
+
+.enseigne-haut {
+  font-size: 0.86em;
+}
+
+.enseigne-mot + .enseigne-mot {
+  margin-left: 0.42em;
+}
+
+.enseigne-lettre {
+  display: inline-block;
+}
+
+.intro-mur {
+  position: absolute;
+  inset: var(--haut) 0 var(--bas);
+  display: grid;
+  place-items: center;
+  /* Un mur de brique dans le noir. */
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 20%, rgb(0 0 0 / 88%) 85%),
+    repeating-linear-gradient(to bottom, transparent 0 22px, #08070d 22px 24px),
+    repeating-linear-gradient(to right, #191622 0 62px, #0d0b13 62px 64px);
+}
+
+.intro-lueur {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, color-mix(in srgb, var(--neon) 42%, transparent), transparent);
+  opacity: 0.1;
+  animation: intro-lueur 3s linear both;
+}
+
+@keyframes intro-lueur {
+  0% {
+    opacity: 0.85;
+  }
+  12% {
+    opacity: 0.5;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  40% {
+    opacity: 0.45;
+  }
+  46% {
+    opacity: 0.6;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 0.1;
+  }
+}
+
+/* Une lettre après l'autre grésille et meurt ; la première s'accroche, à peine. */
+.intro-meurt .neon-feu {
+  opacity: 0;
+  animation: intro-meurt 620ms calc(300ms + var(--i) * 190ms) linear both;
+}
+
+@keyframes intro-meurt {
+  0%,
+  26%,
+  58% {
+    opacity: 1;
+  }
+  14%,
+  40% {
+    opacity: 0.15;
+  }
+  72% {
+    opacity: 0.05;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.intro-meurt .enseigne-haut .enseigne-mot:first-child .enseigne-lettre:first-child .neon-feu {
+  opacity: 0.4;
+  animation: intro-tient 3.6s linear both;
+}
+
+@keyframes intro-tient {
+  0%,
+  20%,
+  30% {
+    opacity: 1;
+  }
+  25%,
+  52% {
+    opacity: 0.2;
+  }
+  56% {
+    opacity: 0.7;
+  }
+  64%,
+  84% {
+    opacity: 0.35;
+  }
+  80% {
+    opacity: 0.12;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+/* ───────────── Les lieux ───────────── */
+
+.intro-lieux {
+  position: absolute;
+  inset: var(--haut) 0 var(--bas);
+  overflow: hidden;
+}
+
+.intro-lieu {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  animation: intro-coupe 1ms calc(var(--i) * 800ms) linear forwards;
+}
+
+@keyframes intro-coupe {
+  to {
+    opacity: 1;
+  }
+}
+
+.intro-lieu .decor {
+  animation: intro-plonge 900ms calc(var(--i) * 800ms) cubic-bezier(0.12, 0.8, 0.3, 1) both;
+}
+
+@keyframes intro-plonge {
+  from {
+    transform: scale(1.45);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+
+.intro-lieu b {
+  position: absolute;
+  bottom: 0.5rem;
+  left: calc(1rem + var(--safe-l));
+  font-family: var(--display);
+  font-size: min(15vw, 24vh, 9rem);
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 65%);
+  transform: skewX(-9deg);
+}
+
+/* ───────────── La bande ───────────── */
+
+.intro-defile {
+  position: absolute;
+  inset: var(--haut) 0 var(--bas);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.intro-rangee {
+  --l: calc((100vh - var(--haut) - var(--bas)) / 3 * 1.7);
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  width: max-content;
+  animation: intro-file 3.5s cubic-bezier(0.2, 0.55, 0.45, 1) both;
+}
+
+.intro-rangee:nth-child(2) {
+  animation-name: intro-file-retour;
+}
+
+@keyframes intro-file {
+  from {
+    transform: translateX(35vw);
+  }
+  to {
+    transform: translateX(-75vw);
+  }
+}
+
+@keyframes intro-file-retour {
+  from {
+    transform: translateX(-110vw);
+  }
+  to {
+    transform: translateX(-5vw);
+  }
+}
+
+.intro-tuile {
+  position: relative;
+  flex: none;
+  width: min(var(--l), 72vw);
+  aspect-ratio: 1.7;
+  overflow: hidden;
+  border-bottom: 3px solid var(--qui);
+  isolation: isolate;
+}
+
+.intro-tuile .apercu {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.intro-tuile b {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0.625rem;
+  z-index: 1;
+  font-family: var(--display);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-shadow: 0 1px 6px #000, 0 0 2px #000;
+}
+
+@media (orientation: landscape) {
+  .intro-rangee {
+    --l: calc((100vh - var(--haut) - var(--bas)) / 2 * 1.62);
+  }
+
+  .intro-rangee:nth-child(3) {
+    display: none;
+  }
+}
+
+/* ───────────── Le titre ───────────── */
+
+/* Les bandes noires s'ouvrent, le garage revient derrière, l'enseigne se rallume. */
+.intro-titre .intro-bandeaux::before {
+  transform: translateY(-100%);
+  animation: intro-ouvre 700ms ease-in-out both;
+}
+
+.intro-titre .intro-bandeaux::after {
+  transform: translateY(100%);
+  animation: intro-ouvre 700ms ease-in-out both;
+}
+
+@keyframes intro-ouvre {
+  from {
+    transform: none;
+  }
+}
+
+.intro-affiche {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: calc(1rem + var(--safe-t)) calc(var(--gutter) + var(--safe-r)) calc(1rem + var(--safe-b)) calc(var(--gutter) + var(--safe-l));
+  background: radial-gradient(ellipse at 50% 42%, rgb(5 4 10 / 62%), rgb(5 4 10 / 90%) 80%);
+}
+
+.intro-affiche h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.25rem, min(7vh, 7vw), 2.75rem);
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  line-height: 1.1;
+  text-indent: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.intro-affiche .btn {
+  min-width: 14rem;
+  min-height: var(--tap-chip);
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.intro-affiche :is(h2, .bulle-narrateur, .btn) {
+  animation: scene-entre 400ms 1.9s ease-out both;
+}
+
+.intro-affiche .bulle-narrateur {
+  animation-delay: 0.4s;
+}
+
+.intro-allume .neon-feu {
+  animation: neon-prend 420ms calc(200ms + var(--i) * 115ms) linear both;
+}
+
+/* Téléphone couché : la bande du bas se fait plus mince. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .intro {
+    --haut: calc(2.25rem + var(--safe-t));
+    --bas: calc(5rem + var(--safe-b));
+  }
+
+  .intro-texte {
+    flex-direction: row;
+    justify-content: center;
+    padding-top: 0;
+  }
+
+  .intro-affiche {
+    gap: 0.5rem;
+  }
+
+  .intro-affiche .enseigne {
+    font-size: min(calc((100vw - 2.5rem) / 4.9), 19vh);
+  }
+}
+
+/* ───────────── Moins de mouvement ───────────── */
+
+/* Six tableaux fixes : chaque animation saute à sa dernière image. */
+@media (prefers-reduced-motion: reduce) {
+  .intro *,
+  .intro *::before,
+  .intro *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+  }
+
+  /* Les cinq lieux côte à côte, en tranches. */
+  .intro-lieux {
+    display: flex;
+  }
+
+  .intro-lieu {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    opacity: 1 !important;
+  }
+
+  .intro-lieu b {
+    font-size: min(3.4vw, 1.75rem);
+    left: 0.25rem;
+  }
+
+  .intro-rangee {
+    transform: translateX(-20vw) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
+  .intro-lieux {
+    flex-direction: column;
+  }
+
+  .intro-lieu .decor img {
+    object-position: center 35% !important;
+  }
+
+  .intro-lieu b {
+    font-size: 1.5rem;
+    left: 1rem;
+  }
+}
+
+/* Debout, le lieu et le véhicule sont dans le haut des fonds ; le bas n'est que de la route. */
+@media (orientation: portrait) {
+  .intro-lieu .decor img {
+    object-position: center 15%;
+  }
+}

@@ -281,7 +281,7 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     expect(useJeu.getState().carriere.resultats[S1[2]!.id]?.medaille).toBe('or');
   });
 
-  it('l’écran de fin du dernier de la saison 1 : saison bouclée, la saison 2 s’ouvre, « Course suivante » y mène ; au tout dernier (un duel gagné), une suite viendra', async () => {
+  it('l’écran de fin du dernier de la saison 1 : saison bouclée, la saison 2 s’ouvre, « Voir la suite » ramène au panneau ; au tout dernier (un duel gagné), une suite viendra', async () => {
     const { useDrive, useJeu, boutonsDeFin, verdictDe } = await lancer();
     const { FinCourseVue } = await import('../../src/ui/drive/FinCourseVue.tsx');
     const rendre = () => renderToStaticMarkup(createElement(FinCourseVue, { bilan: useDrive.getState().fin!, onRejouer: () => undefined, onGarage: () => undefined }));
@@ -297,7 +297,7 @@ describe('clôture d’un rendez-vous de la saison 2', () => {
     expect(html).toContain(`La saison 2, « ${SAISONS[1]!.titre} », s’ouvre`);
     expect(html).toContain('Saison 2, premier rendez-vous');
     expect(html).toContain(S2[0]!.titre);
-    expect(boutonsDeFin(verdictDe(useDrive.getState().fin))[0]?.detail).toMatch(/^Saison 2 · rendez-vous 1 · /);
+    expect(boutonsDeFin(verdictDe(useDrive.getState().fin))[0]).toMatchObject({ acte: 'fin-saison', label: 'Voir la suite', detail: 'La fin de la saison 1' });
     // Le tout dernier : plus de « Course suivante », une suite viendra (sans date).
     useJeu.setState({ carriere: { resultats: { ...saison1Bouclee(), ...Object.fromEntries([...S2, ...S3, ...S4, ...S5.slice(0, -1)].map((y) => [y.id, reussi()])) } } });
     useDrive.getState().leave();

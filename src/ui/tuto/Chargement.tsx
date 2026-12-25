@@ -27,7 +27,7 @@ export const GRACE_VEHICULE_MS = 3_000;
 const FONDU_MS = 450;
 
 /** Fond du lancement : le garage néon, rendu par le jeu lui-même (npm run fonds:build, tools/fonds/). */
-const FOND_GARAGE = {
+export const FOND_GARAGE = {
   paysage: `${import.meta.env.BASE_URL}assets/fonds/garage-paysage.webp`,
   portrait: `${import.meta.env.BASE_URL}assets/fonds/garage-portrait.webp`,
 };

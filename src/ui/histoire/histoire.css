@@ -1,0 +1,368 @@
+/* L'histoire de la carrière : les lettres de l'enseigne en néon, la bulle d'un personnage, le mot de l'écran de fin.
+   --neon : la couleur de la saison ; --qui : celle du personnage. */
+
+/* ───────────── Néon ───────────── */
+
+/* Une unité em = la hauteur de capitale. */
+.neon-lettre {
+  position: relative;
+  display: inline-block;
+  height: 1.2em;
+}
+
+.neon-lettre svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Tube éteint : un verre gris, creux, lisible sans prendre la lumière. */
+.neon-verre {
+  stroke: #6d6885;
+}
+
+.neon-vide {
+  stroke: #1d1a2b;
+}
+
+.neon-feu {
+  filter: drop-shadow(0 0 0.09em var(--neon)) drop-shadow(0 0 0.3em var(--neon));
+}
+
+.neon-gaz {
+  stroke: var(--neon);
+}
+
+.neon-coeur {
+  stroke: color-mix(in srgb, var(--neon) 22%, #fff);
+}
+
+/* ───────────── Les jalons d'une saison ───────────── */
+
+.carriere-jalons[data-enseigne] {
+  container-type: inline-size;
+  display: block;
+  padding: 0.25rem 0 0.375rem;
+  line-height: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.carriere-jalons[data-enseigne] li[data-etat] {
+  display: inline-block;
+  height: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  /* Les douze lettres et les deux blancs font 10,3 hauteurs de capitale. */
+  font-size: min(calc(100cqw / 10.5), 3rem);
+  transform: skewX(-9deg);
+}
+
+/* PIMP MY BICHON : un blanc après la quatrième lettre et après la sixième. */
+.carriere-jalons[data-enseigne] li:is(:nth-child(4), :nth-child(6)) {
+  margin-right: 0.42em;
+}
+
+.carriere-jalons[data-enseigne] li[data-etat='a-venir'] .neon-feu {
+  display: none;
+}
+
+.carriere-jalons[data-enseigne] li[data-etat='courant'] .neon-feu {
+  opacity: 0.5;
+  animation: neon-respire 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes neon-respire {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+/* ───────────── Bulle ───────────── */
+
+.bulle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: start;
+  column-gap: 0.625rem;
+  margin: 0;
+}
+
+.bulle-portrait {
+  grid-row: 1 / 3;
+  align-self: center;
+  position: relative;
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  border: 2px solid var(--qui, #6d6885);
+  border-radius: 50%;
+  background: var(--night);
+}
+
+.bulle-portrait .apercu {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 45% center;
+}
+
+/* La vue du véhicule prend la couleur du personnage : c'est elle qu'on reconnaît, avant le nom. */
+.bulle-portrait::after,
+.intro-tuile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--qui);
+  mix-blend-mode: color;
+  opacity: 0.75;
+}
+
+.bulle-portrait[data-inconnue] {
+  background: radial-gradient(circle at 50% 35%, #8b84a8, #3a3550 70%);
+}
+
+.bulle-portrait[data-inconnue]::after {
+  content: none;
+}
+
+.bulle-portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #07060c;
+}
+
+.bulle-nom {
+  color: color-mix(in srgb, var(--qui, var(--mute)) 60%, #fff);
+  font-family: var(--display);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.bulle-texte {
+  margin: 0;
+  color: var(--chrome);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.bulle-narrateur {
+  display: block;
+  color: var(--chrome);
+  font-size: 0.8125rem;
+  font-style: italic;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* Fiche d'un rendez-vous : après les conditions et l'objectif, qui se lisent toujours sans défiler. */
+.carriere .carriere-fiche > .bulle {
+  padding: 0.5rem 0.625rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--qui, #6d6885) 14%, var(--sheet));
+}
+
+/* Trois classes : carriere.css, chargée après, ne doit pas l'emporter. */
+/* L'enseigne dit déjà combien sont réussis, l'en-tête dit déjà le numéro : la place va à la bulle. */
+.carriere-corps:has([data-enseigne]) .carriere-compte {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .carriere[data-vue='accueil'] .carriere-affiche {
+    min-height: 5rem;
+  }
+
+  .carriere[data-vue='accueil'] .carriere-fiche-numero {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* Téléphone couché : les conditions et l'objectif tiennent sous l'enseigne sans défiler. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .carriere .carriere-corps:has([data-enseigne]) {
+    gap: 3px;
+  }
+
+  .carriere-jalons[data-enseigne] {
+    padding: 0.125rem 0 0.25rem;
+  }
+
+  .carriere .carriere-fiche > .bulle {
+    padding: 0.375rem 0.5rem;
+  }
+
+  /* Côte à côte dans la colonne étroite, le mot sur deux lignes. */
+  .carriere .carriere-revoirs .carriere-revoir {
+    flex: 1 1 0;
+    padding-inline: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 400px) {
+  .carriere .carriere-fiche .carriere-fiche-titre {
+    max-width: 100%;
+    margin-bottom: 2px;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  .carriere .carriere-fiche .carriere-fiche-lieu .picto {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .carriere .carriere-fiche .carriere-fiche-lieu-texte b {
+    font-size: 0.75rem;
+  }
+
+  .carriere .carriere-fiche .carriere-affiche {
+    min-height: 4rem;
+    padding-block: 4px;
+  }
+
+  .carriere .carriere-fiche .carriere-fiche-conditions .drive-icon {
+    display: none;
+  }
+
+  .carriere .carriere-fiche .carriere-fiche-conditions li {
+    min-height: 22px;
+    padding: 1px 4px;
+    font-size: 0.6875rem;
+  }
+
+  .carriere-sortir small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 375px) {
+  .carriere .carriere-fiche .carriere-fiche-enjeu dt,
+  .carriere .carriere-fiche .carriere-fiche-depart {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .carriere .carriere-fiche .carriere-fiche-enjeu {
+    padding-bottom: 2px;
+  }
+
+  .carriere .carriere-fiche .carriere-affiche {
+    min-height: 3.125rem;
+  }
+
+  .carriere .carriere-fiche .carriere-fiche-lieu-texte b {
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+}
+
+.carriere-revoirs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.carriere .carriere-revoir {
+  flex: 1 1 auto;
+  color: var(--ambre);
+}
+
+/* ───────────── Écran de fin ───────────── */
+
+/* Entre ce qui défile et les boutons : rien d'autre ne bouge, le temps et la prime gardent leur place. */
+.fin-histoire {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.fin-histoire .bulle {
+  flex: 1 1 auto;
+}
+
+.fin-histoire-lettre {
+  flex: none;
+  margin-left: auto;
+  font-size: 2.375rem;
+  line-height: 0;
+  transform: skewX(-9deg);
+}
+
+.fin-histoire-lettre .neon-feu {
+  animation: neon-prend 700ms 200ms linear both;
+}
+
+/* Un néon qui prend : deux ratés, puis la pleine lumière. */
+@keyframes neon-prend {
+  0%,
+  22%,
+  44% {
+    opacity: 0;
+  }
+  12%,
+  34% {
+    opacity: 0.85;
+  }
+  50%,
+  62% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Le mot prend le bas de la colonne de droite, à côté des boutons ; ce qui défile s'arrête au-dessus. */
+  .fin-course:has(.fin-histoire) {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
+  .fin-course:has(.fin-histoire) .fin-course-suite {
+    grid-row: 1 / span 2;
+  }
+
+  .fin-course:has(.fin-histoire) .fin-course-actes {
+    grid-row: 2 / span 2;
+  }
+
+  .fin-histoire {
+    grid-column: 2;
+    grid-row: 3;
+    border-left: 1px solid var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carriere-jalons[data-enseigne] li[data-etat='courant'] .neon-feu,
+  .fin-histoire-lettre .neon-feu {
+    animation: none;
+  }
+}

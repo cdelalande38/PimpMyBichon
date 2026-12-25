@@ -12,6 +12,7 @@ import { TUTO_ACCUEIL, TUTOS, tutoById, tutoForEcran, type EcranKey } from '../.
 import { useBuilds } from '../../state/builds.ts';
 import { useDock } from '../../state/dock.ts';
 import { useDrive } from '../../state/drive.ts';
+import { useHistoire } from '../../state/histoire.ts';
 import { useTutos } from '../../state/tutos.ts';
 import { useView } from '../../state/view.ts';
 import { ecranCourant, ecranDuGarage, premierPassageActif } from './ecran.ts';
@@ -327,17 +328,19 @@ export function Tutos() {
   const ouvert = useTutos((state) => state.ouvert);
   const liste = useTutos((state) => state.liste);
   const vus = useTutos((state) => state.vus);
+  // Une scène de l'histoire est à l'écran : le tutoriel attend qu'elle soit finie.
+  const scene = useHistoire((state) => state.scene !== null);
   // Lu une fois : le paramètre d'adresse reste dans l'adresse d'un panneau à l'autre (router.ts).
   const actif = useMemo(() => premierPassageActif(navigator.webdriver === true, window.location.search), []);
 
   // Premier passage : l'accueil d'abord (sur les écrans du garage), puis le tutoriel de chaque écran.
   useEffect(() => {
-    if (!actif || !hydrated || !pret || ouvert || liste) return;
+    if (!actif || !hydrated || !pret || ouvert || liste || scene) return;
     const candidat = ecranDuGarage(ecran) && !vus[TUTO_ACCUEIL] ? tutoById(TUTO_ACCUEIL) : tutoForEcran(ecran);
     if (!candidat || vus[candidat.id]) return;
     const timer = window.setTimeout(() => useTutos.getState().ouvrir(candidat.id, true), DELAI_MS);
     return () => window.clearTimeout(timer);
-  }, [actif, hydrated, pret, ouvert, liste, ecran, vus]);
+  }, [actif, hydrated, pret, ouvert, liste, scene, ecran, vus]);
 
   return (
     <>

@@ -89,6 +89,8 @@ try {
       const ouvrir = async () => {
         await dock.getByRole('button', { name: 'Jouer', exact: true }).click();
         await clic('[data-mode="carriere"]');
+        // L'histoire de la carrière (intro, ouverture d'une saison) se passe.
+        while (await page.locator('dialog.scene').count()) await page.keyboard.press('Escape');
         await dock.locator('.carriere-fiche-depart').filter({ hasNotText: '…' }).waitFor();
       };
       await ouvrir();

@@ -274,7 +274,7 @@ body:has(.fin-course-voile, .drive-arrivee-voile) :is(.drive-top > :not(.drive-t
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.fin-course .fin-course-actes[data-boutons='3'] .btn[data-acte='suivante'] {
+.fin-course .fin-course-actes[data-boutons='3'] .btn:is([data-acte='suivante'], [data-acte='fin-saison']) {
   grid-column: 1 / -1;
 }
 

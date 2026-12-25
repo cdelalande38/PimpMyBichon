@@ -90,7 +90,13 @@ export async function finEnDeuxColonnes(page: Page, nom: string): Promise<void> 
     expect(bas(a), `boutons en bas (${nom}, ${etat})`).toBeGreaterThanOrEqual(bas(p) - 1);
     // La droite sur toute la hauteur du panneau.
     expect(d.y, `suite en haut (${nom}, ${etat})`).toBeLessThanOrEqual(p.y + 1);
-    expect(bas(d), `suite jusqu'en bas (${nom}, ${etat})`).toBeGreaterThanOrEqual(bas(p) - 1);
+    // En carrière, le mot de la bande tient le bas de la colonne, contre ce qui défile.
+    const mot = await fin.locator('.fin-histoire').boundingBox({ timeout: 500 }).catch(() => null);
+    if (mot) {
+      expect(Math.abs(mot.y - bas(d)), `mot contre la suite (${nom}, ${etat})`).toBeLessThanOrEqual(1);
+      expect(d.height, `la suite garde de quoi se lire (${nom}, ${etat})`).toBeGreaterThanOrEqual(160);
+    }
+    expect(bas(mot ?? d), `suite jusqu'en bas (${nom}, ${etat})`).toBeGreaterThanOrEqual(bas(p) - 1);
     // Le titre du résultat reste lisible.
     await expect(fin.getByRole('heading', { name: 'Arrivée' })).toBeInViewport();
     const n = await actesDeFin(page).count();

@@ -1,0 +1,964 @@
+{
+ "format": "pmb-histoire",
+ "version": 1,
+ "intro": [
+  {
+   "decor": "noir",
+   "qui": null,
+   "texte": "Quelque part, un rideau de fer. Derrière, un garage que tout le monde a oublié."
+  },
+  {
+   "decor": "garage",
+   "qui": "dede",
+   "texte": "Tout le monde, sauf moi. Tiens, Bichon : les clés."
+  },
+  {
+   "decor": "enseigne",
+   "qui": null,
+   "texte": "Douze lettres au-dessus de la porte. Pas une ne s’allume."
+  },
+  {
+   "decor": "cartes",
+   "cartes": ["miami-beach", "monaco-ville", "paris-seine", "tokyo-neons", "cote-australe"],
+   "qui": null,
+   "texte": "Dehors, des routes. Miami, Monaco, Paris, Tokyo, et le bout du monde."
+  },
+  {
+   "decor": "bande",
+   "qui": null,
+   "texte": "Et une drôle de bande, qui n’attend que toi."
+  },
+  {
+   "decor": "titre",
+   "qui": null,
+   "texte": "Douze rendez-vous, douze lettres. À toi de rallumer l’enseigne."
+  }
+ ],
+ "saisons": {
+  "echauffement": {
+   "neon": "#ff3d9a",
+   "ouverture": [
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "Te voilà, Bichon ! Douze ans que ce rideau n’avait pas bougé."
+    },
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "L’enseigne est morte, la caisse est vide et le toit fuit un peu. À part ça, c’est une affaire."
+    },
+    {
+     "decor": "miami-beach",
+     "qui": "dede",
+     "texte": "Tu gagnes un rendez-vous, je rallume une lettre. On commence par Miami, il y fait meilleur."
+    }
+   ],
+   "fin": [
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "PIMP MY BICHON. En entier ! On la voit depuis le plateau."
+    },
+    {
+     "decor": "monaco-circuit",
+     "qui": "comete",
+     "texte": "Joli néon. Dommage qu’il éclaire une voiture aussi lente."
+    }
+   ]
+  },
+  "choses-serieuses": {
+   "neon": "#3da8ff",
+   "ouverture": [
+    {
+     "decor": "monaco-ville",
+     "qui": "comete",
+     "texte": "La Comète. Ici, tous les records sont à moi. Tu veux ta place ? Viens la prendre."
+    },
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "De l’argent, de l’or, et des conditions. Passe par l’établi avant : ton moteur tousse."
+    }
+   ],
+   "fin": [
+    {
+     "decor": "monaco-circuit",
+     "qui": "comete",
+     "texte": "Mon record est à toi. Prends aussi ça : mon carnet d’adresses. Tous ceux qui roulent vraiment sont dedans."
+    },
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "Le monde entier ? Vas-y, je garde le garage. Envoie des cartes postales."
+    }
+   ]
+  },
+  "tour-du-monde": {
+   "neon": "#a55cff",
+   "ouverture": [
+    {
+     "decor": "paris-seine",
+     "qui": null,
+     "texte": "Première page du carnet : Paris. Une seule consigne, soulignée deux fois : « Apprends à glisser. »"
+    },
+    {
+     "decor": "mont-haruna",
+     "qui": null,
+     "texte": "En marge, un trait de feutre violet. Quelqu’un est déjà passé par là."
+    }
+   ],
+   "fin": [
+    {
+     "decor": "paris-seine",
+     "qui": "nova",
+     "texte": "Je m’appelle Nova. Si tu veux me rattraper, il va falloir voyager plus loin."
+    },
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "Sur la dernière page, elle a laissé cinq dessins. Je remplis le réservoir. Et la glacière."
+    }
+   ]
+  },
+  "grand-voyage": {
+   "neon": "#2fe0c8",
+   "ouverture": [
+    {
+     "decor": "rome-nuit",
+     "qui": null,
+     "texte": "Cinq dessins, cinq destinations : une arène, une forêt, une muraille, des coupoles, des néons."
+    },
+    {
+     "decor": "spa-ardennes",
+     "qui": "comete",
+     "texte": "Elle m’a battue, moi aussi. Une fois. Trouve ce qu’elle cherche, ça m’intéresse."
+    }
+   ],
+   "fin": [
+    {
+     "decor": "tokyo-neons",
+     "qui": "nova",
+     "texte": "Je dessine des voitures que personne ne construit. Toi, tu construis. On devrait s’entendre."
+    },
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "Une styliste au garage ! Je balaie. Je lave même les tasses."
+    }
+   ]
+  },
+  "dolce-vita": {
+   "neon": "#ff6b4a",
+   "ouverture": [
+    {
+     "decor": "pise-nuit",
+     "qui": "nova",
+     "texte": "Pour finir mon dessin, il me faut une courbe de Pise, un reflet de Milan et un horizon entier."
+    },
+    {
+     "decor": "cote-australe",
+     "qui": "momo",
+     "texte": "L’horizon, je connais : il est au bout de la côte australe. Je fais le plein de café."
+    }
+   ],
+   "fin": [
+    {
+     "decor": "cote-australe",
+     "qui": "tonio",
+     "texte": "Tonio Dix-Pneus. J’ai une livraison pour ton garage. Je n’ai que huit mois de retard."
+    },
+    {
+     "decor": "docks-yokohama",
+     "qui": "tonio",
+     "texte": "Enfin… elle est restée au port. À Yokohama. Tu peux passer la prendre ?"
+    }
+   ]
+  },
+  "nuit-des-docks": {
+   "neon": "#ffd34d",
+   "ouverture": [
+    {
+     "decor": "docks-yokohama",
+     "qui": "tonio",
+     "texte": "Ton colis est entre deux grues. Tes copains aussi. Je n’ai pas tout compris."
+    },
+    {
+     "decor": "docks-yokohama",
+     "qui": "comete",
+     "texte": "Toute la bande sur un quai. Finis les duels : on part à trois, puis à six."
+    },
+    {
+     "decor": "docks-yokohama",
+     "qui": "nova",
+     "texte": "Et le dernier soir, tout le monde sur la grille. Ma voiture sera prête."
+    }
+   ],
+   "fin": [
+    {
+     "decor": "docks-yokohama",
+     "qui": "comete",
+     "texte": "Devant nous tous. Bon. Qui paie les pizzas ?"
+    },
+    {
+     "decor": "garage",
+     "qui": "dede",
+     "texte": "Douze lettres en or, et du monde plein le garage. J’ai bien fait de garder les clés."
+    },
+    {
+     "decor": "garage",
+     "qui": null,
+     "texte": "Fin. Enfin… jusqu’au prochain colis de Tonio."
+    }
+   ]
+  }
+ },
+ "rendezVous": {
+  "premiers-tours": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Un tour, sans te presser. Je veux juste voir comment tu tiens un volant."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Tu le tiens bien. Regarde : le premier P s’allume. Bon, il clignote."
+   }
+  },
+  "entree-la-mure": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Chez moi, sur le plateau. La route tourne et les vaches regardent. Ne les déçois pas."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Les vaches ont bien aimé. Une lettre de plus."
+   }
+  },
+  "bord-de-mer": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Moi, c’est Momo. Mon van est garé face à l’eau. Passe donc, il y a du café."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Pile à l’heure pour le café. On va bien s’entendre."
+   }
+  },
+  "tour-du-port": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Le même port, côté circuit. Les glissières sont plus dures que mes biscuits."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Quatre lettres : PIMP. Ça a déjà de l’allure, ce garage."
+   }
+  },
+  "averse-collins": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Il pleut sur Collins. Des pneus pluie, ou des palmes : à toi de voir."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Pas une embardée. Le toit du garage devrait prendre exemple."
+   }
+  },
+  "pluie-plateau": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "Lulu, à moto. Sous la pluie, je chante plus fort. Et toi, tu fais quoi ?"
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "Tu roules mieux que je ne chante. Et je chante très bien."
+   }
+  },
+  "casino-de-nuit": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Ta première nuit dehors. Allume tes phares, tes néons et tes yeux."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "De nuit, on ne voyait que toi. Et le B de l’enseigne, tout neuf."
+   }
+  },
+  "tunnel-pluie-nuit": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "Dans le tunnel, baisse la musique et écoute ton moteur. C’est ma chanson préférée."
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "J’ai entendu ton moteur d’ici. En rythme, en plus."
+   }
+  },
+  "sprint-de-nuit": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Fini la promenade : maintenant, on chronomètre. Le bronze me suffit."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Ta première médaille ! Je la mets à côté de la cafetière."
+   }
+  },
+  "premieres-neiges": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Il neige sur les lacs. Pneus neige, gestes doux, et je garde le café au chaud."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Tu as laissé de belles traces. Les skieurs sont jaloux."
+   }
+  },
+  "trois-tours-soleil": {
+   "avant": {
+    "qui": "comete",
+    "texte": "C’est toi, le garage au néon cassé ? Trois tours. Je regarde."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Mouais. J’ai vu pire. Le mois dernier."
+   }
+  },
+  "dernier-rendez-vous": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Dernière lettre. Trois tours, de nuit, sous la pluie. Ramène-moi ce N."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Douze lettres. J’ai une poussière dans l’œil. Ne regarde pas."
+   }
+  },
+  "argent-sans-nos": {
+   "avant": {
+    "qui": "comete",
+    "texte": "De l’argent, et sans NOS. Le NOS, c’est pour ceux qui partent en retard."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Bon. Au moins, tu pars à l’heure."
+   }
+  },
+  "casino-en-argent": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Trois devant le Casino, une seule première place. Je te laisse deviner qui la veut."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Tu lui es passé devant ! Elle n’a rien dit. C’est très bon signe."
+   }
+  },
+  "la-mure-a-moto": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "Prends une moto, la nuit est douce. Penche-toi, elle ne mord pas."
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "Tu as penché ! J’en ai oublié mon refrain."
+   }
+  },
+  "tunnel-sans-egratignure": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Le tunnel est mouillé et ses murs sont à moi. Rends-les comme tu les as trouvés."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Pas une trace. Tu commences à m’agacer."
+   }
+  },
+  "collins-sous-l-averse": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Collins, la nuit, sous l’averse. Viens en voiture : à moto, il faudrait un tuba."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "J’ai croisé un canard. Il t’a trouvé très à l’aise."
+   }
+  },
+  "les-lacs-sous-la-neige": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Mes lacs, sous la neige. De la douceur au volant, et de l’argent à l’arrivée."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Tout en douceur. On dirait moi, avec quarante ans de moins."
+   }
+  },
+  "l-or-au-bord-de-mer": {
+   "avant": {
+    "qui": "comete",
+    "texte": "De l’or, maintenant. L’argent, c’est joli, surtout sur les couverts."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Tiens, de l’or. Range-le vite, ça me donne des idées."
+   }
+  },
+  "trois-tours-sans-nos": {
+   "avant": {
+    "qui": "dede",
+    "texte": "Trois tours de nuit, sans NOS. C’est long. C’est là qu’on reconnaît les vrais."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Trois tours, et pas un de trop. Va dormir, tu l’as mérité."
+   }
+  },
+  "neige-sur-la-plage": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "De la neige sur la plage ! Prends la moto, je prends l’écharpe."
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "De l’or dans la neige. Je tiens le titre de ma prochaine chanson."
+   }
+  },
+  "le-port-sous-l-orage": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Le port sous l’orage. C’est ici qu’on m’a donné mon nom. Montre-moi le tien."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Bichon, donc. Ça ne fait pas peur, mais ça va vite."
+   }
+  },
+  "la-mure-dans-le-blizzard": {
+   "avant": {
+    "qui": "dede",
+    "texte": "On ne voit pas le bout du capot. Tant mieux : tu conduiras de mémoire."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "De l’or, dans ce blizzard ! J’ai réveillé tout le village."
+   }
+  },
+  "la-grande-finale": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Mon circuit, ma nuit, ma pluie. Trois sur la grille, trois tours. Viens me chercher."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Voilà. Il fallait bien que ça arrive un jour. Passe me voir, j’ai quelque chose pour toi."
+   }
+  },
+  "bonjour-paris": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Paris ! Lulu et moi, on t’attend sur la grille. Le dernier paie les croissants."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Bon, d’accord. Au beurre, les croissants ?"
+   }
+  },
+  "premieres-glisses": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "Le drift, c’est comme une chanson : si tu forces, tu dérailles. Enfin… force un peu."
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "Tu as glissé en mesure. La Concorde en redemande."
+   }
+  },
+  "a-deux-sur-la-plage": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Un duel sur le front de mer. Le perdant paie les glaces. Je prends vanille."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Vanille, avec deux boules. Merci pour le spectacle."
+   }
+  },
+  "droit-sur-collins": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Nono Gomina. Quatre cents mètres, un V8, un peigne. Le reste, c’est du décor."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Pas un cheveu qui dépasse. Et pas un adversaire non plus."
+   }
+  },
+  "les-lacets-du-col": {
+   "avant": {
+    "qui": "zaza",
+    "texte": "Zaza des Dunes ! Dans les lacets, laisse parler l’arrière. Il a toujours un avis."
+   },
+   "apres": {
+    "qui": "zaza",
+    "texte": "Quelle poussière ! J’en ai plein les poches, c’est mon record."
+   }
+  },
+  "le-bout-droit": {
+   "avant": {
+    "qui": "zaza",
+    "texte": "Personne à des kilomètres. Sauf ton adversaire, et un vautour très optimiste."
+   },
+   "apres": {
+    "qui": "zaza",
+    "texte": "Le vautour est reparti déçu. Bravo !"
+   }
+  },
+  "quatre-premieres-de-nuit": {
+   "avant": {
+    "qui": null,
+    "texte": "Quatre épingles sous la lune. Au sol, des traces de pneus violettes, encore tièdes."
+   },
+   "apres": {
+    "qui": null,
+    "texte": "Au bout des traces, un mot au feutre violet : « Joli. Mais trop tard. »"
+   }
+  },
+  "un-kilometre-au-lac": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Un kilomètre, c’est long pour une coiffure. Tiens bon le volant."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Un kilomètre et la banane tient toujours. La mienne aussi."
+   }
+  },
+  "grand-lac-propre": {
+   "avant": {
+    "qui": "dede",
+    "texte": "De retour au plateau ? Il pleut, et je viens de la laver. Alors pas une égratignure."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "Propre comme au départ. Je peux ranger l’éponge."
+   }
+  },
+  "epingle-et-tunnel": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Mon circuit, en travers, sous la pluie. Si tu touches ma glissière, je le saurai."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Je n’ai rien entendu. Ni choc, ni excuses. Pas mal."
+   }
+  },
+  "la-degringolade": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Ça descend, ça gèle, et il te faut de l’or. J’ai mis des chaînes à ma cafetière."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "De l’or, en bas de la pente. La cafetière est arrivée deuxième."
+   }
+  },
+  "retour-a-paris": {
+   "avant": {
+    "qui": "inconnue",
+    "texte": "Tu suis mes traces depuis le Japon. Alors viens. Paris, cette nuit. Toi et moi."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Enfin quelqu’un qui arrive à l’heure. Et même un peu avant moi."
+   }
+  },
+  "rome-aux-lanternes": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Rome, la nuit. Les pavés secouent tout, mais le café est parfait."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Il me reste une tasse sur quatre. Ça valait le coup."
+   }
+  },
+  "la-ligne-du-cirque": {
+   "avant": {
+    "qui": "nono",
+    "texte": "On courait déjà ici avec des chevaux. Toi, tu en as beaucoup plus."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Tes chevaux ont gagné. Donne-leur une pomme."
+   }
+  },
+  "a-deux-dans-la-montee": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Cette montée, tu la passes à fond, ou tu en parles toute ta vie."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "À fond. On n’en parlera donc plus."
+   }
+  },
+  "la-crete-en-travers": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "En haut de la crête, lâche l’arrière et chante. L’écho est gratuit."
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "L’écho a applaudi. Si, si, écoute bien."
+   }
+  },
+  "le-chemin-de-ronde": {
+   "avant": {
+    "qui": "gege",
+    "texte": "Gégé Caillasse. Ces pierres ont des siècles. Moi, je casse tout. Toi, ne touche à rien."
+   },
+   "apres": {
+    "qui": "gege",
+    "texte": "Pas un caillou de travers. Je ne sais pas comment tu fais."
+   }
+  },
+  "la-grande-place": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Six sur la neige, devant les coupoles. Le podium, ou tu rentres à pied."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Le podium, avec de la neige jusqu’aux portières. Garde ta place au chaud."
+   }
+  },
+  "le-grand-pont": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Un pont, et de la glace dessous. Raison de plus pour rouler droit."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Droit comme un peigne. Mon compliment suprême."
+   }
+  },
+  "lacets-entre-les-creneaux": {
+   "avant": {
+    "qui": "zaza",
+    "texte": "Des lacets entre les créneaux, aux lanternes. Et dire que des gens vont au bureau !"
+   },
+   "apres": {
+    "qui": "zaza",
+    "texte": "Les lanternes tournent encore. Toi aussi, non ?"
+   }
+  },
+  "l-averse-des-ardennes": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Ici, il pleut d’un côté et il fait beau de l’autre. Six au départ. Tu devines où on court."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Sur le podium, sous la flotte. Tu prends goût à mes conditions."
+   }
+  },
+  "la-riviere-gelee": {
+   "avant": {
+    "qui": "nova",
+    "texte": "La rivière est gelée. Glisse au bord, pas dessus."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "J’ai dessiné ta trace. C’est la plus belle ligne du carnet."
+   }
+  },
+  "entre-les-tours": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Tokyo. Lève la tête : une de ces lumières est pour toi."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "De l’or, sans NOS. Ta lumière, tu l’as trouvée sans aide."
+   }
+  },
+  "le-grand-carrefour": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Le grand carrefour, à minuit, sous la pluie. J’ai quelque chose à te montrer."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Regarde : une voiture. Il me manque juste un garage pour la finir. Le tien brille."
+   }
+  },
+  "au-pied-de-la-tour": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Six sur la grille, et une tour qui penche. Même de travers, elle a de l’allure. Retiens ça."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Sur le podium, et bien droit. J’ai ma courbe."
+   }
+  },
+  "la-ligne-du-quai": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Quatre cents mètres au bord du fleuve. Si tu te recoiffes dans le reflet, tu perds."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Je me suis recoiffé. Tu as gagné. C’est logique."
+   }
+  },
+  "d-une-rive-a-l-autre": {
+   "avant": {
+    "qui": "momo",
+    "texte": "Une rive à l’aller, l’autre au retour. J’attends au milieu du pont, avec les tasses."
+   },
+   "apres": {
+    "qui": "momo",
+    "texte": "Je t’ai vu passer deux fois. Le café n’a pas eu le temps de refroidir."
+   }
+  },
+  "la-porte-en-travers": {
+   "avant": {
+    "qui": "zaza",
+    "texte": "La porte est étroite. De travers, elle l’est encore plus. J’adore !"
+   },
+   "apres": {
+    "qui": "zaza",
+    "texte": "Passé ! La porte n’en revient pas, et moi non plus."
+   }
+  },
+  "la-rue-des-palais": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Des vitrines des deux côtés. Pas une rayure : je dessine le reflet."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "J’ai mon reflet. Il est exactement à ta taille."
+   }
+  },
+  "les-pneus-et-les-rails": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "Pluie, nuit et rails mouillés : moi, je descends et je pousse. Toi, glisse !"
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "Même le tramway a tapé dans ses mains. Enfin, il a sonné."
+   }
+  },
+  "la-ligne-de-l-avenue": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Une avenue, un souffle, un feu vert. De la poésie, quoi."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Quatre cents mètres, et pas une rime de trop."
+   }
+  },
+  "sous-les-tours-de-verre": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Je passais par Milan. Par hasard. On part à trois, ça t’occupera."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Devant moi, encore. Je vais finir par venir exprès."
+   }
+  },
+  "la-ligne-de-la-plage": {
+   "avant": {
+    "qui": "gege",
+    "texte": "Mille mètres face à l’océan. Attention aux kangourous : ils ne regardent pas avant de traverser."
+   },
+   "apres": {
+    "qui": "gege",
+    "texte": "Un kangourou t’a suivi. Il a abandonné à la moitié."
+   }
+  },
+  "les-lacets-des-eucalyptus": {
+   "avant": {
+    "qui": "gege",
+    "texte": "Sous les eucalyptus, ça sent la pastille. Respire un bon coup et mets-toi en travers."
+   },
+   "apres": {
+    "qui": "gege",
+    "texte": "Ça sent la pastille ET le pneu. Mon parfum préféré."
+   }
+  },
+  "les-hautes-falaises": {
+   "avant": {
+    "qui": "zaza",
+    "texte": "D’un côté le rocher, de l’autre l’océan. Sans NOS, et sans plongeon."
+   },
+   "apres": {
+    "qui": "zaza",
+    "texte": "De l’or, et les pneus au sec. Moi, j’ai perdu ma serviette."
+   }
+  },
+  "au-bout-du-monde": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Le dernier village avant plus rien. Une dernière course, et je finis mon dessin."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Voilà mon horizon. Le dessin est fini. Merci, Bichon."
+   }
+  },
+  "rendez-vous-au-quai": {
+   "avant": {
+    "qui": "tonio",
+    "texte": "Ton colis est derrière le troisième conteneur. Ou le trentième. Fais un tour, tu verras."
+   },
+   "apres": {
+    "qui": "tonio",
+    "texte": "Pas de colis ? Tant pis. Au moins, tu as gagné la course."
+   }
+  },
+  "le-bac-a-sable-de-zaza": {
+   "avant": {
+    "qui": "zaza",
+    "texte": "Aujourd’hui, on roule en buggy. Pas de portes, pas de toit, pas d’excuses."
+   },
+   "apres": {
+    "qui": "zaza",
+    "texte": "Tu as du sable entre les dents ? C’est le signe d’une bonne journée."
+   }
+  },
+  "le-rivage-en-travers": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Le rivage dessine un S. Suis-le en travers, je prends des notes."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Belle courbe. Je te l’emprunte."
+   }
+  },
+  "le-raccourci-de-gege": {
+   "avant": {
+    "qui": "gege",
+    "texte": "Prends le 4x4 et mon raccourci. Il est plus long, mais il y a de la neige."
+   },
+   "apres": {
+    "qui": "gege",
+    "texte": "Tu vois ? Quand la route est propre, on s’ennuie."
+   }
+  },
+  "quatre-cents-metres-de-beton": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Du béton bien plat, une nuit bien noire. Même mon peigne en vibre."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Respect. Et ta coiffure a tenu."
+   }
+  },
+  "gomina-et-v8": {
+   "avant": {
+    "qui": "nono",
+    "texte": "Sors le hot rod. Le moteur est dehors, la classe aussi."
+   },
+   "apres": {
+    "qui": "nono",
+    "texte": "Miami se retourne encore. Moi aussi, un peu."
+   }
+  },
+  "entre-les-conteneurs": {
+   "avant": {
+    "qui": "lulu",
+    "texte": "Il pleut entre les conteneurs, ça résonne comme une salle de concert. Donne tout !"
+   },
+   "apres": {
+    "qui": "lulu",
+    "texte": "Une autre ! Une autre ! Une autre !"
+   }
+  },
+  "livraison-express": {
+   "avant": {
+    "qui": "tonio",
+    "texte": "J’ai une livraison en retard et mal au dos. Tiens, prends le camion."
+   },
+   "apres": {
+    "qui": "tonio",
+    "texte": "Livré à l’heure ? Ne le dis à personne, j’ai une réputation."
+   }
+  },
+  "six-dans-le-tunnel": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Six dans mon tunnel, sous la pluie. J’ai demandé aux murs de se pousser. Ils ont dit non."
+   },
+   "apres": {
+    "qui": "comete",
+    "texte": "Sur le podium, et chez moi. Je note, je note."
+   }
+  },
+  "minuit-au-carrefour": {
+   "avant": {
+    "qui": "nova",
+    "texte": "Six au départ, un carrefour, minuit. Shibuya ne dort pas. Toi non plus."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Ma voiture est presque prête. Il lui manque juste quelqu’un à battre."
+   }
+  },
+  "la-digue-en-or": {
+   "avant": {
+    "qui": "dede",
+    "texte": "J’ai pris l’avion pour voir ça. La digue, le mur, et de l’or. Fais-moi plaisir."
+   },
+   "apres": {
+    "qui": "dede",
+    "texte": "J’ai applaudi si fort que j’en ai lâché mon café."
+   }
+  },
+  "la-nuit-des-docks": {
+   "avant": {
+    "qui": "comete",
+    "texte": "Toute la bande est là. Six au départ, une seule première place. Et je ne suis pas venue regarder."
+   },
+   "apres": {
+    "qui": "nova",
+    "texte": "Ma voiture : dessinée, construite, battue. C’est exactement ce qu’il lui fallait."
+   }
+  }
+ },
+ "rates": [
+  {
+   "qui": "dede",
+   "texte": "Raté. Ça arrive aux meilleurs. À moi, c’est tous les mardis."
+  },
+  {
+   "qui": "dede",
+   "texte": "La lettre a clignoté, puis plus rien. On recommence ?"
+  },
+  {
+   "qui": "momo",
+   "texte": "Pas grave. Bois un café, et repars."
+  },
+  {
+   "qui": "comete",
+   "texte": "C’est tout ? Allez, encore une fois. Je n’ai rien vu."
+  },
+  {
+   "qui": "lulu",
+   "texte": "Fausse note ! On reprend au début."
+  },
+  {
+   "qui": "gege",
+   "texte": "Tu as voulu couper ? Moi aussi, je fais toujours ça."
+  }
+ ]
+}

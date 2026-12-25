@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { cartesDuMenu, openApp, waitForScene } from './helpers.ts';
+import { cartesDuMenu, openApp, poserJeu, waitForScene } from './helpers.ts';
 
 const ACTIF = Boolean(process.env.PMB_CAPTURES_JOUER);
 const FORMATS = [
@@ -62,6 +62,8 @@ for (const f of FORMATS) {
       const carte = cartesDuMenu()[0]!;
       const plusieurs = cartesDuMenu().filter((autre) => autre.zone === carte.zone).length > 1;
       await openApp(page);
+      await waitForScene(page);
+      await poserJeu(page);
       await waitForScene(page);
       await photo(page, f.nom, '0-garage-sans-bouton-rond');
       await dock(page).getByRole('button', { name: 'Jouer', exact: true }).click();

@@ -575,13 +575,16 @@ export async function choisirDepart(page: Page, nom: string | RegExp): Promise<v
  */
 export const ARTICLES_PREPARATION: readonly string[] = ['reprog-stage1', 'reprog-stage2', 'reprog-stage3', 'carbu-gicleurs', 'carbu-gros-carbu', 'carbu-double-carbu', 'nitro-nitro-petit', 'nitro-nitro-moyen', 'nitro-nitro-gros'].map((id) => `piece-${id}`);
 
+/** Toutes les scènes de l'histoire de la carrière déjà vues (src/jeu/histoire.ts) : le panneau s'ouvre sans rien jouer. */
+export const HISTOIRE_VUE: Readonly<Record<string, true>> = Object.fromEntries(
+  ['intro', ...(JSON.parse(readFileSync(resolve('public/assets/carriere/carriere.json'), 'utf8')) as { saisons: { id: string }[] }).saisons.flatMap((s) => [`ouverture:${s.id}`, `fin:${s.id}`])].map((cle) => [cle, true]),
+);
+
 /**
- * Pose dans la sauvegarde du jeu les articles achetés `ids` (solde nul), puis recharge : pour les parcours
- * qui choisissent une option payante sans passer par la boutique (la fiche de préparation est payante
- * depuis le 19 novembre 2026).
+ * Écrit la sauvegarde du jeu, puis recharge. L'histoire de la carrière est marquée vue, sauf si `etat` dit
+ * autre chose : seul tests/e2e/carriere-histoire.spec.ts la regarde.
  */
-export async function poserArticles(page: Page, ids: readonly string[]): Promise<void> {
-  const etat = { solde: 0, articles: Object.fromEntries(ids.map((id) => [id, true])), hautsFaits: { 'premiere-course': true }, cumuls: { courses: 4, distance: 9300 } };
+export async function poserJeu(page: Page, etat: Record<string, unknown> = {}): Promise<void> {
   await page.evaluate(
     (value) =>
       new Promise<void>((done, fail) => {
@@ -595,7 +598,16 @@ export async function poserArticles(page: Page, ids: readonly string[]): Promise
           transaction.onerror = () => fail(transaction.error);
         };
       }),
-    etat,
+    { histoire: HISTOIRE_VUE, ...etat },
   );
   await reloadSaved(page);
+}
+
+/**
+ * Pose dans la sauvegarde du jeu les articles achetés `ids` (solde nul), puis recharge : pour les parcours
+ * qui choisissent une option payante sans passer par la boutique (la fiche de préparation est payante
+ * depuis le 19 novembre 2026).
+ */
+export async function poserArticles(page: Page, ids: readonly string[]): Promise<void> {
+  await poserJeu(page, { solde: 0, articles: Object.fromEntries(ids.map((id) => [id, true])), hautsFaits: { 'premiere-course': true }, cumuls: { courses: 4, distance: 9300 } });
 }

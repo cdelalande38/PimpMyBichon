@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { attendreRoute, backToSections, cartesDuMenu, choisirMode, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapePrecedente, openApp, openEntry, ouvrirCiel, pickMap, quick, reloadSaved, waitForScene } from './helpers.ts';
+import { attendreRoute, backToSections, cartesDuMenu, choisirMode, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapePrecedente, openApp, openEntry, ouvrirCiel, pickMap, poserJeu, quick, reloadSaved, waitForScene } from './helpers.ts';
 
 const CAPTURES = Boolean(process.env.PMB_CAPTURES_ENTREE);
 const dock = (page: Page) => page.locator('footer.dock');
@@ -129,6 +129,8 @@ test.describe('écran Jouer', () => {
     const { plusieurs, seul } = lieux();
     const multi = plusieurs[plusieurs.length - 1]!;
     await openApp(page);
+    await waitForScene(page);
+    await poserJeu(page);
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
     const entree = entreeSortie(page);

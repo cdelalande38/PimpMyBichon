@@ -24,7 +24,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
-import { attendreRoute, attendreSurLaRoute, backToSections, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reglerSortie, reloadSaved, rentrerAuGarage, tempsDeRoute, waitForScene } from './helpers.ts';
+import { attendreRoute, attendreSurLaRoute, backToSections, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, poserJeu as ecrireJeu, reglerSortie, reloadSaved, rentrerAuGarage, tempsDeRoute, waitForScene } from './helpers.ts';
 
 interface Rdv {
   id: string;
@@ -71,24 +71,9 @@ async function photo(page: Page, nom: string): Promise<void> {
   await page.screenshot({ path: resolve(CAPTURES, `${nom}.png`) });
 }
 
-/** Écrit la sauvegarde du jeu dans IndexedDB, puis relance l'app qui la relit. */
-async function poserJeu(page: Page, etat: Record<string, unknown>): Promise<void> {
-  await page.evaluate(
-    (value) =>
-      new Promise<void>((done, fail) => {
-        const open = indexedDB.open('pimpmybichon');
-        open.onupgradeneeded = () => open.result.createObjectStore('kv');
-        open.onerror = () => fail(open.error);
-        open.onsuccess = () => {
-          const transaction = open.result.transaction('kv', 'readwrite');
-          transaction.objectStore('kv').put(JSON.stringify({ state: value, version: 1 }), 'pmb-jeu');
-          transaction.oncomplete = () => done();
-          transaction.onerror = () => fail(transaction.error);
-        };
-      }),
-    etat,
-  );
-  await reloadSaved(page);
+/** Écrit la sauvegarde du jeu (l'histoire déjà vue), puis relance l'app qui la relit. */
+async function poserJeu(page: Page, etat: Record<string, unknown> = {}): Promise<void> {
+  await ecrireJeu(page, etat);
   await waitForScene(page);
 }
 
@@ -165,6 +150,7 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
     await departPresDuBout(page, premier);
     await openApp(page);
     await waitForScene(page);
+    await poserJeu(page);
 
     // Au garage : plus de bouton rond de la carrière ; sur l'écran « Jouer », sa carte dit le prochain rendez-vous.
     await expect(page.getByRole('button', { name: /^Carrière : prochain rendez-vous/ })).toHaveCount(0);

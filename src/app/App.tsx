@@ -18,6 +18,7 @@ import { QuitterSortie } from '../ui/drive/QuitterSortie.tsx';
 import { Hud } from '../ui/Hud.tsx';
 import { SceneOverlay } from '../ui/overlay/SceneOverlay.tsx';
 import { PhotoBar } from '../ui/PhotoBar.tsx';
+import { Histoire } from '../ui/histoire/Scenes.tsx';
 import { AnnoncesJeu } from '../ui/jeu/AnnoncesJeu.tsx';
 import { Sheets } from '../ui/Sheets.tsx';
 import { Chargement } from '../ui/tuto/Chargement.tsx';
@@ -143,6 +144,8 @@ export function App() {
       {/* En sortie, le garage n'est pas monté : l'écran d'ouverture du garage cède la place à celui de la route. */}
       <Chargement sceneFailed={sceneFailed || sortie} />
       <Tutos />
+      {/* L'histoire de la carrière : l'intro, l'ouverture et la fin des saisons, plein écran. */}
+      <Histoire />
       {/* Les hauts faits gagnés hors course (le premier achat) : une pile de cartes avec leur son. */}
       <AnnoncesJeu />
     </>

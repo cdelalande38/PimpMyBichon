@@ -1,0 +1,211 @@
+/* Les scènes de l'histoire, plein écran (Cadre.tsx, Scenes.tsx) : l'image du lieu, un zoom lent, la bulle en bas. */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  background: var(--night);
+  color: var(--chrome);
+  font-family: var(--body);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.scene::backdrop {
+  background: none;
+}
+
+.scene .btn {
+  flex: none;
+  cursor: pointer;
+}
+
+.scene-passer {
+  position: absolute;
+  top: calc(0.75rem + var(--safe-t));
+  right: calc(var(--gutter) + var(--safe-r));
+  z-index: 3;
+  padding: 0 1rem;
+  background: rgba(10, 9, 17, 0.6);
+}
+
+/* ───────────── Décor ───────────── */
+
+.decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.decor img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.decor-grand {
+  opacity: 0;
+}
+
+.decor[data-vu] .decor-grand {
+  opacity: 1;
+}
+
+/* Le véhicule des fonds est cadré à droite en paysage (comme aux écrans de chargement). */
+@media (orientation: landscape) {
+  .decor img {
+    object-position: 72% center;
+  }
+}
+
+/* ───────────── Ouverture et fin d'une saison ───────────── */
+
+.tableaux .decor {
+  animation: scene-zoom 14s ease-out both;
+}
+
+.tableaux .decor-grand {
+  transition: opacity 350ms ease-out;
+}
+
+@keyframes scene-zoom {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+.tableaux::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgb(10 9 17 / 94%), rgb(10 9 17 / 72%) 24%, transparent 55%);
+  pointer-events: none;
+}
+
+.tableaux-bas {
+  position: absolute;
+  right: calc(var(--gutter) + var(--safe-r));
+  bottom: calc(1rem + var(--safe-b));
+  left: calc(var(--gutter) + var(--safe-l));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.tableaux-bulle {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--neon);
+  border-radius: 8px;
+  background: rgba(16, 14, 26, 0.88);
+  animation: scene-entre 320ms ease-out both;
+}
+
+@keyframes scene-entre {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+.scene .bulle {
+  column-gap: 0.875rem;
+}
+
+.scene .bulle-portrait {
+  width: 4rem;
+  height: 4rem;
+}
+
+.scene .bulle-nom {
+  font-size: 0.9375rem;
+}
+
+.scene .bulle-texte,
+.scene .bulle-narrateur {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.tableaux-actes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tableaux-actes .btn {
+  min-width: 9rem;
+}
+
+.tableaux-actes .tuto-points {
+  margin: 0;
+}
+
+.tableaux-actes .tuto-points li[data-on] {
+  background: var(--neon);
+}
+
+/* Téléphone couché : la bulle et « Suivant » sur la même ligne, l'image garde l'écran. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .tableaux-bas {
+    flex-direction: row;
+    align-items: flex-end;
+    max-width: none;
+  }
+
+  .tableaux-bulle {
+    flex: 1 1 auto;
+    padding: 0.625rem 0.875rem;
+  }
+
+  .tableaux-actes {
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.625rem;
+  }
+
+  .tableaux-actes .tuto-points {
+    justify-content: center;
+  }
+
+  .scene .bulle-portrait {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .scene .bulle-texte,
+  .scene .bulle-narrateur {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tableaux .decor,
+  .tableaux-bulle {
+    animation: none;
+  }
+
+  .tableaux .decor-grand {
+    transition: none;
+  }
+}

@@ -13,7 +13,7 @@ import { closeSheet } from '../../app/useRoute.ts';
 import { useMediaQuery } from '../../app/useMediaQuery.ts';
 import { jouerSonInterface, sonsInterface, useSonsInterface } from '../../audio/sfx/interface.ts';
 import { useDrive } from '../../state/drive.ts';
-import { enchainerRendezVous } from '../carriere/actions.ts';
+import { enchainerRendezVous, rentrerALaCarriere } from '../carriere/actions.ts';
 import { FinCourseVue } from './FinCourseVue.tsx';
 import './fincourse.css';
 
@@ -32,7 +32,7 @@ export function FinCourse() {
   if (!fin) return null;
   return (
     <div className="drive-veil fin-course-voile" data-sons-demandes={demandes} data-sons-joues={joues} data-son-dernier={dernier ?? undefined}>
-      <FinCourseVue bilan={fin} onRejouer={commencer} onGarage={closeSheet} onCourseSuivante={enchainerRendezVous} anime={!reduit} onSon={jouerSonInterface} />
+      <FinCourseVue bilan={fin} onRejouer={commencer} onGarage={closeSheet} onCourseSuivante={enchainerRendezVous} onFinDeSaison={rentrerALaCarriere} anime={!reduit} onSon={jouerSonInterface} />
     </div>
   );
 }

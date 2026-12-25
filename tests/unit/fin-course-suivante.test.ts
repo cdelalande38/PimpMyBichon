@@ -57,11 +57,14 @@ describe('écran de fin : un seul jeu de boutons, « Course suivante » en carri
     expect(reussi[0]?.detail).toMatch(/^Rendez-vous 2 · .+ · (au sec|sous la pluie|sous la neige) · (de jour|de nuit)$/);
     expect(reussi[2]).toMatchObject({ label: 'Rentrer au garage', detail: 'préparer le véhicule', principal: false });
     expect(resume({ ...base, reussi: false, raison: 'trop-lent', suivant: premier, suivantNumero: 1 })).toEqual(['*Retenter', 'Rentrer au garage (préparer le véhicule)']);
-    expect(resume({ ...base, bouclee: true, suivant: null })).toEqual(['*Rejouer', 'Rentrer au garage']);
+    // Saison bouclée, la dernière aussi : le panneau de la carrière, qui joue la fin de la saison.
+    const finDeSaison = ['*Voir la suite (La fin de la saison 1)', 'Rejouer', 'Rentrer au garage (préparer le véhicule)'];
+    expect(resume({ ...base, saisonBouclee: true })).toEqual(finDeSaison);
+    expect(resume({ ...base, saisonBouclee: true, bouclee: true, suivant: null })).toEqual(finDeSaison);
     // Un rendez-vous rejoué une fois la carrière bouclée : rien à suivre.
     expect(resume({ ...base, dejaReussi: true, suivant: null })).toEqual(['*Rejouer', 'Rentrer au garage']);
     // Trois boutons au plus, un seul principal, toujours le premier ; un seul retour au garage.
-    for (const v of [null, base, { ...base, reussi: false }, { ...base, bouclee: true, suivant: null }]) {
+    for (const v of [null, base, { ...base, reussi: false }, { ...base, saisonBouclee: true, bouclee: true, suivant: null }]) {
       const b = boutonsDeFin(v);
       expect(b.length).toBeLessThanOrEqual(3);
       expect(b.filter((x) => x.principal)).toEqual([b[0]]);
@@ -114,7 +117,7 @@ describe('écran de fin : un seul jeu de boutons, « Course suivante » en carri
     const { useBuilds } = await import('../../src/state/builds.ts');
     const { useDock } = await import('../../src/state/dock.ts');
     const routes = await import('../../src/app/useRoute.ts');
-    const quitter = vi.spyOn(routes, 'closeSheet').mockImplementation(() => undefined);
+    const quitter = vi.spyOn(routes, 'closeSheetNow').mockImplementation(() => undefined);
     const ouvrir = vi.spyOn(routes, 'openSheet').mockImplementation(() => undefined);
     vi.stubGlobal('window', { location: { hash: '#/sortie' } });
     try {

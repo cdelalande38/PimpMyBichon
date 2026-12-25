@@ -19,6 +19,7 @@ import { conseilPreparation } from '../../jeu/preparation.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useJeu } from '../../state/jeu.ts';
 import { DriveIcon, type DriveIconName } from '../drive/icones.tsx';
+import { BulleAvant } from '../histoire/Bulle.tsx';
 import { dollars } from '../jeu/libelles.ts';
 import { PictoCarte } from '../pictos/Pictos.tsx';
 import { cibleDe, useLibelleDepart, useRival, useVehiculeCourant, zoneDe } from './useCarriere.ts';
@@ -129,6 +130,7 @@ export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: 
           <dd>{dollars(rdv.prime)}</dd>
         </div>
       </dl>
+      {panneau && !famille && <BulleAvant rdv={rdv} />}
       {famille && panneau ? (
         <p className="carriere-fiche-alerte" role="status">
           {famille}
@@ -140,6 +142,7 @@ export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: 
           </p>
         )
       )}
+      {panneau && famille && <BulleAvant rdv={rdv} />}
     </div>
   );
 }

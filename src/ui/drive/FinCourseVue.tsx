@@ -34,6 +34,7 @@ import { FAMILLES_ARTICLE, notificationsDuBilan } from '../jeu/notifications.ts'
 import { DriveIcon, type DriveIconName } from './icones.tsx';
 import { resumeRendezVous } from '../carriere/FicheRendezVous.tsx';
 import { ProchainRendezVous } from '../carriere/ProchainRendezVous.tsx';
+import { MotDeFin } from '../histoire/Bulle.tsx';
 import { boutonsDuel, VerdictDuelFin } from './Duel.tsx';
 import { DetailRodeo } from './Rodeo.tsx';
 import { ViragesFin } from './ViragesFin.tsx';
@@ -91,7 +92,7 @@ const POUR: Readonly<Record<Medaille, string>> = { or: 'Pour l’or', argent: 'P
 
 /** Un bouton du bas de l'écran de fin. */
 export interface BoutonFin {
-  acte: 'suivante' | 'rejouer' | 'retenter' | 'garage';
+  acte: 'suivante' | 'fin-saison' | 'rejouer' | 'retenter' | 'garage';
   label: string;
   /** Petite ligne sous le libellé (le rendez-vous suivant, ou « préparer le véhicule »). */
   detail?: string;
@@ -105,7 +106,8 @@ export interface BoutonFin {
  * - rendez-vous réussi : « Course suivante » (le rendez-vous suivant, dit en petit), « Rejouer » (pour le temps
  *   ou la médaille), « Rentrer au garage » pour préparer le véhicule ;
  * - rendez-vous manqué (ou couru hors de ses conditions) : « Retenter », « Rentrer au garage » pour préparer ;
- * - carrière bouclée par cette course : pas de « Course suivante », « Rejouer » et « Rentrer au garage ».
+ * - saison bouclée par cette course (la dernière aussi) : « Voir la suite » ramène au panneau de la carrière, qui joue la
+ *   fin de la saison puis l'ouverture de la suivante ; « Rejouer », « Rentrer au garage ».
  * Course libre : pas de « Course suivante » (rien n'y fait suite de façon simple et prévisible).
  */
 export function boutonsDeFin(v: VerdictRendezVous | null): BoutonFin[] {
@@ -113,6 +115,9 @@ export function boutonsDeFin(v: VerdictRendezVous | null): BoutonFin[] {
   const preparer: BoutonFin = { ...garage, detail: 'préparer le véhicule' };
   if (!v) return [{ acte: 'rejouer', label: 'Rejouer', principal: true }, garage];
   if (!v.reussi) return [{ acte: 'retenter', label: 'Retenter', principal: true }, preparer];
+  if (v.saisonBouclee) {
+    return [{ acte: 'fin-saison', label: 'Voir la suite', detail: `La fin de la saison ${v.saisonNumero}`, principal: true }, { acte: 'rejouer', label: 'Rejouer', principal: false }, preparer];
+  }
   if (v.suivant && !v.bouclee) {
     return [
       { acte: 'suivante', label: 'Course suivante', detail: `${v.suivantSaison !== v.saisonNumero ? `Saison ${v.suivantSaison} · rendez-vous` : 'Rendez-vous'} ${v.suivantNumero} · ${resumeRendezVous(v.suivant)}`, principal: true },
@@ -123,7 +128,7 @@ export function boutonsDeFin(v: VerdictRendezVous | null): BoutonFin[] {
   return [{ acte: 'rejouer', label: 'Rejouer', principal: true }, garage];
 }
 
-const ICONE_ACTE: Readonly<Record<BoutonFin['acte'], DriveIconName>> = { suivante: 'lecture', rejouer: 'repartir', retenter: 'repartir', garage: 'garage' };
+const ICONE_ACTE: Readonly<Record<BoutonFin['acte'], DriveIconName>> = { suivante: 'lecture', 'fin-saison': 'lecture', rejouer: 'repartir', retenter: 'repartir', garage: 'garage' };
 
 export interface FinCourseVueProps {
   bilan: Bilan;
@@ -132,13 +137,15 @@ export interface FinCourseVueProps {
   onGarage: () => void;
   /** « Course suivante » (carrière, rendez-vous réussi) : part sur le rendez-vous suivant, tout imposé. */
   onCourseSuivante?: (rdv: RendezVous, numero: number, total: number) => void;
+  /** « Voir la suite » (cette course vient de boucler une saison). */
+  onFinDeSaison?: () => void;
   /** Vrai : les gains arrivent un par un, chacun avec son son. Faux ou absent : l'écran complet d'emblée (« moins de mouvement »). */
   anime?: boolean;
   /** Demande un son d'interface (src/audio/sfx/interface.ts) ; absent : aucun son. */
   onSon?: (son: SonInterface) => void;
 }
 
-export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, anime = false, onSon }: FinCourseVueProps) {
+export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, onFinDeSaison, anime = false, onSon }: FinCourseVueProps) {
   const r = bilan.resultat;
   const notifications = useMemo(() => notificationsDuBilan(bilan), [bilan]);
   const defilement = useDefilement({ notifications, anime, onSon });
@@ -165,7 +172,8 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
     if (acte === 'garage') onGarage();
     else if (acte === 'suivante') {
       if (verdict?.suivant) onCourseSuivante?.(verdict.suivant, verdict.suivantNumero, verdict.suivantTotal);
-    } else onRejouer();
+    } else if (acte === 'fin-saison') onFinDeSaison?.();
+    else onRejouer();
   };
   return (
     <section className="fin-course" aria-labelledby="fin-course-titre" data-medaille={r.medaille ?? 'aucune'}>
@@ -274,6 +282,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, ani
           <AnnonceVocale notifications={notifications} actif={!anime} />
         </div>
       </div>
+      <MotDeFin bilan={bilan} />
       <div className="fin-course-actes" data-boutons={boutons.length}>
         {boutons.map((b) => (
           <button

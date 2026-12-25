@@ -48,8 +48,8 @@ try {
       const bilan = page.locator('.carriere-fin');
       await bilan.waitFor({ timeout: 60000 });
       assert.equal(await bilan.locator('#carriere-fin-titre').textContent(), nom === 'saison' ? 'Saison 1 bouclée' : 'Carrière bouclée');
-      const suite = page.locator('[data-acte="suivante"]');
-      assert.equal(await suite.count(), nom === 'saison' ? 1 : 0);
+      const suite = page.locator('[data-acte="fin-saison"]');
+      assert.equal(await suite.count(), 1);
       await page.locator('.fin-course-notifs').waitFor({ state: 'hidden' });
       for (const paysage of [false, true]) {
         if (paysage) await page.setViewportSize({ width: 844, height: 390 });
@@ -66,12 +66,9 @@ try {
         }
       }
       if (nom === 'saison') {
+        // Retour au panneau de la carrière, qui joue la fin de la saison puis l'ouverture de la suivante.
         await suite.tap();
-        await page.locator('.drive-stage[data-sortie="prete"]').waitFor();
-        assert.equal(await page.evaluate(async () => {
-          const { useDrive } = await import(new URL('src/state/drive.ts', location.href).href);
-          return useDrive.getState().rendezVous.id;
-        }), 'argent-sans-nos');
+        await page.locator('dialog.scene').waitFor();
       }
       await page.close();
       continue;

@@ -6,7 +6,7 @@
 // (src/ui/drive/SortieEntree.tsx) : `ouvrirCarriere` y mène, d'où qu'on vienne.
 
 import { isSheetRoute, parseHash } from '../../app/router.ts';
-import { closeSheet, openSheet, switchSheet } from '../../app/useRoute.ts';
+import { closeSheet, closeSheetNow, openSheet, switchSheet } from '../../app/useRoute.ts';
 import type { RendezVous } from '../../data/carriere.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import { familleRequise } from '../../jeu/carriere.ts';
@@ -43,6 +43,12 @@ export function sortirSurRendezVous(rdv: RendezVous, numero: number, total: numb
   if (parseHash(window.location.hash).name !== 'sortie') useDrive.getState().leave();
 }
 
+/** Quitte la sortie pour le panneau de la carrière. À la fin d'une saison, il y joue sa fin, puis l'ouverture de la suivante. La course est finie : aucune confirmation. */
+export function rentrerALaCarriere(): void {
+  closeSheetNow();
+  ouvrirCarriere();
+}
+
 /**
  * « Course suivante » : depuis la sortie en cours, part sur le rendez-vous donné, tout imposé, sans repasser
  * par le garage ni par le menu. La scène se recharge sur sa carte (chargement, puis aperçu). L'adresse reste
@@ -55,8 +61,7 @@ export function enchainerRendezVous(rdv: RendezVous, numero: number, total: numb
   // Une course dans la mauvaise famille ne validerait rien. Ouvrir la fiche du prochain
   // rendez-vous pour laisser le joueur choisir son modèle avant de prendre le départ.
   if (changementNecessaire(rdv)) {
-    closeSheet();
-    ouvrirCarriere();
+    rentrerALaCarriere();
     return;
   }
   drive.lancerRendezVous(rdv, numero, total);
