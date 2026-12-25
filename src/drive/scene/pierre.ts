@@ -4,6 +4,7 @@
 // des travées et des étages, ou des mètres. Le relief des baies est feint par le regard : le fond
 // d'une fenêtre est lu en retrait du mur, son embrasure se découvre en passant devant.
 
+import { DECO_BRANCHES, STYLES_DECO } from './deco.ts';
 import { MARBRE_BRANCHE, STYLES_MARBRE } from './marbre.ts';
 import { ENDUITS, BRIQUE_BRANCHES, BRIQUE_FRAGMENT_HEAD, STYLES_BRIQUE } from './brique.ts';
 import { BALCONS, STYLES_TOURS, TOURS_BRANCHES, TOURS_FRAGMENT_HEAD } from './tours.ts';
@@ -35,6 +36,7 @@ export const STYLES_PIERRE = {
   ...STYLES_BRIQUE,
   ...STYLES_MARBRE,
   ...STYLES_TOURS,
+  ...STYLES_DECO,
 } as const;
 
 export const PIERRE_VERTEX_HEAD = /* glsl */ `
@@ -450,7 +452,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float veille = 0.45 + 0.55 * pmbHash( floor( q ) + floor( vPmbWorld.xz / 41.0 ) * 7.0 );
     lum += vec3( 1.0, 0.42, 0.12 ) * ( creux * ( 0.3 + 0.5 * smoothstep( 0.9, -0.9, fo.y ) ) + ( baie - creux ) * 0.34 ) * veille;
     h = q.y * taille.y;
-  } else if ( style == ${st.asphalte} ) {
+  } ${DECO_BRANCHES} else if ( style == ${st.asphalte} ) {
     // La teinte de la chaussée du parcours (ROLE_LOOKS, moments.ts) ; u depuis l'axe : une file tous les 3,3 m.
     t = mix( vec3( 0.06, 0.062, 0.07 ), vec3( 0.105, 0.107, 0.119 ), pmbJour );
     t *= ( 0.8 + 0.4 * pmbNoise( vPmbWorld.xz * 1.3 ) ) * ( 0.86 + 0.28 * mix( pmbNoise( vPmbWorld.xz * 23.0 ), 0.5, loin ) );

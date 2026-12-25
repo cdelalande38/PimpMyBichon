@@ -3,9 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Mesh } from 'three';
 import { Assembleur, ecrireGlb } from '../../tools/maps/maillage.mjs';
 import { raccorderNormales, eclairerAbords } from '../../tools/maps/eclairage.mjs';
-import { lumiereMarquises } from '../../src/drive/scene/oceanDrive.ts';
 import { createNightUniforms, createRoleMaterials } from '../../src/drive/scene/materiaux.ts';
-import type { Promenade } from '../../src/data/mapTypes.ts';
 
 function pan(pente: number, y = 0) {
   const m = new Assembleur();
@@ -69,19 +67,5 @@ describe('éclairage aux raccords de carte', () => {
         m.dispose();
       }
     }
-  });
-
-  it('conserve position et couleur des néons si une limite passe au milieu des hôtels', () => {
-    const parc: Promenade = {debut:0,fin:100,repere:10,origine:[1,3,7],direction:[0,-1],hotels:[[10,-10,15],[30,-10,16]]};
-    const a = lumiereMarquises(parc,0,30);
-    const b = lumiereMarquises(parc,30,100);
-    expect([...a,...b]).toEqual(lumiereMarquises(parc,0,100));
-    expect(a).toHaveLength(6);
-    expect(b).toHaveLength(6);
-    expect(a[0]).toBeCloseTo(-6.05);
-    expect(a[2]).toBe(7);
-    expect(b[2]).toBe(-13);
-    expect(a[4]).toBeGreaterThan(a[3]!);
-    expect(b[3]).toBeGreaterThan(b[4]!);
   });
 });

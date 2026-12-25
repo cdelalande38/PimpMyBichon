@@ -252,9 +252,6 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
     const vecteur = (v: unknown, n: number): v is number[] => Array.isArray(v) && v.length === n && v.every(finite);
     const liste = (v: unknown) => Array.isArray(v) && v.every((p: unknown) => vecteur(p, 2));
     const valide = (p: Raw) => {
-      if (p.hotels !== undefined && (!Array.isArray(p.hotels) ||
-        !p.hotels.every((h: unknown) => vecteur(h, 3) && h[0]! >= Number(p.debut) && h[0]! <= Number(p.fin)
-          && h[1]! <= -9 && h[2]! >= 8 && h[2]! <= 30))) return false;
       if (p.port === undefined) return liste(p.postes) && liste(p.parasols);
       const port = p.port;
       return isObject(port) && finite(port.niveau) && liste(port.voiliers) && Array.isArray(port.bancs) && port.bancs.every(finite);

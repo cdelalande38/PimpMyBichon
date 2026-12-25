@@ -41,6 +41,10 @@ export const STYLES = /** @type {const} */ ({
   arcature: 27,
   vitrage: 28,
   gothique: 29,
+  // Cinq bits, donc 31 au plus : 30 et 31 se partagent. Sur une carte « bati »: « deco », ce sont les hôtels et les barres
+  // (PMB_DECO, testé en premier dans pierre.ts) ; un autre bâti peut les prendre ailleurs, jamais sur la même carte.
+  deco: 30,
+  barre: 31,
 });
 /** @typedef {keyof typeof STYLES} Style */
 /** @typedef {[number, number, number]} Rvb */

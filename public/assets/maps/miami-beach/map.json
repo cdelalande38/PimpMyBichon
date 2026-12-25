@@ -6,7 +6,7 @@
   "order": 4,
   "zone": { "id": "miami", "label": "Miami", "circuit": "Le front de mer" },
   "route": "route.json",
-  "fond": { "paysage": "fond-paysage-b56e6723.webp", "portrait": "fond-portrait-5bef1eaf.webp" },
+  "fond": { "paysage": "fond-paysage-e2f866bd.webp", "portrait": "fond-portrait-84c89cc9.webp" },
   "droites": [
     { "id": "collins", "label": "Collins Avenue", "at": 1310, "longueur": 1000 }
   ],

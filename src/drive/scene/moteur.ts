@@ -126,6 +126,9 @@ const MOMENT_RATE = 1.5;
 /** Ombre portée du véhicule : levée au plus du plan d'ombre sur l'enrobé au-dessus du rail (m). */
 const CAST_SHADOW = { lift: 0.6 } as const;
 
+/** Un lac de montagne se reflète tant qu'il est à moins de tant de mètres sous la route. */
+const MIROIR_LAC = 45;
+
 /**
  * Brume au sol : sa base se cale sur le plan d'eau chargé le plus proche s'il est à moins de
  * `waterReach` m sous la route, sinon `hollow` m sous la route (les creux) ; elle y glisse en
@@ -253,6 +256,8 @@ export class DriveEngine {
   private readonly signAtlas: DataTexture | null;
   private readonly signMaterial: ShaderMaterial | null;
   /** Traînées des lumières sur le fleuve (cartes à quais). */
+  /** Eau des lacs en miroir (climat de montagne). */
+  private readonly lacs: boolean;
   private readonly reflets: ReturnType<typeof createReflets>;
   private readonly viewProj = new Matrix4();
   private readonly lastCamera = new Vector3();
@@ -350,7 +355,8 @@ export class DriveEngine {
     this.kind = vehicle.kind;
     this.profile = DRIVE_PROFILES[level];
     this.uniforms = createNightUniforms();
-    this.roles = createRoleMaterials(this.uniforms, route.terrasses || route.pelouses, route.fleuve !== undefined && this.profile.reflection > 0, route);
+    this.lacs = route.climat !== undefined && CLIMATS[route.climat].montagne === true;
+    this.roles = createRoleMaterials(this.uniforms, route.terrasses || route.pelouses, (route.fleuve !== undefined || this.lacs) && this.profile.reflection > 0, route);
     this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles, route.climat);
     this.decor = new Decor(base, route, this.roles, this.kit, this.profile);
     this.rain = createRain(this.profile.rainDrops, this.uniforms);
@@ -777,6 +783,7 @@ export class DriveEngine {
     uniforms.pmbDemiCaisse.value.set(frame.halfLength, frame.halfWidth);
     // Brume au sol : plan d'eau proche sous la route, sinon les creux.
     const water = decor.relief.waterNear(py - 4);
+    uniforms.pmbRive.value = water === water ? water : -1e4;
     const mistGoal = water === water && water < py + 2 && water > py - MIST_BASE.waterReach ? water : py - this.creuxBrume;
     // Elle glisse vers sa base, sauf après un saut (départ choisi, retour en arrière) où elle s'y pose ;
     // et jamais au-dessus de la route : la base au-dessus de la caméra noierait toute l'image.
@@ -891,7 +898,8 @@ export class DriveEngine {
     const reflectGoal = this.weatherStep >= 2 || this.degraded || off?.reflet ? 0 : 1;
     this.reflectFade += (reflectGoal - this.reflectFade) * Math.min(1, delta * 2);
     const pluie = sky0.rain > 0.02;
-    const fleuve = this.route.fleuve;
+    // Lacs de montagne, chacun à son niveau : le miroir se pose sur celui que la route longe.
+    const fleuve = this.route.fleuve ?? (this.lacs && water < py + 2 && water > py - MIROIR_LAC ? water : undefined);
     const reflectOn = this.reflection !== null && (pluie || fleuve !== undefined) && this.reflectFade > 0.02;
     if (reflectOn && this.reflection) {
       const every = this.weatherStep >= 1 ? 3 : 2;

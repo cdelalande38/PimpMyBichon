@@ -23,7 +23,7 @@ import { empreinteNom, MAP_SHOP_KINDS, normaliserNom } from './enrichissement.mj
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const ROLES = ['chaussee', 'marquage', 'accotement', 'terrain', 'eau', 'mur', 'toit', 'fenetre', 'ouvrage', 'glissiere', 'voie', 'pierre', 'treillis', 'neon'];
-export const INSTANCES = /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal', 'cactus', 'rocher', 'miroir', 'distributeur', 'lanterne', 'lampion', 'poteau', 'foule', 'hetre', 'pin', 'cypres', 'terrasse', 'fontaine', 'portique', 'kangourou', 'losange', 'jetee', 'parasol', 'planches', 'fougere', 'bloc']);
+export const INSTANCES = /** @type {const} */ (['arbre', 'lampadaire', 'balise', 'feu', 'palmier', 'massif', 'etal', 'cactus', 'rocher', 'miroir', 'distributeur', 'lanterne', 'lampion', 'poteau', 'foule', 'hetre', 'pin', 'cypres', 'terrasse', 'fontaine', 'portique', 'kangourou', 'losange', 'jetee', 'parasol', 'planches', 'fougere', 'bloc', 'bouleau', 'roseau', 'roche', 'ponton', 'barque', 'botte', 'cloture', 'poteaubois', 'borne', 'virage', 'lavoir']);
 export const BUDGETS = Object.freeze({
   trianglesVisibles: 150_000,
   tronconsVisibles: 5,

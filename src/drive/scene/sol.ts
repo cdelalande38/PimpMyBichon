@@ -17,6 +17,7 @@ import { PISTE_BORD } from './circuit.ts';
 import { CHAUSSEE_RAILS } from './rails.ts';
 import { MAPS_DIR } from '../../data/maps.ts';
 import type { MapMaterialRole } from '../../data/mapTypes.ts';
+import { MONTAGNE_GREVE, MONTAGNE_SOL, MONTAGNE_VERSANT } from './montagne.ts';
 
 export type SolId = 'enrobe' | 'dalles' | 'terrain' | 'enduit';
 const SOL_IDS: readonly SolId[] = ['enrobe', 'dalles', 'terrain', 'enduit'];
@@ -193,6 +194,7 @@ vec3 pmbRase( vec2 q ) {
   return mix( vec3( 0.72, 0.8, 0.86 ), vec3( 1.32, 1.12, 0.98 ), smoothstep( 0.3, 0.72, 0.55 * m1 + 0.45 * m2 ) ) * ( 0.6 + 0.35 * m2 + 0.5 * touffe );
 }
 #endif
+${MONTAGNE_SOL}
 #ifdef PMB_ARIDE
 // Sable : plaques pâles, plaques rouges et cailloutis, de jour comme de nuit.
 vec3 pmbSable( vec2 q ) {
@@ -358,6 +360,12 @@ export const SOL_SURFACE = /* glsl */ `
       vec2 rp = vec2( vPmbRoad.x, lat );
       vec4 t = texture( pmbSolDalles, rp / pmbSolTuiles.y );
       float curb = pmbBox( d, -0.2, 0.22, w );
+      #ifdef PMB_MONTAGNE
+      // Trottoir de village : enrobé gris et sable, repris par plaques, derrière une bordure de granit.
+      t = texture( pmbSolEnrobe, q / pmbSolTuiles.x );
+      rp.y = 0.0;
+      lum *= mix( 0.62 + 0.3 * pmbNoise( q * 0.23 + 5.0 ), 0.95, curb );
+      #endif
       // Teinte propre à chaque dalle (six rangées par tuile) et salissures à grande échelle.
       float slab = pmbHash( floor( rp / ( pmbSolTuiles.y / 6.0 ) ) + 7.0 );
       vec3 concrete = vec3( lum ) * vec3( 2.3, 2.3, 2.35 ) * ( 0.88 + 0.24 * slab ) * ( 0.85 + 0.3 * pmbNoise( q * 0.3 ) );
@@ -400,6 +408,9 @@ ${PISTE_BORD}
       gravelC = mix( vec3( 1.0 ), vec3( 0.62, 0.72, 1.0 ), 1.0 - pmbJour ) * vec3( lum ) * vec3( 2.05, 1.62, 1.1 ) * ( 0.45 + 1.1 * g.b );
       grassC *= pmbRase( q );
       #else
+      #ifdef PMB_MONTAGNE
+      grassC *= pmbPre( q );
+      #endif
       if ( pmbJour > 0.0 ) grassC = mix( grassC, grassC * pmbDayGrass( q ), pmbJour );
       #endif
       diffuseColor.rgb = mix( grassC, gravelC, gravel );
@@ -457,12 +468,17 @@ ${PISTE_BORD}
     dirt = mix( dirt, sec, sable );
     rock *= mix( 0.42, 1.0, smoothstep( 0.4, 2.2, haut + macro ) );
     #else
+    #ifdef PMB_MONTAGNE
+    grass *= mix( pmbPre( q ), vec3( 0.86, 0.86, 0.72 ), 1.0 - smoothstep( 0.9, 0.96, up ) );
+    #endif
     if ( pmbJour > 0.0 ) grass = mix( grass, grass * pmbDayGrass( q ), pmbJour );
     vec3 dirt = vec3( lum ) * vec3( 1.45, 1.1, 0.78 ) * ( 0.4 + 1.2 * t.a );
     vec3 rock = vec3( lum ) * vec3( 1.5, 1.48, 1.45 ) * ( 0.4 + 1.2 * t.a );
     rock *= (0.68+0.58*strate)*mix(vec3(1.06,0.97,0.84),vec3(0.84,0.95,1.09),macro);
     #endif
+    ${MONTAGNE_VERSANT}
     diffuseColor.rgb = mix( mix( grass, dirt, dirtM ), rock, rockM );
+    ${MONTAGNE_GREVE}
     // Ville pavée (tools/maps/pave.mjs) : la part de pavé passe de 0 à 1 en 16 m, 0,5 au bord des pelouses.
     float rive = ( vPmbPave - 0.5 ) * 16.0;
     float paveM = clamp( rive / max( px, 0.01 ) + 0.5, 0.0, 1.0 ) * step( 0.001, vPmbPave );
@@ -498,20 +514,25 @@ ${PISTE_BORD}
       float s = pmbParc.z + dot(delta,pmbLittoral.zw);
       float r = dot(delta,vec2(-pmbLittoral.w,pmbLittoral.z));
       float park = smoothstep(pmbParc.x,pmbParc.x+42.0,s)*(1.0-smoothstep(pmbParc.y-60.0,pmbParc.y,s));
-      float path = 1.0-smoothstep(1.48,1.76,abs(r-12.6)+0.4*(t.a-0.5));
+      float path = pmbBox(r,10.3,15.7,max(px,0.02));
       float dune = smoothstep(16.0,28.0,r + 13.0*(macro-0.5) + 2.4*(t.a-0.5));
-      vec3 sand = mix(vec3(0.66,0.49,0.32),vec3(0.44,0.35,0.23),macro)*(0.65+0.74*t.a);
-      float joint = smoothstep(0.93,1.0,abs(fract(s*0.33)*2.0-1.0))*(1.0-smoothstep(0.035,0.19,px));
-      vec3 trail = vec3(0.42,0.285,0.194)*(0.72+0.58*t.a-0.18*joint);
-      float voie = pmbBox(r,12.35,12.43,max(0.014,px))*smoothstep(0.36,0.42,fract(s*0.45));
-      trail = mix(trail,vec3(0.76,0.66,0.49),voie);
+      vec3 sand = mix(vec3(0.8,0.66,0.47),vec3(0.62,0.5,0.35),macro)*(0.72+0.56*t.a);
+      // Laisse de mer : le sable fonce et se tasse au ras de l'eau.
+      sand *= mix(vec3(0.5,0.52,0.56),vec3(1.0),smoothstep(-0.85,-0.35,vPmbWorld.y+0.12*macro));
+      // Promenade de dalles rosées, vagues crème d'un bord à l'autre ; joints tous les 75 cm de près.
+      float dallesNet = 1.0-smoothstep(0.03,0.16,px);
+      float vague = pmbBox(fract(s*0.11+0.42*sin((r-12.6)*1.9)),0.0,0.26,px*0.2);
+      vec3 trail = mix(vec3(0.6,0.27,0.22),vec3(0.74,0.6,0.46),vague)*(0.8+0.4*t.a);
+      vec2 dalle = fract(vec2(s,r)/0.75);
+      trail *= 1.0-0.3*dallesNet*(1.0-pmbBox(dalle.x,0.03,0.97,px/0.75)*pmbBox(dalle.y,0.03,0.97,px/0.75));
+      trail *= mix(1.0,0.86+0.28*pmbHash(floor(vec2(s,r)/0.75)),dallesNet);
       // Terrasse continue côté ville. Un liseré de pierre et des bandes
       // d'ombre ancrent les marquises et les massifs aux pieds des hôtels.
       vec2 axe = vec2(s,r);
       vec4 sol = texture(pmbSolDalles,axe/pmbSolTuiles.y);
       float pave = smoothstep(-15.0,-11.2,r)*(1.0-smoothstep(-6.48,-6.27,r));
       float bord = smoothstep(0.05,0.14,abs(r+7.13));
-      vec3 galerie = mix(vec3(0.158,0.082,0.045),vec3(0.54,0.41,0.32),bord)*(0.37+1.23*sol.b);
+      vec3 galerie = mix(vec3(0.42,0.13,0.1),vec3(0.66,0.47,0.38),bord)*(0.37+1.23*sol.b);
       galerie *= 0.52+0.48*smoothstep(-11.2,-7.0,r);
       diffuseColor.rgb = mix(diffuseColor.rgb,galerie,pave*park);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(sand,trail,path), park*max(dune,path));

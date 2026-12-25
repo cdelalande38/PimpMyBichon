@@ -92,6 +92,25 @@ export function falaise(h, d, mer, large, plage = 0) {
 }
 
 /**
+ * Grève d'une côte plate : le sable descend sous l'eau en pente très douce, qu'une caméra basse voit d'un bout à l'autre.
+ * @param {number} h altitude relevée @param {number} d distance au rivage, positive à terre @param {number} mer altitude de l'eau
+ */
+export const greve = (h, d, mer) => Math.min(h, d > 0 ? mer + 0.028 * d - 0.05 : mer - Math.min(3, 0.05 - 0.08 * d));
+
+/**
+ * Rivage ramené devant une promenade droite (carte.json, « mer.rive ») : à `distance` mètres de l'axe jusqu'à
+ * l'abscisse `fin`, puis en biais vers la côte de la donnée.
+ * @param {{ direction: number[], origine: number[], repere: number, distance: number, fin: number }} o
+ * @returns {(x: number, z: number) => number} distance à ce rivage, positive à terre
+ */
+export function avancerMer({ direction: [tx = 0, tz = 0], origine: [ox = 0, , oz = 0], repere, distance, fin }) {
+  return (x, z) => {
+    const [dx, dz] = [x - ox, z - oz];
+    return distance + 0.6 * Math.max(0, repere + dx * tx + dz * tz - fin) - (dz * tx - dx * tz);
+  };
+}
+
+/**
  * Trait de côte d'une mer refermée sur l'emprise : les bords de l'emprise sont repoussés à 100 km, la côte continue tout
  * droit vers le dehors ; la distance à cette ligne est la distance au rivage.
  * @param {number[][]} anneau

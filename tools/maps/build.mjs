@@ -23,7 +23,8 @@ import { avancerRives, refleterFacades } from './rives.mjs';
 import { preparerPonts } from './ponts.mjs';
 import { repartirEau } from './eau.mjs';
 import { enMaison, maison, rectangleDe } from './bungalows.mjs';
-import { auLarge, decoupure, falaise, LARGE, quadriller, traitDeCote } from './houle.mjs';
+import { clocher, COUVERTURES, epurerVoies, maisonDePays, marquerRives, PANS, poserAbords } from './montagne.mjs';
+import { auLarge, avancerMer, decoupure, falaise, greve, LARGE, quadriller, traitDeCote } from './houle.mjs';
 import { chausseeCouverte, gardeChaussee, indexTriangles, PLAFOND_TUNNEL, resumerCouverture, resumerSolSurChaussee, solSurChaussee } from './couverture.mjs';
 import { aire, boite, dansPolygone, hasard, indexPolyligne, simplifier } from './geom2d.mjs';
 import { Assembleur, ecrireGlb } from './maillage.mjs';
@@ -31,6 +32,8 @@ import { DOSSIER_MATIERES as SOL_DIR, ecrireMatieres } from './matieres.mjs';
 import { Grille, jalonner, MAP_SHOP_KINDS, vitessesLeLong } from './enrichissement.mjs';
 import { GENRES, genreBatiment, piedCode } from './genres.mjs';
 import { DOSSIER_ENSEIGNES, lireJeu, rangerMots } from './enseignes.mjs';
+import { batirDeco } from './deco.mjs';
+import { meubler } from './frontdemer.mjs';
 import { devanture, epingles, rangerDevantures, semerBande } from './habillage.mjs';
 import { batirImmeubles, cotesVus } from './immeubles.mjs';
 import { peindreCarrefour, peindreGrille, peindreLosange, peindreStop } from './marquage.mjs';
@@ -64,7 +67,7 @@ const DECALAGES_FALAISE = [0, 1.5, 3.5, 6, 9, 13, 18, 24, 30, 37, 44, 51, 58, 66
 /** Pente des talus (déblai et remblai) : 2 de haut pour 3 de long. */
 const TALUS = 2 / 3;
 /** Villages de bois dont la matière des murs suit le nom (route.json, modeles.bati). */
-const BATIS = new Set(['bois', 'balneaire']);
+const BATIS = new Set(['bois', 'balneaire', 'deco', 'montagne']);
 /** Adoucir la lèvre du talus aux deux premiers rangs, puis retrouver
  * exactement la pente et les seuils de pose des glissières à six mètres.
  * Interpolation linéaire entre rangs identique pour les arbres et le sol.
@@ -400,15 +403,23 @@ export function buildMap(id, o = {}) {
   const ocean = merDonnee && (() => {
     const idx = indexPolyligne(traitDeCote(merDonnee.anneaux[0]), { ix: 0, iz: 1, cellule: 40 });
     /** @param {number} x @param {number} z */
-    const cote = (x, z) => idx.proche(x, z, 600).d * (dansPolygone(x, z, merDonnee.anneaux) ? -1 : 1) + decoupure(x, z);
-    return { y: merDonnee.y, contour: merDonnee.anneaux[0], idx, cote };
+    const brute = (x, z) => idx.proche(x, z, 600).d * (dansPolygone(x, z, merDonnee.anneaux) ? -1 : 1) + decoupure(x, z);
+    const avance = carte.mer.rive ? avancerMer({ ...carte.promenade, ...carte.mer.rive, origine: rail[Math.round(carte.promenade.repere / step)] ?? [] }) : null;
+    /** @param {number} x @param {number} z */
+    const cote = (x, z) => (avance ? Math.min(brute(x, z), avance(x, z) + decoupure(x, z)) : brute(x, z));
+    return { y: carte.mer.niveau ?? merDonnee.y, contour: merDonnee.anneaux[0], idx, cote, avance };
   })();
+  /** Bord de mer sans relief : une grève en pente très douce, des arbres jusqu'au sable sec. */
+  const plat = carte.relief === 'plat';
+  /** Rien ne pousse sous cette altitude au bord de l'océan. */
+  const secs = ocean ? ocean.y + (plat ? 0.85 : 3) : -Infinity;
   /** Terrain nu, abaissé sous les plans d'eau. @param {number} x @param {number} z */
   const H = (x, z) => {
     if (quais) return quais.hauteurHaute(x, z);
     const h = terrainNu(x, z);
     if (ocean) {
       const d = ocean.cote(x, z);
+      if (plat) return greve(h, d, ocean.y);
       if (d < 44) {
         const p = plage(x, z);
         const large = mix(carte.mer.falaise, 42, p);
@@ -459,6 +470,14 @@ export function buildMap(id, o = {}) {
   const eMax = Math.max(...largeur.map((w) => w / 2)) + Math.max(2.2, ...(piste?.sw ?? []), ...(fab.belvederes ?? []).map((/** @type {{ largeur: number }} */ b) => 2.2 + b.largeur)) + 0.5;
   const DEC = (ocean ? DECALAGES_FALAISE : DECALAGES).filter((v) => v < dl - eMax - 5);
   const nT = DEC.length + 1;
+  /** Chemins qui débouchent sur la route, si la carte creuse des fossés (carte.json, « fabrication.fosses », m). @type {Grille<number> | null} */
+  const gChemins = fab.fosses ? new Grille(8) : null;
+  if (gChemins)
+    for (const v of d.voisines) {
+      const pts = [];
+      for (let i = 0; i < v.points.length; i += 3) pts.push([v.points[i], v.points[i + 2], 0]);
+      for (const [x = 0, z = 0] of densifier(pts, pts.map(() => 0), 3).points) gChemins.ajouter(x, z, 0);
+    }
   // Normales moyennées sur une fenêtre qui grandit avec le décalage (évite les plis à l'intérieur des courbes).
   const cumX = [0];
   const cumZ = [0];
@@ -802,6 +821,8 @@ export function buildMap(id, o = {}) {
           const pv = profils[Math.min(NS - 1, Math.round(vi / K))];
           if (vi >= 0 && pv?.ground === 'sol') y = Math.min(y, talus(Math.max(0, pres - pv.e), pv.ye, hn));
         }
+        // Fossé d'herbe après l'accotement, hors des bourgs, des remblais et des débouchés de chemins.
+        if (gChemins && k === 1 && pr.ground === 'sol' && !pr.urban && hn > pr.ye - 0.6 && !gChemins.proches(x, z, 6).length) y -= fab.fosses;
         // Rabattre le dernier bord sous la nappe voisine pour éviter deux
         // surfaces coplanaires dans la zone de recouvrement.
         terY[q] = y - (coupe[s] ? Math.min(0.12, dk * 0.1) : 0);
@@ -979,11 +1000,15 @@ export function buildMap(id, o = {}) {
       // Piste fermée : l'accotement est plat un mètre après le bord (src/drive/rail.ts, hauteurSol), sa nature dans la teinte.
       const plat = piste ? [-1, 1].map((cote) => ac.sommet(...P(cote * (pr.hw + 1), pr.ye))) : [];
       if (piste) (ac.couleur ??= []).push(...[0, 0, 0, 1, 1, 1, 0, 1].flatMap((cc) => piste.teintes[cc]?.[s] ?? [0, 0, 0, 255]));
+      const avant = /** @type {number[][] | undefined} */ (/** @type {unknown} */ (prevRoute[0]?.[2]));
       const ter = [0, 1].map((cc) => {
         // Une seule position au-delà du raccord, sans triangles de surface nulle.
         let dernier = -1;
         return Array.from({ length: nT }, (_, k) => {
           const i = at(s, cc, k);
+          // `allegerLoin` : à plus de 24 m de la route un profil sur deux, à plus de 54 m un sur quatre ; les autres reprennent
+          // le sommet du profil d'avant (aucune fente), les bouts du tronçon restent entiers.
+          if (fab.allegerLoin && avant && s < b && k >= 7 && (s - a) % (k >= 10 ? 4 : 2)) return (dernier = avant[cc]?.[k] ?? dernier);
           if (!k || terX[i] !== terX[i - 1] || terZ[i] !== terZ[i - 1] || terY[i] !== terY[i - 1]) {
             dernier = te.sommet(terX[i] ?? 0, terY[i] ?? 0, terZ[i] ?? 0);
           }
@@ -1189,18 +1214,38 @@ export function buildMap(id, o = {}) {
         return [Math.cos(th) * fx + Math.sin(th) * cd * (n[0] ?? 0), Math.cos(th) * fz + Math.sin(th) * cd * (n[1] ?? 0)];
       };
       // Demi-disque de trottoir et bordure contre la chaussée.
-      const centre = ac.sommet(pr.p[0] ?? 0, pr.ye, pr.p[2] ?? 0);
-      const bord = Array.from({ length: A + 1 }, (_, a) => {
-        const [dx = 0, dz = 0] = dir(a);
-        return ac.sommet((pr.p[0] ?? 0) + dx * pr.e, pr.ye, (pr.p[2] ?? 0) + dz * pr.e);
-      });
-      for (let a = 0; a < A; a += 1) dessus(ac, centre, /** @type {number} */ (bord[a]), /** @type {number} */ (bord[a + 1]));
-      const bas = [-pr.hw, 0, pr.hw].map((u, k) => ac.sommet((pr.p[0] ?? 0) + (n[0] ?? 0) * u, pr.y + (k === 1 ? 0.06 : 0), (pr.p[2] ?? 0) + (n[1] ?? 0) * u));
-      const haut = [-pr.hw, 0, pr.hw].map((u) => ac.sommet((pr.p[0] ?? 0) + (n[0] ?? 0) * u, pr.ye, (pr.p[2] ?? 0) + (n[1] ?? 0) * u));
-      for (let k = 0; k < 2; k += 1) {
-        const q = /** @type {number[]} */ ([bas[k], bas[k + 1], haut[k + 1], haut[k]]);
-        ac.quad(/** @type {number} */ (q[0]), /** @type {number} */ (q[1]), /** @type {number} */ (q[2]), /** @type {number} */ (q[3]));
-        ac.quad(/** @type {number} */ (q[0]), /** @type {number} */ (q[3]), /** @type {number} */ (q[2]), /** @type {number} */ (q[1]));
+      if (carte.bouts === 'raquette') {
+        // La voiture part sur la chaussée : demi-disque de route, puis le trottoir et sa bordure en font le tour.
+        const ch = asm(c, 'chaussee');
+        const axe = ch.sommet(pr.p[0] ?? 0, pr.y + 0.06, pr.p[2] ?? 0);
+        /** @param {Assembleur} m @param {number} r @param {number} y */
+        const arc = (m, r, y) => Array.from({ length: A + 1 }, (_, a) => {
+          const [dx = 0, dz = 0] = dir(a);
+          return m.sommet((pr.p[0] ?? 0) + dx * r, y, (pr.p[2] ?? 0) + dz * r);
+        });
+        const [rive, bas, haut, bord] = /** @type {[number[], number[], number[], number[]]} */ ([arc(ch, pr.hw, pr.y), arc(ac, pr.hw, pr.y), arc(ac, pr.hw, pr.y + pr.bordure), arc(ac, pr.e, pr.ye)]);
+        const v = (/** @type {number[]} */ l, /** @type {number} */ i) => /** @type {number} */ (l[i]);
+        for (let a = 0; a < A; a += 1) {
+          dessus(ch, axe, v(rive, a), v(rive, a + 1));
+          // Face de la bordure, tournée vers la chaussée.
+          ac.quad(v(bas, a), v(bas, a + 1), v(haut, a + 1), v(haut, a));
+          dessus(ac, v(haut, a), v(bord, a), v(bord, a + 1));
+          dessus(ac, v(haut, a), v(bord, a + 1), v(haut, a + 1));
+        }
+      } else {
+        const centre = ac.sommet(pr.p[0] ?? 0, pr.ye, pr.p[2] ?? 0);
+        const bord = Array.from({ length: A + 1 }, (_, a) => {
+          const [dx = 0, dz = 0] = dir(a);
+          return ac.sommet((pr.p[0] ?? 0) + dx * pr.e, pr.ye, (pr.p[2] ?? 0) + dz * pr.e);
+        });
+        for (let a = 0; a < A; a += 1) dessus(ac, centre, /** @type {number} */ (bord[a]), /** @type {number} */ (bord[a + 1]));
+        const bas = [-pr.hw, 0, pr.hw].map((u, k) => ac.sommet((pr.p[0] ?? 0) + (n[0] ?? 0) * u, pr.y + (k === 1 ? 0.06 : 0), (pr.p[2] ?? 0) + (n[1] ?? 0) * u));
+        const haut = [-pr.hw, 0, pr.hw].map((u) => ac.sommet((pr.p[0] ?? 0) + (n[0] ?? 0) * u, pr.ye, (pr.p[2] ?? 0) + (n[1] ?? 0) * u));
+        for (let k = 0; k < 2; k += 1) {
+          const q = /** @type {number[]} */ ([bas[k], bas[k + 1], haut[k + 1], haut[k]]);
+          ac.quad(/** @type {number} */ (q[0]), /** @type {number} */ (q[1]), /** @type {number} */ (q[2]), /** @type {number} */ (q[3]));
+          ac.quad(/** @type {number} */ (q[0]), /** @type {number} */ (q[3]), /** @type {number} */ (q[2]), /** @type {number} */ (q[1]));
+        }
       }
       // Éventail de terrain : anneaux aux décalages des profils, au-delà du bord d'accotement.
       /** @type {number[][]} */
@@ -1308,6 +1353,8 @@ export function buildMap(id, o = {}) {
   // Passages piétons d'OpenStreetMap peints sur le parcours : bandes de 0,5 m tous les mètres en
   // travers de la chaussée, 3 m de long (matière « marquage »).
   let nbPassages = 0;
+  /** Rangs du rail où un passage est peint. @type {number[]} */
+  const passagesPeints = [];
   if (osm) {
     /** @type {number[]} */
     const faits = [];
@@ -1331,6 +1378,7 @@ export function buildMap(id, o = {}) {
         m.quad(/** @type {number} */ (v[0]), /** @type {number} */ (v[1]), /** @type {number} */ (v[2]), /** @type {number} */ (v[3]));
       }
       nbPassages += 1;
+      passagesPeints.push(i);
     }
     // Marquage du pays (carte.json, « marquage ») : losanges 30 m et 50 m avant un passage, dans chaque sens.
     /** @type {Array<{ s: number, sens: number }>} */
@@ -1360,6 +1408,8 @@ export function buildMap(id, o = {}) {
       /** @typedef {{ x: number, z: number, y: number, c: number }} PointMur */
       /** @type {PointMur | null} */
       let prev = null;
+      // Pierres du muret (bâti de montagne) : elles suivent son abscisse, sa normale lissée les étirait.
+      let abscisse = 1;
       for (const q of jalonner(b.p, 3)) {
         const pr = idxRail.proche(q.x, q.z, 30);
         const pf = pr.i >= 0 ? profils[Math.min(NS - 1, Math.round(pr.i / K))] : null;
@@ -1376,13 +1426,14 @@ export function buildMap(id, o = {}) {
           // o : normale (uz, −ux) de la marche, côté « extérieur » des anneaux de bâtiments.
           const ox = ((q.z - prev.z) / L) * 0.15;
           const oz = (-(q.x - prev.x) / L) * 0.15;
-          const S = (/** @type {{ x: number, z: number }} */ a, /** @type {number} */ k, /** @type {number} */ yy) => mu.sommet(a.x + ox * k, piedCode(yy, GENRES.muret), a.z + oz * k);
+          const S = (/** @type {{ x: number, z: number }} */ a, /** @type {number} */ k, /** @type {number} */ yy) => (carte.bati === 'montagne' ? mu.sommetUV(a.x + ox * k, piedCode(yy, GENRES.muret), a.z + oz * k, a === prev ? abscisse : abscisse + L, 0) : mu.sommet(a.x + ox * k, piedCode(yy, GENRES.muret), a.z + oz * k));
           const [pb, pt, qt, qb] = [S(prev, 1, prev.y - 0.3), S(prev, 1, prev.y + h), S(q, 1, y + h), S(q, 1, y - 0.3)];
           mu.quad(pb, pt, qt, qb);
           const [pb2, pt2, qt2, qb2] = [S(prev, -1, prev.y - 0.3), S(prev, -1, prev.y + h), S(q, -1, y + h), S(q, -1, y - 0.3)];
           mu.quad(pb2, qb2, qt2, pt2);
           mu.quad(pt, pt2, qt2, qt);
           longueurMurs += L;
+          abscisse += L;
         }
         prev = /** @type {any} */ ({ x: q.x, z: q.z, y, c });
       }
@@ -1543,20 +1594,27 @@ export function buildMap(id, o = {}) {
   }
   // Ses prés ouverts montrent le pied des arbres et des bâtiments : ils se posent sur le terrain dessiné, qui s'écarte de
   // `sol` vers le bord du couloir. Hauteur non finie là où ce bord plonge, ou sans terrain : rien n'y est posé.
-  const terrainPiste = (piste || ocean) && indexTriangles(parChunk.flatMap((m) => { const te = m.get('terrain'); return te ? [{ role: 'terrain', positions: te.pos, index: te.idx }] : []; }), 12);
+  const pays = carte.bati === 'montagne';
+  const terrainPiste = (piste || (ocean && !plat) || pays) && indexTriangles(parChunk.flatMap((m) => { const te = m.get('terrain'); return te ? [{ role: 'terrain', positions: te.pos, index: te.idx }] : []; }), 12);
   /** @param {number} x @param {number} z */
   const solDessine = (x, z) => {
     if (!terrainPiste) return sol(x, z);
     let y = -Infinity;
-    if (idxRail.proche(x, z, (ocean ? 0.86 : 0.8) * dl).i >= 0) terrainPiste.au(x, z, (/** @type {string} */ _, /** @type {number} */ h) => { y = Math.max(y, h); });
+    if (idxRail.proche(x, z, (ocean ? 0.86 : pays ? 0.97 : 0.8) * dl).i >= 0) terrainPiste.au(x, z, (/** @type {string} */ _, /** @type {number} */ h) => { y = Math.max(y, h); });
     return y;
   };
+  if (pays) {
+    const pas = parChunk.map((m) => epurerVoies(m.get('voie'), solDessine));
+    console.log(`  routes voisines : ${pas.reduce((s, q) => s + (q?.apres ?? 0), 0)} pas gardés sur ${pas.reduce((s, q) => s + (q?.avant ?? 0), 0)}`);
+  }
   /** Point sur l'emprise d'un ouvrage du circuit, à 4 m près. @param {number} x @param {number} z */
   const dansCircuit = (x, z) => circuit !== null && [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a = 0, b = 0]) => circuit.emprises.some((e) => dansPolygone(x + a, z + b, [e])));
   /** Ville de néons (carte.json, « bati »: « neon », tools/maps/neons.mjs) : ses immeubles, bâtis ensemble. */
   const neons = carte.bati === 'neon' ? carte.neons : null;
   /** @type {Array<import('./neons.mjs').BatiNeon & { pied: number }>} */
   const batisNeon = [];
+  /** Front de mer pastel (carte.json, « bati »: « deco », tools/maps/deco.mjs). @type {import('./deco.mjs').BatiDeco[]} */
+  const batisDeco = [];
   const tabliers = (neons?.viaducs ?? []).map((/** @type {import('./neons.mjs').Viaduc} */ v) => tablier(v, pointRail));
   let batimentsRognes = 0;
   let batimentsEcartes = 0;
@@ -1777,6 +1835,60 @@ export function buildMap(id, o = {}) {
       nbBatiments += 1;
       continue;
     }
+    if (carte.bati === 'deco') {
+      batisDeco.push({ an, h: bt.h ?? (bt.e ? bt.e * 3.2 + 1 : etOsm ? etOsm * 3.2 + 1 : null), y: haut0, bas: Math.min(bas, haut0 - 0.6), c });
+      nbBatiments += 1;
+      continue;
+    }
+    if (pays) {
+      const mailles = { mur: asm(c, 'mur'), toit: asm(c, 'toit') };
+      mailles.mur.compact = mailles.toit.compact = true;
+      const r = rectangleDe(an);
+      const S = Math.abs(aire(an));
+      const lot = hasard(Math.round(cx * 7), Math.round(cz * 7));
+      /** Yeux de la poursuite, tous les 10 m de route à moins de 260 m : un pan qu'aucun ne voit n'est pas écrit. @type {number[][]} */
+      const yeux = [];
+      idxRail.autour(cx, cz, 260, (i) => { if (i % 5 === 0) yeux.push(rail[i] ?? [0, 0, 0]); });
+      /** @type {import('./montagne.mjs').Vu} */
+      const vu = (x, y, z, nx, ny, nz) => yeux.some((q) => ((q[0] ?? 0) - x) * nx + ((q[1] ?? 0) + 3.5 - y) * ny + ((q[2] ?? 0) - z) * nz > 0.3);
+      const route = idxRail.proche(cx, cz, dl + 20);
+      const q = rail[Math.max(0, route.i)] ?? [0, 0, 0];
+      // Le mur de la porte : le plus long de ceux qui regardent la route.
+      const devant = an.map((p, i) => {
+        const w = an[(i + 1) % an.length] ?? p;
+        const [ex, ez] = [(w[0] ?? 0) - (p[0] ?? 0), (w[1] ?? 0) - (p[1] ?? 0)];
+        return (((q[0] ?? 0) - cx) * ez - ((q[2] ?? 0) - cz) * ex) / (route.d || 1);
+      });
+      const porte = devant.indexOf(Math.max(...devant));
+      const eglisePays = genre === GENRES.edifice;
+      const commerce = genre === GENRES.ordinaire && route.d < 28 && gCommerces.proches(cx, cz, 9 + Math.sqrt(S) / 2).length > 0;
+      const plancher = Math.min((hs[hs.length - 1] ?? haut0) + 0.12, haut0 + 1.3);
+      const egout = Math.max(plancher + (genre === GENRES.annexe ? 2.2 : 2.7), Math.min(haut0 + h, haut0 + 11));
+      // Une grange est basse, et jamais au ras d'une rue : ses grands murs y seraient aveugles.
+      const grange = !eglisePays && genre !== GENRES.hangar && egout - plancher < 6 && !(route.d < 16 && profils[Math.min(NS - 1, Math.round(Math.max(0, route.i) / K))]?.urban) && (genre === GENRES.annexe || (bt.u !== 'Résidentiel' && S < 320 && hasard(Math.round(cx * 3), Math.round(cz * 3)) < 0.4));
+      // Maison adossée à la pente : côté bas, le rez-de-chaussée descend au sol au lieu d'un haut socle aveugle.
+      const niveau = (/** @type {number[]} */ a, /** @type {number[]} */ b) => {
+        const y = (solDessine(a[0] ?? 0, a[1] ?? 0) + solDessine(b[0] ?? 0, b[1] ?? 0)) / 2 + 0.12;
+        return plancher - y > 1 ? y : plancher;
+      };
+      // Une porte ou une vitrine ne s'ouvre pas en l'air : sur un mur dont le pied est trop bas, des fenêtres seulement.
+      const [pa = [0, 0], pb = [0, 0]] = [an[porte], an[(porte + 1) % an.length]];
+      const seuil = niveau([(pa[0] ?? 0), (pa[1] ?? 0)], [(pb[0] ?? 0), (pb[1] ?? 0)]) - sol(((pa[0] ?? 0) + (pb[0] ?? 0)) / 2, ((pa[1] ?? 0) + (pb[1] ?? 0)) / 2) < 0.9;
+      const raide = genre === GENRES.hangar ? 0.28 : genre === GENRES.edifice ? 1.15 : 0.82 + 0.3 * lot;
+      maisonDePays(mailles, an, r, {
+        plancher, niveau, bas: Math.min(bas, plancher - 0.3), egout, genre, lot, vu,
+        pente: Math.min(raide, (eglisePays ? 7 : 5.2) / r.p),
+        couverture: genre === GENRES.hangar || (grange && lot > 0.35) || lot > 0.84 ? COUVERTURES.tole : eglisePays || lot < 0.46 ? COUVERTURES.ardoise : COUVERTURES.tuile,
+        pan: (i, L) => (L < 1.6 ? PANS.nu : i === porte && seuil ? (grange && L > 3.4 ? PANS.grange : commerce && L > 4 ? PANS.commerce : PANS.maison) : grange && L < 6 ? PANS.nu : PANS.cote),
+        pres: route.d < 75,
+        cheminee: genre === GENRES.ordinaire && !grange && S > 45 && S < 420,
+        redents: genre === GENRES.ordinaire && route.d < 60 && r.p > 2.6 && r.p < 6.5 && hasard(Math.round(cx), Math.round(cz)) < 0.14,
+      });
+      if (eglisePays && S > 70) clocher(mailles, r, { bas: Math.min(bas, plancher - 0.3), plancher, egout, lot, bout: ((q[0] ?? 0) - cx) * r.ux + ((q[2] ?? 0) - cz) * r.uz > 0 ? 1 : -1 });
+      toitsEnPente += 1;
+      nbBatiments += 1;
+      continue;
+    }
     if (neons) {
       batisNeon.push({ an, h, y: haut0, c, pied });
       nbBatiments += 1;
@@ -1844,6 +1956,18 @@ export function buildMap(id, o = {}) {
     }
     nbBatiments += 1;
   }
+
+  const deco = batirDeco(batisDeco, {
+    proche: (x, z, r) => {
+      const pr = idxRail.proche(x, z, r);
+      const [a, b] = [rail[pr.i], rail[Math.min(N - 1, pr.i + 1)]];
+      return a && b ? { d: pr.d, e: profils[Math.min(NS - 1, Math.round(pr.i / K))]?.e ?? 0, x: mix(a[0] ?? 0, b[0] ?? 0, pr.t), z: mix(a[2] ?? 0, b[2] ?? 0, pr.t) } : null;
+    },
+    maille: volumesEn,
+    lueur: (c, x, y, z, teinte) => lueursParTroncon[c]?.push(x, y, z, ...teinte),
+    yeux: rail.filter((_, i) => i % Math.round(12 / step) === 0).map(([x = 0, y = 0, z = 0]) => [x, z, y + 4]),
+  });
+  batimentsCaches += deco.caches;
 
   // Immeubles d'une ville de néons : les seuls murs que la route voit, puis tout ce qui s'y accroche.
   /** @type {ReturnType<typeof poserNeons> | null} */
@@ -1978,7 +2102,7 @@ export function buildMap(id, o = {}) {
   });
   /** @type {Array<ReturnType<typeof semer>>} */
   const arbresParTroncon = bornes.map(() => []);
-  const horsMurs = horsDesMurs(batisNeon);
+  const horsMurs = horsDesMurs([...batisNeon, ...batisDeco]);
   for (const a of semer(d.arbres, fab.foret)) {
     const pr = idxRail.proche(a.x, a.z, dl);
     if (pr.i < 0) continue;
@@ -1990,13 +2114,14 @@ export function buildMap(id, o = {}) {
     const lst = /** @type {{ arbre: number[] }} */ (instances[c]).arbre;
     for (const a of plafonner(liste, PLAFOND_ARBRES)) {
       const y = solDessine(a.x, a.z);
-      if (!Number.isFinite(y) || (ocean && y < ocean.y + 3)) continue;
+      if (!Number.isFinite(y) || y < secs) continue;
       const xi = Math.round(a.x * 10);
       const zi = Math.round(a.z * 10);
       const ech = (a.genre === 1 ? 1.2 : 1) * (0.7 + 0.6 * hasard(zi, xi));
       // Forêt mêlée (« fabrication.hetres », part de feuillus) : par bosquets de 60 m, plus un tirage par arbre.
+      const bouleau = fab.bouleaux && hasard(Math.floor(a.x / 38), Math.floor(a.z / 38) + 7) * 0.75 + 0.25 * hasard(xi + 3, zi) < fab.bouleaux;
       const feuillu = fab.hetres && 0.7 * hasard(Math.floor(a.x / 60), Math.floor(a.z / 60)) + 0.3 * hasard(xi, zi) < fab.hetres;
-      (feuillu ? /** @type {{ hetre: number[] }} */ (instances[c]).hetre : lst).push(a.x, y, a.z, ech, hasard(Math.round(a.x * 7), Math.round(a.z * 3)) * Math.PI * 2);
+      (bouleau ? /** @type {{ bouleau: number[] }} */ (instances[c]).bouleau : feuillu ? /** @type {{ hetre: number[] }} */ (instances[c]).hetre : lst).push(a.x, y, a.z, ech, hasard(Math.round(a.x * 7), Math.round(a.z * 3)) * Math.PI * 2);
     }
   });
   // Lampadaires d'OpenStreetMap à leur place (à moins de 40 m du rail), repoussés hors de la chaussée
@@ -2076,26 +2201,29 @@ export function buildMap(id, o = {}) {
   let arbresOsm = 0;
   let palmiers = 0;
   let arbresParcs = 0;
+  /** Un palmier de plus, posé par le mobilier. @type {(x: number, z: number, taille: number) => boolean} */
+  let planter = () => false;
   if (osm) {
     const part = fab.palmiers ?? 0;
     /** @type {Grille<number>} */
     const gArbres = new Grille(10);
-    /** @param {number} x @param {number} z @param {number} genre @param {number} cle */
-    const poser = (x, z, genre, cle) => {
+    /** @param {number} x @param {number} z @param {number} genre @param {number} cle @param {number} [taille] */
+    const poser = (x, z, genre, cle, taille) => {
       const pr = idxRail.proche(x, z, dl);
       if (pr.i < 0) return false;
       const pf = /** @type {typeof profils[0]} */ (profils[Math.min(NS - 1, Math.round(pr.i / K))]);
       if (pr.d < pf.e + 1.5 || lacEn(x, z) || gArbres.proches(x, z, 3).length || !horsMurs(x, z)) return false;
       const y = solDessine(x, z);
-      if (!Number.isFinite(y) || (ocean && y < ocean.y + 3)) return false;
+      if (!Number.isFinite(y) || y < secs) return false;
       gArbres.ajouter(x, z, 0);
       const palme = genre === 3 || (genre === 0 && hasard(cle, 17) < part);
       if (palme) palmiers += 1;
       const c = chunkDeStation[Math.min(NS - 1, Math.round(pr.i / K))] ?? 0;
-      const ech = (palme ? 0.85 : 0.75) + 0.5 * hasard(Math.round(z * 10), Math.round(x * 10));
+      const ech = taille ?? (palme ? 0.85 : 0.75) + 0.5 * hasard(Math.round(z * 10), Math.round(x * 10));
       /** @type {Record<string, number[]>} */ (instances[c])[palme ? 'palmier' : 'arbre']?.push(x, y, z, ech, hasard(Math.round(x * 7), Math.round(z * 3)) * Math.PI * 2);
       return true;
     };
+    planter = (x, z, taille) => poser(x, z, 3, 0, taille);
     for (let k = 0; k < osm.arbres.length; k += 3) if (poser(osm.arbres[k] ?? 0, osm.arbres[k + 1] ?? 0, osm.arbres[k + 2] ?? 0, k)) arbresOsm += 1;
     for (const f of osm.parcs) {
       /** @type {number[][]} */
@@ -2131,7 +2259,11 @@ export function buildMap(id, o = {}) {
     for (const inst of instances) inst.arbre = inst.arbre.filter((_, k) => !degage(inst.arbre[k - (k % 5)] ?? 0, inst.arbre[k - (k % 5) + 2] ?? 0));
   // Au bord du couloir, le terrain plonge sous le relief lointain (« virages: nets ») : un arbre planté là flotterait.
   if (fab.arbresPortee)
-    for (const inst of instances) inst.arbre = inst.arbre.filter((_, k) => idxRail.proche(inst.arbre[k - (k % 5)] ?? 0, inst.arbre[k - (k % 5) + 2] ?? 0, fab.arbresPortee).i >= 0);
+    for (const inst of instances)
+      for (const genre of /** @type {const} */ (['arbre', 'palmier'])) {
+        const l = inst[genre];
+        inst[genre] = l.filter((_, k) => idxRail.proche(l[k - (k % 5)] ?? 0, l[k - (k % 5) + 2] ?? 0, fab.arbresPortee).i >= 0);
+      }
   // Feux tricolores d'OSM : un par carrefour et par passage, à droite, 8 m avant, tourné vers ceux qui arrivent.
   let nbFeux = 0;
   if (osm) {
@@ -2153,6 +2285,48 @@ export function buildMap(id, o = {}) {
       /** @type {{ feu: number[] }} */ (instances[c]).feu.push((p[0] ?? 0) - (t[1] ?? 0) * u, pf.ye, (p[2] ?? 0) + (t[0] ?? 0) * u, 1, Math.atan2(-(t[0] ?? 0), -(t[1] ?? 0)));
       nbFeux += 1;
     }
+  }
+  // Front de mer : palmiers en rangs, feux sur câbles, bancs, bornes, voitures des rues de côté (tools/maps/frontdemer.mjs).
+  if (carte.bati === 'deco' && osm) {
+    const murs = distanceParcs(batisDeco.map((b) => b.an.flat()));
+    /** @type {Array<{ x: number, z: number, dx: number, dz: number, w: number }>} */
+    const cotes = [];
+    /** @type {Grille<number>} */
+    const rues = new Grille(12);
+    for (const v of d.voisines)
+      jalonner(v.points.filter((/** @type {number} */ _, /** @type {number} */ i) => i % 3 !== 1), 3).forEach((q, k) => {
+        const w = Math.max(3, Math.min(9, v.largeur)) / 2;
+        rues.ajouter(q.x, q.z, w);
+        if (k % 2 === 0) cotes.push({ ...q, w });
+      });
+    const origines = bornes.map(([a]) => (rail[stations[a] ?? 0] ?? []).map((v) => arr(v)));
+    const mobilier = meubler({
+      longueur: length,
+      rail: pointRail,
+      maille: volumesEn,
+      murs,
+      libre: (x, z, marge) => murs(x, z) > marge && !rues.proches(x, z, marge + 5).some((r) => r.d < r.v + marge),
+      planter,
+      proche: (x, z, r) => {
+        const pr = idxRail.proche(x, z, r);
+        const st = Math.min(NS - 1, Math.round(pr.i / K));
+        return pr.i < 0 ? null : { d: pr.d, e: profils[st]?.e ?? 0, c: chunkDeStation[st] ?? 0 };
+      },
+      sol: solDessine,
+      terrasses: (s) => s > (carte.promenade?.debut ?? Infinity) && s < carte.promenade.fin,
+      // La lentille allumée est tirée par la position dans le tronçon (feuLenses, src/drive/scene/decor.ts).
+      feux: instances.flatMap((inst, c) =>
+        Array.from({ length: inst.feu.length / 5 }, (_, k) => {
+          const [x = 0, , z = 0] = inst.feu.slice(k * 5);
+          const h = Math.sin(arr(x - (origines[c]?.[0] ?? 0)) * 0.373 + arr(z - (origines[c]?.[2] ?? 0)) * 0.117) * 43758.5453;
+          const pr = idxRail.proche(x, z, 30);
+          return { s: pr.i * step, rouge: h - Math.floor(h) < 0.6 };
+        }),
+      ),
+      passages: passagesPeints.map((i) => i * step),
+      cotes,
+    });
+    console.log(`  front de mer : ${JSON.stringify({ hotels: deco.hotels, barres: deco.barres, ...mobilier })}`);
   }
   // Commerces d'OSM au bord du parcours (45 m au plus) : un par côté et par 12 m de route, pour les
   // enseignes de la sortie de nuit (src/drive/scene/enseignes.ts), avec leur genre seulement.
@@ -2221,6 +2395,8 @@ export function buildMap(id, o = {}) {
       const te = m.get('terrain');
       if (te) paver(te, parcs);
     }
+  // La grève (climat de montagne) ne se dessine qu'au bord d'un lac, pas sur tout pré de même altitude.
+  if (carte.abords?.rives) for (const m of parChunk) marquerRives(m.get('terrain'), lacs);
   // Rempart : murs, créneaux, tours et lanternes, une fois le terrain connu au pied.
   const tours = rempart ? placerTours(R, step, rempart.tours) : [];
   const muraille = rempart && batirRempart({
@@ -2297,7 +2473,7 @@ export function buildMap(id, o = {}) {
           // `plat` : ni paroi ni falaise.
           if (semis.plat && Number.isFinite(y) && Math.abs(hauteur - y) > 0.95) libre = false;
         });
-      if (!libre || !Number.isFinite(y) || (ocean && y < ocean.y + (semis.espece === 'bloc' ? 0.5 : 3))) continue; // la plage : des rochers, pas de buissons
+      if (!libre || !Number.isFinite(y) || y < (semis.espece === 'bloc' && ocean ? ocean.y + 0.5 : secs)) continue; // la plage : des rochers, pas de buissons
       instances[chunkDeStation[Math.min(NS - 1, Math.round(q.i / K))] ?? 0]?.[/** @type {'arbre'} */ (semis.espece)].push(x, y, z, g.taille, g.cap);
     }
   // Mobilier : au bord de la route, `ecart` mètres après l'accotement, tourné vers elle ; un miroir rond au dehors de chaque épingle.
@@ -2346,6 +2522,48 @@ export function buildMap(id, o = {}) {
     }
     inst.arbre = gardes;
   }
+  if (carte.abords) {
+    const chunkDe = (/** @type {number} */ s) => chunkDeStation[Math.min(NS - 1, Math.round(Math.max(0, s) / step / K))] ?? 0;
+    /** Feuillages, avec leur pied. @type {Grille<number>} */
+    const feuillages = new Grille(8);
+    for (const c of instances) for (const l of [c.arbre, c.hetre, c.bouleau]) for (let k = 0; k < l.length; k += 5) feuillages.ajouter(l[k] ?? 0, l[k + 2] ?? 0, l[k + 1] ?? 0);
+    const bilan = poserAbords(carte.abords, {
+      // L'œil de la poursuite, 2,2 m au-dessus de la route ; ni versant, ni toit, ni glissière, ni arbre sur le rayon.
+      voit: (s, x, y, z) => [18, 28, 40, 55].filter((d) => {
+        const [X = 0, Y = 0, Z = 0] = rail[Math.max(0, Math.round((s - d) / step))] ?? [];
+        const L = Math.hypot(x - X, z - Z);
+        for (let k = 4; k < L - 1.5; k += 1) {
+          const [px, py, pz] = [mix(X, x, k / L), mix(Y + 2.2, y, k / L), mix(Z, z, k / L)];
+          let cache = feuillages.proches(px, pz, 1.8).some((a) => py > a.v + 0.8);
+          surfaces.au(px, pz, (_, h) => { cache ||= h > py; });
+          const q = idxRail.proche(px, pz, 12);
+          const pf = q.i >= 0 ? profils[Math.min(NS - 1, Math.round(q.i / K))] : null;
+          if (cache || (pf && Math.abs(q.d - pf.e - 0.4) < 0.8 && py < pf.ye + 0.9)) return false;
+        }
+        return true;
+      }).length,
+      longueur: length,
+      profil: (s) => {
+        const i = Math.max(0, Math.min(N - 1, Math.round(s / step)));
+        const [t0, t1] = [T[Math.max(0, i - 3)] ?? [1, 0], T[Math.min(N - 1, i + 3)] ?? [1, 0]];
+        return { ...(profils[Math.min(NS - 1, Math.round(i / K))] ?? /** @type {any} */ ({})), rayon: R[i] ?? Infinity, sens: Math.sign((t0[0] ?? 0) * (t1[1] ?? 0) - (t0[1] ?? 0) * (t1[0] ?? 0)) };
+      },
+      hauteur: (x, z) => {
+        let y = NaN;
+        let pris2 = false;
+        surfaces.au(x, z, (role, h) => { if (role === 'terrain') y = Number.isNaN(y) ? h : Math.max(y, h); else pris2 = true; });
+        return pris2 ? NaN : y;
+      },
+      libre: (x, z, r) => !pris(x, z, r),
+      lacs,
+      distance: (x, z, portee) => { const q = idxRail.proche(x, z, portee); return q.i < 0 ? { d: Infinity, s: 0 } : { d: q.d, s: q.i * step }; },
+      poser: (nature, s, x, y, z, ech, cap) => instances[chunkDe(s)]?.[/** @type {'arbre'} */ (nature)].push(x, y, z, ech, cap),
+      mur: (s) => asm(chunkDe(s), 'mur'),
+      memeTroncon: (s, t) => chunkDe(s) === chunkDe(t),
+      hasard,
+    });
+    console.log(`  abords : ${Object.entries(bilan).map(([k, v]) => `${v} ${k}`).join(' · ')}`);
+  }
   if (carte.mobilier?.miroirs) for (const e of epingles(T, step)) auBord('miroir', e.i, e.cote, 0.55);
   for (const o of carte.mobilier?.objets ?? [])
     for (let k = 0; k < (o.nombre ?? 1); k += 1) auBord(o.nature, Math.round((o.s + k * (o.pas ?? 0)) / step), o.cote === 'gauche' ? -1 : 1, o.ecart, o.libre, o);
@@ -2374,7 +2592,7 @@ export function buildMap(id, o = {}) {
 
   // --- 12. Éclairage et écriture des tronçons.
   raccorderNormales(parChunk, boucle);
-  if (carte.terrasses) eclairerAbords(parChunk, bornes.map(([a]) => arr(rail[stations[a] ?? 0]?.[1] ?? 0)));
+  if (carte.terrasses) eclairerAbords(parChunk, bornes.map(([a]) => arr(rail[stations[a] ?? 0]?.[1] ?? 0)), deco.pans);
   if (carte.pelouses) eclairerPelouses(parChunk, carte.pelouses.map((/** @type {number[][]} */ l) => l.map(([lon = 0, lat = 0]) => placer(carte, d).versCarte(lon, lat))), permanent?.emprises ?? []);
   /** @type {Map<string, Uint8Array>} */
   const fichiers = new Map();
@@ -2416,9 +2634,9 @@ export function buildMap(id, o = {}) {
       box: /** @type {[number, number, number, number, number, number]} */ ([...g.min, ...g.max].map((v) => arr(v))),
       triangles: g.triangles,
       instances: rel,
-      ...(neons || piste || carte.tramway || carte.paroisLumineuses || carte.lumieres ? { lueurs: (lueursParTroncon[c] ?? []).map((v, k) => arr(k % 6 < 3 ? v - (origin[k % 6] ?? 0) : v, k % 6 < 3 ? 1 : 2)) } : {}),
+      ...(neons || piste || carte.tramway || carte.paroisLumineuses || carte.lumieres || carte.bati === 'deco' ? { lueurs: (lueursParTroncon[c] ?? []).map((v, k) => arr(k % 6 < 3 ? v - (origin[k % 6] ?? 0) : v, k % 6 < 3 ? 1 : 2)) } : {}),
       // Commerces (carte enrichie par OSM ; liste vide comprise) : abscisse, x, y, z relatifs, genre.
-      ...(osm && !neons
+      ...(osm && !neons && carte.bati !== 'deco'
         ? {
             shops: (commercesParTroncon[c] ?? []).map((v, k) => (k % 5 === 0 || k % 5 === 4 ? v : arr(v - (origin[(k % 5) - 1] ?? 0)))),
           }
@@ -2586,7 +2804,8 @@ export function buildMap(id, o = {}) {
     /** @param {number} x @param {number} z */
     const cote = (x, z) => {
       const d = Math.min(1e4, ocean.idx.proche(x, z, 800).d);
-      return dansPolygone(x, z, merDonnee.anneaux) || large.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1) ? d : -d;
+      const enMer = dansPolygone(x, z, merDonnee.anneaux) || large.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1) ? d : -d;
+      return ocean.avance ? Math.max(enMer, -ocean.avance(x, z)) : enMer;
     };
     verserMer(m, quadriller(b, cote, { fin: 64, max: 1024 }), ocean.y);
     lointain.set('eau', m);

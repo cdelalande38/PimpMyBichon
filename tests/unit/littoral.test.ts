@@ -10,7 +10,7 @@ describe('front de mer', () => {
   it('ne produit rien loin de la plage et répartit les volumes entre tronçons sans doublon', () => {
     const carte = JSON.parse(readFileSync('assets-src/maps/miami-beach/carte.json', 'utf8')) as { promenade: Omit<Promenade, 'origine'> };
     const plan: Promenade = { ...carte.promenade, origine: [40.16, 0, -542.18] };
-    const plage = promenade({from:496,to:744,origin:plan.origine},{...plan,hotels:undefined})!;
+    const plage = promenade({from:496,to:744,origin:plan.origine},plan)!;
     expect(plage.index!.count/3).toBeLessThan(5000);
     plage.dispose();
     const lot = (from: number, to: number) => promenade({ from, to, origin: [40, 0, -542] }, plan);
@@ -21,7 +21,6 @@ describe('front de mer', () => {
     const n = parc.getAttribute('position').count;
     expect(n).toBe(gauche.getAttribute('position').count + droite.getAttribute('position').count);
     expect(parc.index!.count / 3).toBeLessThan(16000);
-    expect(parc.getAttribute('pmbEmit').array.some((x) => x < 0)).toBe(true);
     for (const nom of ['position','normal','pmbEmit','color']) {
       const a = parc.getAttribute(nom);
       expect(a.count).toBe(n);

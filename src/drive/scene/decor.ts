@@ -52,7 +52,7 @@ import { ATMOSPHERE_LAYER, NO_MIRROR_LAYER } from '../../render/layers.ts';
 import { createPose } from '../rail.ts';
 import { cyclistes, surPiste } from './cyclistes.ts';
 import { promenade } from './littoral.ts';
-import { lumiereMarquises } from './oceanDrive.ts';
+import { barqueGeometry, borneGeometry, botteGeometry, bouleauGeometry, lavoirGeometry, panneauVirageGeometry, pontonGeometry, poteauBoisGeometry, relier, rocheGeometry, roseauGeometry } from './alpage.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, formSignCells, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
@@ -63,6 +63,7 @@ import { etalGeometry, globesGeometry, LANTERNE, lanterneGeometry, plataneGeomet
 import { chargerAtlasNeon } from './villeNeon.ts';
 import { cactusGeometry, cedreGeometry, distributeurGeometry, fouleGeometry, LANTERNE_PAPIER, lampionGeometry, lanterneDePierreGeometry, lanternePapierGeometry, LUEURS, miroirGeometry, parapluiesGeometry, poteauGeometry, rocherGeometry, yuccaGeometry } from './mobilier.ts';
 import { cypresGeometry, fontaineGeometry, pinGeometry, terrasseGeometry } from './pinsTerrasses.ts';
+import { MONTAGNE_LOINTAIN } from './montagne.ts';
 import { CLIMATS } from '../../data/climats.ts';
 import { chunkAt, chunkPlan, wantedChunks, type DriveProfile } from './profil.ts';
 import { addRoleMesh, createChunkRelief, Relief } from './relief.ts';
@@ -554,9 +555,9 @@ class OmbreDecor {
 }
 
 /** Objets posés en instances avec la matière à teintes de sommets. */
-const OBJETS = { cactus: cactusGeometry, rocher: rocherGeometry, bloc: blocGeometry, miroir: miroirGeometry, distributeur: distributeurGeometry, lanterne: lanterneDePierreGeometry, lampion: lampionGeometry, poteau: poteauGeometry, foule: fouleGeometry, parapluies: parapluiesGeometry, terrasse: terrasseGeometry, fontaine: fontaineGeometry, portique: portiqueGeometry, kangourou: kangourouGeometry, losange: panneauLosangeGeometry, jetee: jeteeGeometry, parasol: parasolGeometry, planches: planchesGeometry } as const;
+const OBJETS = { cactus: cactusGeometry, rocher: rocherGeometry, bloc: blocGeometry, miroir: miroirGeometry, distributeur: distributeurGeometry, lanterne: lanterneDePierreGeometry, lampion: lampionGeometry, poteau: poteauGeometry, foule: fouleGeometry, parapluies: parapluiesGeometry, terrasse: terrasseGeometry, fontaine: fontaineGeometry, portique: portiqueGeometry, kangourou: kangourouGeometry, losange: panneauLosangeGeometry, jetee: jeteeGeometry, parasol: parasolGeometry, planches: planchesGeometry, roseau: roseauGeometry, roche: rocheGeometry, ponton: pontonGeometry, barque: barqueGeometry, botte: botteGeometry, poteaubois: poteauBoisGeometry, borne: borneGeometry, virage: panneauVirageGeometry, lavoir: lavoirGeometry } as const;
 /** Arbres posés en plus de l'essence de la carte, avec la matière du feuillage. */
-const ESSENCES = { pin: pinGeometry, cypres: cypresGeometry, fougere: fougereGeometry } as const;
+const ESSENCES = { pin: pinGeometry, cypres: cypresGeometry, fougere: fougereGeometry, bouleau: bouleauGeometry } as const;
 type ObjetPose = keyof typeof OBJETS;
 
 /** Lumières colorées des distributeurs et des lanternes d'un tronçon (position dans la carte et teinte, 6 nombres). */
@@ -614,6 +615,7 @@ export class DecorKit {
     const aride = climat !== undefined && CLIMATS[climat].aride === true;
     const automne = climat !== undefined && CLIMATS[climat].automne === true;
     const gres = climat !== undefined && CLIMATS[climat].gres === true;
+    const montagne = climat !== undefined && CLIMATS[climat].montagne === true;
     this.tree = modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : modeles.arbre === 'feuillu' ? feuilluGeometry() : modeles.arbre === 'eucalyptus' ? eucalyptusGeometry() : treeGeometry();
     this.lamp = modeles.lampadaire === 'lanterne' ? lanterneGeometry() : modeles.lampadaire === 'papier' ? lanternePapierGeometry() : modeles.lampadaire === 'globes' ? globesGeometry() : lampGeometry();
     this.papier = modeles.lampadaire === 'papier';
@@ -623,7 +625,7 @@ export class DecorKit {
     this.uniforms = uniforms;
     this.fogFar = fogFar;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
-    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, aride, automne, hiver, gres: gres ? 0 : undefined });
+    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, aride, automne, hiver, gres: gres ? 0 : undefined, palmes: modeles.bati === 'deco', montagne });
     this.treeMaterial.name = 'nuit_arbre';
     this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, quai, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 }, head: gres ? { diffuse: 0.35, spec: 1 } : undefined });
     // Les lampadaires peuvent disparaître au premier plan. Les feux
@@ -685,7 +687,7 @@ export class DecorKit {
         '#include <opaque_fragment>',
         `float portee = length( vViewPosition );
         float voile = max( smoothstep( 1200.0, 11000.0, portee ) * 0.8, uHazeMin );
-        ${aride ? 'vec3 lumiereNue = outgoingLight;' : ''}
+        ${aride || montagne ? 'vec3 lumiereNue = outgoingLight;' : ''}
         if ( vVille > 2.5 ) {
           // Hameau d'un vallon : murs clairs, toits gris, fenêtres allumées la nuit.
           outgoingLight = ( 0.7 * outgoingLight / max( diffuse, vec3( 1e-3 ) ) + 0.25 ) * mix( vec3( 0.55, 0.5, 0.42 ), vec3( 0.16, 0.155, 0.15 ), step( 0.5, vMur ) ) * mix( 0.05, 1.0, uDay );
@@ -753,11 +755,12 @@ export class DecorKit {
           float jour = mix(uHazeMin*(0.075+0.36*brume),0.88,distanceVoile);
           voile = mix( voile, jour, uDay );
         }
+        ${montagne ? `if ( vVille < 0.5 ) ${MONTAGNE_LOINTAIN}` : ''}
         outgoingLight = mix( outgoingLight, uHaze, voile );
         #include <opaque_fragment>`,
       );
     };
-    this.farMaterial.customProgramCacheKey = () => (aride ? 'pmb-nuit-lointain-aride' : automne ? 'pmb-nuit-lointain-automne' : gres ? 'pmb-nuit-lointain-gres' : 'pmb-nuit-lointain');
+    this.farMaterial.customProgramCacheKey = () => (aride ? 'pmb-nuit-lointain-aride' : automne ? 'pmb-nuit-lointain-automne' : gres ? 'pmb-nuit-lointain-gres' : montagne ? 'pmb-nuit-lointain-montagne' : 'pmb-nuit-lointain');
   }
 
   /**
@@ -894,6 +897,8 @@ export interface DecorStatus {
 
 export class Decor {
   private readonly maritime: boolean;
+  /** Maisons de pays (« modeles.bati »: « montagne ») : ni corniche lumineuse, ni enseigne au néon, ni panneau nu. */
+  private readonly pays: boolean;
   readonly root = new Group();
   /** Têtes de lampadaires de tous les tronçons chargés (3 nombres chacune). */
   lamps = new Float32Array(0);
@@ -949,11 +954,12 @@ export class Decor {
         });
       }
     }
-    if (parc?.hotels?.length && profile.treeEvery === 1) {
+    if (parc && !parc.port && profile.treeEvery === 1) {
       this.piste = cyclistes(parc, kit.beachMaterial);
       this.root.add(this.piste.mesh);
     }
     this.oublierAtlas = route.neons ? chargerAtlasNeon(base + route.neons.atlas) : () => undefined;
+    this.pays = route.modeles?.bati === 'montagne';
     this.maritime = route.chunks.some((c) => c.instances.palmier?.length);
     this.base = base;
     this.route = route;
@@ -1166,6 +1172,8 @@ export class Decor {
     const geometries: BufferGeometry[] = [];
     const relief = createChunkRelief();
     const walls: Mesh[] = [];
+    // Ses hôtels portent leurs propres enseignes (tools/maps/deco.mjs).
+    const deco = this.route.modeles?.bati === 'deco';
     const [ox, oy, oz] = chunk.origin;
     const meshes: Mesh[] = [];
     scene.traverse((o) => {
@@ -1188,7 +1196,7 @@ export class Decor {
       }
       o.material = material;
       if (isNoMirror(role)) o.layers.set(NO_MIRROR_LAYER);
-      if (SUN_CASTER_ROLES.has(role)) o.layers.enable(SUN_CASTER_LAYER);
+      if (SUN_CASTER_ROLES.has(role) || (deco && role === 'pierre')) o.layers.enable(SUN_CASTER_LAYER);
     }
     group.add(scene);
     this.relief.set(index, relief);
@@ -1226,7 +1234,6 @@ export class Decor {
           if (parc.port.bancs.some(b => s>b-2.65 && s<b+1.4 && r<10.15)) continue;
           if (r > 7.3 && r < 11.6) arbresQuai.push([s,r]);
         }
-        if (r < -6 && parc.hotels?.some(([u,b]) => r>b-0.8 && Math.abs(u-s)<2.05)) continue;
         libres.push(...data.slice(k,k+MAP_INSTANCE_STRIDE));
       }
       return libres;
@@ -1267,7 +1274,7 @@ export class Decor {
         put(parapluies);
         continue;
       }
-      put(instanced(data, nature === 'cactus' || nature === 'rocher' || nature === 'bloc' || nature === 'foule' ? this.profile.treeEvery : 1, this.kit.objet(nature), this.kit.beachMaterial), true);
+      put(instanced(data, nature === 'cactus' || nature === 'rocher' || nature === 'bloc' || nature === 'roseau' || nature === 'foule' ? this.profile.treeEvery : 1, this.kit.objet(nature), this.kit.beachMaterial), true);
       if (nature === 'distributeur' || nature === 'lanterne' || nature === 'terrasse' || nature === 'fontaine') lumieresObjets.push(...lueurs(data, chunk.origin, LUEURS[nature]));
     }
     if (balise) put(instanced(balise, 1, this.kit.balise, this.kit.baliseMaterial));
@@ -1275,7 +1282,6 @@ export class Decor {
     // l'autre) : fondus en un seul maillage par tronçon, un seul appel de dessin.
     const roadside = this.roadside(chunk);
     const details: Object3D[] = [];
-    const marquises = parc?.hotels && this.profile.treeEvery === 1 ? lumiereMarquises(parc, chunk.from, chunk.to) : [];
     if (this.route.promenade && this.profile.treeEvery === 1) {
       const plage = promenade(chunk, this.route.promenade, this.route, arbresQuai);
       if (plage) {
@@ -1286,13 +1292,22 @@ export class Decor {
         details.push(parc);
       }
     }
+    // Fils d'une ligne électrique, lisses et piquets d'une clôture : une géométrie par tronçon, bâtie ici.
+    for (const nature of ['cloture', 'poteaubois'] as const) {
+      const g = this.profile.treeEvery === 1 && chunk.instances[nature] ? relier(chunk.instances[nature], nature) : null;
+      if (!g) continue;
+      owned.push(g);
+      const lien = new Mesh(g, this.kit.beachMaterial);
+      group.add(lien);
+      details.push(lien);
+    }
     if (roadside) {
       owned.push(roadside.geometry);
       group.add(roadside);
       details.push(roadside);
     }
     // Une ville de néons a ses enseignes bâties avec elle.
-    const placed = this.signs && !this.route.neons ? this.placeSigns(chunk, group, [...walls, ...this.permanents.filter((o) => o.enseignes).map((o) => o.mesh)]) : null;
+    const placed = this.signs && !this.route.neons && !deco && !this.pays ? this.placeSigns(chunk, group, [...walls, ...this.permanents.filter((o) => o.enseignes).map((o) => o.mesh)]) : null;
     if (placed?.signs) {
       owned.push(placed.signs.geometry);
       put(placed.signs);
@@ -1308,7 +1323,7 @@ export class Decor {
       poles.layers.set(NO_MIRROR_LAYER);
       put(poles);
     }
-    if (this.profile.treeEvery === 1 && !this.route.neons) {
+    if (this.profile.treeEvery === 1 && !this.route.neons && !this.pays) {
       for (const mur of walls) ajouterCorniches(mur.geometry, oy + mur.position.y, this.route.terrasses);
     }
     const vault = tunnelLamps(this.spans, chunk.from, chunk.to, this.route.rail, this.route.step);
@@ -1325,7 +1340,7 @@ export class Decor {
     }
     this.root.add(group);
     details.push(...instancedMeshes);
-    this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...marquises, ...feuxLights, ...lumieresObjets, ...(chunk.lueurs ?? []).map((v, i) => (i % 6 < 3 ? v + (chunk.origin[i % 6] ?? 0) : v))]), details, parapluies });
+    this.loaded.set(index, { index, group, lamps, geometries, instanced: instancedMeshes, owned, neons: new Float32Array([...(placed?.lights ?? []), ...feuxLights, ...lumieresObjets, ...(chunk.lueurs ?? []).map((v, i) => (i % 6 < 3 ? v + (chunk.origin[i % 6] ?? 0) : v))]), details, parapluies });
     this.status.loaded = this.loaded.size;
     this.status.complete = this.wanted.every((i) => this.loaded.has(i)) && !this.fixes.some((f) => f.charge && !f.pret);
     this.collectLamps();
@@ -1372,8 +1387,8 @@ export class Decor {
     const parts: BufferGeometry[] = [];
     const kinds: Array<[number, number, number, BufferGeometry]> = [
       [50, 1, 0, this.kit.balise],
-      [420, 1.6, 0, this.kit.panneaux[0]],
-      [610, 1.6, 230, this.kit.panneaux[1]],
+      // Un village de montagne a ses propres panneaux, posés avant les virages (tools/maps/montagne.mjs).
+      ...(this.pays ? [] : ([[420, 1.6, 0, this.kit.panneaux[0]], [610, 1.6, 230, this.kit.panneaux[1]]] as Array<[number, number, number, BufferGeometry]>)),
     ];
     for (const [every, margin, shift, base] of kinds) {
       const data: number[] = [];
@@ -1477,7 +1492,6 @@ export class Decor {
     const shops = chunk.shops ?? [];
     for (let k = 0; k + MAP_SHOP_STRIDE <= shops.length; k += MAP_SHOP_STRIDE) {
       const s = shops[k] ?? 0;
-      if (this.profile.treeEvery === 1 && this.route.promenade?.hotels?.some(([axe]) => Math.abs(axe-s)<3.15)) continue;
       const kind = MAP_SHOP_KINDS[shops[k + 4] ?? -1];
       if (!kind) continue;
       const pose = signs.rail.poseAt(s, createPose());

@@ -3,6 +3,30 @@
   "nom": "Les lacs du plateau matheysin",
   "fournisseur": "ign",
   "osm": true,
+  "bati": "montagne",
+  "climat": "montagnard",
+  "abords": {
+    "poteaux": { "pas": 44, "ecart": 3.2 },
+    "clotures": { "ecart": 2.6, "part": 0.6 },
+    "bornes": { "pas": 1000 },
+    "virages": { "rayon": 75 },
+    "soutenements": [[1200, 5880]],
+    "rives": { "portee": 90, "pontons": 2 }
+  },
+  "mobilier": {
+    "objets": [
+      { "nature": "lavoir", "s": 80, "cote": "gauche", "ecart": 3.4, "libre": 2.2 },
+      { "nature": "lavoir", "s": 7000, "cote": "gauche", "ecart": 3.4, "libre": 2.2 },
+      { "nature": "lavoir", "s": 7000, "cote": "droite", "ecart": 3.4, "libre": 2.2 },
+      { "nature": "lavoir", "s": 17800, "cote": "droite", "ecart": 3.4, "libre": 2.2 },
+      { "nature": "lavoir", "s": 20200, "cote": "gauche", "ecart": 3.4, "libre": 2.2 }
+    ]
+  },
+  "semis": [
+    { "espece": "botte", "parHectare": 9, "de": 9, "a": 62, "taille": [0.95, 1.1], "plat": true, "zones": [[8060, 8900], [10900, 13000], [13900, 17500]] },
+    { "espece": "roche", "parHectare": 22, "de": 1.5, "a": 26, "taille": [0.3, 1.3], "zones": [[1200, 5700], [9900, 10900]] },
+    { "espece": "massif", "parHectare": 26, "de": 2.5, "a": 26, "taille": [0.4, 1], "zones": [[1200, 5880], [8042, 17600]] }
+  ],
   "note": "Rampe de Laffrey (N85) depuis la sortie de Vizille, puis route des lacs (D1085) de Laffrey au centre de La Mure, le long du Grand Lac de Laffrey, du lac de Pétichet et du lac de Pierre-Châtel.",
   "emprise": {
     "lonMin": 5.72,
@@ -54,7 +78,11 @@
     "lissagePlan": 6,
     "lissageAltitude": 30,
     "longueurTroncon": 400,
-    "pasProfil": 3
+    "pasProfil": 3,
+    "allegerLoin": true,
+    "fosses": 0.4,
+    "hetres": 0.42,
+    "bouleaux": 0.2
   },
   "departs": [
     {

@@ -71,6 +71,8 @@ describe('cartes fabriquées au bord d’un océan', () => {
     const sols = indexTriangles(r.chunks.flatMap((c) => maillagesTroncon(new Uint8Array(readFileSync(`${DOSSIER}/${id}/${c.file}`)), c.origin).filter((m) => m.role === 'terrain')), 12);
     let n = 0;
     const fautes: string[] = [];
+    // Côte plate : la végétation s'arrête au sable mouillé, il n'y a pas de haut de plage.
+    const sec = (JSON.parse(readFileSync(`assets-src/maps/${id}/carte.json`, 'utf8')) as { relief?: string }).relief === 'plat' ? 0.8 : 2.9;
     for (const c of r.chunks)
       for (const nature of ['arbre', 'massif', 'fougere', 'bloc'] as const) {
         const l = c.instances[nature] ?? [];
@@ -78,7 +80,7 @@ describe('cartes fabriquées au bord d’un océan', () => {
           const [x, y, z] = [l[k]! + c.origin[0], l[k + 1]! + c.origin[1], l[k + 2]! + c.origin[2]];
           let h = -Infinity;
           sols.au(x, z, (_, v) => (h = Math.max(h, v)));
-          if (!(Math.abs(y - h) < 0.5) || (nature !== 'bloc' && y < r.mer!.niveau + 2.9)) fautes.push(`${nature} vers ${c.from} m : ${(y - h).toFixed(2)} m au-dessus du sol`);
+          if (!(Math.abs(y - h) < 0.5) || (nature !== 'bloc' && y < r.mer!.niveau + sec)) fautes.push(`${nature} vers ${c.from} m : ${(y - h).toFixed(2)} m au-dessus du sol`);
           n += 1;
         }
       }

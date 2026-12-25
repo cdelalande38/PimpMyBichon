@@ -2,7 +2,6 @@
 // Le repère local a son axe X vers le sud et Z vers la chaussée. Le sable et le
 // chemin du même repère sont directement dans la matière du sol, sans surépaisseur.
 import { BufferAttribute, BufferGeometry, Color } from 'three';
-import { oceanDrive } from './oceanDrive.ts';
 import { amenagerPort } from './port.ts';
 import type { MapChunk, MapRoute, Promenade } from '../../data/mapTypes.ts';
 
@@ -10,6 +9,7 @@ const CREME = '#fff2d6';
 const BOIS = '#b38056';
 const BLEU = '#166c84';
 const CORAIL = '#f34945';
+const CORAIL_PALE = '#f2b8a4';
 const VITRE = '#184358';
 type Point = [number, number, number];
 
@@ -128,7 +128,6 @@ export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc:
   if (parc.port) {
     amenagerPort(parc, parc.port, { bloc, face, ici, placer }, arbres);
   } else {
-    if (parc.hotels) oceanDrive(parc.hotels, { bloc, face, ici, placer });
     const postes = parc.postes ?? [];
     for (const [i,[s,r]] of postes.entries()) {
       if (!ici(s)) continue;
@@ -140,13 +139,30 @@ export function promenade(chunk: Pick<MapChunk, 'from' | 'to' | 'origin'>, parc:
       placer(s,r);
       parasol(s % 2 ? CORAIL : '#17b6bb');
     }
-    // Barrière basse interrompue au droit des accès à la plage.
-    for (let s = parc.debut + 28; s < parc.fin - 44; s += 4) {
-      if (!ici(s) || postes.some(([p]) => Math.abs(p-s) < 4)) continue;
-      placer(s,10.48);
-      bloc(0,0.45,0,0.17,0.98,0.17,BOIS);
-      bloc(0,0.91,0,0.19,0.14,0.19,CREME);
-      if (!postes.some(([p]) => Math.abs(p-s-4) < 4)) bloc(-2,0.72,0,4,0.12,0.12,BOIS);
+    // Muret ondulé entre la promenade et le sable, ouvert au droit des postes ; veilleuses au ras des dalles.
+    const pas = 1.5;
+    const onde = (s: number) => 15.6 + 0.6 * Math.sin(s * 0.42);
+    for (let k = 0; k * pas < parc.fin - parc.debut - 72; k++) {
+      const s = parc.debut + 28 + k * pas;
+      if (!ici(s) || postes.some(([p]) => Math.abs(p-s-pas/2) < 3)) continue;
+      placer(s,0);
+      // Coin du muret : x va vers les abscisses décroissantes, z vers la chaussée.
+      const coin = (a: number, recul: number, y: number): Point => [-a*pas, y, -onde(s+a*pas)+recul];
+      face([coin(1,0.2,-0.1),coin(0,0.2,-0.1),coin(0,0.2,0.46),coin(1,0.2,0.46)],CORAIL_PALE);
+      face([coin(1,0.27,0.46),coin(0,0.27,0.46),coin(0,0.27,0.6),coin(1,0.27,0.6)],CREME);
+      face([coin(1,0.27,0.6),coin(0,0.27,0.6),coin(0,-0.27,0.6),coin(1,-0.27,0.6)],CREME);
+      if (k%4===0) face([coin(0.62,0.215,0.16),coin(0.38,0.215,0.16),coin(0.38,0.215,0.24),coin(0.62,0.215,0.24)],'#ffe0ac',1.4);
+    }
+    // Herbes de dune, en touffes, au pied du muret et entre les postes.
+    for (let k = 0; k < (parc.fin - parc.debut - 60) / 1.3; k++) {
+      const s = parc.debut + 24 + k * 1.3;
+      if (!ici(s) || Math.sin(s * 0.17) + Math.sin(s * 0.061) < -0.5 || postes.some(([p]) => Math.abs(p-s) < 4)) continue;
+      placer(s, 17.2 + 1.5 * Math.sin(s * 7.3) + (k % 3 ? 0 : 12 + 6 * Math.sin(s * 3.1)));
+      for (let j = 0; j < 7; j++) {
+        const a = j * 2.4 + s, l = 0.35 + 0.22 * Math.sin(s * 5 + j * 3);
+        const [dx, dz] = [Math.cos(a), Math.sin(a)];
+        face([[-0.06*dz,-0.03,0.06*dx],[0.06*dz,-0.03,-0.06*dx],[dx*l,0.55+0.4*l,dz*l]], j % 3 ? '#8a9a58' : '#b9b27a');
+      }
     }
   }
   if (!points.length) return null;

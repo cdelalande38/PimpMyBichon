@@ -40,8 +40,10 @@ import {
 } from 'three';
 import { CLIMATS } from '../../data/climats.ts';
 import type { MapMaterialRole, MapRoute } from '../../data/mapTypes.ts';
+import { DECO_LUMIERE, PALMES_NUIT } from './deco.ts';
 import { HOULE_HEAD, HOULE_NORMAL, HOULE_REFLET, HOULE_SURFACE, HOULE_VERTEX, HOULE_VERTEX_HEAD } from './houle.ts';
 import { NEON_FACADE, NEON_FRAGMENT, NEON_FRAGMENT_HEAD, NEON_UNIFORMS, NEON_VERTEX, NEON_VERTEX_HEAD } from './villeNeon.ts';
+import { MONTAGNE_FACADE, MONTAGNE_FRAGMENT_HEAD, MONTAGNE_TOIT, MONTAGNE_VERTEX, MONTAGNE_VERTEX_HEAD } from './montagne.ts';
 import { PISTE_FRAGMENT_HEAD, PISTE_VERTEX, PISTE_VERTEX_HEAD } from './circuit.ts';
 import { PIERRE_FRAGMENT, PIERRE_FRAGMENT_HEAD, PIERRE_VERTEX, PIERRE_VERTEX_HEAD } from './pierre.ts';
 import { SOL_FACADE, SOL_HEAD, SOL_NORMAL, SOL_ROLES, SOL_SURFACE, SOL_TOIT, SOL_UNIFORMS, loadSolTextures, releaseSolTextures, solDefines, type SolUse } from './sol.ts';
@@ -94,6 +96,8 @@ export interface NightUniforms {
   pmbSkyZenith: { value: Color };
   /** Brume au sol : hauteur de sa base (plan d'eau ou creux), densité à la base (1/m), teinte. */
   pmbMistBase: { value: number };
+  /** Niveau du lac voisin (climat de montagne : grève, reflets) ; très bas sans lac. */
+  pmbRive: { value: number };
   pmbMistDensity: { value: number };
   pmbMistColor: { value: Color };
   /** Têtes des lampadaires proches (3 nombres chacun) et leur nombre. */
@@ -186,6 +190,7 @@ export function createNightUniforms(): NightUniforms {
     pmbSkyHorizon: { value: new Color(MOON.horizon) },
     pmbSkyZenith: { value: new Color(MOON.zenith) },
     pmbMistBase: { value: -1e4 },
+    pmbRive: { value: -1e4 },
     pmbMistDensity: { value: MIST.density },
     pmbMistColor: { value: new Color(MIST.color) },
     pmbLamps: { value: new Float32Array(MAX_LAMPS * 3) },
@@ -261,6 +266,7 @@ varying vec3 vPmbTree;
 #endif
 ${PIERRE_VERTEX_HEAD}
 ${NEON_VERTEX_HEAD}
+${MONTAGNE_VERTEX_HEAD}
 ${PISTE_VERTEX_HEAD}
 ${HOULE_VERTEX_HEAD}
 #ifdef PMB_BALNEAIRE
@@ -329,6 +335,7 @@ const VERTEX_BODY = /* glsl */ `
   #endif
   ${PIERRE_VERTEX}
   ${NEON_VERTEX}
+  ${MONTAGNE_VERTEX}
   ${PISTE_VERTEX}
   ${HOULE_VERTEX}
   #ifdef PMB_BALNEAIRE
@@ -525,6 +532,7 @@ uniform float pmbGlow;
 uniform float pmbLampOn;
 ${OMBRE_SOLEIL}
 ${BRUIT_DECOR}
+${MONTAGNE_FRAGMENT_HEAD}
 ${NEON_FRAGMENT_HEAD}
 ${PISTE_FRAGMENT_HEAD}
 ${HOULE_HEAD}
@@ -912,6 +920,11 @@ if ( vPmbBranch.x >= 4.0 && vPmbBranch.x < 6.0 ) diffuseColor.rgb *= vec3( 0.62,
 #endif
 if ( vPmbTrunk > 0.8 ) pmbPlaques = mix( vec3( 0.1, 0.058, 0.036 ), vec3( 0.35, 0.2, 0.12 ), smoothstep( 0.3, 0.62, pmbNoise( vec2( ( vPmbWorld.x + vPmbWorld.z ) * 9.0, vPmbWorld.y * 2.3 ) ) ) );
 if ( pmbEcorce > 0.5 ) diffuseColor.rgb = pmbPlaques * 0.45;
+#ifdef PMB_MONTAGNE
+// Bouleau : écorce blanche barrée de noir.
+vec3 pmbBouleau = mix( vec3( 0.6, 0.58, 0.53 ), vec3( 0.07, 0.065, 0.06 ), smoothstep( 0.6, 0.72, pmbNoise( vec2( vPmbBranch.x * 9.0, vPmbTree.z * 5.0 ) ) ) );
+if ( vPmbBranch.x > 7.5 ) diffuseColor.rgb = pmbBouleau * 0.3;
+#endif
 if ( pmbJour > 0.0 ) {
   // Plein jour : chaque arbre a sa teinte (vert sombre, vert jaune, vert bleuté) ; le feuillage se
   // groupe en touffes, le bas et le cœur du houppier sont plus sombres ; le fût est d'écorce brune,
@@ -927,6 +940,9 @@ if ( pmbJour > 0.0 ) {
     vec3 tint = mix( vec3( 0.78, 1.0, 1.08 ), vec3( 1.28, 1.12, 0.66 ), hs ) * ( 0.72 + 0.56 * hs2 );
     #ifdef PMB_AUTOMNE
     tint = vec3( 0.8 + 0.4 * hs2 );
+    #elif defined( PMB_MONTAGNE )
+    // Épicéas bleu sombre, hêtres et bouleaux d'un vert franc ou déjà doré.
+    tint = vPmbBranch.x >= 2.0 && vPmbBranch.x < 4.0 ? mix( vec3( 0.42, 0.62, 0.62 ), vec3( 0.72, 0.82, 0.56 ), hs ) * ( 0.75 + 0.45 * hs2 ) : mix( vec3( 1.12, 1.42, 0.62 ), vec3( 1.95, 1.62, 0.62 ), hs * hs ) * ( 0.8 + 0.4 * hs2 );
     #elif defined( PMB_GRES )
     tint = mix( vec3( 1.0, 0.98, 0.86 ), vec3( 1.42, 1.08, 0.72 ), hs ) * ( 0.78 + 0.44 * hs2 );
     #endif
@@ -937,6 +953,9 @@ if ( pmbJour > 0.0 ) {
     #endif
   }
   if ( pmbEcorce > 0.5 ) day = pmbPlaques;
+  #ifdef PMB_MONTAGNE
+  if ( vPmbBranch.x > 7.5 ) day = pmbBouleau;
+  #endif
   diffuseColor.rgb = mix( diffuseColor.rgb, day, pmbJour );
 }
 #endif
@@ -945,6 +964,10 @@ float pmbSnowCover = 0.0;
 if ( pmbSnowL > 0.001 ) {
   // Manteau blanc sur les faces tournées vers le ciel (terrain, accotements, toits, branches).
   float up = normalize( vPmbNormal ).y;
+  #if defined( PMB_MONTAGNE ) && defined( PMB_FOLIAGE )
+  // Houppier rond : la neige tient par touffes, vers la cime, au lieu de blanchir d'un bloc un plan incliné.
+  if ( vPmbTrunk < 0.5 && vPmbBranch.x < 1.5 ) up = 0.55 * ( pmbLeaf - 1.15 );
+  #endif
   float n = pmbNoise( vPmbWorld.xz * 0.8 ) - 0.5;
   pmbSnowCover = pmbSnowL * smoothstep( PMB_SNOW, PMB_SNOW + 0.22, up + 0.25 * n );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.44, 0.47, 0.53 ), pmbSnowCover );
@@ -1005,6 +1028,7 @@ float pmbGlassFar = 0.0;
   vec3 accent = hs < 0.28 ? vec3( 0.04, 0.64, 0.88 ) : ( hs < 0.52 ? vec3( 1.0, 0.095, 0.19 ) :
                 ( hs < 0.78 ? vec3( 1.0, 0.46, 0.13 ) : vec3( 0.33, 0.23, 1.0 ) ) );
   ${NEON_FACADE}
+  ${MONTAGNE_FACADE}
   #ifdef PMB_BOIS
   if ( genre > 10.5 ) {
     // Devanture de planches : clins couchés ou planches debout, peinture passée qui laisse voir le bois gris.
@@ -1352,6 +1376,7 @@ ${NEON_FRAGMENT}
     float g = pmbHash( floor( q * 6.0 ) );
     diffuseColor.rgb = vec3( 0.32, 0.31, 0.3 ) * ( 0.75 + 0.5 * mix( 0.5, g, fine ) );
   }
+  ${MONTAGNE_TOIT}
   ${SOL_TOIT}
 }
 #endif
@@ -1629,6 +1654,12 @@ const OUTPUT_PATCH = /* glsl */ `
   float excedent = max(0.0,pic-seuil);
   outgoingLight *= (seuil+excedent/(1.0+2.6*excedent))/(seuil+excedent);
   #endif
+  #ifdef PMB_DECO
+  ${DECO_LUMIERE}
+  #endif
+  #ifdef PMB_PALMES
+  ${PALMES_NUIT}
+  #endif
   outgoingLight = clamp( outgoingLight, 0.0, PMB_GLARE_MAX );
   if ( any( isnan( outgoingLight ) ) ) outgoingLight = vec3( 0.0 );
 }
@@ -1707,8 +1738,14 @@ export interface NightPatch {
   houle?: 'rivage' | 'large';
   /** Côte de grès (src/data/climats.ts) : falaises ocre en bancs, sable au ras de l'eau (niveau de la mer, m), herbe rase. */
   gres?: number;
+  /** Plateau de montagne (montagne.ts) : bâti, prés, grève, feuillages. */
+  montagne?: boolean;
   /** Bâti de pierre et de fer (pierre.ts) ; ajoure : panneaux à claire-voie. */
   pierre?: boolean;
+  /** Palmiers éclairés d'en bas, la nuit (deco.ts). */
+  palmes?: boolean;
+  /** Petits hôtels pastel et barres à balcons (deco.ts). */
+  deco?: boolean;
   ajoure?: boolean;
   /** Eau d'un fleuve : le miroir planaire remplace le ciel calculé. */
   miroir?: boolean;
@@ -1805,7 +1842,8 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   // Reflet direct des vraies lumières (phares surtout) atténué sur le mouillé et borné partout : vus
   // de face et en rasant, les phares feraient sinon un éblouissement qui blanchit le bas de l'image.
   // Les reflets des lampadaires (calculés plus bas) et le reflet planaire restent entiers.
-  defines.PMB_DIRECT_SPEC = patch.wet ? '0.25' : '1.0';
+  // Aucun sur les feuillages de montagne : à contre-lune, il plaquait un gris uni sur les houppiers.
+  defines.PMB_DIRECT_SPEC = patch.wet ? '0.25' : patch.foliage && patch.montagne ? '0.0' : '1.0';
   if (patch.reflect) defines.PMB_REFLECT = '';
   if (patch.retro !== undefined) defines.PMB_RETRO = fixed(patch.retro);
   if (patch.windows) defines.PMB_WINDOWS = '';
@@ -1818,15 +1856,18 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.facade) defines.PMB_FACADE = '';
   if (patch.roof) defines.PMB_ROOF = '';
   if (patch.pierre) defines.PMB_PIERRE = '';
+  if (patch.deco) defines.PMB_DECO = '';
   if (patch.ajoure) defines.PMB_AJOURE = '';
   if (patch.miroir) defines.PMB_MIROIR = '';
   if (patch.houle) defines.PMB_HOULE = '';
   if (patch.houle === 'large') defines.PMB_LARGE = '';
   if (patch.gres !== undefined) defines.PMB_GRES = `( ${fixed(patch.gres)} )`;
+  if (patch.montagne) defines.PMB_MONTAGNE = '';
   if (patch.portee !== undefined) defines.PMB_LOINTAIN = '';
   if (patch.ouvrage) defines.PMB_OUVRAGE = '';
   if (patch.grass) defines.PMB_GRASS = '';
   if (patch.foliage) defines.PMB_FOLIAGE = '';
+  if (patch.palmes) defines.PMB_PALMES = '';
   if (patch.aride) defines.PMB_ARIDE = '';
   if (patch.automne) defines.PMB_AUTOMNE = '';
   // Dalles partout, ou sur les seules portions pavées (blondes : la place d'une ville).
@@ -1940,6 +1981,7 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, 
   const aride = lieu.climat !== undefined && CLIMATS[lieu.climat].aride === true;
   const automne = lieu.climat !== undefined && CLIMATS[lieu.climat].automne === true;
   const gres = lieu.climat !== undefined && CLIMATS[lieu.climat].gres === true;
+  const montagne = lieu.climat !== undefined && CLIMATS[lieu.climat].montagne === true;
   for (const [role, ordinaire] of Object.entries(ROLE_LOOKS) as Array<[MapMaterialRole, RoleLook]>) {
     const look = role === 'glissiere' && lieu.modeles?.glissiere === 'blanche' ? GLISSIERE_BLANCHE : ordinaire;
     const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, metalness: look.metalness ?? 0, envMapIntensity: look.envMapIntensity ?? 1 });
@@ -1966,8 +2008,10 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, 
       axeJaune: role === 'marquage' && lieu.modeles?.axe === 'jaune',
       bois: role === 'mur' && (lieu.modeles?.bati === 'bois' || lieu.modeles?.bati === 'balneaire'),
       balneaire: (role === 'mur' || role === 'toit') && lieu.modeles?.bati === 'balneaire',
+      deco: role === 'pierre' && lieu.modeles?.bati === 'deco',
       villeNeon: role === 'mur' && lieu.modeles?.bati === 'neon',
       piste: lieu.modeles?.bord === 'piste' && (role === 'neon' || role === 'accotement' || role === 'chaussee'),
+      montagne: (role === 'mur' || role === 'toit' ? lieu.modeles?.bati === 'montagne' : montagne && (role === 'terrain' || role === 'accotement' || role === 'eau')),
       gres: gres && (role === 'terrain' || role === 'accotement') ? (lieu.mer?.niveau ?? -1000) : undefined,
       ...(role === 'eau' && lieu.mer ? { houle: 'rivage', portee: PORTEE_MER } : {}),
     });

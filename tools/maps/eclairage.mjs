@@ -61,31 +61,37 @@ function couleur(bas, haut, origine) {
  * voient les mêmes façades, y compris au chargement du premier tronçon.
  * @param {Troncon[]} troncons
  * @param {number[]} originesY
+ * @param {Array<{ p: number[], q: number[], bas: number, haut: number, rgb: number[] }>} [autres] pans d'un bâti sans rôle « mur », et leur lumière
  */
-export function eclairerAbords(troncons, originesY) {
+export function eclairerAbords(troncons, originesY, autres = []) {
   const rayon = 8;
   /** @typedef {{x:number,z:number,dx:number,dz:number,inv:number,bas:number,haut:number,rgb:number[]}} Pan */
   /** @type {Map<string,Pan[]>} */
   const grille = new Map();
   /** @param {number} x */
   const cellule = x => Math.floor(x/rayon);
+  /** @param {number} x @param {number} z @param {number} u @param {number} v @param {number} bas @param {number} haut @param {number[]} rgb */
+  const ranger = (x,z,u,v,bas,haut,rgb) => {
+    const dx=u-x, dz=v-z;
+    if (dx*dx+dz*dz < 0.01) return;
+    const pan = { x,z,dx,dz,bas,haut,inv:1/(dx*dx+dz*dz),rgb };
+    for (let i=cellule(Math.min(x,u))-1; i<=cellule(Math.max(x,u))+1; i++) {
+      for (let j=cellule(Math.min(z,v))-1; j<=cellule(Math.max(z,v))+1; j++) {
+        const key=i+'/'+j;
+        const liste=grille.get(key);
+        if (liste) liste.push(pan);
+        else grille.set(key,[pan]);
+      }
+    }
+  };
+  for (const { p, q, bas, haut, rgb } of autres) ranger(p[0] ?? 0,p[1] ?? 0,q[0] ?? 0,q[1] ?? 0,bas,haut,rgb);
   troncons.forEach((t,c) => {
     const p = t.get('mur')?.pos;
     if (!p) return;
     // Un pan est un quad, deux pieds suivis des deux sommets.
     for (let k=0; k+11<p.length; k+=12) {
-      const x=p[k] ?? 0, z=p[k+2] ?? 0, u=p[k+3] ?? 0, v=p[k+5] ?? 0;
-      const dx=u-x, dz=v-z, bas=p[k+1] ?? 0, haut=p[k+7] ?? 0;
-      if (dx*dx+dz*dz < 0.01) continue;
-      const pan = { x,z,dx,dz,bas,haut,inv:1/(dx*dx+dz*dz),rgb:couleur(bas,haut,originesY[c] ?? 0) };
-      for (let i=cellule(Math.min(x,u))-1; i<=cellule(Math.max(x,u))+1; i++) {
-        for (let j=cellule(Math.min(z,v))-1; j<=cellule(Math.max(z,v))+1; j++) {
-          const key=i+'/'+j;
-          const liste=grille.get(key);
-          if (liste) liste.push(pan);
-          else grille.set(key,[pan]);
-        }
-      }
+      const bas=p[k+1] ?? 0, haut=p[k+7] ?? 0;
+      ranger(p[k] ?? 0,p[k+2] ?? 0,p[k+3] ?? 0,p[k+5] ?? 0,bas,haut,couleur(bas,haut,originesY[c] ?? 0));
     }
   });
   for (const t of troncons) for (const role of /** @type {const} */ (['terrain','accotement'])) {

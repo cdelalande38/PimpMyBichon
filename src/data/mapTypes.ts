@@ -156,7 +156,7 @@ export type MapMaterialRole =
  * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui) ; cactus, roches, miroirs,
  * distributeurs et lanternes, des choix de carte.json (« semis », « mobilier »).
  */
-export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne' | 'lampion' | 'poteau' | 'foule' | 'hetre' | 'pin' | 'cypres' | 'terrasse' | 'fontaine' | 'portique' | 'kangourou' | 'losange' | 'jetee' | 'parasol' | 'planches' | 'fougere' | 'bloc';
+export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne' | 'lampion' | 'poteau' | 'foule' | 'hetre' | 'pin' | 'cypres' | 'terrasse' | 'fontaine' | 'portique' | 'kangourou' | 'losange' | 'jetee' | 'parasol' | 'planches' | 'fougere' | 'bloc' | 'bouleau' | 'roseau' | 'roche' | 'ponton' | 'barque' | 'botte' | 'cloture' | 'poteaubois' | 'borne' | 'virage' | 'lavoir';
 
 /** Nombres par instance dans `MapChunk.instances` : x, y, z, échelle, cap (radians autour de Y). */
 export const MAP_INSTANCE_STRIDE = 5;
@@ -212,7 +212,6 @@ export type Promenade = {
   origine: [number, number, number];
   direction: [number, number];
   /** Axe, retrait de la façade, largeur disponible (m). */
-  hotels?: [number, number, number][];
   postes?: [number, number][];
   parasols?: [number, number][];
   port?: {
@@ -281,10 +280,10 @@ export type MapRoute = {
   /**
    * Modèle d'un objet répété, quand le lieu n'a pas celui de tous les jours. `axe` : ligne centrale jaune ;
    * `lampadaire: 'papier'` : lanterne de papier au bout d'une perche courte (`'globes'` : trois globes laiteux) ; `chaussee: 'dalles'` : dallage de pierre ;
-   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'rares'` : quelques-uns, dehors des virages serrés ; `'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`), maisons peintes de bord de mer (`balneaire`) ;
+   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'rares'` : quelques-uns, dehors des virages serrés ; `'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`), maisons peintes de bord de mer (`balneaire`), petits hôtels pastel à néons (`deco`) ;
    * `conduite: 'gauche'` : les panneaux de bord de route sont tous à gauche. `trottoirs: false` : village au bas-côté de gravier.
    */
-  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu' | 'eucalyptus'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux' | 'rares'; bati?: 'bois' | 'neon' | 'balneaire'; conduite?: 'gauche'; trottoirs?: false; bord?: 'piste' };
+  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu' | 'eucalyptus'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux' | 'rares'; bati?: 'bois' | 'neon' | 'balneaire' | 'deco' | 'montagne'; conduite?: 'gauche'; trottoirs?: false; bord?: 'piste' };
   /** Ville de néons (tools/maps/neons.mjs) : atlas des mots d'enseigne, relatif au dossier de la carte. */
   neons?: { atlas: string };
   /** Climat du lieu (src/data/climats.ts) : sol, ciel et brume. Absent : celui de tous les jours. */

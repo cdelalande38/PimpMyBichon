@@ -587,6 +587,26 @@ vue des captures). Aucun identifiant de carte dans le code.
   - `semis` : `plat: true` (jamais sur une paroi ; au bord de l'océan, seuls les `bloc` descendent sur la plage) ; espèces `fougere` et `bloc`. `mobilier.objets` : `portique`, `losange`,
     `kangourou`, `jetee`, `parasol`, `planches`, avec `pose` (`"axe"` : en travers de la route ; `"eau"` : au niveau de la mer), `tourne`
     (degrés) et `recul` (à tant de mètres du rivage).
+- **Front de mer pastel** (`tools/maps/deco.mjs`, `tools/maps/frontdemer.mjs`, `src/drive/scene/deco.ts`) :
+  - `bati: "deco"` : chaque bâtiment devient un petit hôtel pastel (moins de 20 m, ou hauteur inconnue) ou une barre blanche à
+    balcons ; le mobilier suit (palmiers en rangs, feux sur câbles, bancs, bouches à incendie, bornes, voitures des rues de côté),
+    toujours au-delà du trottoir : `bords` ne change pas. Les mots des enseignes sont dans `MOTS`, tous communs.
+  - `bouts: "raquette"` : aux deux bouts d'un parcours ouvert, un demi-disque de chaussée bordé d'un trottoir. Sans ce choix,
+    c'est un demi-disque de trottoir, et la voiture du premier départ est posée dessus.
+  - `climat: "tropical"` : nuit chaude à ciel magenta vers le couchant, jour blanc et eau turquoise.
+  - `mer.niveau` (altitude de l'eau, m) et `mer.rive` (`distance` à l'axe et abscisse `fin`) : rivage ramené devant la
+    `promenade`, pour que l'océan se voie de la route ; au-delà de `fin`, il rejoint en biais la côte de la donnée. Sur une
+    carte à `relief: "plat"`, le bord de l'eau est une grève en pente douce, sans falaise.
+- **Plateau de montagne** (`plateau-matheysin`, dessin dans `src/drive/scene/montagne.ts` et `alpage.ts`) :
+  - `bati: "montagne"` (`tools/maps/montagne.mjs`) : maisons de pierre ou d'enduit à deux pans raides, débords, cheminées, quelques pignons à redents, granges,
+    vitrines là où OpenStreetMap place un commerce, clocher sur un édifice religieux. Les pans que la route ne voit pas ne sont pas écrits ; l'app ne pose alors
+    ni corniche lumineuse ni enseigne. `climat: "montagnard"` : prés en parcelles, grèves, lacs en miroir, falaises et neige des crêtes, brume des creux au lever du jour.
+  - `abords` : `poteaux` (`pas`, `ecart`), `clotures` (`ecart`, `part`), `bornes` (`pas`), `virages` (`rayon` sous lequel un panneau annonce le virage),
+    `soutenements` (`[[de, a], …]`), `rives` (`portee`, `pontons` par lac : roseaux, rochers, pontons, barques). Les pontons vont là où la poursuite les voit (rayon sans versant, toit, glissière ni arbre), et les roselières s'avancent jusque-là. Tout est posé au-delà de l'accotement ; la place roulable ne change pas.
+  - Les routes voisines ne gardent que les suites de cinq pas (20 m) qui tiennent à plat sur le terrain dessiné (`epurerVoies`).
+  - `fabrication.bouleaux` (part, avec `hetres`), `fabrication.fosses` (m, fossé d'herbe hors des bourgs), `fabrication.allegerLoin: true` (au-delà de 24 m de la route, un
+    profil de terrain sur deux, puis sur quatre : 1,2 Mo de moins).
+  - `semis` et `mobilier.objets` : `botte`, `roche`, `lavoir`.
 - **Départs** : `debut`, `avantFin` (mètres avant la fin), `pres` (plan d'eau nommé), `etape` (rang
   d'une étape de l'itinéraire) ou `rue` (première entrée dans la rue), plus `decalage` en mètres.
   `arrivee`, en mètres depuis ce départ, lui donne sa propre ligne d'arrivée : une course courte sur la

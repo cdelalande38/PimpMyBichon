@@ -12,9 +12,9 @@
       "portrait": { "orbite": { "yaw": -0.22, "pitch": 0.11, "distance": 11.6 } }
     },
     "miami-beach": {
-      "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "pluie", "s": 600, "camera": "orbite",
-      "orbite": { "yaw": 2.64, "pitch": 0.1, "distance": 8.2 },
-      "portrait": { "orbite": { "yaw": 2.64, "pitch": 0.1, "distance": 13 } }
+      "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "pluie", "s": 440, "camera": "orbite",
+      "orbite": { "yaw": -2.5, "pitch": 0.08, "distance": 8.2 },
+      "portrait": { "orbite": { "yaw": -2.64, "pitch": 0.08, "distance": 13 } }
     },
     "paris-seine": {
       "vehicule": "concept", "peinture": "candy:ff8a00", "moment": "nuit", "meteo": "pluie", "s": 10620, "camera": "orbite",
@@ -22,9 +22,9 @@
       "portrait": { "orbite": { "yaw": -0.5, "pitch": 0.0, "distance": 13 } }
     },
     "plateau-matheysin": {
-      "vehicule": "sportive", "peinture": "metallise:e34513", "moment": "jour", "meteo": "sec", "s": 250, "camera": "orbite",
-      "orbite": { "yaw": -1.15, "pitch": 0.18, "distance": 5.7 },
-      "portrait": { "s": 241, "orbite": { "yaw": -0.84, "pitch": 0.10, "distance": 10.2 } }
+      "vehicule": "sportive", "peinture": "metallise:e34513", "moment": "jour", "meteo": "sec", "s": 10540, "camera": "orbite",
+      "orbite": { "yaw": -0.48, "pitch": 0.2, "distance": 6.6 },
+      "portrait": { "orbite": { "yaw": -0.3, "pitch": 0.13, "distance": 11 } }
     },
     "mont-haruna": {
       "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "sec", "s": 1888, "camera": "orbite",

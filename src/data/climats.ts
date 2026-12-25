@@ -5,7 +5,7 @@
 import type { Weather } from '../drive/contrat.ts';
 import type { Look, Moment } from './moments.ts';
 
-export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal' | 'austral';
+export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal' | 'austral' | 'tropical' | 'montagnard';
 
 type Bloc = 'ciel' | 'astre' | 'ambiance' | 'reflet' | 'brouillard' | 'brume' | 'lointain' | 'matieres';
 type Retouche = { [K in Bloc]?: Partial<Look[K]> };
@@ -19,6 +19,8 @@ export interface Climat {
   hiver?: true;
   /** Côte de grès : falaises ocre en bancs, sable doré au ras de la mer, herbe rase et sèche (définition PMB_GRES des nuanceurs). */
   gres?: true;
+  /** Plateau de montagne : prés fauchés, grèves, falaises et neige des crêtes, eau des lacs en miroir (définition PMB_MONTAGNE des nuanceurs). */
+  montagne?: true;
   /** Profondeur sous la route où se couche la brume, en mètres (6 par défaut). */
   creux?: number;
   retouches: Partial<Record<Moment, Retouche>>;
@@ -128,6 +130,36 @@ export const CLIMATS: Readonly<Record<ClimatId, Climat>> = {
       aurore: { matieres: { terrain: '#6a6647', accotement: '#6c6a50', lointain: '#6f7465' } },
     },
   },
+  // Plateau de moyenne montagne entre des sommets de plus de 2 000 m : air clair, prés d'un vert franc ou fauchés, nappe
+  // blanche dans les creux au lever du jour, neige bleutée sur les crêtes la nuit.
+  montagnard: {
+    montagne: true,
+    creux: 9,
+    retouches: {
+      nuit: {
+        ciel: { zenith: '#050b20', milieu: '#101f45', horizon: '#2e4474', lueur: '#3a4a72' },
+        astre: { couleur: '#bccdf4', intensite: 1.7 },
+        ambiance: { ciel: '#7a93cc', sol: '#3b4038' },
+        reflet: { horizon: '#2a4270', zenith: '#091430' },
+        brouillard: { couleur: '#152038' },
+        brume: { couleur: '#3f5174', densite: 0.02 },
+        lointain: { voile: '#31456f' },
+        matieres: { arbre: '#1f3328', terrain: '#27321f', lointain: '#0d1626' },
+      },
+      jour: {
+        ciel: { zenith: '#2a63b4', milieu: '#7db4e2', horizon: '#dde9f0', nuages: 0.4 },
+        astre: { couleur: '#fff0d8' },
+        brouillard: { couleur: '#a9bccb', densite: 0.62 },
+        brume: { couleur: '#dbe5ea', densite: 0.0022 },
+        lointain: { voile: '#9db8d2', voileForce: 0.85, voileMin: 0.3 },
+        matieres: { arbre: '#35502c', terrain: '#66783a', accotement: '#77725c', lointain: '#3a5236' },
+      },
+      aurore: {
+        brume: { couleur: '#ffd2b4', densite: 0.034 },
+        matieres: { arbre: '#35502c', terrain: '#5e6e37', accotement: '#77725c', lointain: '#3f5338' },
+      },
+    },
+  },
   // Côte du grand sud : l'astre au-dessus de l'océan, une mer bleu-vert, des collines d'eucalyptus gris-vert ; le soir, tout est orange.
   austral: {
     gres: true,
@@ -162,6 +194,39 @@ export const CLIMATS: Readonly<Record<ClimatId, Climat>> = {
         brume: { couleur: '#ffb488', densite: 0.0022 },
         lointain: { voile: '#b9849a', voileForce: 0.85, voileMin: 0.3 },
         matieres: { terrain: '#736a52', accotement: '#8f7c60', arbre: '#7c8568', chaussee: '#726d69', lointain: '#5f6246', eau: '#0b3038' },
+      },
+    },
+  },
+  // Île barrière des tropiques : soleil haut et blanc, eau turquoise ; la nuit, un air humide et un ciel magenta au couchant.
+  tropical: {
+    creux: 3,
+    retouches: {
+      nuit: {
+        ciel: { zenith: '#0a0628', milieu: '#2b0f56', horizon: '#8a2f8c', lueur: '#ff3f8e', lueurDirection: [-0.92, 0, -0.39] },
+        astre: { couleur: '#c6b2f2', intensite: 1, teinteCiel: '#ffe3ee' },
+        ambiance: { ciel: '#8a7cd8', sol: '#5c3560', intensite: 1.4 },
+        reflet: { horizon: '#7a3488', zenith: '#120a34' },
+        brouillard: { couleur: '#2f1748' },
+        brume: { couleur: '#6a3a72', densite: 0.009 },
+        lointain: { voile: '#74357c', voileForce: 0.55, voileMin: 0.16 },
+        matieres: { terrain: '#3a3b2c', accotement: '#44434c', arbre: '#34503c', chaussee: '#33323a', eau: '#06222e' },
+      },
+      jour: {
+        ciel: { zenith: '#1466bd', milieu: '#4bb1ea', horizon: '#d9f2f4', lueur: '#fff0d2', lueurDirection: [0.83, 0, 0.56], nuages: 0.42 },
+        astre: { direction: [0.56, 0.69, 0.46], couleur: '#fff0d6', intensite: 4.9, teinteCiel: '#fff3d8' },
+        ambiance: { ciel: '#b4dcff', sol: '#b7a18c', intensite: 2.1 },
+        reflet: { horizon: '#c5ecf2', zenith: '#2f8fd2' },
+        brouillard: { couleur: '#b5dbe8' },
+        brume: { couleur: '#e6f4f2', densite: 0.0012 },
+        lointain: { voile: '#a9d6e6', voileForce: 0.88, voileMin: 0.3 },
+        matieres: { terrain: '#64783f', accotement: '#96836c', arbre: '#3f7036', chaussee: '#6b6a6d', eau: '#0b7486' },
+      },
+      aurore: {
+        ciel: { zenith: '#2c3d92', milieu: '#c46aa8', horizon: '#ff9a6a', lueur: '#ff7f4a' },
+        ambiance: { ciel: '#b79ae0', sol: '#c08072', intensite: 1.6 },
+        brouillard: { couleur: '#dd9a98' },
+        lointain: { voile: '#c98aa0' },
+        matieres: { terrain: '#64703f', accotement: '#96836c', chaussee: '#6b6769', eau: '#0a4a58' },
       },
     },
   },
