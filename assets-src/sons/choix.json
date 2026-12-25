@@ -687,6 +687,39 @@
             "provisoire": true,
             "pourquoi": "son généré par le commanditaire, prise 3"
           }
+        ],
+        "rideau": [
+          {
+            "prise": "prise-1b37fdc451",
+            "debut": 0,
+            "fin": 3.3,
+            "regime": null,
+            "gain": 6,
+            "provisoire": false,
+            "pourquoi": "vieille porte de garage, calée sur la montée du rideau de l'intro ; validé à l'oreille par le commanditaire le 25 décembre 2026"
+          }
+        ],
+        "neon-meurt": [
+          {
+            "prise": "prise-18d8471924",
+            "debut": 0,
+            "fin": 4.0,
+            "regime": null,
+            "gain": 0,
+            "provisoire": false,
+            "pourquoi": "vrais tubes et ronflement calculé, calés sur l'enseigne qui s'éteint ; validé à l'oreille par le commanditaire le 25 décembre 2026"
+          }
+        ],
+        "neon-prend": [
+          {
+            "prise": "prise-18709c33cb",
+            "debut": 0,
+            "fin": 3.2,
+            "regime": null,
+            "gain": 0,
+            "provisoire": false,
+            "pourquoi": "vrais tubes et ronflement calculé, calés sur l'enseigne qui se rallume ; validé à l'oreille par le commanditaire le 25 décembre 2026"
+          }
         ]
       }
     }

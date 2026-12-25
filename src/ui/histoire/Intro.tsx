@@ -8,6 +8,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useMediaQuery } from '../../app/useMediaQuery.ts';
 import { jouerSonInterface, sonsInterface } from '../../audio/sfx/interface.ts';
 import { ADVERSAIRES } from '../../data/adversaires.ts';
+import type { SonInterface } from '../../data/bruitages.ts';
 import { HISTOIRE, neonDe, type TempsIntro } from '../../data/histoire.ts';
 import { mapById } from '../../data/maps.ts';
 import { Apercu } from '../catalogue/Apercu.tsx';
@@ -20,6 +21,8 @@ import './intro.css';
 const DUREES: Readonly<Record<TempsIntro, number>> = { noir: 3200, garage: 4000, enseigne: 4000, cartes: 4000, bande: 3300, titre: Infinity };
 /** L'enseigne du titre est entière à ce moment-là (intro.css, `intro-allume`) : le son des bonnes nouvelles. */
 const ENSEIGNE_ENTIERE_MS = 1900;
+/** Les sons calés sur les animations d'intro.css (tools/sons/intro.mjs les monte : à refaire si une durée change). */
+const SONS: Partial<Record<TempsIntro, SonInterface>> = { garage: 'rideau', enseigne: 'neon-meurt', titre: 'neon-prend' };
 
 const CARTES = HISTOIRE.intro.flatMap((t) => t.cartes);
 /** Trois rangées de la même bande, décalées, qui se croisent (deux en paysage). */
@@ -39,11 +42,18 @@ export function Intro({ onFin }: { onFin: () => void }) {
     return () => window.clearTimeout(timer);
   }, [fixe, decor, dernier, index]);
 
+  useEffect(() => sonsInterface.precharger(), []);
+
+  // Un son par temps, coupé avec lui ; les tableaux fixes n'ont que celui du titre.
   useEffect(() => {
-    if (decor !== 'titre') return;
-    sonsInterface.precharger();
-    const timer = window.setTimeout(() => jouerSonInterface('gain'), fixe ? 0 : ENSEIGNE_ENTIERE_MS);
-    return () => window.clearTimeout(timer);
+    const son = decor && SONS[decor];
+    const arret = new AbortController();
+    if (son && !fixe) jouerSonInterface(son, arret.signal);
+    const timer = decor === 'titre' ? window.setTimeout(() => jouerSonInterface('gain'), fixe ? 0 : ENSEIGNE_ENTIERE_MS) : undefined;
+    return () => {
+      arret.abort();
+      window.clearTimeout(timer);
+    };
   }, [decor, fixe]);
 
   if (!temps) return null;

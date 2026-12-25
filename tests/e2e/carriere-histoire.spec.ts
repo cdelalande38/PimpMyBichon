@@ -94,6 +94,8 @@ test.describe('l’histoire de la carrière', () => {
     expect(boite.y).toBeLessThan(60);
     // Elle avance seule.
     await expect(intro(page)).toContainText(HISTOIRE.intro[1]!.texte, { timeout: 15_000 });
+    // Le rideau de fer s'entend en montant (témoin de src/ui/jeu/AnnoncesJeu.tsx).
+    await expect(page.locator('.notif-garage')).toHaveAttribute('data-son-dernier', 'rideau');
     await passer(page).tap();
 
     // L'ouverture de la saison : « Suivant », un appui n'importe où, la flèche droite ; puis le panneau.

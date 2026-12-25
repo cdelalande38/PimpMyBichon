@@ -163,9 +163,10 @@ export const FAMILLE_INTERFACE = 'interface';
 
 /**
  * Les sons d'interface que l'app demande : `gain` (haut fait, objet débloqué, médaille, record), `dollars` (de l'argent seul),
- * et ceux du drift, qui reprennent ces prises à une autre hauteur.
+ * ceux du drift, qui reprennent ces prises à une autre hauteur, et ceux de l'intro de la carrière, calés sur ses images
+ * (src/ui/histoire/Intro.tsx ; montés par tools/sons/intro.mjs).
  */
-export type SonInterface = 'gain' | 'dollars' | 'drift-compte' | 'drift-cran' | 'drift-perdu';
+export type SonInterface = 'gain' | 'dollars' | 'drift-compte' | 'drift-cran' | 'drift-perdu' | 'rideau' | 'neon-meurt' | 'neon-prend';
 
 /**
  * Qui joue quoi : l'emplacement de l'index, son niveau (de 0 à 1, avant le curseur « Animations ») et `gainDb`, le
@@ -180,6 +181,9 @@ export const SONS_INTERFACE: Readonly<Record<SonInterface, { emplacement: string
   'drift-compte': { emplacement: 'dollars', niveau: 0.6, gainDb: 5 },
   'drift-cran': { emplacement: 'gain', niveau: 0.6, gainDb: 5, hauteur: 1.5 },
   'drift-perdu': { emplacement: 'gain', niveau: 0.6, gainDb: 5, hauteur: 0.6 },
+  rideau: { emplacement: 'rideau', niveau: 1, gainDb: 5 },
+  'neon-meurt': { emplacement: 'neon-meurt', niveau: 1, gainDb: 5 },
+  'neon-prend': { emplacement: 'neon-prend', niveau: 1, gainDb: 5 },
 });
 
 /** Ce qui s'entend et se sent pendant un drift : compté, un cran de plus, perdu. */

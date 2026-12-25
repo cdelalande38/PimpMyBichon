@@ -59,6 +59,33 @@
       "gain": 0,
       "gainFabrication": -12.9,
       "credit": 5
+    },
+    {
+      "emplacement": "rideau",
+      "fichier": "rideau-1.ogg",
+      "empreinte": "b57e853abc",
+      "duree": 3.3,
+      "gain": 0,
+      "gainFabrication": -5,
+      "credit": 6
+    },
+    {
+      "emplacement": "neon-meurt",
+      "fichier": "neon-meurt-1.ogg",
+      "empreinte": "55e064b73c",
+      "duree": 4,
+      "gain": 0,
+      "gainFabrication": -7.4,
+      "credit": 7
+    },
+    {
+      "emplacement": "neon-prend",
+      "fichier": "neon-prend-1.ogg",
+      "empreinte": "e2216a623b",
+      "duree": 3.2,
+      "gain": 0,
+      "gainFabrication": -7.9,
+      "credit": 8
     }
   ],
   "credits": [
@@ -96,6 +123,24 @@
       "auteur": "le commanditaire",
       "licence": "son généré par le commanditaire",
       "source": "son généré par le commanditaire",
+      "citer": false
+    },
+    {
+      "auteur": "SoundsLikeYukon",
+      "licence": "CC0-1.0",
+      "source": "montage de Freesound n° 723888",
+      "citer": false
+    },
+    {
+      "auteur": "OverlookHotelRecords",
+      "licence": "CC0-1.0",
+      "source": "montage de Freesound n° 784208 et d'un ronflement calculé",
+      "citer": false
+    },
+    {
+      "auteur": "OverlookHotelRecords",
+      "licence": "CC0-1.0",
+      "source": "montage de Freesound n° 784208 et d'un ronflement calculé",
       "citer": false
     }
   ]

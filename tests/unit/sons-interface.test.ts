@@ -26,6 +26,7 @@ const INDEX = {
 
 interface Param {
   value: number;
+  setTargetAtTime?: ReturnType<typeof vi.fn>;
 }
 interface Noeud {
   gain: Param;
@@ -35,8 +36,8 @@ interface Noeud {
 
 /** Contexte audio de façade : il compte ce qu'on lui demande, ne joue rien. */
 function faux(etat: 'running' | 'suspended' = 'running') {
-  const noeud = (): Noeud => ({ gain: { value: 1 }, connect: vi.fn((autre: unknown) => autre), disconnect: vi.fn() });
-  const sources: { buffer: { nom: string }; playbackRate: Param; start: ReturnType<typeof vi.fn>; gain?: Noeud }[] = [];
+  const noeud = (): Noeud => ({ gain: { value: 1, setTargetAtTime: vi.fn() }, connect: vi.fn((autre: unknown) => autre), disconnect: vi.fn() });
+  const sources: { buffer: { nom: string }; playbackRate: Param; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; gain?: Noeud }[] = [];
   const gains: Noeud[] = [];
   const ctx = {
     state: etat,
@@ -47,7 +48,7 @@ function faux(etat: 'running' | 'suspended' = 'running') {
       return n;
     }),
     createBufferSource: vi.fn(() => {
-      const source = { buffer: { nom: '' }, playbackRate: { value: 1 }, start: vi.fn(), disconnect: vi.fn(), onended: null as unknown, connect: vi.fn() };
+      const source = { buffer: { nom: '' }, playbackRate: { value: 1 }, start: vi.fn(), stop: vi.fn(), disconnect: vi.fn(), onended: null as unknown, connect: vi.fn() };
       source.connect = vi.fn((cible: Noeud) => {
         (source as { gain?: Noeud }).gain = cible;
         return cible;
@@ -190,6 +191,22 @@ describe('lecteur des sons d’interface', () => {
     expect(demandes[1]).toContain('?v=aaaa1111');
     expect(evenements.filter((e) => e.type === 'joue').map((e) => e.fichier)).toEqual(['gain-1.ogg', 'gain-2.ogg']);
     expect(audio.ctx.createGain).toHaveBeenCalled();
+  });
+
+  it('un son coupé se tait : pendant le chargement il ne part pas, ensuite il s’arrête', async () => {
+    vi.stubGlobal('fetch', reponses(INDEX));
+    const audio = faux();
+    const l = lecteur(audio);
+    const tot = new AbortController();
+    const demande = l.jouer('gain', tot.signal);
+    tot.abort();
+    expect(await demande).toBe(false);
+    expect(audio.sources).toHaveLength(0);
+    const tard = new AbortController();
+    expect(await l.jouer('gain', tard.signal)).toBe(true);
+    expect(audio.sources[0]?.stop).not.toHaveBeenCalled();
+    tard.abort();
+    expect(audio.sources[0]?.stop).toHaveBeenCalledTimes(1);
   });
 
   it('un contexte suspendu est repris avant de jouer', async () => {

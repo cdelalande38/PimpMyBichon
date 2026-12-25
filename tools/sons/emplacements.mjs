@@ -77,7 +77,7 @@ export const FAMILLES = Object.freeze([
     nom: 'Interface (courts et discrets)',
     genre: 'bruitage',
     dossier: 'sfx/interface',
-    emplacements: bruitages([], ['clic', 'valide', 'retour', 'erreur', 'photo', 'gain', 'dollars'], -26),
+    emplacements: bruitages([], ['clic', 'valide', 'retour', 'erreur', 'photo', 'gain', 'dollars', 'rideau', 'neon-meurt', 'neon-prend'], -26),
   },
 ]);
 

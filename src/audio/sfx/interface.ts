@@ -1,7 +1,8 @@
 // Lecteur des sons d'interface (vague U, 18 novembre 2026) : les deux emplacements « gain » (un haut fait,
 // un objet débloqué, une médaille, un record) et « dollars » (de l'argent seul) de la famille « interface »
-// (public/assets/audio/sfx/interface/sfx.json) : trois prises générées par le commanditaire chacun. Sur le
-// modèle de ./route.ts : qui joue quoi est dans src/data/bruitages.ts.
+// (public/assets/audio/sfx/interface/sfx.json) : trois prises générées par le commanditaire chacun, et les trois
+// sons de l'intro de la carrière (tools/sons/intro.mjs). Sur le modèle de ./route.ts : qui joue quoi est dans
+// src/data/bruitages.ts.
 //
 // - Même contexte audio et même sortie (limiteur) que le moteur et la route (src/audio/engine/lecteur.ts)
 //   quand ce contexte existe. Il ne naît qu'au premier démarrage d'un moteur : au garage sans moteur
@@ -11,7 +12,7 @@
 // - Une prise est tirée parmi les variantes, jamais deux fois de suite la même quand il y en a plusieurs.
 // - Aucun son tant que la page n'a pas reçu de geste (le navigateur refuse), ni quand le curseur
 //   « Animations » du panneau « Son » est à zéro. Le niveau du curseur est relu à chaque son.
-// - Rien n'est synthétisé : uniquement des prises (tools/audio-check.mjs le vérifie).
+// - Rien n'est synthétisé ici : uniquement des fichiers (tools/audio-check.mjs le vérifie).
 
 import { create } from 'zustand';
 import { FAMILLE_INTERFACE, SONS_INTERFACE, type SonInterface } from '../../data/bruitages.ts';
@@ -189,9 +190,9 @@ export class LecteurInterface {
 
   /**
    * Joue le son demandé. Rend vrai s'il est parti. Muet, sans erreur : sans geste, curseur à zéro, index
-   * absent, emplacement vide, pas de contexte audio.
+   * absent, emplacement vide, pas de contexte audio. `arret` : le son se tait en un souffle quand il se déclenche.
    */
-  async jouer(son: SonInterface): Promise<boolean> {
+  async jouer(son: SonInterface, arret?: AbortSignal): Promise<boolean> {
     this.surEvenement({ type: 'demande', son });
     const regle = SONS_INTERFACE[son];
     const niveau = unite(this.niveau());
@@ -200,7 +201,7 @@ export class LecteurInterface {
     if (!sortie) return false;
     const prises = await this.charger(sortie.ctx);
     const liste = prises?.get(regle.emplacement);
-    if (!liste || liste.length === 0) return false;
+    if (!liste || liste.length === 0 || arret?.aborted) return false;
     const prise = liste[this.choisir(regle.emplacement, liste.length)] as Prise;
     const { ctx } = sortie;
     const lancer = () => {
@@ -216,6 +217,10 @@ export class LecteurInterface {
         gain.disconnect();
       };
       source.start();
+      arret?.addEventListener('abort', () => {
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+        source.stop(ctx.currentTime + 0.2);
+      });
       this.surEvenement({ type: 'joue', son, fichier: prise.fichier });
     };
     if (ctx.state === 'running') lancer();
@@ -225,6 +230,7 @@ export class LecteurInterface {
       } catch {
         return false;
       }
+      if (arret?.aborted) return false;
       lancer();
     }
     return true;
@@ -254,6 +260,6 @@ export const sonsInterface = new LecteurInterface({
 });
 
 /** Demande un son d'interface (muet quand il ne peut pas partir). */
-export function jouerSonInterface(son: SonInterface): void {
-  void sonsInterface.jouer(son);
+export function jouerSonInterface(son: SonInterface, arret?: AbortSignal): void {
+  void sonsInterface.jouer(son, arret);
 }
