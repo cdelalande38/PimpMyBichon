@@ -39,9 +39,11 @@ test.describe('son du moteur', () => {
   test('démarrer, ralenti, coup de gaz maintenu, couper ; changer de véhicule coupe le moteur', async ({ page }) => {
     test.setTimeout(180_000);
     const sounds: string[] = [];
+    let lecteurCycles = 0;
     page.on('request', (request) => {
       const url = new URL(request.url());
       if (url.pathname.includes('/assets/audio/engines/')) sounds.push((url.pathname + url.search).split('/assets/audio/engines/')[1] ?? '');
+      if (url.pathname.includes('cycles.worklet')) lecteurCycles += 1;
     });
     await openApp(page);
     await putOnScreen(page, 'sportive');
@@ -77,6 +79,9 @@ test.describe('son du moteur', () => {
     expect(sounds).toContain('quatre-en-ligne-moto/engine.json');
     expect(sounds.some((path) => path.startsWith('quatre-en-ligne-moto/idle.ogg?v='))).toBe(true);
     expect(sounds.every((path) => path.startsWith('quatre-en-ligne-moto/'))).toBe(true);
+    // Le moteur dans les tours : ses cycles, et le lecteur qui les rejoue dans le fil audio.
+    expect(sounds.some((path) => path.startsWith('quatre-en-ligne-moto/cycles.ogg?v='))).toBe(true);
+    expect(lecteurCycles).toBeGreaterThan(0);
     await capture(page, 'sons-ralenti');
 
     // Coup de gaz : en charge tant qu'on appuie, retour au ralenti quand on lâche.
@@ -120,7 +125,7 @@ test.describe('son du moteur', () => {
     const panel = controls(page);
     await panel.getByRole('button', { name: 'Démarrer' }).tap();
     await expect(panel).toHaveAttribute('data-moteur', 'ralenti', { timeout: 30_000 });
-    // Coup de gaz enregistré (la Cox n'a qu'une boucle de ralenti) : en charge le temps de la prise.
+    // Coup de gaz sur une autre famille : en charge dès l'appui.
     await panel.getByRole('button', { name: 'Coup de gaz' }).dispatchEvent('pointerdown', { pointerId: 1 });
     await expect(panel).toHaveAttribute('data-moteur', 'charge');
     await panel.getByRole('button', { name: 'Coup de gaz' }).dispatchEvent('pointerup', { pointerId: 1 });
@@ -145,8 +150,8 @@ test.describe('son du moteur', () => {
       for (const path of manifests) {
         const url = new URL(path, base);
         type Sound = { fichier: string; empreinte: string };
-        const { boucles, ponctuels } = (await (await fetch(url)).json()) as { boucles: Sound[]; ponctuels: Sound[] };
-        for (const clip of [...boucles, ...ponctuels]) {
+        const { boucles, ponctuels, cycles } = (await (await fetch(url)).json()) as { boucles: Sound[]; ponctuels: Sound[]; cycles?: Sound };
+        for (const clip of [...boucles, ...ponctuels, ...(cycles ? [cycles] : [])]) {
           const file = new URL(`${clip.fichier}?v=${clip.empreinte}`, url);
           const response = await fetch(file).catch(() => null);
           if (!response?.ok || (await response.blob()).size === 0) missing.push(file.pathname);

@@ -37,7 +37,6 @@
   #atelier select { width: auto; }
   #etat { color: var(--gris); min-height: 1.4em; }
   #etat.erreur { color: var(--rouge); }
-  .gaz { padding: 4px 12px 8px; color: var(--gris); }
 </style>
 </head>
 <body>
@@ -147,20 +146,6 @@ function dessiner() {
   const fam = donnees.familles.find((f) => f.id === familleActive);
   const main = $('contenu');
   main.innerHTML = '';
-  if (fam.genre === 'moteur') {
-    const gaz = document.createElement('div');
-    gaz.className = 'gaz';
-    const actuel = donnees.choix.familles?.[fam.id]?.gaz ?? 'auto';
-    gaz.innerHTML = `Coup de gaz au garage : `;
-    for (const [mode, texte] of [['boucles', 'par les boucles (le régime monte tant qu’on appuie)'], ['prises', 'par un coup de gaz enregistré'], ['auto', 'automatique']]) {
-      const b = document.createElement('button');
-      b.textContent = texte;
-      b.setAttribute('aria-pressed', String(actuel === mode));
-      b.onclick = () => envoyer({ action: 'gaz', famille: fam.id, gaz: mode === 'auto' ? null : mode });
-      gaz.append(b, ' ');
-    }
-    main.append(gaz);
-  }
   const decoupes = donnees.decoupes.filter((d) => d.famille === fam.id || (d.emplacement === 'backfire' && fam.genre === 'moteur'));
   for (const empl of fam.emplacements) {
     const s = document.createElement('section');

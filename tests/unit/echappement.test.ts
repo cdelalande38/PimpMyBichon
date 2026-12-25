@@ -13,8 +13,6 @@ import {
   courbeSaturation,
   echappementSon,
   egalisationMoyenne,
-  HAUTEUR_MAX,
-  HAUTEUR_MIN,
   NIVEAU_MAX_DB,
   penteSaturation,
   reglageSon,
@@ -34,6 +32,7 @@ import {
   POSTE_ECHAPPEMENT,
 } from '../../src/data/echappement.ts';
 import { validateManifest, VEHICLES } from '../../src/data/vehicles.ts';
+import { VOIX_ORIGINE } from '../../src/data/voixMoteur.ts';
 import type { VehicleManifest } from '../../src/data/vehicleTypes.ts';
 import { forceFlamme, geometrieFlammes, LEVER, suiviFlammesRepos, suivreFlammes } from '../../src/drive/scene/flammes.ts';
 import { matieresSortie, MATIERE_SORTIE, poserFinition } from '../../src/scene/vehicle/echappement.ts';
@@ -113,35 +112,25 @@ describe('son des lignes : traitement des prises', () => {
     expect(egalisationMoyenne(sport)).toBeGreaterThan(0);
   });
 
-  it('retour du 22 novembre : plus la ligne est « course », plus elle est grave, chargée en bas, saturée et forte ; hauteur dans ses bornes', () => {
-    const [origine, feutree, sport, libre2] = ['origine', 'feutree', 'sport', 'libre'].map((id) => ligneParId(id)!.son);
-    expect(origine!.hauteur).toBe(1);
-    expect(feutree!.hauteur).toBe(1);
-    expect(sport!.hauteur).toBeLessThan(1);
-    expect(libre2!.hauteur).toBeLessThan(sport!.hauteur);
+  it('retour du 22 novembre : plus la ligne est « course », plus elle est chargée en bas, saturée et forte ; la préparation y ajoute son grain, borné', () => {
+    const [sport, libre2] = ['sport', 'libre'].map((id) => ligneParId(id)!.son);
     expect(libre2!.graves.gain).toBeGreaterThan(sport!.graves.gain);
     expect(sport!.graves.gain).toBeGreaterThanOrEqual(5);
-    expect(reglageSon(libre2!).pente).toBe(penteSaturation(SATURATION_MAX));
+    expect(reglageSon(libre2!).pente).toBeGreaterThan(reglageSon(sport!).pente);
+    expect(reglageSon(libre2!, 0.5).pente).toBeGreaterThan(reglageSon(libre2!).pente);
+    expect(reglageSon(libre2!, 9).pente).toBe(penteSaturation(SATURATION_MAX));
     expect(libre2!.niveau).toBeGreaterThan(sport!.niveau);
-    for (const ligne of LIGNES_ECHAPPEMENT) {
-      const { hauteur } = reglageSon(ligne.son);
-      expect(hauteur, ligne.id).toBeGreaterThanOrEqual(HAUTEUR_MIN);
-      expect(hauteur, ligne.id).toBeLessThanOrEqual(HAUTEUR_MAX);
-    }
-    expect(reglageSon({ ...libre2!, hauteur: 0.1 }).hauteur).toBe(HAUTEUR_MIN);
-    expect(reglageSon({ ...libre2!, hauteur: Number.NaN }).hauteur).toBe(1);
   });
 
-  it('courbe de saturation : impaire, croissante, bornée à la pleine échelle', () => {
+  it('courbe de saturation : nulle en zéro, croissante, bornée à la pleine échelle, un peu de travers (son plus gras)', () => {
     const courbe = courbeSaturation(reglageSon(libre.son).pente)!;
     expect(courbe.length % 2).toBe(1);
     expect(courbe[0]).toBeCloseTo(-1, 5);
-    expect(courbe[courbe.length - 1]).toBeCloseTo(1, 5);
+    expect(courbe[courbe.length - 1]).toBeGreaterThan(0.7);
     expect(courbe[(courbe.length - 1) / 2]).toBeCloseTo(0, 6);
     for (let i = 1; i < courbe.length; i += 1) {
       expect(courbe[i]!).toBeGreaterThanOrEqual(courbe[i - 1]!);
       expect(Math.abs(courbe[i]!)).toBeLessThanOrEqual(1 + 1e-6);
-      expect(courbe[i]! + courbe[courbe.length - 1 - i]!).toBeCloseTo(0, 5);
     }
   });
 
@@ -204,14 +193,15 @@ describe('chaîne de traitement du moteur', () => {
     expect(chaine.active).toBe(true);
     expect(chaine.ligne).toBe('origine');
     expect([...new Set(f.appels)].sort()).toEqual(['createBiquadFilter', 'createGain', 'createWaveShaper']);
-    // Bus → quatre filtres → saturation → gain → limiteur, rien d'autre.
+    // Bus → quatre filtres → saturation → coupe-bas → gain → limiteur, rien d'autre.
     expect(f.liens).toEqual([
       ['bus', 'filtre1'],
       ['filtre1', 'filtre2'],
       ['filtre2', 'filtre3'],
       ['filtre3', 'filtre4'],
       ['filtre4', 'saturation'],
-      ['saturation', 'niveau'],
+      ['saturation', 'filtre5'],
+      ['filtre5', 'niveau'],
       ['niveau', 'limiteur'],
     ]);
     const tour = echappementSon.tour;
@@ -221,6 +211,8 @@ describe('chaîne de traitement du moteur', () => {
     expect(echappementSon.tour).toBe(tour + 1);
     chaine.suivre();
     expect(chaine.ligne).toBe('libre');
+    choisirSonEchappement('libre', { ...VOIX_ORIGINE, petarades: 0.5 });
+    expect(echappementSon.tour).toBe(tour + 2);
     choisirSonEchappement('inconnue');
     expect(echappementSon.ligne).toBe('origine');
     chaine.suivre();

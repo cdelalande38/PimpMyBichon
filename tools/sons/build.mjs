@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/cli.mjs';
 import { CHOIX, DOSSIER_PRIVE, licence, ligneCredit, lireCatalogue, lireChoix, privePresent, problemesChoix } from './catalogue.mjs';
+import { fabriquerCycles, lireCycles, lirePetards } from './cycles.mjs';
 import { FAMILLES } from './emplacements.mjs';
 import { fabriquer } from './fabriquer.mjs';
 import { echantillonsDecodes, encoder, ffmpegPresent, TAUX } from './signal.mjs';
@@ -56,6 +57,14 @@ for (const [idFamille, contenu] of Object.entries(choix.familles)) {
       if (!prise) problemes.push(`${idFamille} · ${idEmpl} : prise ${retenue.prise} absente du dossier privé`);
       else if (licence(prise.licence).code === 'inconnue') problemes.push(`${idFamille} · ${idEmpl} : licence illisible pour ${retenue.prise}`);
     }
+  }
+}
+const petards = lirePetards();
+for (const fam of FAMILLES) {
+  for (const morceau of [...lireCycles(fam.id), ...(petards ? [petards] : [])]) {
+    const prise = parId.get(morceau.prise);
+    if (!prise) problemes.push(`${fam.id} · cycles : prise ${morceau.prise} absente du dossier privé`);
+    else if (licence(prise.licence).code === 'inconnue') problemes.push(`${fam.id} · cycles : licence illisible pour ${morceau.prise}`);
   }
 }
 if (problemes.length > 0) {
@@ -107,22 +116,28 @@ for (const fam of FAMILLES) {
   const fichiersParPrise = new Map();
   const ecrits = new Set();
   let provisoire = false;
+  const crediter = (/** @type {import('./catalogue.mjs').Prise} */ prise, /** @type {string} */ fichier) => {
+    if (!creditIndex.has(prise.id)) {
+      const lic = licence(prise.licence);
+      creditIndex.set(prise.id, credits.length);
+      // Une prise générée n'a pas d'auteur tiers : le commanditaire l'a fabriquée et en a les droits d'usage.
+      credits.push(
+        lic.generee
+          ? { auteur: 'le commanditaire', licence: lic.code, source: 'son généré par le commanditaire', prise: prise.id, citer: false, generee: true }
+          : { auteur: prise.auteur, licence: lic.code, source: prise.source.replace(/^Wikimedia Commons.*/, 'Wikimedia Commons'), prise: prise.id, citer: lic.citer, generee: false },
+      );
+    }
+    const liste = fichiersParPrise.get(prise.id) ?? [];
+    if (!liste.includes(fichier)) liste.push(fichier);
+    fichiersParPrise.set(prise.id, liste);
+    return /** @type {number} */ (creditIndex.get(prise.id));
+  };
 
   for (const empl of fam.emplacements) {
     const retenues = contenu.emplacements[empl.id];
     if (!retenues) continue;
     retenues.forEach((retenue, rang) => {
       const prise = /** @type {import('./catalogue.mjs').Prise} */ (parId.get(retenue.prise));
-      const lic = licence(prise.licence);
-      if (!creditIndex.has(prise.id)) {
-        creditIndex.set(prise.id, credits.length);
-        // Une prise générée n'a pas d'auteur tiers : le commanditaire l'a fabriquée et en a les droits d'usage.
-        credits.push(
-          lic.generee
-            ? { auteur: 'le commanditaire', licence: lic.code, source: 'son généré par le commanditaire', prise: prise.id, citer: false, generee: true }
-            : { auteur: prise.auteur, licence: lic.code, source: prise.source.replace(/^Wikimedia Commons.*/, 'Wikimedia Commons'), prise: prise.id, citer: lic.citer, generee: false },
-        );
-      }
       const fichier = empl.variantes > 1 ? `${empl.id}-${rang + 1}.ogg` : `${empl.id}.ogg`;
       const fait = fabriquer(retenue, empl, prise);
       encoder(fait.pcm, join(dossier, fichier), fam.genre === 'moteur' ? 96 : 80);
@@ -139,16 +154,13 @@ for (const fam of FAMILLES) {
         duree,
         gain: 0,
         gainFabrication: fait.gainDb,
-        credit: creditIndex.get(prise.id),
+        credit: crediter(prise, fichier),
       };
       if (empl.genre === 'boucle') {
         boucles.push({ ...entree, regime: retenue.regime ?? null, boucle: [0, duree] });
       } else {
         ponctuels.push({ ...entree, ...(retenue.regime ? { regime: retenue.regime } : {}) });
       }
-      const liste = fichiersParPrise.get(prise.id) ?? [];
-      liste.push(fichier);
-      fichiersParPrise.set(prise.id, liste);
       const taille = Math.round(statSync(join(dossier, fichier)).size / 1024);
       console.log(
         `  ${fam.id}/${fichier} : ${arrondi(duree)} s, ${taille} Ko, niveau ${fait.gainDb >= 0 ? '+' : ''}${fait.gainDb} dB${fait.limite ? ' (limité par la crête)' : ''}` +
@@ -156,6 +168,34 @@ for (const fam of FAMILLES) {
           `, écrêtage ${fait.analyse.ecretage} %`,
       );
     });
+  }
+
+  // Moteur rejoué cycle par cycle : une seule bande de vraies prises, et le régime de chaque cycle.
+  const morceaux = fam.genre === 'moteur' ? lireCycles(fam.id) : [];
+  /** @type {Record<string, unknown> | null} */
+  let cycles = null;
+  if (morceaux.length > 0) {
+    const fichier = 'cycles.ogg';
+    const { pcm, departs, claquements } = fabriquerCycles(morceaux, petards, (id) => /** @type {import('./catalogue.mjs').Prise} */ (parId.get(id)).fichier);
+    encoder(pcm, join(dossier, fichier), 96);
+    const decodes = echantillonsDecodes(join(dossier, fichier));
+    if (decodes !== pcm.length) console.warn(`  ! ${fam.id}/${fichier} : ${decodes} échantillons décodés pour ${pcm.length} écrits`);
+    ecrits.add(fichier);
+    cycles = {
+      fichier,
+      empreinte: createHash('sha256').update(readFileSync(join(dossier, fichier))).digest('hex').slice(0, 10),
+      duree: pcm.length / TAUX,
+      segments: morceaux.map((morceau, i) => ({
+        couche: morceau.couche,
+        credit: crediter(/** @type {import('./catalogue.mjs').Prise} */ (parId.get(morceau.prise)), fichier),
+        depart: departs[i],
+        regimes: morceau.regimes,
+      })),
+      petards: claquements,
+    };
+    if (petards) crediter(/** @type {import('./catalogue.mjs').Prise} */ (parId.get(petards.prise)), fichier);
+    const taille = Math.round(statSync(join(dossier, fichier)).size / 1024);
+    console.log(`  ${fam.id}/${fichier} : ${arrondi(pcm.length / TAUX, 1)} s, ${taille} Ko, ${morceaux.reduce((n, morceau) => n + morceau.regimes.length, 0)} cycles en ${morceaux.length} morceaux`);
   }
 
   for (const nom of readdirSync(dossier)) {
@@ -170,13 +210,14 @@ for (const fam of FAMILLES) {
     nom: fam.nom,
     provisoire,
     ...(fam.genre === 'moteur'
-      ? { ralenti: idle?.regime ?? null, gaz: contenu.gaz ?? (boucles.length >= 2 ? 'boucles' : 'prises') }
+      ? { ralenti: idle?.regime ?? null }
       : {}),
     boucles,
     ponctuels,
+    ...(cycles ? { cycles } : {}),
     credits: credits.map((credit) => ({ auteur: credit.auteur, licence: credit.licence, source: credit.source, citer: credit.citer })),
   };
-  writeFileSync(join(dossier, fam.genre === 'moteur' ? 'engine.json' : 'sfx.json'), `${JSON.stringify(manifeste, null, 2)}\n`);
+  writeFileSync(join(dossier, fam.genre === 'moteur' ? 'engine.json' : 'sfx.json'), `${JSON.stringify(manifeste, null, 2).replace(/"regimes": \[[^\]]*\]/g, (liste) => liste.replace(/\s+/g, ' ')).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]')}\n`);
   index[fam.id] = { nom: fam.nom, genre: fam.genre, provisoire, boucles: boucles.length, ponctuels: ponctuels.length };
 
   const base = fam.genre === 'moteur' ? 'public/assets/audio/engines' : 'public/assets/audio/sfx';

@@ -7,15 +7,16 @@
 // encore branchés.
 //
 // Un emplacement est une « boucle » (régime tenu, ambiance : bouclée sans clic) ou un « ponctuel »
-// (démarrage, coup de gaz, bruitage court : début et fin adoucis). `variantes` : nombre de prises
-// qu'il peut garder (les coups de gaz et les retours de flamme se jouent au hasard parmi elles).
+// (démarrage, bruitage court : début et fin adoucis). `variantes` : nombre de prises qu'il peut garder
+// (les retours de flamme se jouent au hasard parmi elles). Le moteur dans les tours n'est pas un
+// emplacement : de vraies montées et de vrais levers de pied, rejoués cycle par cycle (./cycles.mjs).
 
 /** @typedef {{ id: string, nom: string, genre: 'boucle' | 'ponctuel', variantes: number, cible: number }} Emplacement */
 /** @typedef {{ id: string, nom: string, genre: 'moteur' | 'bruitage', dossier: string, emplacements: Emplacement[] }} Famille */
 
 /**
  * Niveau visé à la fabrication, en dB efficaces (RMS sur les passages audibles) : le moteur monte
- * un peu avec le régime, un coup de gaz sort du ralenti. Le gain du choix s'ajoute par-dessus.
+ * un peu avec le régime. Le gain du choix s'ajoute par-dessus.
  * @param {string} id @param {string} nom @param {'boucle' | 'ponctuel'} genre @param {number} cible @param {number} [variantes]
  * @returns {Emplacement}
  */
@@ -27,14 +28,11 @@ function emplacement(id, nom, genre, cible, variantes = 1) {
 export const EMPLACEMENTS_MOTEUR = Object.freeze([
   emplacement('start', 'Démarrage', 'ponctuel', -21),
   emplacement('idle', 'Ralenti', 'boucle', -22),
-  emplacement('rev', 'Coup de gaz à vide', 'ponctuel', -18, 3),
   emplacement('stop', 'Coupure', 'ponctuel', -22),
-  emplacement('low', 'Régime bas tenu', 'boucle', -20),
-  emplacement('mid', 'Régime moyen tenu', 'boucle', -19),
-  emplacement('high', 'Régime haut tenu', 'boucle', -18),
-  emplacement('sweep_up', 'Montée continue', 'ponctuel', -19),
-  emplacement('sweep_down', 'Descente continue', 'ponctuel', -20),
   emplacement('backfire', 'Retour de flamme', 'ponctuel', -16, 3),
+  emplacement('idle_prepare', 'Ralenti du moteur préparé', 'boucle', -22),
+  emplacement('turbo', 'Sifflement du turbo', 'boucle', -24),
+  emplacement('decharge', 'Décharge du turbo', 'ponctuel', -22, 3),
 ]);
 
 /** @param {string[]} boucles @param {string[]} ponctuels @param {number} cible */
@@ -89,19 +87,15 @@ export function famille(id) {
 }
 
 /**
- * Emplacement suggéré par le nom d'une découpe (`<emplacement>__<prise>.flac`) : rev1 → rev,
- * tenu-4000 → low, mid ou high selon le régime estimé, backfire → backfire. Les séquences
- * « à écouter » (contact, debut, fin, depart, roulage, passage, manoeuvres) n'ont pas d'emplacement.
+ * Emplacement suggéré par le nom d'une découpe (`<emplacement>__<prise>.flac`) : backfire2 → backfire.
+ * Un régime tenu (tenu-4000) garde son régime estimé ; ni lui ni les séquences « à écouter » (contact,
+ * debut, fin, depart, roulage, passage, manoeuvres) n'ont d'emplacement.
  * @param {string} prefixe
  * @returns {{ emplacement: string | null, regime: number | null }}
  */
 export function suggestion(prefixe) {
   const tenu = /^tenu(?:-(\d+))?$/.exec(prefixe);
-  if (tenu) {
-    const regime = tenu[1] ? Number(tenu[1]) : null;
-    if (regime === null) return { emplacement: 'mid', regime };
-    return { emplacement: regime < 3000 ? 'low' : regime < 4500 ? 'mid' : 'high', regime };
-  }
+  if (tenu) return { emplacement: null, regime: tenu[1] ? Number(tenu[1]) : null };
   const base = prefixe.replace(/\d+$/, '').replace(/-$/, '');
   if (EMPLACEMENTS_MOTEUR.some((item) => item.id === base)) return { emplacement: base, regime: null };
   for (const item of FAMILLES) {

@@ -66,87 +66,93 @@ Mémo de préparation. Ce fichier cite des titres de banques de sons (donc des n
 - Freesound, filtre CC0 : seuls fichiers qui peuvent rester dans le dépôt public.
 - Bundles GDC de Sonniss : gratuits, libres de redevance, usage commercial sans attribution.
 
-## Prises libres retenues provisoirement (16 novembre 2026)
+## Prises retenues (25 décembre 2026)
 
-La collecte a réuni 87 prises sous licences libres (78 CC0, 7 CC BY 4.0, 2 CC BY 3.0) dans le dossier privé `.private-assets/sons/` (jamais versionné) et 189 découpes. **Rien n'a été écouté** : le choix ci-dessous a été fait d'après les descriptions de `decoupes.csv` et une analyse du signal (durée, stabilité du niveau, écrêtage). Il est déclaré provisoire ; le commanditaire le corrige à l'oreille avec `npm run sons:ecoute` (mode d'emploi : `tools/sons/LISEZ-MOI.md`), puis `npm run sons:build` refait les sons.
+Retour du commanditaire ce jour-là : « On dirait des véhicules électriques. On veut du bon gros son lourd de moteurs et d'échappements. Selon la préparation des véhicules les sons doivent changer. » La cause, mesurée : en roulant, l'app jouait des boucles sorties d'un générateur, parfaitement stables, presque sans rien au-dessus de 300 Hz. **Aucune boucle de moteur générée ne reste.**
 
-Le choix versionné (`assets-src/sons/choix.json`) ne nomme aucune prise : il garde un identifiant neutre (`freesound-<numéro>`, ou `prise-<empreinte du chemin>` hors de Freesound) et des bornes en secondes. Les fichiers fabriqués portent le nom de leur emplacement (`idle.ogg`, `rev-2.ogg`…). Les titres et les noms de fichiers ne figurent qu'ici.
+Le moteur dans les tours est maintenant fait de **vraies prises suivies cycle par cycle** : une montée en charge, un lever de pied, un passage au banc, dont le régime a été mesuré à chaque cycle moteur (deux tours de vilebrequin). Le choix versionné (`assets-src/sons/cycles/<famille>.json`) donne la prise, son départ, le régime de chaque cycle et une correction de timbre ; `npm run sons:build` les met bout à bout dans `cycles.ogg`, à niveau égal ; `src/audio/engine/cycles.ts` rejoue, à chaque explosion, le cycle enregistré au plus près du régime voulu. Les claquements d'échappement (`petards.json`) sont communs à tous les moteurs.
 
-Les régimes sont des ordres de grandeur : estimés au spectre par la collecte (sportive), donnés par l'auteur (V8 tenu à 3 000 tr/min), ou supposés (ralentis de la Cox, du bobber et du V8, croisières du van et du bobber). Ils ne servent qu'à accorder les boucles entre elles.
+Le choix versionné ne nomme aucune prise : il garde un identifiant neutre (`freesound-<numéro>`, ou `prise-<empreinte du chemin>` hors de Freesound). Les titres ne figurent qu'ici. Les prises marquées « version d'écoute » viennent du lecteur public du site (Ogg, 47 à 94 kbit/s) : à remplacer par l'original quand le compte Freesound sera reconnecté.
 
-### 4 cylindres à plat (la Cox) (`quatre-a-plat`, coup de gaz : coup de gaz enregistré)
+### 4 cylindres à plat (la Cox, le buggy) (`quatre-a-plat`)
 
-| Emplacement | Découpe ou extrait | Prise (source) | Auteur | Licence | Régime | Pourquoi |
-|---|---|---|---|---|---|---|
-| start | `start.wav` de 0 à 5 s | Freesound 734252 : VW Bug 1974 | yfjesse | CC0 | — | début de la prise de démarrage : même enregistrement que le ralenti et la coupure |
-| idle | `start.wav` de 3,2 à 12,2 s | Freesound 734252 : VW Bug 1974 | yfjesse | CC0 | 900 tr/min | plage stable de 8,8 s de la prise de démarrage (niveau à ±0,5 dB) ; régime supposé, la fondamentale mesurée (44 Hz) est ambiguë |
-| rev | `start.wav` de 12,6 à 16,2 s | Freesound 734252 : VW Bug 1974 | yfjesse | CC0 | — | le seul coup de gaz de la prise de démarrage (bosse à 13,5 s) |
-| rev | `rev3__cox.flac` | Freesound 331707 : VW Bug 1974 | be_a_hero_not_a_patriot | CC0 | — | montée, régime tenu, retombée ; micro de contact, timbre différent |
-| rev | `rev2__cox.flac` | Freesound 331707 : VW Bug 1974 | be_a_hero_not_a_patriot | CC0 | — | deux montées ; micro de contact |
-| stop | `start.wav` de 15,2 à 19,9 s | Freesound 734252 : VW Bug 1974 | yfjesse | CC0 | — | fin de la prise de démarrage : le niveau retombe à zéro vers 18,5 s |
+| Emploi | Prise | Auteur | Licence |
+|---|---|---|---|
+| Démarrage | VW Bug 1974, démarrage, 20 s (Freesound 734252) | yfjesse | CC0 |
+| Ralenti | 1977 VW Volkswagen Fusca Motor (Freesound 365174, version d’écoute) | marfisa | CC0 |
+| Coupure | VW Bug 1974, démarrage, 20 s (Freesound 734252) | yfjesse | CC0 |
+| Retour de flamme | son généré par le commanditaire | — | — |
+| Retour de flamme | son généré par le commanditaire | — | — |
+| En charge, 2011 à 5886 tr/min, 432 cycles | DynoJet Scion FR-S (Freesound 183654, version d’écoute) | dezoris | CC0 |
+| Lever de pied, 2025 à 4094 tr/min, 115 cycles | WRX - Exhaust sounds (Freesound 273334, version d’écoute) | ulose2piranha | CC0 |
+| Lever de pied, 2091 à 3672 tr/min, 75 cycles | subaru impreza start up-idle-launch limiter.wav (Freesound 369797, version d’écoute) | t33kno | CC0 |
 
-### 4 cylindres turbo diesel (le van) (`diesel-turbo`, coup de gaz : coup de gaz enregistré)
+### 4 cylindres turbo diesel (le van, le 4x4) (`diesel-turbo`)
 
-| Emplacement | Découpe ou extrait | Prise (source) | Auteur | Licence | Régime | Pourquoi |
-|---|---|---|---|---|---|---|
-| start | `start__master.flac` | Freesound 425845 : Renault Master F3500 dCi 135 | Soundholder | CC BY 3.0 | — | seul démarrage découpé (CC BY 3.0) ; le début de prise du fourgon, plus bas, reste à écouter |
-| idle | `idle__transit.flac` | Freesound 819018 : Ford Transit 115 T350 | Sadiquecat | CC0 | 850 tr/min | ralenti de 20 s le plus stable (±0,25 dB sur 6 s), sous l'échappement ; mêmes prises que les coups de gaz |
-| rev | `rev2__transit.flac` | Freesound 819018 : Ford Transit 115 T350 | Sadiquecat | CC0 | — | coup de gaz bref et fort, même enregistrement que le ralenti |
-| rev | `rev3__transit.flac` | Freesound 819018 : Ford Transit 115 T350 | Sadiquecat | CC0 | — | variante |
-| rev | `rev1__transit.flac` | Freesound 819018 : Ford Transit 115 T350 | Sadiquecat | CC0 | — | coup de gaz long |
-| stop | `stop__master-2.flac` | Freesound 425845 : Renault Master F3500 dCi 135 | Soundholder | CC BY 3.0 | — | coupure, seconde position de micro, plus forte que la première |
-| mid | `tenu__vw-t5.flac` | Freesound 690388 : VW Transporter T5 diesel | DangerLaef | CC0 | 2000 tr/min | seul régime tenu : croisière entendue de l'habitacle ; régime supposé ; pour la sortie de nuit |
+| Emploi | Prise | Auteur | Licence |
+|---|---|---|---|
+| Démarrage | Renault Master F3500 dCi 135 (4 cyl. turbo diesel), 1 min 30 (Freesound 425845) | Soundholder | CC BY 3.0 |
+| Ralenti | Ford Transit 115 T350, 1 min 12, micro sous l'échappement, 192 kHz (Freesound 819018) | Sadiquecat | CC0 |
+| Coupure | Renault Master F3500 dCi 135 (4 cyl. turbo diesel), 1 min 30 (Freesound 425845) | Soundholder | CC BY 3.0 |
+| Sifflement du turbo | Import car revs on Chassis Dyno with Turbo.wav (Freesound 496171, version d’écoute) | editboy23 | CC0 |
+| Décharge du turbo | Import car revs on Chassis Dyno with Turbo.wav (Freesound 496171, version d’écoute) | editboy23 | CC0 |
+| En charge, 994 à 4272 tr/min, 242 cycles | Ford Transit 115 T350, 1 min 12, micro sous l'échappement, 192 kHz (Freesound 819018) | Sadiquecat | CC0 |
+| Lever de pied, 1016 à 4275 tr/min, 98 cycles | Ford Transit 115 T350, 1 min 12, micro sous l'échappement, 192 kHz (Freesound 819018) | Sadiquecat | CC0 |
 
-### Bicylindre en V (le bobber) (`bicylindre-v`, coup de gaz : par les boucles)
+### Bicylindre en V (le bobber) (`bicylindre-v`)
 
-| Emplacement | Découpe ou extrait | Prise (source) | Auteur | Licence | Régime | Pourquoi |
-|---|---|---|---|---|---|---|
-| start | `start__sportster.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | — | démarrage dès le début, même enregistrement que le ralenti, les coups de gaz et la coupure |
-| idle | `idle__sportster-2.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | 1000 tr/min | ralenti le plus stable de la prise (±1 dB) ; régime supposé |
-| rev | `rev2__sportster.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | — | coup de gaz long, sans écrêtage |
-| rev | `rev3__sportster.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | — | variante |
-| rev | `rev1__sportster.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | — | coup de gaz franc |
-| stop | `stop__sportster.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | — | ralenti puis coupure vers 7,5 s |
-| low | `tenu__sportster.flac` | Freesound 502690 : Harley-Davidson Sportster | demodave | CC0 | 1500 tr/min | régime tenu à l'arrêt, très stable (±0,2 dB) ; régime estimé au rapport des pics de spectre avec le ralenti |
-| mid | `tenu__sportster-roulage.flac` | Freesound 743981 : trajet en Harley-Davidson Sportster | BranCorvus | CC0 | 2800 tr/min | croisière tenue 18 s (±0,24 dB), autre moto, source MP3 ; régime supposé |
-| sweep_up | `sweep_up__sportster-roulage.flac` | Freesound 743981 : trajet en Harley-Davidson Sportster | BranCorvus | CC0 | — | montée en charge, même prise que la croisière |
-| sweep_down | `sweep_down__sportster-roulage.flac` | Freesound 743981 : trajet en Harley-Davidson Sportster | BranCorvus | CC0 | — | descente, même prise |
+| Emploi | Prise | Auteur | Licence |
+|---|---|---|---|
+| Démarrage | Harley-Davidson Sportster (bicylindre en V), 2 min 42, micro RE-20 (Freesound 502690) | demodave | CC0 |
+| Ralenti | Harley-Davidson Sportster (bicylindre en V), 2 min 42, micro RE-20 (Freesound 502690) | demodave | CC0 |
+| Coupure | Harley-Davidson Sportster (bicylindre en V), 2 min 42, micro RE-20 (Freesound 502690) | demodave | CC0 |
+| Retour de flamme | son généré par le commanditaire | — | — |
+| Retour de flamme | son généré par le commanditaire | — | — |
+| En charge, 2031 à 3924 tr/min, 121 cycles | Harley Davidson RoadKing MCJ aftermarket pipes (Freesound 869327, version d’écoute) | valeriocn | CC0 |
+| En charge, 2893 à 3301 tr/min, 188 cycles | Harley-Davidson Sportster (bicylindre en V), 2 min 42, micro RE-20 (Freesound 502690) | demodave | CC0 |
+| En charge, 1663 à 2607 tr/min, 124 cycles | trajet en Harley-Davidson Sportster (bicylindre en V), 3 min 50, MP3 128 kb/s. Matière pou (Freesound 743981) | BranCorvus | CC0 |
+| Lever de pied, 2267 à 3633 tr/min, 24 cycles | Harley Davidson RoadKing MCJ aftermarket pipes (Freesound 869327, version d’écoute) | valeriocn | CC0 |
+| Lever de pied, 1929 à 2245 tr/min, 121 cycles | trajet en Harley-Davidson Sportster (bicylindre en V), 3 min 50, MP3 128 kb/s. Matière pou (Freesound 743981) | BranCorvus | CC0 |
+| Lever de pied, 2740 à 4930 tr/min, 142 cycles | Harley-Davidson Sportster (bicylindre en V), 2 min 42, micro RE-20 (Freesound 502690) | demodave | CC0 |
 
-### 4 cylindres en ligne de moto (la sportive) (`quatre-en-ligne-moto`, coup de gaz : par les boucles)
+### 4 cylindres en ligne de moto (la sportive) (`quatre-en-ligne-moto`)
 
-| Emplacement | Découpe ou extrait | Prise (source) | Auteur | Licence | Régime | Pourquoi |
-|---|---|---|---|---|---|---|
-| start | `start__r6.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | — | démarrage, même enregistrement que les quatre boucles |
-| idle | `idle__r6.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | 1350 tr/min | ralenti chaud, étalon des régimes estimés de la prise |
-| stop | `stop__r6.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | — | ralenti puis coupure vers 9 s |
-| low | `tenu-2500__r6.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | 2500 tr/min | régime tenu le plus stable du bas (±0,3 dB) |
-| mid | `tenu-4000__r6.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | 4000 tr/min | régime tenu, ±0,6 dB |
-| high | `tenu-5300__r6.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | 5300 tr/min | le plus haut régime tenu sans écrêtage (6 100 tr/min écrête 1,4 % des échantillons) |
-| sweep_up | `sweep_up__r6-2.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | — | montée de 1 500 à 6 000 tr/min, la moins écrêtée des trois |
-| sweep_down | `sweep_down__r6-2.flac` | Freesound 855305 : Yamaha R6 | bodhistone | CC0 | — | descente lente de 3 500 à 1 400 tr/min, sans écrêtage |
+| Emploi | Prise | Auteur | Licence |
+|---|---|---|---|
+| Démarrage | Yamaha R6 (4 cylindres en ligne, supersport 600), 61 min, Tascam DR-05X, 48 kHz 24 bits mo (Freesound 855305) | bodhistone | CC0 |
+| Ralenti | Yamaha R6 (4 cylindres en ligne, supersport 600), 61 min, Tascam DR-05X, 48 kHz 24 bits mo (Freesound 855305) | bodhistone | CC0 |
+| Coupure | Yamaha R6 (4 cylindres en ligne, supersport 600), 61 min, Tascam DR-05X, 48 kHz 24 bits mo (Freesound 855305) | bodhistone | CC0 |
+| En charge, 2541 à 9222 tr/min, 776 cycles | Yamaha R6 (4 cylindres en ligne, supersport 600), 61 min, Tascam DR-05X, 48 kHz 24 bits mo (Freesound 855305) | bodhistone | CC0 |
+| En charge, 9290 à 14565 tr/min, 894 cycles | Kawasaki Ninja ZX-6R (4 cylindres en ligne), 33 s (Freesound 428191) | Hurry_Joe33 | CC0 |
+| Lever de pied, 2125 à 7763 tr/min, 351 cycles | Yamaha R6 (4 cylindres en ligne, supersport 600), 61 min, Tascam DR-05X, 48 kHz 24 bits mo (Freesound 855305) | bodhistone | CC0 |
 
-### V8 (le concept, plus tard le fastback) (`v8`, coup de gaz : coup de gaz enregistré)
+### V8 (le concept) (`v8`)
 
-| Emplacement | Découpe ou extrait | Prise (source) | Auteur | Licence | Régime | Pourquoi |
-|---|---|---|---|---|---|---|
-| start | `start__f150.flac` | Freesound 610773 : Ford F150 4.6 V8 | Therancher01 | CC0 | — | démarrage puis ralenti accéléré, même enregistrement que le ralenti |
-| idle | `idle__f150.flac` | Freesound 610773 : Ford F150 4.6 V8 | Therancher01 | CC0 | 650 tr/min | ralenti de 20 s très stable (±0,4 dB) ; régime supposé |
-| rev | `rev2__gt500.flac` | Freesound 205509 : Ford Mustang GT500 | VacekH | CC0 | — | petit coup de gaz isolé, sans écrêtage |
-| rev | `rev1__hotrod.flac` | Freesound 146832 : hot-rod à moteur V8 | Ears68 | CC0 | — | coup de gaz, ambiance de rassemblement |
-| stop | `brut_dodge-1500-demarrage-depart-retour-coupure.wav` de 114 à 122 s | Freesound 69211 : pick-up Dodge 1500 de 2001 | FreqMan | CC BY 4.0 | — | ralenti puis coupure vers 11,7 s (CC BY 4.0) |
-| low | `brut_corvette-ls6-3000.wav` de 0,2 à 5,9 s | Freesound 157144 : vieille Corvette à V8 LS6 tenue à 3 000 tr/min d'après l'auteur | cr4sht3st | CC0 | 3000 tr/min | régime tenu à 3 000 tr/min d'après l'auteur, autre V8 |
-| backfire | `backfire__antilag-3.flac` | Freesound 797835 : voiture avec système anti-lag | modusmogulus | CC0 | — | détonation isolée ; aucun retour de flamme propre à un V8 |
-| backfire | `backfire__antilag-4.flac` | Freesound 797835 : voiture avec système anti-lag | modusmogulus | CC0 | — | deux détonations |
-| backfire | `backfire__antilag-1.flac` | Freesound 797835 : voiture avec système anti-lag | modusmogulus | CC0 | — | salve |
+| Emploi | Prise | Auteur | Licence |
+|---|---|---|---|
+| Démarrage | Ford F150 4.6 V8 (pick-up), 1 min 43, M4A (Freesound 610773) | Therancher01 | CC0 |
+| Ralenti | Chevrolet Corvette C5 de 2001 (V8), 3 min 52, Zoom H4n, 96 kHz (Freesound 360451) | Galarne | CC0 |
+| Coupure | pick-up Dodge 1500 de 2001 (V8 Magnum), 2 min 36, Zoom H4 (Freesound 69211) | FreqMan | CC BY 4.0 |
+| Retour de flamme | voiture avec système anti-lag, pétarades d'échappement, 11 s, Tascam Portacapture X8, pris (Freesound 797835) | modusmogulus | CC0 |
+| Retour de flamme | voiture avec système anti-lag, pétarades d'échappement, 11 s, Tascam Portacapture X8, pris (Freesound 797835) | modusmogulus | CC0 |
+| Retour de flamme | voiture avec système anti-lag, pétarades d'échappement, 11 s, Tascam Portacapture X8, pris (Freesound 797835) | modusmogulus | CC0 |
+| Ralenti du moteur préparé | hot-rod V8 à compresseur, 1 min 16, prise d'ambiance à un concours de burnout (Freesound 213664) | Ears68 | CC0 |
+| En charge, 926 à 6255 tr/min, 106 cycles | Chevrolet Corvette C5 de 2001 (V8), 3 min 52, Zoom H4n, 96 kHz (Freesound 360451) | Galarne | CC0 |
+| En charge, 1666 à 3249 tr/min, 100 cycles | Ford Mustang GT500 (V8), 38 s, Roland R4 Pro et Sennheiser MKH60. La description ne dit pa (Freesound 205509) | VacekH | CC0 |
+| En charge, 4923 à 7176 tr/min, 368 cycles | DynomometerPulls-1700HP-DR0000_0073-cutNamplified.mp3 (Freesound 213665, version d’écoute) | Ears68 | CC0 |
+| En charge, 5702 à 7577 tr/min, 409 cycles | hot-rod V8 à compresseur, 1 min 16, prise d'ambiance à un concours de burnout (Freesound 213664) | Ears68 | CC0 |
+| Lever de pied, 886 à 6110 tr/min, 204 cycles | Chevrolet Corvette C5 de 2001 (V8), 3 min 52, Zoom H4n, 96 kHz (Freesound 360451) | Galarne | CC0 |
 
-### Ce qui manque, famille par famille
+### Claquements d'échappement (tous les moteurs)
 
-- **La Cox** : aucun régime tenu (`low`, `mid`, `high`) : le roulage pris au micro de contact n'a pas de plage stable au signal ; pas de montée ni de descente, pas de retour de flamme. Le coup de gaz du garage se fait donc par des coups de gaz enregistrés. Prise de secours non découpée : la Coccinelle 1600 du musée (Wikimedia Commons, CC BY 4.0).
-- **Le van** : un seul régime tenu, entendu de l'habitacle (pour la sortie de nuit) ; démarrage et coupure d'un autre fourgon que le ralenti (CC BY 3.0) ; pas de `low` ni de `high`, pas de montée, pas de sifflement de turbo propre à un diesel.
-- **Le bobber** : régimes tenus sans régime mesuré ; le régime moyen vient d'une autre moto (source MP3) ; pas de `high`, pas de retour de flamme.
-- **La sportive** : pas de coup de gaz à vide (le seul clip de supersport à l'arrêt attend l'accord du commanditaire, voir plus bas), rien de tenu au-dessus de 6 100 tr/min (les montées vont jusqu'à 8 200 tr/min environ, en qualité faible) ; le plus haut régime tenu retenu est 5 300 tr/min, faute de mieux sans écrêtage.
-- **Le V8** : une seule coupure (CC BY 4.0, d'un autre V8 que le ralenti), un seul régime tenu (3 000 tr/min, autre V8), pas de `mid` ni de `high` ; retours de flamme d'une voiture à anti-lag, pas d'un V8.
-- **Pour toutes** : pas de couches en charge et en décélération (`_on` / `_off`), pas de jeu « échappement libre ».
+14 claquements d'une même prise : Audi R8 (la fiche ne dit pas si c'est le V8 ou le V10), 2 min 08, Sound Devices 633 et MKH (Freesound 457733), Jonas_Jocys, CC BY 4.0.
+
+### Ce qui manque
+
+- **La Cox** : pas de montée en charge d'un quatre à plat refroidi par air assez propre pour être suivie ; ses cycles viennent d'un quatre à plat refroidi par eau, passé au banc. Le ralenti, le démarrage et la coupure viennent bien d'un moteur à air.
+- **Le bobber et la Cox** : retours de flamme de la route encore générés par le commanditaire (deux prises chacun) ; ceux du V8 sont réels.
+- **La sportive** : le haut (de 9 300 à 14 500 tr/min) vient d'une autre moto que le reste.
+- **Le van** : démarrage et coupure d'un autre fourgon que le ralenti (CC BY 3.0).
 
 ### Prise en attente d'accord
 
@@ -154,7 +160,7 @@ Les régimes sont des ordres de grandeur : estimés au spectre par la collecte (
 
 ## Sons générés
 
-Décision du commanditaire (16 novembre 2026) : les emplacements que les prises libres ne couvrent pas (régimes tenus, montées, retours de flamme, bruitages de route) peuvent être **fabriqués par lui-même avec un outil de génération sonore**, dont il a les droits d'usage. Le code n'en synthétise toujours aucun : un emplacement vide reste muet.
+Décision du commanditaire (16 novembre 2026) : les emplacements que les prises libres ne couvrent pas (retours de flamme, bruitages de route) peuvent être **fabriqués par lui-même avec un outil de génération sonore**, dont il a les droits d'usage. Le code n'en synthétise toujours aucun : un emplacement vide reste muet. **Jamais pour un moteur qui tourne** (retour du 25 décembre 2026) : une boucle générée est trop régulière et sonne « électrique ».
 
 - **La liste de courses** : `npm run sons:manque` (`tools/sons/manque.mjs`) liste, pour chaque moteur et pour la route, les emplacements encore vides, avec leur genre (boucle ou ponctuel), la durée et le niveau visés, et une phrase en français et en anglais à donner au générateur (son seul, sans musique ni voix, régime tenu pour une boucle, aucune marque ni aucun modèle : la mécanique seulement). `-- --json` pour la sortie brute, `-- --sortie <fichier>` pour l'écrire. Un astérisque marque ce que l'app joue déjà dès que le fichier existe.
 - **Dans le dossier privé** : le fichier généré va sous `engines/<famille>/` ou `sfx/<famille>/` comme une prise ordinaire, avec sa ligne dans `sources.csv` : licence `genere-commanditaire`, auteur `commanditaire`, source `généré`. Puis découpe, écoute et choix comme d'habitude (`npm run sons:ecoute`).

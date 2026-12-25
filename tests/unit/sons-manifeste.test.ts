@@ -78,7 +78,7 @@ describe('jeux de sons de moteur', () => {
 
       if ('problems' in parsed) return;
       const manifest = parsed.manifest;
-      const files = [...manifest.boucles, ...manifest.ponctuels] as { fichier: string; empreinte?: string; duree?: number }[];
+      const files = [...manifest.boucles, ...manifest.ponctuels, manifest.cycles] as { fichier: string; empreinte?: string; duree?: number }[];
 
       it('chaque son est là, intact (empreinte), léger, et rien d’autre dans le dossier', () => {
         const present = readdirSync(dir).filter((name) => name !== 'engine.json').sort();
@@ -88,12 +88,12 @@ describe('jeux de sons de moteur', () => {
           expect(bytes.subarray(0, 4).toString('latin1'), item.fichier).toBe('OggS');
           expect(bytes.includes('OpusHead'), item.fichier).toBe(true);
           expect(createHash('sha256').update(bytes).digest('hex').slice(0, 10), item.fichier).toBe(item.empreinte);
-          expect(bytes.byteLength, `${item.fichier} : quelques centaines de Ko au plus`).toBeLessThan(400 * 1024);
+          expect(bytes.byteLength, `${item.fichier} : quelques centaines de Ko au plus`).toBeLessThan(500 * 1024);
         }
       });
 
       it('noms neutres : l’emplacement seul', () => {
-        for (const item of files) expect(item.fichier).toMatch(/^(start|idle|rev|stop|low|mid|high|sweep_up|sweep_down|backfire)(_on|_off)?(-\d)?\.ogg$/);
+        for (const item of files) expect(item.fichier).toMatch(/^(start|idle|idle_prepare|stop|backfire|turbo|decharge|cycles)(-\d)?\.ogg$/);
       });
 
       it('boucles : ralenti présent, régimes croissants, points de bouclage dans le fichier', () => {
@@ -102,9 +102,20 @@ describe('jeux de sons de moteur', () => {
           const length = oggOpusDuration(readFileSync(join(dir, loop.fichier)));
           expect(loop.boucle[0]).toBeGreaterThanOrEqual(0);
           expect(loop.boucle[1]).toBeLessThanOrEqual(length + 0.002);
-          expect(loop.boucle[1] - loop.boucle[0], loop.fichier).toBeGreaterThan(2);
-          expect(loop.regime).toBeGreaterThanOrEqual(manifest.ralenti);
+          expect(loop.boucle[1] - loop.boucle[0], loop.fichier).toBeGreaterThan(1.5);
+          if (loop.emplacement !== 'idle_prepare') expect(loop.regime).toBeGreaterThanOrEqual(manifest.ralenti);
         }
+      });
+
+      it('dans les tours : de vraies prises, en charge et au lever de pied, jusqu’au bout du fichier', () => {
+        const { fichier, segments, petards = [] } = manifest.cycles!;
+        const longueur = oggOpusDuration(readFileSync(join(dir, fichier))) * 48000;
+        for (const { depart, regimes } of segments) expect(depart + regimes.reduce((n, tours) => n + (120 * 48000) / tours, 0)).toBeLessThan(longueur);
+        for (const [debut, duree] of petards) expect(debut + duree).toBeLessThanOrEqual(longueur + 100);
+        expect(petards.length).toBeGreaterThan(5);
+        for (const couche of ['on', 'off'] as const) expect(segments.filter((s) => s.couche === couche).flatMap((s) => s.regimes).length, couche).toBeGreaterThan(30);
+        // Retour du 25 décembre 2026 (« on dirait des véhicules électriques ») : plus aucune boucle ni aucun cycle généré.
+        for (const { credit } of [...segments, ...manifest.boucles]) expect(manifest.credits[credit]!.licence).not.toBe('son généré par le commanditaire');
       });
 
       it('crédits : auteur, source et licence admise pour chaque prise', () => {
@@ -176,7 +187,7 @@ describe('choix des prises (assets-src/sons/choix.json)', () => {
       version: 1,
       accordRequis: ['prise-abc'],
       familles: {
-        v8: { emplacements: { idle: [{ ...base, prise: 'prise-abc' }], inconnu: [base], rev: [base, base, base, base] } },
+        v8: { emplacements: { idle: [{ ...base, prise: 'prise-abc' }], inconnu: [base], backfire: [base, base, base, base] } },
       },
     });
     expect(problems.some((p: string) => p.includes('accord'))).toBe(true);

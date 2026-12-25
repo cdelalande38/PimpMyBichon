@@ -24,7 +24,7 @@ function depotEssai(): string {
   mkdirSync(v8, { recursive: true });
   writeFileSync(
     join(v8, 'engine.json'),
-    JSON.stringify({ format: 'pmb-engine-sons', version: 1, boucles: [{ emplacement: 'idle' }], ponctuels: [{ emplacement: 'start' }, { emplacement: 'rev' }, { emplacement: 'rev' }] }),
+    JSON.stringify({ format: 'pmb-engine-sons', version: 1, boucles: [{ emplacement: 'idle' }], ponctuels: [{ emplacement: 'start' }, { emplacement: 'backfire' }, { emplacement: 'backfire' }] }),
   );
   mkdirSync(join(racine, 'src', 'data'), { recursive: true });
   writeFileSync(join(racine, 'src', 'data', 'bruitages.ts'), "const a = [{ emplacement: 'vent' }, { emplacement: 'rapport' }];\n");
@@ -36,9 +36,9 @@ describe('sons:manque', () => {
     const liste = listeManques({ racine: depotEssai() });
     expect(liste.familles.map((f) => f.famille)).toEqual(['quatre-a-plat', 'diesel-turbo', 'bicylindre-v', 'quatre-en-ligne-moto', 'v8', 'route']);
     const v8 = liste.familles.find((f) => f.famille === 'v8')!;
-    expect(v8.remplis.sort()).toEqual(['idle', 'rev', 'start']);
+    expect(v8.remplis.sort()).toEqual(['backfire', 'idle', 'start']);
     expect(v8.vides.map((v) => v.emplacement)).not.toContain('idle');
-    expect(v8.vides.map((v) => v.emplacement)).toContain('high');
+    expect(v8.vides.map((v) => v.emplacement)).toContain('stop');
     // Sans manifeste : tout manque.
     const cox = liste.familles.find((f) => f.famille === 'quatre-a-plat')!;
     expect(cox.vides).toHaveLength(FAMILLES.find((f) => f.id === 'quatre-a-plat')!.emplacements.length);

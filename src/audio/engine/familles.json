@@ -6,36 +6,36 @@
       "nom": "4 cylindres à plat (la Cox)",
       "genre": "moteur",
       "provisoire": true,
-      "boucles": 4,
-      "ponctuels": 7
+      "boucles": 1,
+      "ponctuels": 4
     },
     "diesel-turbo": {
       "nom": "4 cylindres turbo diesel (le van)",
       "genre": "moteur",
       "provisoire": true,
-      "boucles": 4,
-      "ponctuels": 5
+      "boucles": 2,
+      "ponctuels": 3
     },
     "bicylindre-v": {
       "nom": "Bicylindre en V (le bobber)",
       "genre": "moteur",
       "provisoire": true,
-      "boucles": 4,
-      "ponctuels": 9
+      "boucles": 1,
+      "ponctuels": 4
     },
     "quatre-en-ligne-moto": {
       "nom": "4 cylindres en ligne de moto (la sportive)",
       "genre": "moteur",
       "provisoire": true,
-      "boucles": 4,
-      "ponctuels": 4
+      "boucles": 1,
+      "ponctuels": 2
     },
     "v8": {
       "nom": "V8 (le concept, plus tard le fastback)",
       "genre": "moteur",
       "provisoire": true,
-      "boucles": 4,
-      "ponctuels": 7
+      "boucles": 2,
+      "ponctuels": 5
     }
   },
   "bruitages": {
@@ -56,6 +56,16 @@
   },
   "attributions": [
     {
+      "famille": "quatre-a-plat",
+      "nom": "4 cylindres à plat (la Cox)",
+      "auteur": "Jonas_Jocys",
+      "licence": "CC-BY-4.0",
+      "source": "Freesound 457733",
+      "emplacements": [
+        "cycles"
+      ]
+    },
+    {
       "famille": "diesel-turbo",
       "nom": "4 cylindres turbo diesel (le van)",
       "auteur": "Soundholder",
@@ -67,6 +77,36 @@
       ]
     },
     {
+      "famille": "diesel-turbo",
+      "nom": "4 cylindres turbo diesel (le van)",
+      "auteur": "Jonas_Jocys",
+      "licence": "CC-BY-4.0",
+      "source": "Freesound 457733",
+      "emplacements": [
+        "cycles"
+      ]
+    },
+    {
+      "famille": "bicylindre-v",
+      "nom": "Bicylindre en V (le bobber)",
+      "auteur": "Jonas_Jocys",
+      "licence": "CC-BY-4.0",
+      "source": "Freesound 457733",
+      "emplacements": [
+        "cycles"
+      ]
+    },
+    {
+      "famille": "quatre-en-ligne-moto",
+      "nom": "4 cylindres en ligne de moto (la sportive)",
+      "auteur": "Jonas_Jocys",
+      "licence": "CC-BY-4.0",
+      "source": "Freesound 457733",
+      "emplacements": [
+        "cycles"
+      ]
+    },
+    {
       "famille": "v8",
       "nom": "V8 (le concept, plus tard le fastback)",
       "auteur": "FreqMan",
@@ -74,6 +114,16 @@
       "source": "Freesound 69211",
       "emplacements": [
         "stop"
+      ]
+    },
+    {
+      "famille": "v8",
+      "nom": "V8 (le concept, plus tard le fastback)",
+      "auteur": "Jonas_Jocys",
+      "licence": "CC-BY-4.0",
+      "source": "Freesound 457733",
+      "emplacements": [
+        "cycles"
       ]
     }
   ]

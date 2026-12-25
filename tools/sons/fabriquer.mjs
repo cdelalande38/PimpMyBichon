@@ -2,6 +2,7 @@
 // Fabrication d'un emplacement à partir de sa prise retenue : la même fonction sert à
 // « npm run sons:build » et à l'aperçu de la page d'écoute (on entend ce qui sera fabriqué).
 
+import { timbrer } from './cycles.mjs';
 import { cheminPrive } from './catalogue.mjs';
 import { adoucir, analyser, boucler, decoder, niveler, plageStable, TAUX } from './signal.mjs';
 
@@ -18,7 +19,8 @@ export const BOUCLE_DEFAUT = 6;
  * @param {{ niveau?: boolean }} [options]  niveau : régler le niveau (faux pour écouter la prise brute)
  */
 export function fabriquer(retenue, emplacement, prise, options = {}) {
-  const brut = decoder(cheminPrive(prise.fichier), retenue.debut, retenue.fin);
+  const extrait = decoder(cheminPrive(prise.fichier), retenue.debut, retenue.fin, retenue.passeHaut);
+  const brut = retenue.timbre ? timbrer(extrait, retenue.timbre) : extrait;
   if (brut.length < TAUX * 0.05) throw new Error('extrait vide ou illisible');
   const analyse = analyser(brut);
   /** @type {Float32Array} */

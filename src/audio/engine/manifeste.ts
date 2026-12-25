@@ -21,7 +21,7 @@ export interface EngineLoop {
   credit: number;
 }
 
-/** Un son joué une fois : démarrage, coupure, coup de gaz, retour de flamme, montée. */
+/** Un son joué une fois : démarrage, coupure, décharge du turbo, retour de flamme. */
 export interface EngineOneShot {
   emplacement: string;
   fichier: string;
@@ -40,19 +40,35 @@ export interface EngineCredit {
   citer: boolean;
 }
 
+/** Un morceau de prise rejoué cycle par cycle (./cycles.ts). */
+export interface EngineCycleSegment {
+  /** « on » : moteur en charge ; « off » : lever de pied. */
+  couche: 'on' | 'off';
+  /** Premier début de cycle, en échantillons à 48 kHz dans le fichier. */
+  depart: number;
+  /** Régime de chaque cycle, à la suite, en tr/min. */
+  regimes: readonly number[];
+  credit: number;
+}
+
+export interface EngineCycles {
+  fichier: string;
+  empreinte?: string;
+  segments: readonly EngineCycleSegment[];
+  /** Claquements d'échappement (pétarades) : début et longueur, en échantillons à 48 kHz dans le fichier. */
+  petards?: readonly (readonly [number, number])[];
+}
+
 export interface EngineSoundManifest {
   famille: string;
   nom: string;
   provisoire: boolean;
   /** Régime de ralenti, en tr/min. */
   ralenti: number;
-  /**
-   * Coup de gaz au garage : « boucles » (le régime monte tant qu'on appuie, fondu entre boucles
-   * voisines) ou « prises » (un coup de gaz enregistré, quand il n'y a qu'une boucle de ralenti).
-   */
-  gaz: 'boucles' | 'prises';
   boucles: readonly EngineLoop[];
   ponctuels: readonly EngineOneShot[];
+  /** Le moteur dans les tours : de vraies prises rejouées cycle par cycle. Absent : les boucles seules. */
+  cycles?: EngineCycles;
   credits: readonly EngineCredit[];
 }
 
@@ -123,11 +139,26 @@ export function parseEngineManifest(raw: unknown): { manifest: EngineSoundManife
     if (!num(shot?.gain)) problems.push(`${where} : gain illisible`);
     if (!creditOk(shot?.credit)) problems.push(`${where} : crédit introuvable`);
   });
+  const cycles = data.cycles as Record<string, unknown> | undefined;
+  if (cycles !== undefined) {
+    if (!text(cycles?.fichier) || !FICHIER.test(cycles.fichier)) problems.push('cycles : fichier illisible');
+    const segments = Array.isArray(cycles?.segments) ? cycles.segments : [];
+    if (!segments.some((segment: Record<string, unknown>) => segment?.couche === 'on')) problems.push('cycles : aucun morceau en charge');
+    segments.forEach((segment: Record<string, unknown>, index) => {
+      const where = `cycles, morceau n° ${index + 1}`;
+      if (segment?.couche !== 'on' && segment?.couche !== 'off') problems.push(`${where} : couche « on » ou « off »`);
+      if (!num(segment?.depart) || segment.depart < 0) problems.push(`${where} : départ illisible`);
+      const regimes = segment?.regimes;
+      if (!Array.isArray(regimes) || regimes.length < 5 || !regimes.every((regime) => num(regime) && regime >= 200 && regime <= 20000)) problems.push(`${where} : régimes illisibles`);
+      if (!creditOk(segment?.credit)) problems.push(`${where} : crédit introuvable`);
+    });
+    const petards = cycles?.petards ?? [];
+    if (!Array.isArray(petards) || !petards.every((petard) => Array.isArray(petard) && num(petard[0]) && petard[0] >= 0 && num(petard[1]) && petard[1] > 0)) problems.push('cycles : claquements illisibles');
+  }
   const idle = boucles.find((loop: Record<string, unknown>) => loop?.emplacement === 'idle');
   if (!idle) problems.push('pas de boucle de ralenti (« idle ») : le moteur ne peut pas tourner');
   const ralenti = num(data.ralenti) ? data.ralenti : num(idle?.regime) ? idle.regime : NaN;
   if (!num(ralenti)) problems.push('régime de ralenti illisible');
-  const gaz = data.gaz === 'prises' || data.gaz === 'boucles' ? data.gaz : boucles.length >= 2 ? 'boucles' : 'prises';
   if (problems.length > 0) return { problems };
   return {
     manifest: {
@@ -135,9 +166,9 @@ export function parseEngineManifest(raw: unknown): { manifest: EngineSoundManife
       nom: text(data.nom) ? data.nom : (data.famille as string),
       provisoire: data.provisoire === true,
       ralenti,
-      gaz,
       boucles: [...(boucles as EngineLoop[])].sort((a, b) => a.regime - b.regime),
       ponctuels: ponctuels as EngineOneShot[],
+      ...(cycles ? { cycles: cycles as unknown as EngineCycles } : {}),
       credits: credits as EngineCredit[],
     },
   };
@@ -147,13 +178,11 @@ export function parseEngineManifest(raw: unknown): { manifest: EngineSoundManife
 const EMPLACEMENT_LABEL: Record<string, string> = {
   start: 'démarrage',
   idle: 'ralenti',
-  rev: 'coups de gaz',
   stop: 'coupure',
-  low: 'régime bas',
-  mid: 'régime moyen',
-  high: 'régime haut',
-  sweep_up: 'montée',
-  sweep_down: 'descente',
+  cycles: 'moteur dans les tours',
+  idle_prepare: 'ralenti préparé',
+  turbo: 'turbo',
+  decharge: 'décharge du turbo',
   backfire: 'retours de flamme',
 };
 

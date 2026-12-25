@@ -87,10 +87,8 @@ describe('listes du dossier privé', () => {
   });
 
   it('emplacement suggéré par le nom de la découpe, régime lu dans la description', () => {
-    expect(suggestion('rev2')).toEqual({ emplacement: 'rev', regime: null });
-    expect(suggestion('tenu-2500')).toEqual({ emplacement: 'low', regime: 2500 });
-    expect(suggestion('tenu-4000').emplacement).toBe('mid');
-    expect(suggestion('tenu-6100').emplacement).toBe('high');
+    expect(suggestion('backfire2')).toEqual({ emplacement: 'backfire', regime: null });
+    expect(suggestion('tenu-2500')).toEqual({ emplacement: null, regime: 2500 });
     expect(suggestion('roulage').emplacement).toBeNull();
     expect(suggestion('cle-a-chocs').emplacement).toBe('cle-a-chocs');
     expect(regimeDecrit('ralenti stable, environ 1 350 tr/min estimés')).toBe(1350);

@@ -20,12 +20,13 @@ export function ffmpegPresent() {
 
 /**
  * Décode une plage d'un fichier en mono 48 kHz, flottants. Passe-haut à 20 Hz (continu et
- * grondement inaudible), rien d'autre.
- * @param {string} chemin @param {number} debut @param {number} fin
+ * grondement inaudible), rien d'autre ; `passeHaut` (Hz) : isole le haut du spectre, coupe franche.
+ * @param {string} chemin @param {number} debut @param {number} fin @param {number} [passeHaut]
  * @returns {Float32Array}
  */
-export function decoder(chemin, debut, fin) {
-  const args = ['-v', 'error', '-ss', String(debut), '-to', String(fin), '-i', chemin, '-ac', '1', '-ar', String(TAUX), '-af', 'highpass=f=20', '-f', 'f32le', '-'];
+export function decoder(chemin, debut, fin, passeHaut) {
+  const filtre = passeHaut ? Array(4).fill(`highpass=f=${passeHaut}`).join(',') : 'highpass=f=20';
+  const args = ['-v', 'error', '-ss', String(debut), '-to', String(fin), '-i', chemin, '-ac', '1', '-ar', String(TAUX), '-af', filtre, '-f', 'f32le', '-'];
   const sortie = spawnSync('ffmpeg', args, { maxBuffer: 1 << 30 });
   if (sortie.status !== 0) throw new Error(`ffmpeg n'a pas pu lire ${chemin} : ${String(sortie.stderr).slice(0, 300)}`);
   const octets = /** @type {Buffer} */ (sortie.stdout);

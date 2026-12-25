@@ -20,50 +20,35 @@ const SEUL_EN = 'sound effect only, no music, no voice';
 
 /**
  * Moteurs décrits par leur mécanique, et les régimes visés des boucles tenues (tr/min).
- * @type {Record<string, { fr: string, en: string, bas: number, moyen: number, haut: number }>}
+ * @type {Record<string, { fr: string, en: string }>}
  */
 export const MOTEURS = {
   'quatre-a-plat': {
     fr: 'petit quatre cylindres à plat refroidi par air de voiture ancienne, échappement d’origine',
     en: 'small air-cooled flat-four engine of a vintage compact car, stock exhaust',
-    bas: 1800,
-    moyen: 3000,
-    haut: 4200,
   },
   'diesel-turbo': {
     fr: 'quatre cylindres turbo diesel de fourgon, claquement diesel et sifflement léger du turbo',
     en: 'turbo-diesel four-cylinder van engine, diesel clatter and a light turbo whistle',
-    bas: 1500,
-    moyen: 2500,
-    haut: 3500,
   },
   'bicylindre-v': {
     fr: 'gros bicylindre en V de moto custom, échappement libre, battement lent et irrégulier',
     en: 'large V-twin custom motorcycle engine, open straight pipes, slow uneven beat',
-    bas: 1800,
-    moyen: 3000,
-    haut: 4500,
   },
   'quatre-en-ligne-moto': {
     fr: 'quatre cylindres en ligne de moto sportive, son aigu qui monte très haut dans les tours',
     en: 'inline-four sport motorcycle engine, high-pitched, revving very high',
-    bas: 4000,
-    moyen: 8000,
-    haut: 12000,
   },
   v8: {
     fr: 'gros V8 essence à échappement sport, grondement grave et rond',
     en: 'big-block petrol V8 with a sport exhaust, deep round rumble',
-    bas: 1800,
-    moyen: 3500,
-    haut: 5500,
   },
 };
 
 /** @typedef {{ duree: number, fr: string, en: string }} Brief */
 
 /**
- * Emplacements d'un moteur : durée visée (s) et description ({m} : le moteur, {r} : le régime).
+ * Emplacements d'un moteur : durée visée (s) et description ({m} : le moteur).
  * @type {Record<string, Brief>}
  */
 const BRIEFS_MOTEUR = {
@@ -77,40 +62,25 @@ const BRIEFS_MOTEUR = {
     fr: 'Ralenti tenu d’un {m}, régime stable sans coup de gaz, bouclable sans clic ; prise extérieure près de l’échappement',
     en: 'Steady idle of a {m}, constant rpm with no throttle blips, seamlessly loopable; exterior recording near the exhaust',
   },
-  rev: {
-    duree: 2,
-    fr: 'Coup de gaz à vide d’un {m} : du ralenti à mi-régime puis retour au ralenti ; prise extérieure près de l’échappement',
-    en: 'Single throttle blip of a {m} in neutral: from idle to mid revs and back to idle; exterior recording near the exhaust',
-  },
   stop: {
     duree: 2,
     fr: 'Coupure du contact d’un {m} : le ralenti s’éteint en une à deux secondes, puis le silence ; prise extérieure',
     en: 'Ignition off on a {m}: the idle dies out within one to two seconds, then silence; exterior recording',
   },
-  low: {
-    duree: 6,
-    fr: '{m}, en charge légère, régime tenu bas vers {r} tr/min, sans variation ni passage de rapport, bouclable ; prise embarquée près de l’échappement',
-    en: '{m}, under light load, held at a low steady {r} rpm, no rev change and no gear shift, seamlessly loopable; onboard recording near the exhaust',
+  idle_prepare: {
+    duree: 10,
+    fr: 'Ralenti d’un {m} préparé, arbre à cames de course : régime irrégulier qui galope, échappement libre, bouclable sans clic ; prise extérieure près de l’échappement',
+    en: 'Idle of a tuned {m} with a race camshaft: lumpy, uneven, loping idle, open exhaust, seamlessly loopable; exterior recording near the exhaust',
   },
-  mid: {
-    duree: 6,
-    fr: '{m}, en charge, régime moyen tenu vers {r} tr/min, sans variation ni passage de rapport, bouclable ; prise embarquée près de l’échappement',
-    en: '{m}, under load, held at a steady mid {r} rpm, no rev change and no gear shift, seamlessly loopable; onboard recording near the exhaust',
-  },
-  high: {
-    duree: 5,
-    fr: '{m}, en pleine charge, régime haut tenu vers {r} tr/min, sans variation ni passage de rapport, bouclable ; prise embarquée près de l’échappement',
-    en: '{m}, at full load, held at a steady high {r} rpm, no rev change and no gear shift, seamlessly loopable; onboard recording near the exhaust',
-  },
-  sweep_up: {
+  turbo: {
     duree: 4,
-    fr: 'Montée en régime continue d’un {m} en pleine charge, du ralenti jusqu’au régime maximal en quatre secondes, sans passage de rapport',
-    en: 'Continuous full-throttle rev sweep of a {m} from idle up to redline over four seconds, no gear shift',
+    fr: 'Sifflement de turbo tenu en pleine pression, sans bruit de moteur, bouclable',
+    en: 'Steady turbocharger whistle at full boost, no engine noise, seamlessly loopable',
   },
-  sweep_down: {
-    duree: 4,
-    fr: 'Descente en régime continue d’un {m}, pied levé, du régime haut jusqu’au ralenti en quatre secondes, sans passage de rapport',
-    en: 'Continuous off-throttle rev drop of a {m} from high revs down to idle over four seconds, no gear shift',
+  decharge: {
+    duree: 1,
+    fr: 'Décharge de turbo au lever de pied : un souffle d’air sec qui retombe, sans bruit de moteur',
+    en: 'Turbo blow-off valve on lift-off: one sharp rush of air dying out, no engine noise',
   },
   backfire: {
     duree: 1,
@@ -229,6 +199,21 @@ const BRIEFS_ROUTE = {
     fr: 'Un seul cycle de clignotant de voiture (tic puis tac), entendu de l’intérieur',
     en: 'One single cycle of a car turn signal relay (tick then tock), heard from inside',
   },
+  idle_prepare: {
+    duree: 10,
+    fr: 'Ralenti d’un {m} préparé, arbre à cames de course : régime irrégulier qui galope, échappement libre, bouclable sans clic ; prise extérieure près de l’échappement',
+    en: 'Idle of a tuned {m} with a race camshaft: lumpy, uneven, loping idle, open exhaust, seamlessly loopable; exterior recording near the exhaust',
+  },
+  turbo: {
+    duree: 4,
+    fr: 'Sifflement de turbo tenu en pleine pression, sans bruit de moteur, bouclable',
+    en: 'Steady turbocharger whistle at full boost, no engine noise, seamlessly loopable',
+  },
+  decharge: {
+    duree: 1,
+    fr: 'Décharge de turbo au lever de pied : un souffle d’air sec qui retombe, sans bruit de moteur',
+    en: 'Turbo blow-off valve on lift-off: one sharp rush of air dying out, no engine noise',
+  },
   backfire: {
     duree: 1,
     fr: 'Retour de flamme à l’échappement d’une voiture au lever de pied : une détonation sèche, puis le silence',
@@ -237,10 +222,10 @@ const BRIEFS_ROUTE = {
 };
 
 /**
- * Emplacements de moteur que l'app joue : le lecteur (src/audio/engine/lecteur.ts : boucles,
- * démarrage, coupure, coups de gaz) et les bruitages de route (retour de flamme).
+ * Emplacements de moteur que l'app joue : le lecteur (src/audio/engine/lecteur.ts : ralentis, démarrage,
+ * coupure, turbo) et les bruitages de route (retour de flamme).
  */
-const JOUES_MOTEUR = new Set(['start', 'idle', 'rev', 'stop', 'low', 'mid', 'high', 'backfire']);
+const JOUES_MOTEUR = new Set(['start', 'idle', 'idle_prepare', 'stop', 'turbo', 'decharge', 'backfire']);
 
 /** Emplacements présents dans un manifeste fabriqué (engine.json ou sfx.json), ou aucun. */
 export function emplacementsPresents(/** @type {string} */ fichier) {
@@ -290,9 +275,8 @@ export function listeManques({ racine = REPO_ROOT } = {}) {
       if (presents.has(empl.id)) continue;
       const brief = fam.genre === 'moteur' ? BRIEFS_MOTEUR[empl.id] : BRIEFS_ROUTE[empl.id];
       if (!brief) throw new Error(`sons:manque : pas de description pour ${fam.id} · ${empl.id}`);
-      const regime = moteur ? String(empl.id === 'low' ? moteur.bas : empl.id === 'high' ? moteur.haut : moteur.moyen) : '';
-      const fr = `${remplir(brief.fr, { m: moteur?.fr ?? '', r: regime.replace(/\B(?=(\d{3})+$)/g, ' ') })} ; ${SEUL_FR}.`;
-      const en = `${remplir(brief.en, { m: moteur?.en ?? '', r: regime })}; ${SEUL_EN}.`;
+      const fr = `${remplir(brief.fr, { m: moteur?.fr ?? '' })} ; ${SEUL_FR}.`;
+      const en = `${remplir(brief.en, { m: moteur?.en ?? '' })}; ${SEUL_EN}.`;
       vides.push({
         emplacement: empl.id,
         nom: empl.nom,
@@ -300,7 +284,7 @@ export function listeManques({ racine = REPO_ROOT } = {}) {
         dureeVisee: brief.duree,
         niveauViseDb: empl.cible,
         variantes: empl.variantes,
-        // Moteurs : ce que le lecteur joue (les montées et descentes continues attendent). Route :
+        // Moteurs : ce que le lecteur joue. Route :
         // ce que nomme src/data/bruitages.ts.
         joue: fam.genre === 'moteur' ? JOUES_MOTEUR.has(empl.id) : branches.has(empl.id),
         fichier: `public/assets/audio/${fam.dossier}/${empl.variantes > 1 ? `${empl.id}-1.ogg` : `${empl.id}.ogg`}`,

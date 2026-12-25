@@ -189,10 +189,12 @@ export function taille(/** @type {string} */ chemin) {
  * @property {number | null} [regime]
  * @property {number} [gain]      en dB, ajouté au niveau visé
  * @property {boolean} [provisoire]
+ * @property {[number, number][]} [timbre]  correction de timbre d'une prise sourde : points [fréquence Hz, gain dB]
+ * @property {number} [passeHaut] en Hz : ne garde que le haut du spectre (sifflement isolé du moteur)
  * @property {string} [pourquoi]
  */
 
-/** @typedef {{ format: string, version: number, note?: string, accordRequis?: string[], familles: Record<string, { gaz?: 'boucles' | 'prises', emplacements: Record<string, Retenue[]> }> }} Choix */
+/** @typedef {{ format: string, version: number, note?: string, accordRequis?: string[], familles: Record<string, { emplacements: Record<string, Retenue[]> }> }} Choix */
 
 /** Choix vide. */
 export function choixVide() {
@@ -229,7 +231,6 @@ export function problemesChoix(choix) {
       problemes.push(`famille inconnue : ${idFamille}`);
       continue;
     }
-    if (contenu.gaz !== undefined && contenu.gaz !== 'boucles' && contenu.gaz !== 'prises') problemes.push(`${idFamille} : « gaz » vaut « boucles » ou « prises »`);
     for (const [idEmpl, retenues] of Object.entries(contenu.emplacements ?? {})) {
       const empl = fam.emplacements.find((item) => item.id === idEmpl);
       const ou = `${idFamille} · ${idEmpl}`;

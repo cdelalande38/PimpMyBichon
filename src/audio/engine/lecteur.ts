@@ -1,8 +1,10 @@
-// Lecteur des sons de moteur (§ 9) : des enregistrements réels, en boucle, fondus entre voisins et
-// accordés par playbackRate (± 25 % au plus). Web Audio : sources de tampons décodés, gains, un
-// compresseur en limiteur ; aucune source synthétique (contrôle : tests/unit/sons-lecteur.test.ts et
-// npm run audio:check). Rien ne tourne moteur coupé : sources arrêtées, minuterie levée, contexte
+// Lecteur des sons de moteur (§ 9) : des enregistrements réels. Au ralenti, une boucle ; dans les tours,
+// de vraies montées et de vrais levers de pied rejoués cycle par cycle au régime voulu (./cycles.ts, dans le
+// fil audio). La voix suit la préparation du véhicule (src/data/voixMoteur.ts) : ouverture, grain, grosseur,
+// galop, admission, turbo, pétarades. Aucune source synthétique (contrôle : tests/unit/sons-lecteur.test.ts
+// et npm run audio:check). Rien ne tourne moteur coupé : sources arrêtées, minuterie levée, contexte
 // suspendu. Contexte à part de la radio (élément audio) : les deux se mélangent sans se couper.
+// shortcut: sans AudioWorklet (navigateur d'avant 2021), le ralenti seul, accordé à ± 25 % ; un repli en boucles si un tel téléphone se présente.
 //
 // Au garage : démarrer, ralenti tant qu'on le laisse, coup de gaz à l'appui (le régime monte tant
 // qu'on appuie, retombe quand on lâche), couper. Depuis une autre scène : `drive(régime, charge,
@@ -15,8 +17,11 @@
 // coupure des aigus et un placement gauche-droite (`placer`). Il ne suspend ni ne ferme jamais le contexte
 // qu'il emprunte. Ses sons sont téléchargés et décodés pour lui (son propre cache).
 
-import { brancherEchappement, type ChaineEchappement } from './echappement.ts';
-import { dbToGain, gainRetenue, loadGain, loopLevels, ouvertureAdmission, rpmRange, stepRpm, suivreCharge, timbreMoteur } from './mix.ts';
+import { VOIX_ORIGINE } from '../../data/voixMoteur.ts';
+import { marquesCycles, type BanqueCycles } from './cycles.ts';
+import urlCycles from './cycles.worklet.ts?worker&url';
+import { brancherEchappement, echappementSon, type ChaineEchappement } from './echappement.ts';
+import { dbToGain, galop, niveauTours, ouvertureAdmission, partCycles, plageMoteur, playbackRateFor, stepRpm, suivreCharge, suivrePression } from './mix.ts';
 import { engineFileUrl, parseEngineManifest, type EngineLoop, type EngineOneShot, type EngineSoundManifest } from './manifeste.ts';
 
 /** État du moteur, lu par l'interface et posé en attribut data-moteur. */
@@ -26,6 +31,14 @@ export type EngineState = 'coupe' | 'demarrage' | 'ralenti' | 'charge' | 'coupur
 const TICK_MS = 40;
 /** Constante de temps des rampes de gain et d'accord (s). */
 const SMOOTH = 0.05;
+/** Constante de temps du régime et de la charge donnés aux cycles (s) : aucune marche entre deux mises à jour. */
+const SUIVI = 0.022;
+/** Niveau des cycles et du ralenti dans le bus (les prises sont égalisées à la fabrication). */
+const NIVEAU_CYCLES = 1.7;
+const NIVEAU_RALENTI = 0.9;
+/** Turbo : niveau du sifflement, et force à partir de laquelle il décharge au lever de pied. */
+const NIVEAU_TURBO = 0.5;
+const TURBO_DECHARGE = 0.45;
 /** Bascule du démarrage vers la boucle de ralenti : au plus tard à 5 s, fondu de 1 s. */
 const START_HANDOFF = 5;
 const START_FADE = 1;
@@ -42,13 +55,36 @@ interface LoopVoice {
   gain: GainNode;
 }
 
-type Loaded = { manifest: EngineSoundManifest; buffers: Map<string, AudioBuffer> };
+/** Le moteur dans les tours : le lecteur par cycles et son gain. */
+interface CyclesVoice {
+  node: AudioWorkletNode;
+  gain: GainNode;
+}
+
+interface Loaded {
+  manifest: EngineSoundManifest;
+  buffers: Map<string, AudioBuffer>;
+  /** Banque de cycles prête à jouer ; absente : le ralenti seul. */
+  banque?: BanqueCycles;
+  plage: { min: number; max: number };
+}
+
+/** Le lecteur par cycles se charge une fois par contexte audio (l'adversaire partage celui du joueur). */
+const modules = new WeakMap<BaseAudioContext, Promise<void>>();
+function moduleCycles(ctx: BaseAudioContext): Promise<void> {
+  const connu = modules.get(ctx);
+  if (connu) return connu;
+  const charge = ctx.audioWorklet ? ctx.audioWorklet.addModule(urlCycles) : Promise.reject(new Error('sans AudioWorklet'));
+  modules.set(ctx, charge);
+  charge.catch(() => modules.delete(ctx));
+  return charge;
+}
 
 export class EngineSoundPlayer {
   private ctx: AudioContext | null = null;
   private bus: GainNode | null = null;
+  /** Grondement d'admission (cloche du médium, à l'accélération). */
   private corps: BiquadFilterNode | null = null;
-  private aigus: BiquadFilterNode | null = null;
   private admission: BiquadFilterNode | null = null;
   /** Sortie commune (limiteur vers les haut-parleurs) : le moteur et les bruitages de route y passent. */
   private master: DynamicsCompressorNode | null = null;
@@ -56,7 +92,12 @@ export class EngineSoundPlayer {
   private exhaust: ChaineEchappement | null = null;
   private readonly cache = new Map<string, Promise<Loaded | null>>();
   private current: Loaded | null = null;
+  /** Boucles de ralenti : celle d'origine, et celle du moteur préparé quand la famille en a une. */
   private voices: LoopVoice[] = [];
+  private cycles: CyclesVoice | null = null;
+  private turbo: LoopVoice | null = null;
+  /** Pression du turbo, de 0 à 1. */
+  private pression = 0;
   /** Sons ponctuels en cours et leur gain. */
   private readonly shots = new Map<AudioBufferSourceNode, GainNode>();
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -65,11 +106,9 @@ export class EngineSoundPlayer {
   private pressed = false;
   private loadLevel = 0.3;
   /** Pilotage externe : régime visé, charge, et glissé depuis `from` à partir de `at` (temps du contexte) en `glide` s. */
-  private external: { rpm: number; load: number; from: number; at: number; glide: number } | null = null;
+  private external: { rpm: number; load: number; from: number; at: number; glide: number; rupteur: boolean } | null = null;
   /** Volume d'ensemble, de 0 à 1 (le curseur « Moteur »). */
   private level = 1;
-  /** Fin du coup de gaz enregistré en cours (mode « prises »), en temps du contexte. */
-  private revUntil = 0;
   private state: EngineState = 'coupe';
   /** Change à chaque coupure : une étape asynchrone d'un démarrage abandonné s'arrête là. */
   private run = 0;
@@ -126,7 +165,7 @@ export class EngineSoundPlayer {
       limiter.release.value = 0.2;
       const bus = ctx.createGain();
       bus.gain.value = BUS_GAIN * this.level;
-      // Seules les boucles passent par l’admission. Démarreur et coups de gaz restent intacts.
+      // Seul le moteur qui tourne passe par l’admission. Démarreur, coupure et pétarades restent intacts.
       this.admission = ctx.createBiquadFilter();
       this.admission.type = 'lowpass';
       this.admission.Q.value = -3;
@@ -134,10 +173,7 @@ export class EngineSoundPlayer {
       this.corps = ctx.createBiquadFilter();
       this.corps.type = 'peaking';
       this.corps.Q.value = 0.8;
-      this.aigus = ctx.createBiquadFilter();
-      this.aigus.type = 'highshelf';
-      this.aigus.frequency.value = 1550;
-      this.admission.connect(this.corps).connect(this.aigus).connect(bus);
+      this.admission.connect(this.corps).connect(bus);
       // Le bus passe par la ligne d'échappement choisie (égalisation, saturation douce), puis le limiteur.
       this.exhaust = brancherEchappement(ctx, bus, limiter);
       limiter.connect(ctx.destination);
@@ -167,26 +203,36 @@ export class EngineSoundPlayer {
       const parsed = parseEngineManifest(await response.json());
       if ('problems' in parsed) throw new Error(parsed.problems.join(' ; '));
       const manifest = parsed.manifest;
-      // Au garage : les boucles, le démarrage, la coupure et les coups de gaz.
       const files = new Map<string, string | undefined>([
         ...manifest.boucles.map((loop) => [loop.fichier, loop.empreinte] as const),
         ...manifest.ponctuels
-          .filter((shot) => ['start', 'stop', 'rev'].includes(shot.emplacement))
+          .filter((shot) => ['start', 'stop', 'decharge'].includes(shot.emplacement))
           .map((shot) => [shot.fichier, shot.empreinte] as const),
+        ...(manifest.cycles ? [[manifest.cycles.fichier, manifest.cycles.empreinte] as const] : []),
       ]);
       const buffers = new Map<string, AudioBuffer>();
       // Une prise manquante (démarreur, coupure…) ne doit pas rendre le véhicule muet.
-      await Promise.allSettled(
-        [...files].map(async ([file, empreinte]) => {
+      const [pret] = await Promise.allSettled([
+        moduleCycles(ctx),
+        ...[...files].map(async ([file, empreinte]) => {
           const res = await fetch(engineFileUrl(this.base, famille, file, empreinte));
           if (!res.ok) throw new Error(`${file} : ${res.status}`);
           buffers.set(file, await ctx.decodeAudioData(await res.arrayBuffer()));
         }),
-      );
+      ]);
       if (!manifest.boucles.some((loop) => buffers.has(loop.fichier))) throw new Error('Aucune boucle moteur lisible');
       // Réessayer les prises absentes au prochain démarrage.
       if (buffers.size < files.size) this.cache.delete(famille);
-      return { manifest, buffers };
+      const son = manifest.cycles && buffers.get(manifest.cycles.fichier);
+      if (!manifest.cycles || !son || pret?.status !== 'fulfilled') return { manifest, buffers, plage: plageMoteur(manifest.ralenti) };
+      // Les marques du manifeste sont à 48 kHz ; le tampon est à la cadence du téléphone.
+      const { segments, petards = [] } = manifest.cycles;
+      const banque: BanqueCycles = {
+        son: son.getChannelData(0),
+        segments: segments.map(({ couche, depart, regimes }) => ({ couche, marques: marquesCycles(depart, regimes, son.sampleRate) })),
+        petards: petards.map(([debut, longueur]) => [(debut * son.sampleRate) / 48000, (longueur * son.sampleRate) / 48000] as const),
+      };
+      return { manifest, buffers, banque, plage: plageMoteur(manifest.ralenti, segments) };
     })();
     // Un échec (hors ligne à la première écoute) n'est pas gardé : on pourra réessayer.
     pending.catch(() => this.cache.delete(famille));
@@ -234,12 +280,13 @@ export class EngineSoundPlayer {
       voice?.gain.gain.linearRampToValueAtTime(0, now + handoff + START_FADE);
       voice?.source.stop(now + handoff + START_FADE + 0.05);
     }
-    this.loadLevel = 0.3;
+    this.loadLevel = 0.2;
+    this.pression = 0;
     this.rpm = manifest.ralenti;
     this.pressed = false;
-    this.voices = manifest.boucles.flatMap((loop) => {
+    const boucler = (loop: EngineLoop, sortie: AudioNode | null): LoopVoice[] => {
       const buffer = buffers.get(loop.fichier);
-      if (!buffer || !this.bus) return [];
+      if (!buffer || !sortie) return [];
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
@@ -248,10 +295,21 @@ export class EngineSoundPlayer {
       source.loopEnd = buffer.duration - loop.boucle[1] < 0.002 ? buffer.duration : loop.boucle[1];
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      source.connect(gain).connect(this.admission ?? this.bus);
+      source.connect(gain).connect(sortie);
       source.start(now + handoff, loop.boucle[0]);
       return [{ loop, source, gain }];
-    });
+    };
+    const moteur = this.admission ?? this.bus;
+    this.voices = manifest.boucles.filter((loop) => loop.emplacement !== 'turbo').flatMap((loop) => boucler(loop, moteur));
+    this.turbo = manifest.boucles.filter((loop) => loop.emplacement === 'turbo').flatMap((loop) => boucler(loop, this.bus))[0] ?? null;
+    if (loaded.banque && moteur && this.bus) {
+      const node = new AudioWorkletNode(ctx, 'pmb-cycles', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: loaded.banque });
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      node.connect(gain, 0).connect(moteur);
+      node.connect(this.bus, 1);
+      this.cycles = { node, gain };
+    }
     this.later(() => {
       if (run !== this.run) return;
       this.timer = setInterval(() => this.tick(), TICK_MS);
@@ -267,32 +325,22 @@ export class EngineSoundPlayer {
   throttle(on: boolean): void {
     if (on === this.pressed) return;
     this.pressed = on;
-    const ctx = this.ctx;
-    const manifest = this.current?.manifest;
-    if (!on || !ctx || !manifest || (this.state !== 'ralenti' && this.state !== 'charge')) return;
-    if (manifest.gaz === 'prises') {
-      const rev = this.pick('rev');
-      if (rev && ctx.currentTime >= this.revUntil - 0.3) {
-        const voice = this.playShot(rev, ctx.currentTime + 0.01);
-        if (voice) this.revUntil = ctx.currentTime + (voice.source.buffer?.duration ?? rev.duree);
-      }
-    }
-    this.tick();
   }
 
   /**
    * Pilotage depuis une autre scène (sortie de nuit) : régime en tr/min et charge de 0 à 1. `null`
    * rend la main au garage (ralenti et coup de gaz). `glide` : le régime glisse en ligne droite
-   * vers la cible en tant de secondes (mesures espacées), au lieu d'y sauter.
+   * vers la cible en tant de secondes (mesures espacées), au lieu d'y sauter. `rupteur` : le moteur
+   * tape dedans, l'allumage saute.
    */
-  drive(rpm: number | null, load = 0.5, glide = 0): void {
+  drive(rpm: number | null, load = 0.5, glide = 0, rupteur = false): void {
     if (rpm === null || !Number.isFinite(rpm)) {
       this.external = null;
       return;
     }
     const now = this.ctx?.currentTime ?? 0;
     const from = this.external ? this.externalRpm(now) : this.rpm;
-    this.external = { rpm, load, from, at: now, glide: Number.isFinite(glide) ? Math.max(0, glide) : 0 };
+    this.external = { rpm, load, from, at: now, glide: Number.isFinite(glide) ? Math.max(0, glide) : 0, rupteur };
   }
 
   /** Régime piloté à l'instant `now`, au fil du glissé. */
@@ -328,15 +376,26 @@ export class EngineSoundPlayer {
     this.voile.frequency.setTargetAtTime(Number.isFinite(coupure) ? Math.min(20000, Math.max(100, coupure)) : 20000, ctx.currentTime, tau);
   }
 
-  /** Invité : taux de lecture d'ensemble des boucles (1 : tel quel), borné à 0,8-1,25 ; relu au pas suivant, qui le lisse. */
+  /** Invité : hauteur d'ensemble (1 : telle quelle), bornée à 0,8-1,25 ; relue au pas suivant, qui la lisse. */
   setPitch(ratio: number): void {
     this.pitch = Number.isFinite(ratio) ? Math.min(1.25, Math.max(0.8, ratio)) : 1;
   }
 
-  /** Plage de régime jouable du jeu chargé (ralenti, plus haute boucle + 25 %), ou null. */
+  /** Plage de régime jouable du jeu chargé (ralenti, plus haut cycle enregistré), ou null. */
   get range(): { min: number; max: number } | null {
-    const manifest = this.current?.manifest;
-    return manifest ? rpmRange(manifest.boucles, manifest.ralenti) : null;
+    return this.current?.plage ?? null;
+  }
+
+  /** Ce qui sonne en continu : ralentis, cycles, turbo. */
+  private tenus(): { gain: GainNode; source?: AudioBufferSourceNode; node?: AudioWorkletNode }[] {
+    return [...this.voices, ...(this.turbo ? [this.turbo] : []), ...(this.cycles ? [this.cycles] : [])];
+  }
+
+  /** Débranche le lecteur par cycles, une fois son fondu fini. */
+  private lacher(node: AudioWorkletNode, gain: GainNode): void {
+    node.port.postMessage('fin');
+    node.disconnect();
+    gain.disconnect();
   }
 
   /**
@@ -359,13 +418,16 @@ export class EngineSoundPlayer {
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
     const now = ctx.currentTime;
-    for (const voice of this.voices) {
-      voice.gain.gain.cancelScheduledValues(now);
-      voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
-      voice.gain.gain.linearRampToValueAtTime(0, now + STOP_FADE);
-      voice.source.stop(now + STOP_FADE + 0.05);
+    for (const { gain, source, node } of this.tenus()) {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0, now + STOP_FADE);
+      source?.stop(now + STOP_FADE + 0.05);
+      if (node) setTimeout(() => this.lacher(node, gain), (STOP_FADE + 0.05) * 1000);
     }
     this.voices = [];
+    this.turbo = null;
+    this.cycles = null;
     const shot = this.playShot(stop, now, STOP_FADE);
     const length = shot?.source.buffer?.duration ?? stop.duree;
     this.later(() => {
@@ -386,29 +448,32 @@ export class EngineSoundPlayer {
     const ctx = this.ctx;
     const live = ctx !== null && ctx.state === 'running';
     const now = ctx?.currentTime ?? 0;
-    const fadeOut = (gain: GainNode, source: AudioBufferSourceNode) => {
+    const fadeOut = (gain: GainNode, source?: AudioBufferSourceNode) => {
       if (live) {
         gain.gain.cancelScheduledValues(now);
         gain.gain.setValueAtTime(gain.gain.value, now);
         gain.gain.linearRampToValueAtTime(0, now + CUT_FADE);
       }
       try {
-        source.stop(live ? now + CUT_FADE + 0.01 : undefined);
+        source?.stop(live ? now + CUT_FADE + 0.01 : undefined);
       } catch {
         // déjà arrêtée
       }
     };
-    for (const voice of this.voices) {
-      fadeOut(voice.gain, voice.source);
-      const { source, gain } = voice;
+    for (const { gain, source, node } of this.tenus()) {
+      fadeOut(gain, source);
       const release = () => {
-        source.disconnect();
-        gain.disconnect();
+        source?.disconnect();
+        if (node) this.lacher(node, gain);
+        else gain.disconnect();
       };
-      if (live) source.onended = release;
-      else release();
+      if (!live) release();
+      else if (source) source.onended = release;
+      else setTimeout(release, (CUT_FADE + 0.02) * 1000);
     }
     this.voices = [];
+    this.turbo = null;
+    this.cycles = null;
     for (const [shot, gain] of this.shots) {
       fadeOut(gain, shot);
       if (!live) shot.disconnect();
@@ -416,7 +481,6 @@ export class EngineSoundPlayer {
     this.shots.clear();
     this.pressed = false;
     this.external = null;
-    this.revUntil = 0;
     if (ctx && live && !this.hote) {
       // Suspendu après le fondu, sauf si l'on a redémarré entre-temps (jamais le contexte emprunté d'un invité).
       const run = this.run;
@@ -442,7 +506,6 @@ export class EngineSoundPlayer {
     this.bus = null;
     this.admission = null;
     this.corps = null;
-    this.aigus = null;
     this.master = null;
     this.exhaust = null;
     this.cache.clear();
@@ -468,7 +531,6 @@ export class EngineSoundPlayer {
     if (!ctx || !buffer || !this.bus) return null;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = this.exhaust?.hauteur ?? 1;
     const gain = ctx.createGain();
     const level = dbToGain(shot.gain);
     if (fadeIn > 0) {
@@ -477,8 +539,7 @@ export class EngineSoundPlayer {
     } else {
       gain.gain.value = level;
     }
-    // Même timbre au coup de gaz enregistré qu’en roulant, sans filtrer le démarreur.
-    source.connect(gain).connect(shot.emplacement === 'rev' && this.corps ? this.corps : this.bus);
+    source.connect(gain).connect(this.bus);
     this.shots.set(source, gain);
     source.onended = () => {
       this.shots.delete(source);
@@ -489,53 +550,66 @@ export class EngineSoundPlayer {
     return { source, gain };
   }
 
-  /** Met à jour le régime, puis les gains et les accords des boucles. */
+  /** Met à jour le régime, puis ce que joue chaque voix : ralenti, cycles, turbo, filtres. */
   private tick(smooth = SMOOTH): void {
     const ctx = this.ctx;
-    const manifest = this.current?.manifest;
-    if (!ctx || !manifest || this.voices.length === 0) return;
+    const loaded = this.current;
+    if (!ctx || !loaded || this.voices.length === 0) return;
     this.exhaust?.suivre();
-    // La ligne d'échappement baisse le taux de lecture de toutes les prises (src/data/echappement.ts, `hauteur`).
-    const hauteur = this.exhaust?.hauteur ?? 1;
+    const { manifest, plage } = loaded;
+    // L'adversaire garde la voix d'origine : on ne connaît pas ses pièces.
+    const voix = this.hote ? VOIX_ORIGINE : echappementSon.voix;
     const now = ctx.currentTime;
-    const range = rpmRange(manifest.boucles, manifest.ralenti);
     let load: number;
+    let rupteur: boolean;
     if (this.external) {
-      this.rpm = Math.min(range.max, Math.max(range.min * 0.75, this.externalRpm(now)));
+      this.rpm = Math.min(plage.max, Math.max(plage.min * 0.75, this.externalRpm(now)));
       load = this.external.load;
+      rupteur = this.external.rupteur;
     } else {
-      const loops = manifest.gaz === 'boucles' || !manifest.ponctuels.some((shot) => shot.emplacement === 'rev');
-      const target = this.pressed && loops ? range.max : manifest.ralenti;
-      this.rpm = stepRpm(this.rpm, target, TICK_MS / 1000);
-      load = this.pressed ? 1 : 0.3;
+      this.rpm = stepRpm(this.rpm, this.pressed, plage, TICK_MS / 1000);
+      load = this.pressed ? 1 : this.rpm > manifest.ralenti * 1.15 ? 0 : 0.2;
+      rupteur = this.pressed && this.rpm >= plage.max;
     }
     this.loadLevel = suivreCharge(this.loadLevel, load);
-    const tours = this.rpm / range.max;
-    if (this.corps && this.aigus) {
-      const timbre = timbreMoteur(manifest.famille);
-      this.corps.frequency.setTargetAtTime(timbre.centre * (0.8 + 0.45 * tours), now, 0.055);
-      this.corps.gain.setTargetAtTime(timbre.corps * (0.4 + 0.6 * this.loadLevel), now, 0.04);
-      this.aigus.gain.setTargetAtTime(timbre.aigus, now, 0.04);
+    const tours = this.rpm / plage.max;
+    this.admission?.frequency.setTargetAtTime(ouvertureAdmission(this.loadLevel, tours, voix.ouverture), now, 0.03);
+    // Filtre libre, cornets : l'admission gronde quand on ouvre.
+    this.corps?.frequency.setTargetAtTime(380 + 420 * tours, now, 0.055);
+    this.corps?.gain.setTargetAtTime(7 * voix.souffle * this.loadLevel, now, 0.04);
+    const cycles = this.cycles ? partCycles(this.rpm, manifest.ralenti) : 0;
+    if (this.cycles) {
+      const { node, gain } = this.cycles;
+      const regler = (nom: string, valeur: number, tau: number) => node.parameters.get(nom)?.setTargetAtTime(valeur, now, tau);
+      regler('regime', this.rpm * this.pitch, SUIVI);
+      regler('gaz', load, SUIVI);
+      regler('grosseur', voix.grosseur / this.pitch, 0.1);
+      regler('petarades', voix.petarades, 0.1);
+      node.parameters.get('rupteur')?.setValueAtTime(rupteur ? 1 : 0, now);
+      gain.gain.setTargetAtTime(NIVEAU_CYCLES * dbToGain(niveauTours(tours)) * cycles, now, 0.03);
     }
-    if (this.admission) {
-      const ouverture = this.external ? ouvertureAdmission(this.loadLevel, this.rpm / range.max) : 20000;
-      this.admission.frequency.setTargetAtTime(ouverture, now, 0.045);
+    // Ralenti : d'origine ou préparé selon les cames ; sans prise préparée, la boucle galope.
+    const prepare = this.voices.some(({ loop }) => loop.emplacement === 'idle_prepare') ? voix.cames : 0;
+    const allure = prepare > 0 ? 0 : voix.cames * galop(now);
+    for (const { loop, source, gain } of this.voices) {
+      const part = loop.emplacement === 'idle_prepare' ? Math.sin((prepare * Math.PI) / 2) : Math.cos((prepare * Math.PI) / 2);
+      gain.gain.setTargetAtTime(NIVEAU_RALENTI * dbToGain(loop.gain) * part * (1 - cycles) * (1 + 0.35 * allure), now, smooth);
+      source.playbackRate.setTargetAtTime(playbackRateFor(this.rpm * (1 + 0.05 * allure), loop.regime) * this.pitch, now, smooth);
     }
-    // Coup de gaz enregistré : le ralenti s'efface le temps de la prise.
-    const revving = this.revUntil > now;
-    const duck = revving ? 0.2 : 1;
-    const gain = loadGain(this.loadLevel) * gainRetenue(this.loadLevel, tours) * duck;
-    const rampe = revving ? 0.08 : this.external && load < this.loadLevel ? 0.025 : smooth;
-    const levels = loopLevels(this.rpm, this.voices.map((voice) => voice.loop), this.loadLevel);
-    for (const level of levels) {
-      const voice = this.voices[level.index];
-      if (!voice) continue;
-      voice.gain.gain.setTargetAtTime(level.gain * dbToGain(voice.loop.gain) * gain, now, rampe);
-      voice.source.playbackRate.setTargetAtTime(level.rate * hauteur * this.pitch, now, smooth);
+    if (this.turbo) {
+      const avant = this.pression;
+      this.pression = suivrePression(avant, load, tours);
+      this.turbo.gain.gain.setTargetAtTime(NIVEAU_TURBO * dbToGain(this.turbo.loop.gain) * voix.turbo * this.pression ** 2, now, 0.05);
+      this.turbo.source.playbackRate.setTargetAtTime(0.6 + 0.7 * this.pression, now, 0.05);
+      // Lever de pied, turbo en pression : la soupape de décharge souffle, une fois.
+      if (voix.turbo >= TURBO_DECHARGE && avant > 0.5 && this.pression <= 0.5 && load < 0.3) {
+        const decharge = this.pick('decharge');
+        if (decharge) this.playShot(decharge, now)?.gain.gain.setValueAtTime(dbToGain(decharge.gain) * voix.turbo, now);
+      }
     }
     if (this.state === 'ralenti' || this.state === 'charge') {
-      const loaded = this.pressed || revving || (this.external ? this.external.load > 0.35 || this.rpm > manifest.ralenti * 1.15 : this.rpm > manifest.ralenti * 1.08);
-      this.setState(loaded ? 'charge' : 'ralenti');
+      const pousse = this.pressed || this.rpm > manifest.ralenti * 1.15 || (this.external !== null && this.external.load > 0.35);
+      this.setState(pousse ? 'charge' : 'ralenti');
     }
   }
 }

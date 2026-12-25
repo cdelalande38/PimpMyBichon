@@ -34,13 +34,13 @@ export interface EngineSoundStore {
   couperNet: () => void;
   /**
    * Pilotage depuis une autre scène : régime en tr/min, charge de 0 à 1 ; `null` rend la main au
-   * garage. `glisse` : le régime y glisse en tant de secondes (mesures espacées). Sans effet moteur
-   * coupé.
+   * garage. `glisse` : le régime y glisse en tant de secondes (mesures espacées). `rupteur` : le moteur
+   * tape dedans. Sans effet moteur coupé.
    */
-  piloter: (regime: number | null, charge?: number, glisse?: number) => void;
+  piloter: (regime: number | null, charge?: number, glisse?: number, rupteur?: boolean) => void;
   /** Volume d'ensemble du moteur, de 0 à 1 (au garage : le curseur « Moteur »), en rampe : la hauteur ne change pas. */
   niveau: (niveau: number) => void;
-  /** Plage de régime jouable du jeu chargé (ralenti, plus haute boucle + 25 %), ou null. */
+  /** Plage de régime jouable du jeu chargé (ralenti, plus haut cycle enregistré), ou null. */
   plage: () => { min: number; max: number } | null;
   /** Contexte audio et sortie commune du moteur (les bruitages de route s'y branchent), ou null. */
   audio: () => { ctx: AudioContext; sortie: AudioNode } | null;
@@ -88,7 +88,7 @@ export const useEngineSound = create<EngineSoundStore>()((set, get) => {
     gaz: (on) => player?.throttle(on),
     couper: () => player?.stop(true),
     couperNet: () => player?.stop(false),
-    piloter: (regime, charge = 0.5, glisse = 0) => player?.drive(regime, charge, glisse),
+    piloter: (regime, charge = 0.5, glisse = 0, rupteur = false) => player?.drive(regime, charge, glisse, rupteur),
     niveau: (niveau) => getPlayer().setLevel(niveau),
     plage: () => player?.range ?? null,
     audio: () => player?.audio ?? null,

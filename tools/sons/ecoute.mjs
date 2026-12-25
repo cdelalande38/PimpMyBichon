@@ -125,32 +125,27 @@ const serveur = createServer(async (req, res) => {
       choix.familles[fam.id] ??= { emplacements: {} };
       const contenu = choix.familles[fam.id];
       if (!contenu) return json(res, 500, { erreur: 'choix illisible' });
-      if (demande.action === 'gaz') {
-        if (demande.gaz === 'boucles' || demande.gaz === 'prises') contenu.gaz = demande.gaz;
-        else delete contenu.gaz;
+      const empl = fam.emplacements.find((e) => e.id === demande.emplacement);
+      if (!empl) return json(res, 400, { erreur: 'emplacement inconnu' });
+      const liste = contenu.emplacements[empl.id] ?? [];
+      if (demande.action === 'retirer') {
+        liste.splice(Number(demande.rang), 1);
       } else {
-        const empl = fam.emplacements.find((e) => e.id === demande.emplacement);
-        if (!empl) return json(res, 400, { erreur: 'emplacement inconnu' });
-        const liste = contenu.emplacements[empl.id] ?? [];
-        if (demande.action === 'retirer') {
-          liste.splice(Number(demande.rang), 1);
-        } else {
-          const r = demande.retenue ?? {};
-          const prise = parId.get(r.prise);
-          if (!prise) return json(res, 404, { erreur: 'prise inconnue' });
-          if (prise.accord) return json(res, 403, { erreur: 'cette prise demande l’accord du commanditaire' });
-          /** @type {import('./catalogue.mjs').Retenue} */
-          const retenue = { prise: prise.id, debut: Number(r.debut), fin: Number(r.fin), gain: Number(r.gain ?? 0) };
-          if (empl.genre === 'boucle' && r.boucle) retenue.boucle = { debut: Number(r.boucle.debut), fin: Number(r.boucle.fin) };
-          if (empl.genre === 'boucle') retenue.fondu = Number(r.fondu ?? 0.12);
-          retenue.regime = r.regime === null || r.regime === undefined || r.regime === '' ? null : Number(r.regime);
-          retenue.pourquoi = 'retenue à l’écoute';
-          if (demande.action === 'ajouter' && liste.length < empl.variantes) liste.push(retenue);
-          else liste.splice(0, liste.length, retenue);
-        }
-        if (liste.length === 0) delete contenu.emplacements[empl.id];
-        else contenu.emplacements[empl.id] = liste;
+        const r = demande.retenue ?? {};
+        const prise = parId.get(r.prise);
+        if (!prise) return json(res, 404, { erreur: 'prise inconnue' });
+        if (prise.accord) return json(res, 403, { erreur: 'cette prise demande l’accord du commanditaire' });
+        /** @type {import('./catalogue.mjs').Retenue} */
+        const retenue = { prise: prise.id, debut: Number(r.debut), fin: Number(r.fin), gain: Number(r.gain ?? 0) };
+        if (empl.genre === 'boucle' && r.boucle) retenue.boucle = { debut: Number(r.boucle.debut), fin: Number(r.boucle.fin) };
+        if (empl.genre === 'boucle') retenue.fondu = Number(r.fondu ?? 0.12);
+        retenue.regime = r.regime === null || r.regime === undefined || r.regime === '' ? null : Number(r.regime);
+        retenue.pourquoi = 'retenue à l’écoute';
+        if (demande.action === 'ajouter' && liste.length < empl.variantes) liste.push(retenue);
+        else liste.splice(0, liste.length, retenue);
       }
+      if (liste.length === 0) delete contenu.emplacements[empl.id];
+      else contenu.emplacements[empl.id] = liste;
       const problemes = problemesChoix(choix);
       if (problemes.length > 0) return json(res, 400, { erreur: problemes.join(' ; ') });
       ecrireChoix(choix);

@@ -220,7 +220,7 @@ export function brancherSonSortie(): () => void {
     const train = livePilot.current?.train;
     if (train) {
       // Une seule vérité : le régime et le rapport du pilote, comme au compte-tours.
-      moteur.piloter(regimeJoue(train.rpm, train.idle, train.redline, plage), train.load, GLISSE_PILOTE);
+      moteur.piloter(regimeJoue(train.rpm, train.idle, train.redline, plage), train.load, GLISSE_PILOTE, train.load > 0.5 && train.rpm >= train.redline * 0.985);
       const regime = Math.round(train.rpm);
       const etat = useSonSortie.getState();
       if (etat.regime !== regime || etat.rapport !== train.gear) useSonSortie.setState({ regime, rapport: train.gear });
