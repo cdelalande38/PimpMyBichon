@@ -10,8 +10,8 @@
   "departs": {
     "laffrey": {
       "tour1": {
-        "auto": 1053.5,
-        "main": 564.3,
+        "auto": 1052.6,
+        "main": 563.8,
         "vehicules": {
           "bobber": {
             "auto": 1051.3,
@@ -28,6 +28,10 @@
           "cox": {
             "auto": 1059.3,
             "main": 620.7
+          },
+          "hot-rod": {
+            "auto": 1051.7,
+            "main": 481.8
           },
           "quatre-quatre": {
             "auto": 1053.5,
@@ -46,8 +50,8 @@
     },
     "rampe": {
       "tour1": {
-        "auto": 1406.7,
-        "main": 775.5,
+        "auto": 1404.1,
+        "main": 774.6,
         "vehicules": {
           "bobber": {
             "auto": 1401.4,
@@ -64,6 +68,10 @@
           "cox": {
             "auto": 1420.9,
             "main": 855.9
+          },
+          "hot-rod": {
+            "auto": 1401.3,
+            "main": 661.9
           },
           "quatre-quatre": {
             "auto": 1406.7,
@@ -82,8 +90,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 113.1,
-        "main": 48.2,
+        "auto": 112.9,
+        "main": 46.3,
         "vehicules": {
           "bobber": {
             "auto": 112.8,
@@ -100,6 +108,10 @@
           "cox": {
             "auto": 114.4,
             "main": 54
+          },
+          "hot-rod": {
+            "auto": 112.7,
+            "main": 39.8
           },
           "quatre-quatre": {
             "auto": 113.1,
@@ -118,8 +130,8 @@
     },
     "petichet": {
       "tour1": {
-        "auto": 656,
-        "main": 383,
+        "auto": 655.7,
+        "main": 382.2,
         "vehicules": {
           "bobber": {
             "auto": 654.6,
@@ -136,6 +148,10 @@
           "cox": {
             "auto": 659.4,
             "main": 423.1
+          },
+          "hot-rod": {
+            "auto": 655.3,
+            "main": 326.3
           },
           "quatre-quatre": {
             "auto": 656,
@@ -154,8 +170,8 @@
     },
     "pierre-chatel": {
       "tour1": {
-        "auto": 494.1,
-        "main": 286.1,
+        "auto": 493.4,
+        "main": 284.4,
         "vehicules": {
           "bobber": {
             "auto": 492,
@@ -172,6 +188,10 @@
           "cox": {
             "auto": 498.6,
             "main": 315.7
+          },
+          "hot-rod": {
+            "auto": 492.7,
+            "main": 243.1
           },
           "quatre-quatre": {
             "auto": 494.1,
@@ -190,8 +210,8 @@
     },
     "la-mure": {
       "tour1": {
-        "auto": 133.4,
-        "main": 67.5,
+        "auto": 133,
+        "main": 65.2,
         "vehicules": {
           "bobber": {
             "auto": 132.6,
@@ -208,6 +228,10 @@
           "cox": {
             "auto": 136.1,
             "main": 76.6
+          },
+          "hot-rod": {
+            "auto": 132.6,
+            "main": 55.5
           },
           "quatre-quatre": {
             "auto": 133.4,
@@ -226,8 +250,8 @@
     },
     "grimpe": {
       "tour1": {
-        "auto": 125.2,
-        "main": 88.6,
+        "auto": 123.7,
+        "main": 85.9,
         "vehicules": {
           "bobber": {
             "auto": 122.2,
@@ -244,6 +268,10 @@
           "cox": {
             "auto": 133.8,
             "main": 98
+          },
+          "hot-rod": {
+            "auto": 121.7,
+            "main": 73.6
           },
           "quatre-quatre": {
             "auto": 125.2,
@@ -262,8 +290,8 @@
     },
     "grand-lac": {
       "tour1": {
-        "auto": 141,
-        "main": 85.2,
+        "auto": 140.3,
+        "main": 84.1,
         "vehicules": {
           "bobber": {
             "auto": 139.6,
@@ -280,6 +308,10 @@
           "cox": {
             "auto": 144,
             "main": 95.9
+          },
+          "hot-rod": {
+            "auto": 139.4,
+            "main": 71
           },
           "quatre-quatre": {
             "auto": 141,
@@ -318,6 +350,11 @@
         "sec": 17.96,
         "pluie": 17.99,
         "neige": 17.93
+      },
+      "hot-rod": {
+        "sec": 11.38,
+        "pluie": 12.2,
+        "neige": 18.67
       },
       "quatre-quatre": {
         "sec": 14.77,

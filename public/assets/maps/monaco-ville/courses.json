@@ -10,8 +10,8 @@
   "departs": {
     "fontvieille": {
       "tour1": {
-        "auto": 413,
-        "main": 191.9,
+        "auto": 412.6,
+        "main": 185.5,
         "vehicules": {
           "bobber": {
             "auto": 412.2,
@@ -28,6 +28,10 @@
           "cox": {
             "auto": 417.1,
             "main": 209.9
+          },
+          "hot-rod": {
+            "auto": 411.6,
+            "main": 160.6
           },
           "quatre-quatre": {
             "auto": 413,
@@ -46,8 +50,8 @@
     },
     "port": {
       "tour1": {
-        "auto": 333.8,
-        "main": 150.3,
+        "auto": 333.5,
+        "main": 145.4,
         "vehicules": {
           "bobber": {
             "auto": 333.2,
@@ -64,6 +68,10 @@
           "cox": {
             "auto": 337.5,
             "main": 166.4
+          },
+          "hot-rod": {
+            "auto": 332.8,
+            "main": 126.2
           },
           "quatre-quatre": {
             "auto": 333.8,
@@ -82,8 +90,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 255.6,
-        "main": 112.5,
+        "auto": 255.4,
+        "main": 109.1,
         "vehicules": {
           "bobber": {
             "auto": 255.1,
@@ -100,6 +108,10 @@
           "cox": {
             "auto": 258.6,
             "main": 124.1
+          },
+          "hot-rod": {
+            "auto": 254.6,
+            "main": 95.7
           },
           "quatre-quatre": {
             "auto": 255.6,
@@ -118,8 +130,8 @@
     },
     "casino": {
       "tour1": {
-        "auto": 232.9,
-        "main": 104.3,
+        "auto": 232.8,
+        "main": 101.2,
         "vehicules": {
           "bobber": {
             "auto": 232.6,
@@ -136,6 +148,10 @@
           "cox": {
             "auto": 235.8,
             "main": 115.6
+          },
+          "hot-rod": {
+            "auto": 232.1,
+            "main": 88.5
           },
           "quatre-quatre": {
             "auto": 232.9,
@@ -155,7 +171,7 @@
     "bord-de-mer": {
       "tour1": {
         "auto": 149.9,
-        "main": 66.6,
+        "main": 64.6,
         "vehicules": {
           "bobber": {
             "auto": 149.8,
@@ -172,6 +188,10 @@
           "cox": {
             "auto": 150.5,
             "main": 74.7
+          },
+          "hot-rod": {
+            "auto": 149.8,
+            "main": 55.7
           },
           "quatre-quatre": {
             "auto": 149.9,
@@ -190,8 +210,8 @@
     },
     "rocher-casino": {
       "tour1": {
-        "auto": 148.6,
-        "main": 66.1,
+        "auto": 148.4,
+        "main": 63.9,
         "vehicules": {
           "bobber": {
             "auto": 148.2,
@@ -208,6 +228,10 @@
           "cox": {
             "auto": 150.2,
             "main": 73.4
+          },
+          "hot-rod": {
+            "auto": 148.3,
+            "main": 55.6
           },
           "quatre-quatre": {
             "auto": 148.7,
@@ -226,8 +250,8 @@
     },
     "degringolade": {
       "tour1": {
-        "auto": 109.5,
-        "main": 55.6,
+        "auto": 109.3,
+        "main": 53.2,
         "vehicules": {
           "bobber": {
             "auto": 109.1,
@@ -244,6 +268,10 @@
           "cox": {
             "auto": 112.4,
             "main": 62.5
+          },
+          "hot-rod": {
+            "auto": 108.6,
+            "main": 46.1
           },
           "quatre-quatre": {
             "auto": 109.5,

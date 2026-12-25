@@ -10,8 +10,8 @@
   "departs": {
     "integrale": {
       "tour1": {
-        "auto": 759.4,
-        "main": 406.2,
+        "auto": 758.3,
+        "main": 388,
         "vehicules": {
           "bobber": {
             "auto": 757.2,
@@ -28,6 +28,10 @@
           "cox": {
             "auto": 765.5,
             "main": 451.8
+          },
+          "hot-rod": {
+            "auto": 757.1,
+            "main": 342.3
           },
           "quatre-quatre": {
             "auto": 759.4,
@@ -46,8 +50,8 @@
     },
     "cretes": {
       "tour1": {
-        "auto": 169.5,
-        "main": 93.4,
+        "auto": 169.1,
+        "main": 89,
         "vehicules": {
           "bobber": {
             "auto": 168.8,
@@ -64,6 +68,10 @@
           "cox": {
             "auto": 171.4,
             "main": 105.7
+          },
+          "hot-rod": {
+            "auto": 168.8,
+            "main": 78.7
           },
           "quatre-quatre": {
             "auto": 169.5,
@@ -82,8 +90,8 @@
     },
     "oubliee": {
       "tour1": {
-        "auto": 180.9,
-        "main": 100,
+        "auto": 180.4,
+        "main": 95.3,
         "vehicules": {
           "bobber": {
             "auto": 180,
@@ -100,6 +108,10 @@
           "cox": {
             "auto": 183.4,
             "main": 114.6
+          },
+          "hot-rod": {
+            "auto": 180,
+            "main": 84.6
           },
           "quatre-quatre": {
             "auto": 180.9,
@@ -118,8 +130,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 140.9,
-        "main": 78.8,
+        "auto": 140.6,
+        "main": 74.8,
         "vehicules": {
           "bobber": {
             "auto": 140.2,
@@ -136,6 +148,10 @@
           "cox": {
             "auto": 143.3,
             "main": 87.6
+          },
+          "hot-rod": {
+            "auto": 140.2,
+            "main": 65.6
           },
           "quatre-quatre": {
             "auto": 140.9,
@@ -154,8 +170,8 @@
     },
     "belvedere": {
       "tour1": {
-        "auto": 122.5,
-        "main": 66.8,
+        "auto": 122.2,
+        "main": 63.8,
         "vehicules": {
           "bobber": {
             "auto": 122,
@@ -172,6 +188,10 @@
           "cox": {
             "auto": 124.1,
             "main": 74.2
+          },
+          "hot-rod": {
+            "auto": 122,
+            "main": 55.9
           },
           "quatre-quatre": {
             "auto": 122.5,

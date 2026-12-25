@@ -10,8 +10,8 @@
   "departs": {
     "lac": {
       "tour1": {
-        "auto": 805.4,
-        "main": 475,
+        "auto": 796.5,
+        "main": 455.2,
         "vehicules": {
           "bobber": {
             "auto": 787.5,
@@ -28,6 +28,10 @@
           "cox": {
             "auto": 850.9,
             "main": 535.7
+          },
+          "hot-rod": {
+            "auto": 779.4,
+            "main": 397.8
           },
           "quatre-quatre": {
             "auto": 805.4,
@@ -46,8 +50,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 136.5,
-        "main": 88,
+        "auto": 134.1,
+        "main": 83,
         "vehicules": {
           "bobber": {
             "auto": 131.7,
@@ -64,6 +68,10 @@
           "cox": {
             "auto": 148.5,
             "main": 100.2
+          },
+          "hot-rod": {
+            "auto": 130.1,
+            "main": 72.6
           },
           "quatre-quatre": {
             "auto": 136.5,
@@ -82,8 +90,8 @@
     },
     "lacets": {
       "tour1": {
-        "auto": 151.1,
-        "main": 91.8,
+        "auto": 148.6,
+        "main": 87,
         "vehicules": {
           "bobber": {
             "auto": 146,
@@ -100,6 +108,10 @@
           "cox": {
             "auto": 163.7,
             "main": 104.5
+          },
+          "hot-rod": {
+            "auto": 143.5,
+            "main": 77.2
           },
           "quatre-quatre": {
             "auto": 151.1,
@@ -118,8 +130,8 @@
     },
     "descente": {
       "tour1": {
-        "auto": 669.6,
-        "main": 417.5,
+        "auto": 660.4,
+        "main": 397.4,
         "vehicules": {
           "bobber": {
             "auto": 651.1,
@@ -136,6 +148,10 @@
           "cox": {
             "auto": 716,
             "main": 470.9
+          },
+          "hot-rod": {
+            "auto": 643,
+            "main": 348.2
           },
           "quatre-quatre": {
             "auto": 669.6,
@@ -175,6 +191,11 @@
         "pluie": 17.99,
         "neige": 17.9
       },
+      "hot-rod": {
+        "sec": 11.38,
+        "pluie": 12.18,
+        "neige": 18.64
+      },
       "quatre-quatre": {
         "sec": 14.77,
         "pluie": 14.81,
@@ -211,6 +232,11 @@
         "sec": 33.82,
         "pluie": 33.86,
         "neige": 34.55
+      },
+      "hot-rod": {
+        "sec": 21.72,
+        "pluie": 22.4,
+        "neige": 30.28
       },
       "quatre-quatre": {
         "sec": 29.02,

@@ -10,8 +10,8 @@
   "departs": {
     "boucle": {
       "tour1": {
-        "auto": 369.8,
-        "main": 187.4,
+        "auto": 369.4,
+        "main": 180.3,
         "vehicules": {
           "bobber": {
             "auto": 369,
@@ -29,6 +29,10 @@
             "auto": 373.4,
             "main": 215.3
           },
+          "hot-rod": {
+            "auto": 368.5,
+            "main": 155.7
+          },
           "quatre-quatre": {
             "auto": 369.8,
             "main": 187.4
@@ -44,8 +48,8 @@
         }
       },
       "tours3": {
-        "auto": 1105.1,
-        "main": 550.5,
+        "auto": 1104.1,
+        "main": 531.5,
         "vehicules": {
           "bobber": {
             "auto": 1103.2,
@@ -62,6 +66,10 @@
           "cox": {
             "auto": 1113.6,
             "main": 631
+          },
+          "hot-rod": {
+            "auto": 1101.6,
+            "main": 458.7
           },
           "quatre-quatre": {
             "auto": 1105.1,
@@ -80,8 +88,8 @@
     },
     "place": {
       "tour1": {
-        "auto": 116.4,
-        "main": 62.2,
+        "auto": 116.1,
+        "main": 59.6,
         "vehicules": {
           "bobber": {
             "auto": 115.9,
@@ -98,6 +106,10 @@
           "cox": {
             "auto": 118,
             "main": 70.7
+          },
+          "hot-rod": {
+            "auto": 115.9,
+            "main": 50.7
           },
           "quatre-quatre": {
             "auto": 116.4,
@@ -116,8 +128,8 @@
     },
     "quai": {
       "tour1": {
-        "auto": 164.6,
-        "main": 87.3,
+        "auto": 164.3,
+        "main": 83.6,
         "vehicules": {
           "bobber": {
             "auto": 164,
@@ -134,6 +146,10 @@
           "cox": {
             "auto": 167.3,
             "main": 100.6
+          },
+          "hot-rod": {
+            "auto": 163.6,
+            "main": 71.2
           },
           "quatre-quatre": {
             "auto": 164.6,
@@ -152,8 +168,8 @@
     },
     "jardin": {
       "tour1": {
-        "auto": 133.6,
-        "main": 69.5,
+        "auto": 133.4,
+        "main": 66.7,
         "vehicules": {
           "bobber": {
             "auto": 133.1,
@@ -170,6 +186,10 @@
           "cox": {
             "auto": 135.3,
             "main": 78.6
+          },
+          "hot-rod": {
+            "auto": 133.2,
+            "main": 58.4
           },
           "quatre-quatre": {
             "auto": 133.6,
@@ -188,8 +208,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 159.2,
-        "main": 85.6,
+        "auto": 158.9,
+        "main": 81.6,
         "vehicules": {
           "bobber": {
             "auto": 158.6,
@@ -206,6 +226,10 @@
           "cox": {
             "auto": 162.2,
             "main": 99.7
+          },
+          "hot-rod": {
+            "auto": 158,
+            "main": 70.3
           },
           "quatre-quatre": {
             "auto": 159.2,
@@ -244,6 +268,11 @@
         "sec": 17.94,
         "pluie": 17.97,
         "neige": 17.97
+      },
+      "hot-rod": {
+        "sec": 11.37,
+        "pluie": 12.21,
+        "neige": 18.67
       },
       "quatre-quatre": {
         "sec": 14.75,

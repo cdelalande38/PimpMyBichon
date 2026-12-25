@@ -5,8 +5,8 @@
   "departs": {
     "fontvieille": {
       "sec": {
-        "or": 52860,
-        "bronze": 15850,
+        "or": 55120,
+        "bronze": 16530,
         "vehicules": {
           "bobber": {
             "or": 39090,
@@ -24,6 +24,10 @@
             "or": 32820,
             "bronze": 9840
           },
+          "hot-rod": {
+            "or": 80620,
+            "bronze": 24180
+          },
           "quatre-quatre": {
             "or": 59700,
             "bronze": 17910
@@ -39,8 +43,8 @@
         }
       },
       "pluie": {
-        "or": 58740,
-        "bronze": 17620,
+        "or": 60040,
+        "bronze": 18010,
         "vehicules": {
           "bobber": {
             "or": 38350,
@@ -58,6 +62,10 @@
             "or": 46490,
             "bronze": 13940
           },
+          "hot-rod": {
+            "or": 83650,
+            "bronze": 25090
+          },
           "quatre-quatre": {
             "or": 61330,
             "bronze": 18390
@@ -73,8 +81,8 @@
         }
       },
       "neige": {
-        "or": 52540,
-        "bronze": 15760,
+        "or": 55780,
+        "bronze": 16730,
         "vehicules": {
           "bobber": {
             "or": 31710,
@@ -91,6 +99,10 @@
           "cox": {
             "or": 59010,
             "bronze": 17700
+          },
+          "hot-rod": {
+            "or": 64740,
+            "bronze": 19420
           },
           "quatre-quatre": {
             "or": 52540,
@@ -109,8 +121,8 @@
     },
     "port": {
       "sec": {
-        "or": 41270,
-        "bronze": 12380,
+        "or": 43270,
+        "bronze": 12980,
         "vehicules": {
           "bobber": {
             "or": 29720,
@@ -128,6 +140,10 @@
             "or": 25670,
             "bronze": 7700
           },
+          "hot-rod": {
+            "or": 60890,
+            "bronze": 18260
+          },
           "quatre-quatre": {
             "or": 45710,
             "bronze": 13710
@@ -143,8 +159,8 @@
         }
       },
       "pluie": {
-        "or": 45240,
-        "bronze": 13570,
+        "or": 46660,
+        "bronze": 14000,
         "vehicules": {
           "bobber": {
             "or": 29940,
@@ -162,6 +178,10 @@
             "or": 36060,
             "bronze": 10810
           },
+          "hot-rod": {
+            "or": 63970,
+            "bronze": 19190
+          },
           "quatre-quatre": {
             "or": 48080,
             "bronze": 14420
@@ -177,8 +197,8 @@
         }
       },
       "neige": {
-        "or": 43410,
-        "bronze": 13020,
+        "or": 44930,
+        "bronze": 13480,
         "vehicules": {
           "bobber": {
             "or": 25850,
@@ -195,6 +215,10 @@
           "cox": {
             "or": 46630,
             "bronze": 13980
+          },
+          "hot-rod": {
+            "or": 50290,
+            "bronze": 15080
           },
           "quatre-quatre": {
             "or": 43410,
@@ -213,8 +237,8 @@
     },
     "drift": {
       "sec": {
-        "or": 31250,
-        "bronze": 9370,
+        "or": 32370,
+        "bronze": 9710,
         "vehicules": {
           "bobber": {
             "or": 22130,
@@ -232,6 +256,10 @@
             "or": 19080,
             "bronze": 5720
           },
+          "hot-rod": {
+            "or": 45500,
+            "bronze": 13650
+          },
           "quatre-quatre": {
             "or": 33490,
             "bronze": 10040
@@ -247,8 +275,8 @@
         }
       },
       "pluie": {
-        "or": 32600,
-        "bronze": 9780,
+        "or": 33550,
+        "bronze": 10060,
         "vehicules": {
           "bobber": {
             "or": 22060,
@@ -266,6 +294,10 @@
             "or": 27300,
             "bronze": 8190
           },
+          "hot-rod": {
+            "or": 46410,
+            "bronze": 13920
+          },
           "quatre-quatre": {
             "or": 34490,
             "bronze": 10340
@@ -281,8 +313,8 @@
         }
       },
       "neige": {
-        "or": 30220,
-        "bronze": 9060,
+        "or": 32200,
+        "bronze": 9660,
         "vehicules": {
           "bobber": {
             "or": 17550,
@@ -299,6 +331,10 @@
           "cox": {
             "or": 35290,
             "bronze": 10580
+          },
+          "hot-rod": {
+            "or": 36090,
+            "bronze": 10820
           },
           "quatre-quatre": {
             "or": 30220,
@@ -317,8 +353,8 @@
     },
     "casino": {
       "sec": {
-        "or": 27150,
-        "bronze": 8140,
+        "or": 28240,
+        "bronze": 8470,
         "vehicules": {
           "bobber": {
             "or": 19040,
@@ -336,6 +372,10 @@
             "or": 17080,
             "bronze": 5120
           },
+          "hot-rod": {
+            "or": 38970,
+            "bronze": 11690
+          },
           "quatre-quatre": {
             "or": 30070,
             "bronze": 9020
@@ -351,8 +391,8 @@
         }
       },
       "pluie": {
-        "or": 28630,
-        "bronze": 8580,
+        "or": 29170,
+        "bronze": 8750,
         "vehicules": {
           "bobber": {
             "or": 18860,
@@ -370,6 +410,10 @@
             "or": 23330,
             "bronze": 6990
           },
+          "hot-rod": {
+            "or": 40350,
+            "bronze": 12100
+          },
           "quatre-quatre": {
             "or": 29710,
             "bronze": 8910
@@ -385,8 +429,8 @@
         }
       },
       "neige": {
-        "or": 24890,
-        "bronze": 7460,
+        "or": 27160,
+        "bronze": 8140,
         "vehicules": {
           "bobber": {
             "or": 15320,
@@ -403,6 +447,10 @@
           "cox": {
             "or": 29420,
             "bronze": 8820
+          },
+          "hot-rod": {
+            "or": 30610,
+            "bronze": 9180
           },
           "quatre-quatre": {
             "or": 24890,
@@ -421,8 +469,8 @@
     },
     "bord-de-mer": {
       "sec": {
-        "or": 16380,
-        "bronze": 4910,
+        "or": 16430,
+        "bronze": 4930,
         "vehicules": {
           "bobber": {
             "or": 12070,
@@ -440,6 +488,10 @@
             "or": 10600,
             "bronze": 3180
           },
+          "hot-rod": {
+            "or": 25640,
+            "bronze": 7690
+          },
           "quatre-quatre": {
             "or": 18330,
             "bronze": 5490
@@ -455,8 +507,8 @@
         }
       },
       "pluie": {
-        "or": 18120,
-        "bronze": 5430,
+        "or": 19080,
+        "bronze": 5720,
         "vehicules": {
           "bobber": {
             "or": 12650,
@@ -474,6 +526,10 @@
             "or": 14210,
             "bronze": 4260
           },
+          "hot-rod": {
+            "or": 26560,
+            "bronze": 7960
+          },
           "quatre-quatre": {
             "or": 20030,
             "bronze": 6000
@@ -489,8 +545,8 @@
         }
       },
       "neige": {
-        "or": 18760,
-        "bronze": 5620,
+        "or": 18880,
+        "bronze": 5660,
         "vehicules": {
           "bobber": {
             "or": 10240,
@@ -507,6 +563,10 @@
           "cox": {
             "or": 19000,
             "bronze": 5700
+          },
+          "hot-rod": {
+            "or": 20170,
+            "bronze": 6050
           },
           "quatre-quatre": {
             "or": 21020,
@@ -525,8 +585,8 @@
     },
     "rocher-casino": {
       "sec": {
-        "or": 20240,
-        "bronze": 6070,
+        "or": 21330,
+        "bronze": 6400,
         "vehicules": {
           "bobber": {
             "or": 15080,
@@ -544,6 +604,10 @@
             "or": 12140,
             "bronze": 3640
           },
+          "hot-rod": {
+            "or": 31310,
+            "bronze": 9390
+          },
           "quatre-quatre": {
             "or": 24630,
             "bronze": 7380
@@ -559,8 +623,8 @@
         }
       },
       "pluie": {
-        "or": 23930,
-        "bronze": 7170,
+        "or": 25230,
+        "bronze": 7560,
         "vehicules": {
           "bobber": {
             "or": 15380,
@@ -578,6 +642,10 @@
             "or": 18180,
             "bronze": 5450
           },
+          "hot-rod": {
+            "or": 33490,
+            "bronze": 10040
+          },
           "quatre-quatre": {
             "or": 26530,
             "bronze": 7950
@@ -593,8 +661,8 @@
         }
       },
       "neige": {
-        "or": 21650,
-        "bronze": 6490,
+        "or": 23270,
+        "bronze": 6980,
         "vehicules": {
           "bobber": {
             "or": 14780,
@@ -611,6 +679,10 @@
           "cox": {
             "or": 24880,
             "bronze": 7460
+          },
+          "hot-rod": {
+            "or": 29670,
+            "bronze": 8900
           },
           "quatre-quatre": {
             "or": 21650,
@@ -629,8 +701,8 @@
     },
     "degringolade": {
       "sec": {
-        "or": 11310,
-        "bronze": 3390,
+        "or": 11720,
+        "bronze": 3470,
         "vehicules": {
           "bobber": {
             "or": 6870,
@@ -648,6 +720,10 @@
             "or": 7240,
             "bronze": 2170
           },
+          "hot-rod": {
+            "or": 14010,
+            "bronze": 3550
+          },
           "quatre-quatre": {
             "or": 12130,
             "bronze": 3630
@@ -663,8 +739,8 @@
         }
       },
       "pluie": {
-        "or": 11000,
-        "bronze": 3300,
+        "or": 11060,
+        "bronze": 3180,
         "vehicules": {
           "bobber": {
             "or": 6400,
@@ -682,6 +758,10 @@
             "or": 9630,
             "bronze": 2880
           },
+          "hot-rod": {
+            "or": 14650,
+            "bronze": 3050
+          },
           "quatre-quatre": {
             "or": 11110,
             "bronze": 3330
@@ -697,8 +777,8 @@
         }
       },
       "neige": {
-        "or": 5870,
-        "bronze": 1760,
+        "or": 8220,
+        "bronze": 2070,
         "vehicules": {
           "bobber": {
             "or": 5240,
@@ -715,6 +795,10 @@
           "cox": {
             "or": 10570,
             "bronze": 2940
+          },
+          "hot-rod": {
+            "or": 10910,
+            "bronze": 3110
           },
           "quatre-quatre": {
             "or": 5420,
