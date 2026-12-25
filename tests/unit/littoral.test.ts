@@ -60,7 +60,8 @@ describe('front de mer', () => {
 
   it('aligne la promenade sur le profil de la rue et garde les coques au niveau de la mer', () => {
     const carte = JSON.parse(readFileSync('assets-src/maps/monaco-ville/carte.json', 'utf8')) as { promenade: Omit<Promenade, 'origine'> };
-    const plan: Promenade = { ...carte.promenade, origine: [515.29,-1.14,-705.79] };
+    // Les bateaux de cette carte viennent de « bateaux » (tools/maps/bateaux.mjs) : ceux de la promenade sont donnés ici.
+    const plan: Promenade = { ...carte.promenade, port: { ...carte.promenade.port!, voiliers: [[1187,94],[1218,137]] }, origine: [515.29,-1.14,-705.79] };
     const chunk = { from: 990, to: 1300, origin: plan.origine };
     const profil = (y: number) => ({ step: 2, rail: Array.from({length: 1950}, (_,i) => i%3 === 1 ? y : 0) });
     const arbres: [number,number][] = [[1166,9.5],[1183,8.5],[1197,8.4],[1239,8.4],[1252,9.7],[1264,10.2]];

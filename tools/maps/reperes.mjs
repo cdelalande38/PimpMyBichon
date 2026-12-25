@@ -192,7 +192,7 @@ export function tourAjouree(m, f, P, y0, o) {
  * Construit les repères d'une carte : un objet par repère, et l'emprise des bâtiments qu'ils remplacent.
  * @param {any[]} liste carte.json, « reperes »
  * @param {any} donnees reperes.json (null : aucun volume d'OpenStreetMap)
- * @param {{ versCarte: (lon: number, lat: number) => number[], projete: (e: number, n: number) => number[], sol: (x: number, z: number) => number, batiments: number[][][] }} ctx
+ * @param {{ versCarte: (lon: number, lat: number) => number[], projete: (e: number, n: number) => number[], sol: (x: number, z: number) => number, batiments: number[][][], zero?: number }} ctx zero : altitude de l'origine de la carte
  */
 export function construireReperes(liste, donnees, ctx) {
   /** @type {Array<{ nom: string, role: 'pierre' | 'treillis', maille: Volumes, portee: number }>} */
@@ -204,7 +204,8 @@ export function construireReperes(liste, donnees, ctx) {
     const f = new Volumes();
     m.lumiere = o.lumiere ?? 5;
     const [cx = 0, cz = 0] = ctx.versCarte(o.lon, o.lat);
-    const y0 = ctx.sol(cx, cz) + (o.releve ?? 0);
+    // `altitude` : niveau absolu, m au-dessus de la mer, là où le relief de la carte est trop grossier.
+    const y0 = o.altitude === undefined ? ctx.sol(cx, cz) + (o.releve ?? 0) : o.altitude - (ctx.zero ?? 0);
     const w = ((o.axe ?? 0) * Math.PI) / 180;
     const [c, s] = [Math.cos(w), Math.sin(w)];
     const P = (/** @type {number} */ u, /** @type {number} */ v) => [cx + u * c - v * s, cz + u * s + v * c];
@@ -298,7 +299,9 @@ export function construireReperes(liste, donnees, ctx) {
         const [x = 0, z = 0] = ctx.versCarte(v.bati[0], v.bati[1]);
         const an = ctx.batiments.find((q) => dansPolygone(x, z, [q]));
         if (!an) throw new Error(`repère « ${o.id} » : aucun bâtiment sous ${v.bati.join(', ')}`);
-        poser(contour(an, v.tolerance ?? 0.6), v);
+        // `retrait` : chaque sommet rentré vers le centre, m, là où la route élargie mord l'emprise.
+        const [mx = 0, mz = 0] = centre(an);
+        poser(contour(an.map(([px = 0, pz = 0]) => [px + ((mx - px) / Math.hypot(mx - px, mz - pz)) * (v.retrait ?? 0), pz + ((mz - pz) / Math.hypot(mx - px, mz - pz)) * (v.retrait ?? 0)]), v.tolerance ?? 0.6), v);
       }
     }
     if (o.tour) {

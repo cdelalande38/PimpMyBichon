@@ -6,6 +6,7 @@
 
 import { hasard } from './geom2d.mjs';
 import { Pinceau, STYLES } from './neons.mjs';
+import { VIBREUR } from './vibreurs.mjs';
 
 /**
  * @typedef {{ s: number, cote: string, longueur: number, rangs: number, ecart: number, toit?: boolean }} Tribune milieu, longueur le long de la piste, écart après la glissière (m)
@@ -14,9 +15,9 @@ import { Pinceau, STYLES } from './neons.mjs';
  * @typedef {{ tribunes?: Tribune[], stands?: Stands, depart?: number, passerelles?: number[], campements?: Campement[], eclaires?: number[][], foret?: number[][] }} Decor `foret` : abscisses [de, a] bordées d'une lisière au second plan
  * @typedef {{ x: number, z: number, ux: number, uz: number, ox: number, oz: number, c: number, y: number, s: number, demi: number }} Repere point au bord de la glissière, marche (u), dehors (o), sol de la piste, `demi` : distance à l'axe
  * @typedef {{ conf: Decor, virages: import('./vibreurs.mjs').Virage[], sw: number[], longueur: number, boucle: boolean, pas: number,
- *   rail: (s: number) => import('./neons.mjs').PointRail, maille: (c: number) => import('./maillage.mjs').Assembleur, sol: (x: number, z: number) => number, libre: (x: number, z: number, marge: number) => boolean,
+ *   rue?: boolean, hors?: (k: number) => boolean, rail: (s: number) => import('./neons.mjs').PointRail, maille: (c: number) => import('./maillage.mjs').Assembleur, sol: (x: number, z: number) => number, libre: (x: number, z: number, marge: number) => boolean,
  *   lampe: (c: number, x: number, y: number, z: number, echelle: number, cap: number) => void, foule: (c: number, x: number, y: number, z: number, cap: number) => void,
- *   lueur: (c: number, x: number, y: number, z: number, teinte: number[]) => void }} Chantier
+ *   lueur: (c: number, x: number, y: number, z: number, teinte: number[]) => void }} Chantier `rue` : circuit en ville (carte.json, « course ») : tout reste derrière la glissière du trottoir, sans mât ni poste ; `hors` : station sans décor (tunnel)
  */
 
 const BETON = [150, 150, 148];
@@ -277,8 +278,9 @@ export function poserCircuit(ch) {
   const marquer = (/** @type {Uint8Array[]} */ m, /** @type {number} */ cote, /** @type {number} */ de, /** @type {number} */ a) => {
     for (let s = de; s <= a; s += pas) /** @type {Uint8Array} */ (m[cote > 0 ? 1 : 0])[Math.min(NS - 1, Math.round(tour0(s) / pas))] = 1;
   };
+  const rue = ch.rue === true;
   for (const v of virages) {
-    if (v.rayon >= 130) continue;
+    if (v.rayon >= (rue ? 60 : 130)) continue;
     marquer(pneus, -v.cote, v.de - 4, v.a + 34);
     marquer(grille, -v.cote, v.de - 24, v.a + 54);
   }
@@ -287,10 +289,15 @@ export function poserCircuit(ch) {
   // --- Le long de la piste : pneus, grillages et bandes de motifs.
   const place = [0, 1].map((c) => sw.map((w, k) => w - GLISSIERE - (pneus[c]?.[k] ? PNEUS : 0)));
   const dansStands = (/** @type {number} */ s, /** @type {number} */ cote) => Boolean(conf.stands && sens(conf.stands.cote) === cote && s > conf.stands.de - 30 && s < conf.stands.a + 30);
-  const saut = 3;
+  const saut = rue ? 1 : 3;
+  // En rue, la glissière borde le trottoir : grillage, pneus et bandes sont derrière elle.
+  const [wPneus, wGrille, wBande, wDos] = rue ? [-0.12, 0.09, 0.02, 0.08] : [-GLISSIERE - PNEUS, 0.3, 0.12, 0.2];
   for (const cote of [-1, 1])
     for (let k = 0; k + saut < NS; k += saut) {
+      if (ch.hors?.(k) || ch.hors?.(k + saut)) continue;
       const [a, b] = [bord(k * pas, cote), bord((k + saut) * pas, cote)];
+      // Corde d'une épingle : le bord se replie sur lui-même, rien n'y tient.
+      if (rue && Math.hypot(b.x - a.x, b.z - a.z) < 1.2) continue;
       const p = new Pinceau(ch.maille(a.c));
       const c = cote > 0 ? 1 : 0;
       const plein = (/** @type {Uint8Array[]} */ m) => Boolean(m[c]?.[k] && m[c]?.[k + saut]);
@@ -300,28 +307,53 @@ export function poserCircuit(ch) {
       const mur = (/** @type {number} */ w, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number[]} */ teinte, /** @type {number} */ style, variante = 0, envers = false) =>
         face(p, [A(a, w, y0), A(b, w, y0), A(b, w, y1), A(a, w, y1)], envers ? [a.ox, 0, a.oz] : [-a.ox, 0, -a.oz], [u0, 0, u0 + L, y1 - y0], teinte, style, variante);
       if (plein(pneus)) {
-        const w = -GLISSIERE - PNEUS;
+        const w = wPneus;
         mur(w, -0.05, 1.02, [206, 32, 34], STYLES.pneus);
         face(p, [A(a, w, 1.02), A(b, w, 1.02), A(b, w + PNEUS, 1.02), A(a, w + PNEUS, 1.02)], [0, 1, 0], [u0, 0, u0 + L, PNEUS], [206, 32, 34], STYLES.pneus, 1);
       }
       if (plein(grille) && !dansStands(k * pas, cote)) {
-        mur(0.3, 0, 3.4, [150, 156, 162], STYLES.grillage);
-        mur(0.3, 0, 3.4, [150, 156, 162], STYLES.grillage, 0, true);
+        mur(wGrille, 0, 3.4, [150, 156, 162], STYLES.grillage);
+        mur(wGrille, 0, 3.4, [150, 156, 162], STYLES.grillage, 0, true);
       }
       // Bandes : un pan de 48 m sur deux environ, une couleur et un motif par pan.
       const pan = Math.floor((k * pas) / 48);
-      if (hasard(pan, 7 * cote) < (plein(grille) ? 0.85 : 0.3) && !dansStands(k * pas, cote)) {
+      if (hasard(pan, 7 * cote) < (plein(grille) ? (rue ? 0.5 : 0.85) : rue ? 0 : 0.3) && !dansStands(k * pas, cote)) {
         const teinte = TEINTES[Math.floor(hasard(pan, 11 * cote) * TEINTES.length)] ?? BETON;
-        mur(0.12, 0.05, 1.62, teinte, STYLES.bande, Math.floor(hasard(pan, 13 * cote) * 4));
-        mur(0.2, 0, 1.62, [92, 96, 98], STYLES.mat, 1, true);
+        mur(wBande, 0.05, 1.62, teinte, STYLES.bande, Math.floor(hasard(pan, 13 * cote) * 4));
+        mur(wDos, 0, 1.62, [92, 96, 98], STYLES.mat, 1, true);
       }
+    }
+  // --- Vibreurs d'un circuit en ville : une bande rouge et blanche peinte au bord du trottoir, à la corde puis à la sortie.
+  if (rue)
+    for (const v of virages) {
+      if (v.rayon >= 90) continue;
+      for (const [cote, de, a] of [[v.cote, v.de - 4, v.a + 4], [-v.cote, v.a - 6, v.a + 22]])
+        // Travée par travée du trottoir : la bande en suit exactement le dessus. Deux couleurs, un bloc de 1,3 m environ.
+        for (let k = Math.floor((de ?? 0) / pas); k * pas < (a ?? 0); k += 1) {
+          const [r, t] = [bord(k * pas, cote ?? 1), bord((k + 1) * pas, cote ?? 1)];
+          const [i, j] = [k, k + 1].map((q) => Math.min(NS - 1, Math.round(tour0(q * pas) / pas)));
+          if (ch.hors?.(i ?? 0) || ch.hors?.(j ?? 0)) continue;
+          const V = (/** @type {number} */ f, /** @type {number} */ e, /** @type {number} */ y) => {
+            const [A, B] = [[r, i], [t, j]].map(([q, n]) => {
+              const b = /** @type {Repere} */ (q);
+              const w = e - (sw[Number(n)] ?? 2.2);
+              return [b.x + b.ox * w, b.y + y, b.z + b.oz * w];
+            });
+            return [0, 1, 2].map((c) => (A?.[c] ?? 0) * (1 - f) + (B?.[c] ?? 0) * f);
+          };
+          const n = Math.max(1, Math.round(pas / 1.3));
+          for (let m = 0; m < n; m += 1) {
+            const [f, g] = [m / n, (m + 1) / n];
+            face(new Pinceau(ch.maille(r.c)), [V(f, 0.03, 0.02), V(g, 0.03, 0.02), V(g, 0.6, VIBREUR), V(f, 0.6, VIBREUR)], [0, 1, 0], RIEN, (k * n + m) % 2 ? [226, 224, 216] : [196, 26, 28], STYLES.mat);
+          }
+        }
     }
   // --- Panneaux de distance avant les gros freinages : trois barres, deux, une.
   let panneaux = 0;
   virages.forEach((v, k) => {
     const avant = virages[k - 1] ?? virages[virages.length - 1];
     const droit = avant && avant !== v ? tour0(v.de - avant.a) : longueur;
-    if (v.rayon > 80 || droit < 110) return;
+    if (rue || v.rayon > 80 || droit < 110) return;
     for (const n of [3, 2, 1]) {
       if (n * 50 > droit - 10) continue;
       for (const cote of [-1, 1]) {
@@ -338,7 +370,7 @@ export function poserCircuit(ch) {
   // --- Éclairage : mâts au dehors des virages, puis des deux côtés des zones éclairées.
   /** @type {Array<[number, number]>} */
   const mats = [];
-  for (const v of virages) if (v.rayon < 200) for (let s = v.de - 26; s < v.a + 34; s += 34) mats.push([s, -v.cote]);
+  if (!rue) for (const v of virages) if (v.rayon < 200) for (let s = v.de - 26; s < v.a + 34; s += 34) mats.push([s, -v.cote]);
   for (const [de = 0, a = 0] of conf.eclaires ?? []) for (let s = de, k = 0; s <= a; s += 30, k += 1) mats.push([s, k % 2 ? 1 : -1]);
   /** @type {number[][]} */
   const poses = [];
@@ -350,7 +382,7 @@ export function poserCircuit(ch) {
     ch.lampe(r.c, x, Math.min(ch.sol(x, z), r.y), z, 1.5, Math.atan2(-r.ox, -r.oz));
   }
   // --- Postes de surveillance à l'entrée des virages : cabine et panneau lumineux.
-  virages.forEach((v, k) => {
+  if (!rue) virages.forEach((v, k) => {
     const r = bord(v.de - 16, -v.cote);
     const p = new Pinceau(ch.maille(r.c));
     const { boite, dalle } = atelier(p, r);

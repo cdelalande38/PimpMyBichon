@@ -110,13 +110,18 @@ export const DECO_BRANCHES = /* glsl */ `
 `;
 
 /**
- * La nuit, un enduit clair au ras des phares ou sous un lampadaire garde sa teinte et son dessin : la lumière reçue se
- * comprime avant le blanc. La lumière propre (néons, vitrines) n'y perd rien, et le jour rien ne change.
+ * La nuit, une façade claire au ras des phares ou sous un lampadaire garde sa teinte et son dessin : la lumière reçue se
+ * comprime avant le blanc, plus tôt sur les enduits pastel (PMB_DECO). La lumière propre (néons, vitrines) n'y perd rien, et le jour rien ne change.
  */
-export const DECO_LUMIERE = /* glsl */ `
+export const PIERRE_LUMIERE = /* glsl */ `
+  #ifdef PMB_DECO
+  const float seuilNuit = 0.26;
+  #else
+  const float seuilNuit = 0.5;
+  #endif
   vec3 recue = outgoingLight - totalEmissiveRadiance;
   float picD = max( max( recue.r, recue.g ), recue.b );
-  float seuilD = mix( 0.26, PMB_GLARE_MAX, pmbJour );
+  float seuilD = mix( seuilNuit, PMB_GLARE_MAX, pmbJour );
   float tropD = max( 0.0, picD - seuilD );
   outgoingLight = totalEmissiveRadiance + recue * ( seuilD + tropD / ( 1.0 + 2.6 * tropD ) ) / ( seuilD + tropD );
 `;

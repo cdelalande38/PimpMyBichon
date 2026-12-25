@@ -540,7 +540,7 @@ vue des captures). Aucun identifiant de carte dans le code.
   - Styles de pierre `vitrage` (tour de verre, filets qui montent d'étage en étage)
     et `marbre` (gothique blanc, projecteurs blancs ; une teinte sans bleu en fait une verrière d'ogive, largeur en
     dixièmes et hauteur en cinquièmes de mètre) : `src/drive/scene/tours.ts`.
-  - `modeles.virage: "rares"` : peu de chevrons, sans glissière. Une tour de rempart à `tente: 0`, sans `etages`, s'arrête à ses créneaux.
+  - `modeles.virage: "rares"` : peu de chevrons, sans glissière, aucun qui montre son dos à sa route au fond d'une épingle. Une tour de rempart à `tente: 0`, sans `etages`, s'arrête à ses créneaux.
   - `nivellement` ne va pas avec `fabrication.lisserRelief` : le relief lissé est lu avant le nivellement et l'annule.
 - **Vieille ville du sud** (s'ajoute à la ville à fleuve) :
   - `facades: "ocre"` : enduits de couleur, persiennes de bois, toits de tuiles ; une église garde une coupole, et les
@@ -583,6 +583,23 @@ vue des captures). Aucun identifiant de carte dans le code.
     manquent ; ranger chaque réponse dans `brut/reperes/<repère>.json`, puis relancer sans l'option :
     `reperes.json` (versionné) en garde les volumes, sans aucun nom.
   - N'y mets ni œuvre d'architecte encore protégée, ni éclairage d'auteur.
+- **Ville en gradins sur la mer** (s'ajoute à la ville à fleuve ; modèle : `assets-src/maps/monaco-ville/carte.json`) :
+  - `fabrication.gradins: true` : de part et d'autre de la route, le terrain monte et descend par paliers plats tenus par des murs
+    (moellons, enduit, arcades, bougainvilliers), avec une balustrade au bord du vide (`tools/maps/soutenements.mjs`). Les
+    paliers hauts sont de niveau par tronçons de 14 m ; entre deux lacets, un mur ferme le dénivelé. Un virage
+    trop serré pour un mur garde son talus ; au-dessus d'un tunnel, le terrain garde sa pente.
+    Avec `sol: "pave"`, seul le sol peu pentu (moins de 9 %) est pavé, relief lointain compris : les versants restent verts.
+    `fabrication.combler: true` va avec (jours entre deux bandes de terrain).
+  - `facades: "riviera"` : façades Belle Époque crème, ocre, rose et jaune, toits plats à balustrade ; au-dessus de 25 m, tours à
+    loggias et garde-corps de verre sur un socle de deux niveaux à vitrines (`src/drive/scene/riviera.ts`).
+  - `quais.recul` (m) : distance de l'eau où se lit le niveau du quai (à la place de 44 m), quand la ville monte tout de suite ;
+    `quais.bittes: true` : bittes d'amarrage. `quais.surface` range la mer parmi les plans d'eau à miroir.
+  - `bateaux` : lignes d'amarrage (`de`, `a` en longitude et latitude, `pas`, `taille`, `genres` : `voilier`, `vedette`, `yacht`,
+    `cotes`), hors de la terre et des pontons (`tools/maps/bateaux.mjs`).
+  - `reperes` : `altitude` (m, celle de la donnée) pose un repère à une hauteur absolue ; un volume `bati` accepte `retrait` (m).
+  - `course` (`depart`, `passerelles`, `tribunes`, `stands`, comme `piste`), avec `"modeles": { "bord": "course" }` : tribunes,
+    grillages, pneus et vibreurs peints d'un circuit en ville. Tout ce qui est dur reste derrière la glissière du trottoir : la
+    route, sa largeur et ses `bords` ne changent pas.
 - **Route de l'océan** (tout est facultatif ; `tools/maps/houle.mjs`, `tools/maps/bungalows.mjs`, `src/drive/scene/houle.ts`,
   `src/drive/scene/cotier.ts`) : une carte sans `mer.houle` garde sa mer et son terrain, à l'octet près.
   - `mer` (celui de `carte.json`, à la place de `true`) : `houle: true` (l'eau porte sa distance au rivage : rouleaux, écume et eau claire ;

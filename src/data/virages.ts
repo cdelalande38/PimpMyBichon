@@ -47,6 +47,8 @@ export const REGLAGES_VIRAGES = {
     retrait: 0.35,
     /** Là où l'on peut mordre le trottoir : distance entre la place libre et le pied (demi-panneau de 0,55 m compris, m). */
     retraitLibre: 0.62,
+    /** Au fond d'une épingle, un panneau montre son dos à sa propre route : pas posé quand le cosinus de sa face avec elle passe sous ce seuil (absent : toujours posé). */
+    dos: undefined as number | undefined,
     /** Les panneaux posés (au plus) : borne la mémoire et le dessin. */
     max: 520,
     /** Portée de pose autour du véhicule : devant (m) et derrière (m). */

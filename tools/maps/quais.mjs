@@ -41,8 +41,8 @@ const glisser = (c, ferme, r, f) =>
 /**
  * @param {Array<{ y: number, anneaux: number[][][] }>} fleuve plans d'eau du fleuve (contour, puis îles)
  * @param {(x: number, z: number) => number} terrainNu
- * @param {{ berge?: number, parapet?: number, mur?: { teinte: string, lumiere: number }, libre?: (x: number, z: number) => number }} [o] berge : hauteur de la berge
- *   basse au-dessus de l'eau ; parapet : sa hauteur ; mur : mur haut de brique sur un pied de pierre, et sa lumière (0 à 7) ; libre : distance à l'emprise de la route (négative dedans)
+ * @param {{ berge?: number, parapet?: number, mur?: { teinte: string, lumiere: number }, recul?: number, libre?: (x: number, z: number) => number }} [o] berge : hauteur de la berge
+ *   basse au-dessus de l'eau ; parapet : sa hauteur ; mur : mur haut de brique sur un pied de pierre, et sa lumière (0 à 7) ; recul : le niveau du quai se lit à cette distance de l'eau, m (PORTEE_MUR d'office) ; libre : distance à l'emprise de la route (négative dedans)
  */
 export function preparerQuais(fleuve, terrainNu, o = {}) {
   const libre = o.libre ?? (() => Infinity);
@@ -113,9 +113,10 @@ export function preparerQuais(fleuve, terrainNu, o = {}) {
       /** @param {number} d */
       const h = (d) => terrainNu(r.x + r.nx * d, r.z + r.nz * d);
       // Terre étroite (pointe d'une île) : pas plus de deux cinquièmes de sa largeur pour chaque berge.
-      let fond = PORTEE_MUR + 12;
+      const portee = o.recul ?? PORTEE_MUR;
+      let fond = portee + 12;
       for (let d = 4; d < fond; d += 2) if (eau(r.x + r.nx * d, r.z + r.nz * d)) fond = d;
-      const loin = Math.min(PORTEE_MUR, fond * 0.5);
+      const loin = Math.min(portee, fond * 0.5);
       r.haut = Math.max(berge, mediane([0.7, 0.8, 0.9, 1].map((k) => h(loin * k))));
       if (r.haut - berge < 1.6) continue;
       const seuil = mix(berge, r.haut, 0.55);

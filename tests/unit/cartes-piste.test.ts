@@ -74,6 +74,35 @@ describe('piste fermée', () => {
     expect(dessus).toBeGreaterThan(0);
   });
 
+  it('en ville, ne pose rien de dur sur le trottoir : pneus et grillage derrière la glissière, vibreur peint au bord', () => {
+    const maille = new Assembleur();
+    const sw = stations.map(() => 2.2);
+    poserCircuit({
+      conf: { tribunes: [{ s: 80, cote: 'gauche', longueur: 44, rangs: 8, ecart: 2 }], passerelles: [150] },
+      virages: [{ de: 200, a: 290, cote: 1, rayon: 50 }], sw, rue: true, hors: (i: number) => i * 2 > 320, longueur, boucle: false, pas: 2,
+      rail: (s: number) => {
+        const i = Math.max(1, Math.min(rail.length - 2, Math.round(s)));
+        const [a = [], p = [], b = []] = [rail[i - 1], rail[i], rail[i + 1]];
+        const l = Math.hypot((b[0] ?? 0) - (a[0] ?? 0), (b[2] ?? 0) - (a[2] ?? 0));
+        return { i, s, c: 0, x: p[0] ?? 0, y: 0, z: p[2] ?? 0, tx: ((b[0] ?? 0) - (a[0] ?? 0)) / l, tz: ((b[2] ?? 0) - (a[2] ?? 0)) / l, e: 6.7, ye: 0.14 };
+      },
+      maille: () => maille, sol: () => 0, libre: () => true, lampe: () => { throw new Error('mât'); }, foule: () => {}, lueur: () => {},
+    });
+    let vibreurs = 0;
+    for (let i = 0; i < maille.pos.length; i += 3) {
+      const [x = 0, y = 0, z = 0] = maille.pos.slice(i, i + 3);
+      const ecart = Math.min(...rail.map((p) => Math.hypot((p[0] ?? 0) - x, (p[2] ?? 0) - z)));
+      if (ecart > 6.4 || y > GABARIT) continue;
+      // Sur le trottoir (de 4,5 à 6,4 m de l'axe) : la seule bande peinte, trop basse pour arrêter une roue.
+      expect(ecart).toBeGreaterThan(4.45);
+      expect(y).toBeLessThan(0.14 + VIBREUR + 0.001);
+      vibreurs += 1;
+    }
+    expect(vibreurs).toBeGreaterThan(20);
+    // Station dans un tunnel (« hors ») : aucun grillage ni pneu.
+    expect(Math.max(...maille.pos.filter((_, i) => i % 3 === 2))).toBeLessThan(150);
+  });
+
   it('peint les places de la grille d’un côté puis de l’autre, dans la chaussée', () => {
     const places = [1, 2].map((rang) => {
       const us: number[] = [];

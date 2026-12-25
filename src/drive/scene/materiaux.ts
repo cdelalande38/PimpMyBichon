@@ -40,7 +40,7 @@ import {
 } from 'three';
 import { CLIMATS } from '../../data/climats.ts';
 import type { MapMaterialRole, MapRoute } from '../../data/mapTypes.ts';
-import { DECO_LUMIERE, PALMES_NUIT } from './deco.ts';
+import { PALMES_NUIT, PIERRE_LUMIERE } from './deco.ts';
 import { HOULE_HEAD, HOULE_NORMAL, HOULE_REFLET, HOULE_SURFACE, HOULE_VERTEX, HOULE_VERTEX_HEAD } from './houle.ts';
 import { NEON_FACADE, NEON_FRAGMENT, NEON_FRAGMENT_HEAD, NEON_UNIFORMS, NEON_VERTEX, NEON_VERTEX_HEAD } from './villeNeon.ts';
 import { MONTAGNE_FACADE, MONTAGNE_FRAGMENT_HEAD, MONTAGNE_TOIT, MONTAGNE_VERTEX, MONTAGNE_VERTEX_HEAD } from './montagne.ts';
@@ -1658,8 +1658,8 @@ const OUTPUT_PATCH = /* glsl */ `
   float excedent = max(0.0,pic-seuil);
   outgoingLight *= (seuil+excedent/(1.0+2.6*excedent))/(seuil+excedent);
   #endif
-  #ifdef PMB_DECO
-  ${DECO_LUMIERE}
+  #ifdef PMB_PIERRE
+  ${PIERRE_LUMIERE}
   #endif
   #ifdef PMB_PALMES
   ${PALMES_NUIT}
@@ -2021,7 +2021,7 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, 
       balneaire: (role === 'mur' || role === 'toit') && lieu.modeles?.bati === 'balneaire',
       deco: role === 'pierre' && lieu.modeles?.bati === 'deco',
       villeNeon: role === 'mur' && lieu.modeles?.bati === 'neon',
-      piste: (lieu.modeles?.bord === 'piste' && (role === 'neon' || role === 'accotement' || role === 'chaussee')) || (port !== undefined && (beton || role === 'chaussee')),
+      piste: role === 'neon' ? lieu.modeles?.bord === 'piste' || lieu.modeles?.bord === 'course' : (lieu.modeles?.bord === 'piste' && (role === 'accotement' || role === 'chaussee')) || (port !== undefined && (beton || role === 'chaussee')),
       port: port && (role === 'neon' ? { PMB_DOCKS: '' } : beton || role === 'chaussee' ? port : undefined),
       montagne: (role === 'mur' || role === 'toit' ? lieu.modeles?.bati === 'montagne' : montagne && (role === 'terrain' || role === 'accotement' || role === 'eau')),
       gres: gres && (role === 'terrain' || role === 'accotement') ? (lieu.mer?.niveau ?? -1000) : undefined,

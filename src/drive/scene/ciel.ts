@@ -172,7 +172,8 @@ export function createSky(): Mesh<SphereGeometry, ShaderMaterial> {
   const sky = new Mesh(new SphereGeometry(1000, 24, 12), material);
   sky.name = 'sortie_ciel';
   sky.frustumCulled = false;
-  sky.renderOrder = -100;
+  // Après tout ce qui est opaque : la voûte, posée au plan lointain, ne se calcule plus que là où rien ne la cache.
+  sky.renderOrder = 100;
   return sky;
 }
 

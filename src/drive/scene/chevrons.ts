@@ -156,6 +156,8 @@ export function planBalises(rail: Rail, virages: Virages, reglages: ReglagesVira
       }
       // Cap qui tourne la face +Z du panneau vers (vx, vz).
       const cap = Math.atan2(vx, vz);
+      const [rx, rz] = [pose.position[0] - point[0], pose.position[2] - point[2]];
+      if (vx * rx + vz * rz < (c.dos ?? -2) * Math.hypot(vx, vz) * Math.hypot(rx, rz)) continue;
       out.push(pose.position[0], pose.position[1], pose.position[2], point[0], point[2], cap, virage.sens, lat);
       abs.push(pose.s);
       nombre[v] = (nombre[v] ?? 0) + 1;
@@ -312,7 +314,7 @@ export interface SolBalises {
 const POSE = { deversMax: 0.08, enfoncement: 0.04 } as const;
 
 /** Peu de panneaux, au droit des virages : ce qui borde la route dessine déjà la courbe. */
-export const RARES: ReglagesVirages = { ...REGLAGES_VIRAGES, chevrons: { ...REGLAGES_VIRAGES.chevrons, ecart: [30, 22, 18, 16], avance: [0, 0, 0, 14] } };
+export const RARES: ReglagesVirages = { ...REGLAGES_VIRAGES, chevrons: { ...REGLAGES_VIRAGES.chevrons, ecart: [30, 22, 18, 16], avance: [0, 0, 0, 14], dos: -0.75 } };
 
 /** Les balises d'une sortie : plan calculé à l'entrée, panneaux posés autour du véhicule, libérés au démontage. */
 export class Chevrons {

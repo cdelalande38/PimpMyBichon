@@ -7,6 +7,7 @@
 
 import { ShapeUtils, Vector2 } from 'three';
 import { tracerArches } from './arches.mjs';
+import { amarrer, bateau, bitte } from './bateaux.mjs';
 import { projectionLocale } from './fournisseurs/osm.mjs';
 import { LAMBERT93, repereCarte } from './geo.mjs';
 import { Assembleur, ecrireObjets } from './maillage.mjs';
@@ -210,6 +211,18 @@ export function preparerPermanent(c) {
         lanternes.push([x, c.sol(x, z), z, 1, Math.atan2(-s.nx, -s.nz)]);
       }
     }
+    for (const b of amarrer(c.carte.bateaux ?? [], c.place.versCarte, (x, z) => (quais.en(x, z)?.d ?? 0) < -0.8)) bateau(maille(b.x, b.z), b, quais.niveau, (x, z, y, teinte) => reflet(x, z, y, teinte));
+    // Bollards tous les 12 m (carte.json, « quais.bittes »).
+    if (c.carte.quais.bittes)
+      for (const ligne of q.parapets) {
+        let suivante = 6;
+        for (const s of ligne) {
+          const [x, z] = [s.x + s.nx * 0.9, s.z + s.nz * 0.9];
+          if (s.a < suivante || !s.plein || c.emprise(x, z) < 0.6 || c.distance(x, z) > 150) continue;
+          suivante = s.a + 12;
+          bitte(maille(x, z), x, c.sol(x, z), z);
+        }
+      }
     // Étals des bouquinistes : 8,6 m de parapet chacun, un tous les 11 m, posés en instances par le tronçon.
     const zones = (c.carte.bouquinistes ?? []).map((/** @type {number[]} */ [lon0 = 0, lat0 = 0, lon1 = 0, lat1 = 0]) => {
       const [x0 = 0, z0 = 0] = c.place.versCarte(lon0, lat0);
@@ -235,6 +248,7 @@ export function preparerPermanent(c) {
     versCarte: c.place.versCarte,
     projete: c.place.projete,
     sol: c.sol,
+    zero: c.donnees.repere.altitude,
     batiments: c.donnees.batiments.map((/** @type {{ a: number[] }} */ b) => {
       const an = [];
       for (let i = 0; i < b.a.length; i += 2) an.push([b.a[i] ?? 0, b.a[i + 1] ?? 0]);

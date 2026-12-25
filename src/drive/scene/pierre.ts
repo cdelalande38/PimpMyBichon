@@ -7,6 +7,7 @@
 import { DECO_BRANCHES, STYLES_DECO } from './deco.ts';
 import { MARBRE_BRANCHE, STYLES_MARBRE } from './marbre.ts';
 import { ENDUITS, BRIQUE_BRANCHES, BRIQUE_FRAGMENT_HEAD, STYLES_BRIQUE } from './brique.ts';
+import { EST_RIVIERA, RIVIERA, RIVIERA_BRANCHES, RIVIERA_PIED, RIVIERA_VOLETS, STYLES_RIVIERA, TOUR_BRANCHE } from './riviera.ts';
 import { BALCONS, STYLES_TOURS, TOURS_BRANCHES, TOURS_FRAGMENT_HEAD } from './tours.ts';
 
 /** Styles, mêmes numéros que STYLES de tools/maps/volumes.mjs (un test vérifie l'accord). */
@@ -37,6 +38,7 @@ export const STYLES_PIERRE = {
   ...STYLES_MARBRE,
   ...STYLES_TOURS,
   ...STYLES_DECO,
+  ...STYLES_RIVIERA,
 } as const;
 
 export const PIERRE_VERTEX_HEAD = /* glsl */ `
@@ -99,14 +101,15 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     t *= 1.0 - 0.34 * joint * net;
     t *= mix( 1.0, 0.86 + 0.26 * pmbHash( floor( b ) ), net );
     t *= 0.8 + 0.34 * pmbNoise( vPmbWorld.xz * 0.21 + vPmbWorld.y * vec2( 0.5, 0.3 ) );
-  } else if ( style == ${st.fenetres} || style == ${st.immeuble} ) {
+  } ${TOUR_BRANCHE} else if ( style == ${st.fenetres} || style == ${st.immeuble} ) {
     bool immeuble = style == ${st.immeuble};
     // Immeuble : v en mètres (rez-de-chaussée de 4,2 m, étages de 3,2 m) ; ailleurs, en étages.
     vec3 don = vPmbTeinte.rgb;
     float graine = immeuble ? don.r : pmbHash( floor( vPmbWorld.xz / 37.0 ) );
     float etages = floor( don.g * 255.0 / 16.0 + 0.5 );
     // Façades d'enduit (tools/maps/immeubles.mjs, « ocre ») : même code, décalé d'un quart.
-    bool ocre = immeuble && abs( fract( don.b * 2.0 ) - 0.5 ) < 0.2;
+    bool riviera = immeuble && ${EST_RIVIERA};
+    bool ocre = riviera || ( immeuble && abs( fract( don.b * 2.0 ) - 0.5 ) < 0.2 );
     bool balcons = immeuble && abs( abs( don.b - 0.5 ) - 0.28 ) < 0.012;
     // Sous le seuil, là où la rue descend : un soubassement nu.
     float y = immeuble ? ( q.y < 4.2 ? max( q.y, 0.0 ) / 4.2 : 1.0 + ( q.y - 4.2 ) / 3.2 ) : q.y + 1.0;
@@ -129,11 +132,13 @@ export const PIERRE_FRAGMENT = /* glsl */ `
       }
       ${ENDUITS}
       ${BALCONS}
+      ${RIVIERA}
       t = creme * ( 0.82 + 0.3 * fract( graine * 3.7 ) );
       // Enduit lavé par la pluie, plus sombre au pied.
       if ( ocre ) t *= 0.78 + 0.34 * pmbNoise( vec2( ( vPmbWorld.x + vPmbWorld.z ) * 0.55, vPmbWorld.y * 0.09 ) );
     }
     t *= 0.88 + 0.2 * pmbNoise( vPmbWorld.xz * 0.3 + vPmbWorld.y * vec2( 0.4, 0.2 ) );
+    vec3 enduit = t;
     bool rez = immeuble && etage < 1.0;
     bool boutique = rez && don.b > 0.4;
     // Fenêtre haute : 1,2 m sur 2,3 m ; au rez-de-chaussée, vitrine ou grande baie cintrée.
@@ -141,9 +146,11 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float y0 = boutique ? 0.45 : rez ? 0.5 : 0.22 * haut / 3.2;
     float y1 = boutique ? 3.05 : rez ? 3.3 : 2.5 * haut / 3.2;
     float cintre = rez && !boutique ? 0.55 * ( x * x ) / ( dl * dl ) : 0.0;
-    float baie = pmbBox( x, -dl, dl, wx ) * pmbBox( fy + cintre, y0, y1, wy );
+    // Façades claires : l'arc ne creuse que le haut de la baie, dont le bas reste au seuil ; ailleurs, il décale tout.
+    float pied = riviera ? y0 + cintre : y0;
+    float baie = pmbBox( x, -dl, dl, wx ) * pmbBox( fy + cintre, pied, y1, wy );
     vec2 fond = vec2( x, fy ) - derive * 0.24;
-    float verre = baie * pmbBox( fond.x, -dl, dl, wx ) * pmbBox( fond.y + cintre, y0, y1, wy );
+    float verre = baie * pmbBox( fond.x, -dl, dl, wx ) * pmbBox( fond.y + cintre, pied, y1, wy );
     float detail = 1.0 - smoothstep( 0.25, 1.0, max( wx, wy ) );
     // Encadrement clair, bandeau d'étage, refends du rez-de-chaussée.
     float cadre = pmbBox( x, -dl - 0.2, dl + 0.2, wx ) * pmbBox( fy, y0 - 0.06, y1 + 0.24, wy ) * ( 1.0 - baie );
@@ -177,6 +184,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     if ( ocre && !boutique ) {
       // Persiennes de bois brun ou vert, fermées une fois sur trois ; porte cochère à deux vantaux au rez-de-chaussée.
       vec3 peint = fract( graine * 5.1 ) < 0.55 ? vec3( 0.085, 0.043, 0.022 ) : fract( graine * 5.1 ) < 0.85 ? vec3( 0.03, 0.075, 0.048 ) : vec3( 0.12, 0.13, 0.12 );
+      ${RIVIERA_VOLETS}
       ferme = rez ? pmbHash( vec2( travee, graine * 53.0 ) ) > 0.55 : tirage < 0.36;
       float lame = 0.62 + 0.38 * pmbBox( fract( fy * 9.0 ), 0.0, 0.62, wy * 9.0 );
       if ( ferme ) {
@@ -219,11 +227,11 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     t = mix( t, t * 0.34, baie );
     t = mix( t, vitre, verre );
     t = mix( t, immeuble ? vec3( 0.42, 0.4, 0.37 ) : vec3( 0.24, 0.22, 0.2 ), verre * bois * 0.8 );
-    lum += chaud * ( allume * verre * piece * ( 1.0 - 0.85 * bois ) * ( boutique ? ( balcons ? 0.5 : 0.8 ) : 0.34 + 0.4 * vie ) );
+    lum += chaud * ( allume * verre * piece * ( 1.0 - 0.85 * bois ) * ( boutique ? ( balcons || riviera ? 0.5 : 0.8 ) : 0.34 + 0.4 * vie ) );
     // L'embrasure prend la lumière de la pièce.
     lum += chaud * allume * ( baie - verre ) * 0.1;
     // Garde-corps : filant au premier et au dernier étage, sinon devant chaque fenêtre.
-    if ( immeuble && !rez && ( !ocre || balcons ) ) {
+    if ( immeuble && !rez && ( !ocre || balcons || riviera ) ) {
       float filant = etage < 1.5 || ( etages > 3.0 && etage > etages - 0.5 && etage < etages + 0.5 ) ? 1.0 : pmbBox( x, -dl - 0.12, dl + 0.12, wx );
       float grille = pmbBox( fy, 0.0, 0.98, wy ) * filant;
       float barreau = 1.0 - pmbBox( fract( x * 7.0 ), 0.14, 0.86, wx * 7.0 );
@@ -232,6 +240,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
       t = mix( t, vec3( 0.015 ), grille * fer );
       lum *= 1.0 - grille * fer;
     }
+    ${RIVIERA_PIED}
     pmbGlass = verre * ( 1.0 - bois ) * detail;
     roughnessFactor = mix( roughnessFactor, 0.12, pmbGlass );
   } else if ( style == ${st.arcades} || style == ${st.lancettes} ) {
@@ -460,7 +469,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float axe = step( abs( q.x ), 1.0 );
     float trait = pmbBox( file, -1.0, 0.07, fw.x ) * max( axe, pmbBox( fract( q.y / 9.0 ), 0.0, 0.36, fw.y / 9.0 ) );
     t = mix( t, vec3( 0.5, 0.49, 0.46 ), trait * 0.85 );
-  } ${BRIQUE_BRANCHES} ${MARBRE_BRANCHE} ${TOURS_BRANCHES} else {
+  } ${BRIQUE_BRANCHES} ${MARBRE_BRANCHE} ${TOURS_BRANCHES} ${RIVIERA_BRANCHES} else {
     #ifdef PMB_AJOURE
     // Fer à claire-voie : membrures, croisillons, et leur moyenne quand la maille devient plus
     // fine qu'un pixel. L'opacité suit la part de métal.

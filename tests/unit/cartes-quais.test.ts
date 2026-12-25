@@ -213,6 +213,12 @@ describe('repères', () => {
     expect(partCouverte(contour([[600, 0], [610, 0], [610, 8], [600, 8]]), emprises)).toBe(0);
   });
 
+  it('un repère peut porter l’altitude du plan (« altitude ») au lieu de suivre le terrain', () => {
+    const ctx = { versCarte: (lon: number, lat: number) => [lon * 1000, -lat * 1000], projete: (e: number, n: number) => [e, -n], sol: () => 12, batiments: [], zero: 10 };
+    const { objets } = construireReperes([{ id: 'roc', lon: 0, lat: 0, axe: 0, altitude: 60, volumes: [{ boite: [-5, -5, 5, 5], a: 20 }] }], null, ctx);
+    expect(bornes((objets[0] as { maille: Volumes }).maille, 1)[1]).toBeCloseTo(70, 5);
+  });
+
   it('une tour ajourée s’affine en montant, à claire-voie', () => {
     const ctx = { versCarte: () => [0, 0], projete: (e: number, n: number) => [e, n], sol: () => 0, batiments: [] };
     const { objets, emprises } = construireReperes(
@@ -264,6 +270,32 @@ describe('immeubles de pierre', () => {
     expect(depasse(40, 'enduits')).toBeCloseTo(1.7, 1);
     expect(depasse(20, 'enduits')).toBeCloseTo(depasse(20), 5);
     expect(depasse(20, 'ocre')).toBeCloseTo(2.9, 1);
+  });
+
+  it('sur la Riviera, le toit est plat à parapet, et rien à portée de roue ne dépasse de 60 cm', () => {
+    const m = new Volumes();
+    batirImmeubles([bati(0, 0, 20)], () => m, [[7, 18, 3], [-20, 6, 3], [34, 6, 3], [7, -30, 3]], 'riviera');
+    expect(m.triangles).toBeGreaterThan(20);
+    expect(styles(m).has(STYLES.comble)).toBe(false);
+    // Façade à z = 12, sous 3 m : devanture et store.
+    expect(Math.max(...m.pos.filter((_, i) => i % 3 === 2 && (m.pos[i - 1] as number) < 3))).toBeLessThan(12.6);
+  });
+
+  it('sur la Riviera, une souche part du haut du mur, et une tour a un socle à vitrines', () => {
+    for (const h of [12, 20, 40])
+      for (const x of [0, 3, 6, 9, 12]) {
+        const m = new Volumes();
+        batirImmeubles([bati(x, 0, h), bati(x + 14, 0, h)], () => m, [[14, 60, 3], [-60, 6, 3], [90, 6, 3], [14, -60, 3]], 'riviera');
+        // Sommets de la souche : à cheval sur le mur commun, à moins de 40 cm de part et d'autre.
+        const y = m.pos.filter((_, i) => i % 3 === 1 && Math.abs((m.pos[i - 1] as number) - x - 14.35) < 0.31 && (m.pos[i + 1] as number) > 2 && (m.pos[i + 1] as number) < 10);
+        if (y.length) expect(Math.min(...y)).toBeLessThan(etager(h, 40).h);
+      }
+    const m = new Volumes();
+    batirImmeubles([{ ...bati(0, 0, 40), boutique: true }], () => m, [[7, 60, 3]], 'riviera');
+    // Bleu de la teinte : 243, devanture d'immeuble ; 250, tour.
+    const bas = (bleu: number) => Math.min(...m.pos.filter((_, i) => i % 3 === 1 && (m.couleur as number[])[((i - 1) / 3) * 4 + 2] === bleu && ((m.couleur as number[])[((i - 1) / 3) * 4 + 3] as number) % 32 === STYLES.immeuble));
+    expect(bas(243)).toBe(-1);
+    expect(bas(250)).toBeCloseTo(REZ + ETAGE);
   });
 
   it('deux immeubles mitoyens n’ont pas de mur entre eux', () => {

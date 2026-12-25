@@ -2,13 +2,28 @@
   "id": "monaco-ville",
   "nom": "Monaco, la ville",
   "fournisseur": "ign",
+  "bouts": "raquette",
   "terrasses": true,
   "promenade": {
-    "debut": 1160, "fin": 1268, "repere": 1220, "direction": [-0.164, -0.986],
+    "debut": 1160,
+    "fin": 1268,
+    "repere": 1220,
+    "direction": [
+      -0.164,
+      -0.986
+    ],
     "port": {
       "niveau": -5.2,
-      "voiliers": [[1187, 94], [1205, 93], [1229, 94], [1248, 92], [1263, 92], [1196, 125], [1218, 137], [1238, 127], [1255, 132]],
-      "bancs": [1173, 1189, 1206, 1214, 1227, 1245, 1260]
+      "voiliers": [],
+      "bancs": [
+        1173,
+        1189,
+        1206,
+        1214,
+        1227,
+        1245,
+        1260
+      ]
     }
   },
   "osm": true,
@@ -92,18 +107,29 @@
     }
   },
   "fabrication": {
-    "rogner": { "fin": 223 },
+    "rogner": {
+      "fin": 223
+    },
     "rayonMin": 20,
-    "largeurMin": { "uneVoie": 7.5, "plusieursVoies": 8, "virage": 9.5 },
+    "largeurMin": {
+      "uneVoie": 7.5,
+      "plusieursVoies": 8,
+      "virage": 9.5
+    },
     "pasRail": 2,
     "pasProfil": 2,
     "lissagePlan": 6,
     "lissageAltitude": 15,
     "longueurTroncon": 250,
-    "hauteurMax": 180,
+    "hauteurMax": 110,
     "pasLampadaires": 9,
     "porteeEau": 1200,
-    "palmiers": 0.4
+    "palmiers": 0.4,
+    "gradins": true,
+    "combler": true,
+    "talusTunnel": true,
+    "combles": "bornes",
+    "vitrines": 9
   },
   "departs": [
     {
@@ -180,5 +206,186 @@
       "s": 2380,
       "regard": 0
     }
+  ],
+  "bati": "pierre",
+  "sol": "pave",
+  "facades": "riviera",
+  "quais": { "berge": 1.1, "recul": 9, "parapet": 0.16, "surface": 20000, "bittes": true },
+  "bateaux": [
+    { "de": [ 7.422601, 43.734053 ], "a": [ 7.422782, 43.733535 ], "cotes": [ 1, -1 ], "pas": 5.4, "taille": [ 10, 17 ], "genres": [ "voilier", "vedette", "voilier", "yacht" ], "ecart": 1.5 },
+    { "de": [ 7.422782, 43.733535 ], "a": [ 7.423377, 43.733088 ], "cotes": [ 1, -1 ], "pas": 6, "taille": [ 12, 20 ], "genres": [ "voilier", "yacht", "vedette" ], "ecart": 1.5 },
+    { "de": [ 7.422306, 43.736723 ], "a": [ 7.424928, 43.736995 ], "cotes": [ 1 ], "pas": 9, "taille": [ 20, 34 ], "genres": [ "yacht", "yacht", "vedette" ], "ecart": 4 },
+    { "de": [ 7.421906, 43.735859 ], "a": [ 7.421975, 43.736181 ], "cotes": [ 1 ], "pas": 6, "taille": [ 10, 16 ], "genres": [ "voilier", "vedette" ] },
+    { "de": [ 7.422543, 43.735292 ], "a": [ 7.422703, 43.734788 ], "cotes": [ 1, -1 ], "pas": 4.6, "taille": [ 8, 13 ], "genres": [ "voilier", "vedette", "voilier" ] },
+    { "de": [ 7.422736, 43.734574 ], "a": [ 7.422887, 43.734074 ], "cotes": [ 1, -1 ], "pas": 4.6, "taille": [ 8, 13 ], "genres": [ "voilier", "vedette" ] },
+    { "de": [ 7.42318, 43.735418 ], "a": [ 7.423334, 43.734842 ], "cotes": [ -1 ], "pas": 8, "taille": [ 16, 26 ], "genres": [ "yacht", "voilier" ], "ecart": 3 },
+    { "de": [ 7.423055, 43.735416 ], "a": [ 7.423195, 43.734851 ], "cotes": [ 1 ], "pas": 5, "taille": [ 10, 14 ], "genres": [ "voilier", "vedette" ] },
+    { "de": [ 7.423353, 43.734827 ], "a": [ 7.423527, 43.734127 ], "cotes": [ -1 ], "pas": 9, "taille": [ 20, 34 ], "genres": [ "yacht" ], "ecart": 3 },
+    { "de": [ 7.424882, 43.734303 ], "a": [ 7.425292, 43.733138 ], "cotes": [ 1, -1 ], "pas": 5, "taille": [ 9, 15 ], "genres": [ "voilier", "vedette", "voilier" ] },
+    { "de": [ 7.425572, 43.734122 ], "a": [ 7.425899, 43.733256 ], "cotes": [ 1, -1 ], "pas": 5, "taille": [ 9, 15 ], "genres": [ "voilier", "vedette" ] },
+    { "de": [ 7.426306, 43.733862 ], "a": [ 7.426465, 43.733376 ], "cotes": [ 1, -1 ], "pas": 5, "taille": [ 9, 14 ], "genres": [ "voilier", "vedette" ] },
+    { "de": [ 7.423536, 43.733301 ], "a": [ 7.42371, 43.732819 ], "cotes": [ 1, -1 ], "pas": 4.6, "taille": [ 8, 12 ], "genres": [ "vedette", "voilier" ] },
+    { "de": [ 7.424293, 43.733607 ], "a": [ 7.424539, 43.732974 ], "cotes": [ 1, -1 ], "pas": 4.8, "taille": [ 9, 14 ], "genres": [ "voilier", "vedette" ] },
+    { "de": [ 7.426558, 43.733387 ], "a": [ 7.427674, 43.733613 ], "cotes": [ -1 ], "pas": 14, "taille": [ 34, 52 ], "genres": [ "yacht" ], "ecart": 3 }
+  ],
+  "mobilier": {
+    "objets": [
+      { "nature": "palmier", "s": 905, "cote": "droite", "ecart": 5, "nombre": 19, "pas": 14, "libre": 0.8 },
+      { "nature": "palmier", "s": 912, "cote": "droite", "ecart": 21, "nombre": 18, "pas": 14, "libre": 0.8 },
+      { "nature": "palmier", "s": 985, "cote": "droite", "ecart": 50, "nombre": 13, "pas": 13, "libre": 0.8 },
+      { "nature": "terrasse", "s": 925, "cote": "droite", "ecart": 11, "nombre": 9, "pas": 26, "libre": 3.4 },
+      { "nature": "terrasse", "s": 966, "cote": "droite", "ecart": 33, "nombre": 6, "pas": 32, "libre": 3.4 },
+      { "nature": "fontaine", "s": 1022, "cote": "droite", "ecart": 26, "libre": 4 },
+      { "nature": "foule", "s": 938, "cote": "droite", "ecart": 9, "nombre": 5, "pas": 47, "libre": 1 }
+    ]
+  },
+  "modeles": { "lampadaire": "globes", "virage": "rares" },
+  "paroisLumineuses": [
+    { "de": 280, "a": 356, "teintes": [ [ 44, 32, 18 ], [ 50, 39, 24 ] ] }
+  ],
+  "reperes": [
+    { "id": "casino", "lon": 7.428107, "lat": 43.7393, "axe": -55.2, "osm": false, "lumiere": 3, "portee": 1500, "releve": -9, "mur": { "style": "fenetres", "teinte": "#f3e2b8", "travee": 4.4, "etage": 6 }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" }, "volumes": [
+      { "bati": [ 7.42826, 43.738927 ], "retrait": 3, "a": 15.4, "mur": { "style": "arcades", "teinte": "#f0deb2", "travee": 4.4, "etage": 15.4 } },
+      { "bati": [ 7.42826, 43.738927 ], "retrait": 3, "de": 15.4, "a": 22, "mur": { "style": "fenetres", "teinte": "#f3e2b8", "travee": 4.4, "etage": 6 } },
+      { "bati": [ 7.42826, 43.738927 ], "retrait": 3, "de": 22, "a": 23.1, "mur": { "style": "uni", "teinte": "#f4ead0" }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" } },
+      { "bati": [ 7.428935, 43.739621 ], "a": 15.4, "mur": { "style": "arcades", "teinte": "#f0deb2", "travee": 4.4, "etage": 15.4 } },
+      { "bati": [ 7.428935, 43.739621 ], "de": 15.4, "a": 21, "mur": { "style": "fenetres", "teinte": "#f3e2b8", "travee": 4.4, "etage": 6 } },
+      { "bati": [ 7.428935, 43.739621 ], "de": 21, "a": 22.1, "mur": { "style": "uni", "teinte": "#f4ead0" }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" } },
+      { "boite": [ -19, -3.5, 19, 12 ], "de": 3, "a": 16.6, "mur": { "style": "arcades", "teinte": "#f4e5c0", "travee": 4.2, "etage": 13.6 } },
+      { "boite": [ -19, -3.5, 19, 12 ], "de": 16.6, "a": 25, "mur": { "style": "fenetres", "teinte": "#f4e5c0", "travee": 4.2, "etage": 7.4 } },
+      { "boite": [ -19.6, -4.1, 19.6, 12.6 ], "de": 25, "a": 26, "mur": { "style": "uni", "teinte": "#f4ead0" }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "boite": [ -7.5, -4.4, 7.5, 8 ], "de": 15, "a": 32, "toit": "brise", "ht": 5, "mur": { "style": "fenetres", "teinte": "#f7ead0", "travee": 5, "etage": 9 } },
+      { "boite": [ -8.1, -5, 8.1, 8.6 ], "de": 26.4, "a": 27.2, "mur": { "style": "uni", "teinte": "#f4ead0" }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "cadran": [ 0, -4.6, 25.2, 1.5, -90 ] },
+      { "boite": [ -19.6, -4.8, -12.4, 2.4 ], "de": 3, "a": 29, "mur": { "style": "fenetres", "teinte": "#f7ead0", "travee": 3.6, "etage": 5.6 } },
+      { "boite": [ -20.1, -5.3, -11.9, 2.9 ], "de": 29, "a": 29.9, "mur": { "style": "uni", "teinte": "#f4ead0" }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "rond": [ -16, -1.2, 3.1 ], "cotes": 12, "de": 29.9, "a": 37.5, "toit": "dome", "ht": 4.6, "mur": { "style": "arcades", "teinte": "#efe4c8", "travee": 2.4, "etage": 3 }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" }, "boule": 0.7 },
+      { "boite": [ 12.4, -4.8, 19.6, 2.4 ], "de": 3, "a": 29, "mur": { "style": "fenetres", "teinte": "#f7ead0", "travee": 3.6, "etage": 5.6 } },
+      { "boite": [ 11.9, -5.3, 20.1, 2.9 ], "de": 29, "a": 29.9, "mur": { "style": "uni", "teinte": "#f4ead0" }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "rond": [ 16, -1.2, 3.1 ], "cotes": 12, "de": 29.9, "a": 37.5, "toit": "dome", "ht": 4.6, "mur": { "style": "arcades", "teinte": "#efe4c8", "travee": 2.4, "etage": 3 }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" }, "boule": 0.7 },
+      { "rond": [ 0, 22, 10.5 ], "cotes": 20, "de": 21, "a": 35, "toit": "dome", "ht": 8.5, "mur": { "style": "fenetres", "teinte": "#f3e2b8", "travee": 3.6, "etage": 5 } },
+      { "rond": [ 0, 22, 1.9 ], "cotes": 8, "de": 34, "a": 39, "toit": "dome", "ht": 2, "mur": { "style": "arcades", "teinte": "#efe4c8", "travee": 1.6, "etage": 3 }, "boule": 0.7 },
+      { "boite": [ -8, -9, 8, -3.5 ], "de": 13.3, "a": 13.9, "mur": { "style": "lueur", "teinte": "#6b4c22" }, "couvert": { "style": "verriere", "teinte": "#a8c2b4" } },
+      { "boite": [ -29.6, 38.4, -22.4, 45.6 ], "de": 3, "a": 31, "mur": { "style": "fenetres", "teinte": "#efe4c8", "travee": 3.4, "etage": 6 } },
+      { "boite": [ -30.1, 37.9, -21.9, 46.1 ], "de": 31, "a": 31.8, "mur": { "style": "uni", "teinte": "#f2e8d0" }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "boite": [ -29, 39, -23, 45 ], "de": 31.8, "a": 38, "mur": { "style": "arcades", "teinte": "#efe4c8", "travee": 3, "etage": 6.2 }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "rond": [ -26, 42, 2.9 ], "cotes": 10, "de": 38, "a": 43.5, "toit": "dome", "ht": 4, "mur": { "style": "uni", "teinte": "#efe4c8" }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" }, "boule": 0.6 },
+      { "boite": [ 2.4, 42.4, 9.6, 49.6 ], "de": 3, "a": 31, "mur": { "style": "fenetres", "teinte": "#efe4c8", "travee": 3.4, "etage": 6 } },
+      { "boite": [ 1.9000000000000004, 41.9, 10.1, 50.1 ], "de": 31, "a": 31.8, "mur": { "style": "uni", "teinte": "#f2e8d0" }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "boite": [ 3, 43, 9, 49 ], "de": 31.8, "a": 38, "mur": { "style": "arcades", "teinte": "#efe4c8", "travee": 3, "etage": 6.2 }, "couvert": { "style": "uni", "teinte": "#efe4c8" } },
+      { "rond": [ 6, 46, 2.9 ], "cotes": 10, "de": 38, "a": 43.5, "toit": "dome", "ht": 4, "mur": { "style": "uni", "teinte": "#efe4c8" }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" }, "boule": 0.6 }
+    ] },
+    { "id": "grand-hotel", "lon": 7.426982, "lat": 43.738799, "axe": 0, "osm": false, "lumiere": 1, "portee": 1500, "mur": { "style": "fenetres", "teinte": "#d8c6a0", "travee": 3.5, "etage": 4.4 }, "couvert": { "style": "zinc", "teinte": "#77838a" }, "volumes": [
+      { "bati": [ 7.427216, 43.739129 ], "a": 29, "toit": "mansarde", "ht": 5 },
+      { "bati": [ 7.427403, 43.73861 ], "a": 26, "toit": "mansarde", "ht": 4.5 },
+      { "rond": [ 35.2, 17, 15 ], "cotes": 20, "de": 3, "a": 32, "toit": "dome", "ht": 6, "boule": 0.9 }
+    ] },
+    { "id": "cafe-place", "lon": 7.428077, "lat": 43.739935, "axe": 0, "osm": false, "lumiere": 5, "portee": 1200, "mur": { "style": "fenetres", "teinte": "#ecd9ae", "travee": 4.2, "etage": 5 }, "couvert": { "style": "zinc", "teinte": "#8a9790" }, "volumes": [
+      { "bati": [ 7.428077, 43.739935 ], "a": 11.5, "retrait": 1.6 }
+    ] },
+    { "id": "rocher", "lon": 7.423493, "lat": 43.730981, "axe": 0, "osm": false, "altitude": -6, "lumiere": 1, "portee": 1500, "volumes": [
+      { "contour": [ -342, -28, -328, -56, -290, -81, -200, -75, -120, -73, -30, -78, 30, -92, 80, -112, 160, -150, 240, -170, 310, -168, 338, -140, 318, -70, 265, 10, 185, 28, 118, 100, 70, 140, 8, 162, -95, 159, -130, 95, -175, 78, -220, 110, -250, 112, -290, 60, -322, 34 ], "de": 3, "a": 58.5, "mur": { "style": "soutenement", "teinte": [ 90, 255, 128 ] }, "couvert": { "style": "uni", "teinte": "#5d6142" } },
+      { "contour": [ -342, -28, -328, -56, -290, -81, -200, -75, -120, -73, -30, -78, 30, -92, 80, -112, 160, -150, 240, -170, 310, -168, 338, -140, 318, -70, 265, 10, 185, 28, 118, 100, 70, 140, 8, 162, -95, 159, -130, 95, -175, 78, -220, 110, -250, 112, -290, 60, -322, 34 ], "de": 58.5, "a": 67, "mur": { "style": "pierre", "teinte": "#cdb48a" }, "couvert": { "style": "uni", "teinte": "#6b6a48" } }
+    ] },
+    { "id": "vieille-ville", "lon": 7.423493, "lat": 43.730981, "axe": 0, "osm": false, "altitude": 60.5, "lumiere": 2, "portee": 1500, "volumes": [
+      { "boite": [ 40, -63.8, 54, -51.8 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 91, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 54, -67.4, 68, -55.4 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 144, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 68, -71, 82, -59 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 197, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 82, -74.6, 96, -62.6 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 0, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 96, -78.2, 110, -66.2 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 53, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 110, -81.8, 124, -69.8 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 106, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 124, -85.4, 138, -73.4 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 159, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 138, -89, 152, -77 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 212, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 152, -92.6, 166, -80.6 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 15, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 166, -96.2, 180, -84.2 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 68, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 195.1, -132.1, 209.1, -120.1 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 182, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 209.4, -134.2, 223.4, -122.2 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 235, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 223.7, -136.4, 237.7, -124.4 ], "de": 0.5, "a": 9.200000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 38, 16, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 238, -138.5, 252, -126.5 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 91, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 252.3, -140.6, 266.3, -128.6 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 144, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 266.6, -142.8, 280.6, -130.8 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 197, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 280.9, -144.9, 294.9, -132.9 ], "de": 0.5, "a": 9.200000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 0, 16, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 14.9, 20.3, 28.9, 32.3 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 23, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 28.8, 17, 42.8, 29 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 76, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 42.7, 13.7, 56.7, 25.7 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 129, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 56.6, 10.3, 70.6, 22.3 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 182, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 70.5, 7, 84.5, 19 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 235, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 84.4, 3.7, 98.4, 15.7 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 38, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 98.3, 0.3, 112.3, 12.3 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 91, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 112.2, -3, 126.2, 9 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 144, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 126.1, -6.3, 140.1, 5.7 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 197, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ -20.3, 49.5, -6.3, 61.5 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 114, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ -7, 50.5, 7, 62.5 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 167, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 6.3, 51.5, 20.3, 63.5 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 220, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 19.7, 52.5, 33.7, 64.5 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 23, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 33, 53.5, 47, 65.5 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 76, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 46.3, 54.5, 60.3, 66.5 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 129, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 59.7, 55.5, 73.7, 67.5 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 182, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 73, 56.5, 87, 68.5 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 235, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 86.3, 57.5, 100.3, 69.5 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 38, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 79.8, -37.4, 93.8, -25.4 ], "de": 0.5, "a": 25.200000000000003, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 205, 96, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 93.5, -40.1, 107.5, -28.1 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 8, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 107.1, -42.8, 121.1, -30.8 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 61, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 120.7, -45.5, 134.7, -33.5 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 114, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 134.4, -48.3, 148.4, -36.3 ], "de": 0.5, "a": 25.200000000000003, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 167, 96, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 148, -51, 162, -39 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 220, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 161.6, -53.7, 175.6, -41.7 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 23, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 175.3, -56.5, 189.3, -44.5 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 76, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 188.9, -59.2, 202.9, -47.2 ], "de": 0.5, "a": 25.200000000000003, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 129, 96, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 202.5, -61.9, 216.5, -49.9 ], "de": 0.5, "a": 22, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 182, 80, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 216.2, -64.6, 230.2, -52.6 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 235, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ -19.5, 113.2, -5.5, 125.2 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 46, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ -4.5, 111.5, 9.5, 123.5 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 99, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 10.5, 109.8, 24.5, 121.8 ], "de": 0.5, "a": 9.200000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 152, 16, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } },
+      { "boite": [ 25.5, 108.2, 39.5, 120.2 ], "de": 0.5, "a": 18.8, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 205, 64, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#a5603c" } },
+      { "boite": [ 40.5, 106.5, 54.5, 118.5 ], "de": 0.5, "a": 15.600000000000001, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 8, 48, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#b27048" } },
+      { "boite": [ 55.5, 104.8, 69.5, 116.8 ], "de": 0.5, "a": 12.400000000000002, "toit": "croupe", "ht": 1.8, "mur": { "style": "immeuble", "teinte": [ 61, 32, 12 ], "travee": 2.9, "etage": 1 }, "couvert": { "style": "tuile", "teinte": "#95553a" } }
+    ] },
+    { "id": "palais", "lon": 7.42035, "lat": 43.731334, "axe": 0, "osm": false, "altitude": 61, "lumiere": 5, "portee": 1500, "mur": { "style": "fenetres", "teinte": "#ecd5a4", "travee": 4.4, "etage": 5 }, "couvert": { "style": "tuile", "teinte": "#b2704a" }, "volumes": [
+      { "contour": [ -28.6, 48.2, -24.1, 51.7, -31.8, 62.3, -29.3, 64.4, -31.2, 66.5, -24.7, 73.8, -3.8, 50.5, -11.1, 45.4, 3.7, 29, 10.7, 35.5, 42.6, -0.4, 31.9, -9.4, 35.4, -18, 49.9, -13.4, 56, -8.3, 66.1, -6.5, 69.6, -24.3, 61.5, -26, 59.9, -19.1, 33.7, -27.3, 33, -35.8, 44.2, -40.5, 43.2, -46.6, 18.8, -46.4, 13.3, -43.2, -27.1, -52.7, -36.4, -56.1, -44.5, -54.3, -39.7, -41.2, -70.2, -27.8, -67.5, -2.1, -73.9, -5.5, -78.4, 0.2, -22.7, 38.2, -29.6, 47.3 ], "a": 15 },
+      { "boite": [ 34, -28, 42, 4 ], "de": 1, "a": 16, "mur": { "style": "arcades", "teinte": "#f0dcb0", "travee": 4, "etage": 7.5 } },
+      { "boite": [ 32.5, -38.5, 43.5, -27.5 ], "de": 3, "a": 27, "mur": { "style": "pierre", "teinte": "#e9d6ae" }, "couvert": { "style": "pave", "teinte": "#a4977d" } },
+      { "merlons": [ 32.5, -38.5, 43.5, -27.5 ], "a": 27, "mur": { "style": "pierre", "teinte": "#e9d6ae" } },
+      { "boite": [ 31.4, 3.4000000000000004, 40.6, 12.6 ], "de": 3, "a": 24, "mur": { "style": "pierre", "teinte": "#e9d6ae" }, "couvert": { "style": "pave", "teinte": "#a4977d" } },
+      { "merlons": [ 31.4, 3.4000000000000004, 40.6, 12.6 ], "a": 24, "mur": { "style": "pierre", "teinte": "#e9d6ae" } },
+      { "boite": [ -11, -39, -1, -29 ], "de": 3, "a": 25, "mur": { "style": "pierre", "teinte": "#e9d6ae" }, "couvert": { "style": "pave", "teinte": "#a4977d" } },
+      { "merlons": [ -11, -39, -1, -29 ], "a": 25, "mur": { "style": "pierre", "teinte": "#e9d6ae" } },
+      { "boite": [ -43.5, -31.5, -32.5, -20.5 ], "de": 3, "a": 23, "mur": { "style": "pierre", "teinte": "#e9d6ae" }, "couvert": { "style": "pave", "teinte": "#a4977d" } },
+      { "merlons": [ -43.5, -31.5, -32.5, -20.5 ], "a": 23, "mur": { "style": "pierre", "teinte": "#e9d6ae" } },
+      { "boite": [ -1, 29, 9, 39 ], "de": 3, "a": 22, "mur": { "style": "pierre", "teinte": "#e9d6ae" }, "couvert": { "style": "pave", "teinte": "#a4977d" } },
+      { "merlons": [ -1, 29, 9, 39 ], "a": 22, "mur": { "style": "pierre", "teinte": "#e9d6ae" } },
+      { "boite": [ 7.6, -18.4, 16.4, -9.6 ], "de": 3, "a": 31, "mur": { "style": "pierre", "teinte": "#f0ddb4" }, "couvert": { "style": "pave", "teinte": "#a4977d" } },
+      { "merlons": [ 7.6, -18.4, 16.4, -9.6 ], "a": 31, "mur": { "style": "pierre", "teinte": "#f0ddb4" } },
+      { "cadran": [ 16.6, -14, 26, 2, 0 ] },
+      { "rond": [ 12, -14, 1.5 ], "cotes": 8, "de": 31, "a": 37, "toit": "dome", "ht": 2, "mur": { "style": "arcades", "teinte": "#efe4c8", "travee": 1.5, "etage": 4 }, "couvert": { "style": "zinc", "teinte": "#7f9c8c" } }
+    ] },
+    { "id": "cathedrale", "lon": 7.4225, "lat": 43.730201, "axe": -18, "osm": false, "altitude": 61, "lumiere": 6, "portee": 1500, "mur": { "style": "lancettes", "teinte": "#efe9da", "travee": 5, "etage": 9 }, "couvert": { "style": "zinc", "teinte": "#8a8f8c" }, "volumes": [
+      { "boite": [ -32, -7, 34, 7 ], "a": 23, "toit": "pignon", "ht": 6 },
+      { "boite": [ -30, -13, 30, 13 ], "a": 12 },
+      { "boite": [ 8, -19, 21, 19 ], "a": 22, "toit": "pignon", "ht": 5 },
+      { "rond": [ 34, 0, 7 ], "cotes": 12, "a": 19, "toit": "dome", "ht": 5 },
+      { "boite": [ 8.5, -6.5, 20.5, 6.5 ], "de": 16, "a": 33, "mur": { "style": "arcades", "teinte": "#f2ecdd", "travee": 4.2, "etage": 9 } },
+      { "boite": [ 9, -6, 20, 6 ], "de": 33, "a": 38, "toit": "pyramide", "ht": 4.6, "mur": { "style": "uni", "teinte": "#f2ecdd" } },
+      { "boite": [ -36, -13.6, -28.5, -6.4 ], "a": 25, "mur": { "style": "arcades", "teinte": "#f2ecdd", "travee": 3.7, "etage": 8 } },
+      { "boite": [ -35.6, -13.2, -28.9, -6.8 ], "de": 25, "a": 30, "toit": "pyramide", "ht": 4.8, "mur": { "style": "uni", "teinte": "#f2ecdd" } },
+      { "boite": [ -36, 6.4, -28.5, 13.6 ], "a": 25, "mur": { "style": "arcades", "teinte": "#f2ecdd", "travee": 3.7, "etage": 8 } },
+      { "boite": [ -35.6, 6.8, -28.9, 13.2 ], "de": 25, "a": 30, "toit": "pyramide", "ht": 4.8, "mur": { "style": "uni", "teinte": "#f2ecdd" } },
+      { "cadran": [ -32.3, 0, 16, 2.6, 180 ] }
+    ] },
+    { "id": "musee-mer", "lon": 7.425437, "lat": 43.730722, "axe": -45.8, "osm": false, "altitude": 3, "lumiere": 6, "portee": 1500, "mur": { "style": "colonnade", "teinte": "#efe6cf", "travee": 5.4, "etage": 12 }, "couvert": { "style": "uni", "teinte": "#b9ae96" }, "volumes": [
+      { "boite": [ -46, 8, 46, 26 ], "a": 60, "mur": { "style": "arcades", "teinte": "#e2d6bb", "travee": 7.6, "etage": 12 } },
+      { "boite": [ -14, 8, 14, 31 ], "a": 62, "mur": { "style": "arcades", "teinte": "#e8dcc2", "travee": 7, "etage": 15 } },
+      { "boite": [ -50, -6, 50, 20 ], "de": 57, "a": 78 },
+      { "boite": [ -51, -7, 51, 21 ], "de": 78, "a": 80, "mur": { "style": "uni", "teinte": "#f4ecd8" } },
+      { "boite": [ -15, -9, 15, 25 ], "de": 57, "a": 85, "mur": { "style": "colonnade", "teinte": "#f2e9d3", "travee": 5, "etage": 14 } },
+      { "boite": [ -16, -10, 16, 26 ], "de": 85, "a": 87, "mur": { "style": "uni", "teinte": "#f4ecd8" } },
+      { "boite": [ -52, -8, -40, 22 ], "de": 57, "a": 82 },
+      { "boite": [ 40, -8, 52, 22 ], "de": 57, "a": 82 }
+    ] },
+    { "id": "piscine", "lon": 7.422073, "lat": 43.734644, "axe": 75.2, "osm": false, "lumiere": 3, "portee": 900, "mur": { "style": "uni", "teinte": "#d9d2c0" }, "couvert": { "style": "pave", "teinte": "#cfc6b2" }, "volumes": [
+      { "boite": [ -29, -11.8, 29, 11.8 ], "de": 0.05, "a": 0.35 },
+      { "boite": [ -25, -9, 25, 9 ], "de": 0.35, "a": 0.42, "mur": { "style": "uni", "teinte": "#e8e4d8" }, "couvert": { "style": "lueur", "teinte": "#0d5a66" } },
+      { "boite": [ -31.5, -2, -29.5, 2 ], "de": 0.3, "a": 3.4, "mur": { "style": "uni", "teinte": "#e9e5da" } }
+    ] }
   ]
 }

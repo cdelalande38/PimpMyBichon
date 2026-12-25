@@ -2,14 +2,14 @@
   "garage": { "cadrage": "Trois-quarts arrière", "distance": 1.24, "champ": 1.18, "portrait": { "cadrage": "Trois-quarts avant" } },
   "cartes": {
     "monaco-ville": {
-      "vehicule": "cox", "peinture": "metallise:b42a24", "moment": "aurore", "meteo": "sec", "s": 1214, "camera": "orbite",
-      "orbite": { "yaw": 2.10, "pitch": 0.16, "distance": 8.2 },
-      "portrait": { "orbite": { "yaw": 1.94, "pitch": 0.105, "distance": 15.5 } }
+      "vehicule": "cox", "peinture": "metallise:b42a24", "moment": "aurore", "meteo": "sec", "s": 1945, "camera": "orbite",
+      "orbite": { "yaw": 0.25, "pitch": 0.06, "distance": 9 },
+      "portrait": { "orbite": { "yaw": 0.12, "pitch": 0.03, "distance": 17 } }
     },
     "monaco-circuit": {
-      "vehicule": "concept", "peinture": "candy:ff8a00", "moment": "nuit", "meteo": "pluie", "s": 1630, "camera": "orbite",
-      "orbite": { "yaw": -0.34, "pitch": 0.12, "distance": 7 },
-      "portrait": { "orbite": { "yaw": -0.22, "pitch": 0.11, "distance": 11.6 } }
+      "vehicule": "concept", "peinture": "candy:ff8a00", "moment": "nuit", "meteo": "pluie", "s": 2440, "camera": "orbite",
+      "orbite": { "yaw": -0.5, "pitch": 0.1, "distance": 8 },
+      "portrait": { "orbite": { "yaw": -0.4, "pitch": 0.06, "distance": 16 } }
     },
     "miami-beach": {
       "vehicule": "concept", "peinture": "candy:ff2d70", "moment": "nuit", "meteo": "pluie", "s": 440, "camera": "orbite",

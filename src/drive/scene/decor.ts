@@ -1197,6 +1197,8 @@ export class Decor {
       o.material = material;
       if (isNoMirror(role)) o.layers.set(NO_MIRROR_LAYER);
       if (SUN_CASTER_ROLES.has(role) || (deco && role === 'pierre')) o.layers.enable(SUN_CASTER_LAYER);
+      // Circuit : grillages, bandes et tribunes, les plus proches, avant le bâti et le sol qu'ils cachent.
+      if (role === 'neon' && this.route.modeles?.bord) o.renderOrder = -1;
     }
     group.add(scene);
     this.relief.set(index, relief);
@@ -1382,8 +1384,8 @@ export class Decor {
    * loin. Un seul maillage par tronçon.
    */
   private roadside(chunk: MapChunk): Mesh | null {
-    // Une piste fermée a ses dégagements : ni piquet ni panneau dedans.
-    if (this.route.modeles?.bord) return null;
+    // Une piste fermée ou un port a ses dégagements : ni piquet ni panneau dedans.
+    if (this.route.modeles?.bord && this.route.modeles.bord !== 'course') return null;
     const parts: BufferGeometry[] = [];
     const kinds: Array<[number, number, number, BufferGeometry]> = [
       [50, 1, 0, this.kit.balise],

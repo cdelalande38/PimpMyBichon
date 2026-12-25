@@ -110,6 +110,20 @@ describe('fabrication d’une carte', () => {
     rmSync(join(dir, 'trop-loin'), { recursive: true });
   });
 
+  it('ville en gradins et circuit en ville : le décor change, ni la route ni ses bords', () => {
+    carteSynthetique('gradins');
+    const fichier = join(dir, 'gradins', 'carte.json');
+    const carte = JSON.parse(readFileSync(fichier, 'utf8')) as { fabrication: object };
+    writeFileSync(fichier, JSON.stringify({ ...carte, fabrication: { ...carte.fabrication, gradins: true }, course: { depart: 60, passerelles: [900], tribunes: [{ s: 1000, cote: 'gauche', longueur: 22, rangs: 5, ecart: 2 }] } }));
+    const g = buildMap('gradins', { srcDir: dir });
+    const r = g.route as MapRoute;
+    for (const k of ['rail', 'length', 'step', 'sections', 'starts', 'glissieres', 'bords'] as const) expect(r[k]).toEqual(route[k]);
+    const roles = new Set(r.chunks.flatMap((c) => (json(g.fichiers.get(c.file) as Uint8Array).meshes as Array<{ name: string }>).map((m) => m.name)));
+    expect(roles).toContain('fusion_pierre');
+    expect(roles).toContain('fusion_neon');
+    rmSync(join(dir, 'gradins'), { recursive: true });
+  });
+
   it('écrit des tronçons aux maillages fusion_<rôle> et aux triangles annoncés, dans les budgets', () => {
     for (const c of route.chunks) {
       const bytes = a.fichiers.get(c.file) as Uint8Array;

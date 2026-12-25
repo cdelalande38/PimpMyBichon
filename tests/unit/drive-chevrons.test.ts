@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { MapRoute } from '../../src/data/mapTypes.ts';
 import { REGLAGES_VIRAGES } from '../../src/data/virages.ts';
 import { createPose, createRail, lateralPoint } from '../../src/drive/rail.ts';
-import { BALISE_STRIDE, LISSE_STRIDE, Chevrons, chevronGeometry, planBalises } from '../../src/drive/scene/chevrons.ts';
+import { BALISE_STRIDE, LISSE_STRIDE, RARES, Chevrons, chevronGeometry, planBalises } from '../../src/drive/scene/chevrons.ts';
 import { createNightUniforms } from '../../src/drive/scene/materiaux.ts';
 import { liveVirages, trouverVirages } from '../../src/drive/virages.ts';
 
@@ -18,6 +18,27 @@ function charger(id: string): MapRoute {
 }
 
 describe('plan des balises', () => {
+  it('peu de panneaux : aucun ne montre son dos à sa propre route au fond d’une épingle', () => {
+    // Deux droites parallèles à 12 m l'une de l'autre, reliées par un demi-tour à droite puis reprises à gauche.
+    const axe: number[] = [];
+    for (let x = 0; x < 100; x += 2) axe.push(x, 0, 0);
+    for (let a = 0; a <= Math.PI + 1e-6; a += Math.PI / 10) axe.push(100 + 6 * Math.sin(a), 0, 6 - 6 * Math.cos(a));
+    for (let a = Math.PI / 10; a <= Math.PI / 2 + 1e-6; a += Math.PI / 10) axe.push(98 - 6 * Math.sin(a), 0, 18 - 6 * Math.cos(a));
+    for (let z = 20; z < 120; z += 2) axe.push(92, 0, z);
+    const n = axe.length / 3;
+    const rail = createRail({ id: 'epingle', loop: false, length: (n - 1) * 2, step: 2, rail: axe, sections: [{ from: 0, to: (n - 1) * 2, width: 7 }] } as unknown as MapRoute);
+    const virages = trouverVirages(rail);
+    /** Cosinus de la face de chaque panneau avec le côté route. */
+    const faces = (reglages: typeof RARES) => {
+      const { donnees: d, count } = planBalises(rail, virages, reglages, 1);
+      return Array.from({ length: count }, (_, i) => {
+        const [ax = 0, , az = 0, px = 0, pz = 0, cap = 0] = d.subarray(i * BALISE_STRIDE);
+        return (Math.sin(cap) * (ax - px) + Math.cos(cap) * (az - pz)) / Math.hypot(ax - px, az - pz);
+      });
+    };
+    expect(Math.min(...faces({ ...RARES, chevrons: { ...RARES.chevrons, dos: undefined } }))).toBeLessThan(-0.75);
+    expect(Math.min(...faces(RARES))).toBeGreaterThanOrEqual(-0.75);
+  });
   it('il y a des cartes fabriquées à éprouver', () => {
     expect(CARTES.length).toBeGreaterThanOrEqual(4);
   });
