@@ -8,7 +8,7 @@
   "hint": "Moteur dehors, coude à la portière",
   "placeholder": "placeholder_hot_rod",
   "halfLengthHint": 1.85,
-  "lights": { "front": ["lamp"], "rear": ["tail"], "interior": ["habitacle"] },
+  "lights": { "front": ["lamp"], "rear": ["tail"] },
   "zones": [
     { "id": "carrosserie", "label": "Caisse", "materials": ["paint_carrosserie"], "group": "carrosserie", "paint": { "color": "#a00d18", "finish": "candy" } },
     { "id": "coffre", "label": "Coffre", "materials": ["paint_coffre"], "group": "carrosserie", "paint": { "color": "#a00d18", "finish": "candy" } },

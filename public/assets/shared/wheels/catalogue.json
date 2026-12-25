@@ -17,7 +17,7 @@
   ],
   "tires": [
     { "id": "route", "nom": "pneus de route", "label": "Route", "hint": "Pneu de tous les jours, un liseré fin", "mark": "lisere", "color": "#2e2e32", "colorLabel": "Couleur du liseré", "tenue": { "sec": 0.92, "pluie": 0.88, "neige": 0.8 }, "motricite": 1 },
-    { "id": "flanc_blanc", "nom": "flancs blancs", "label": "Flanc blanc", "hint": "Le flanc large des années cinquante", "mark": "flanc", "color": "#efece2", "colorLabel": "Couleur du flanc", "tenue": { "sec": 0.89, "pluie": 0.85, "neige": 0.78 }, "motricite": 0.97 },
+    { "id": "flanc_blanc", "nom": "flancs blancs", "label": "Flanc blanc", "hint": "Le flanc large des années cinquante", "mark": "flanc", "color": "#efece2", "colorLabel": "Couleur du flanc", "tenue": { "sec": 0.89, "pluie": 0.85, "neige": 0.79 }, "motricite": 0.97 },
     { "id": "lettrage", "nom": "pneus à lettrage", "label": "Lettrage blanc", "hint": "Lettres en relief sur le flanc", "mark": "lettres", "color": "#efece2", "colorLabel": "Couleur des lettres", "tenue": { "sec": 0.95, "pluie": 0.85, "neige": 0.76 }, "motricite": 1.03 },
     { "id": "tout_terrain", "nom": "pneus tout-terrain", "label": "Tout-terrain", "hint": "Gros pavés, pour la terre et la boue", "mark": "lisere", "tread": "pavés", "color": "#2e2e32", "colorLabel": "Couleur du liseré", "tenue": { "sec": 0.84, "pluie": 0.95, "neige": 0.9 }, "motricite": 0.96 },
     { "id": "piste", "nom": "slicks", "label": "Slick", "hint": "Gomme lisse de piste, pour le sec", "mark": "lisere", "color": "#ffb224", "colorLabel": "Couleur du liseré", "tenue": { "sec": 1, "pluie": 0.77, "neige": 0.7 }, "motricite": 1.06 }
