@@ -9,10 +9,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { framingById } from '../../data/framings.ts';
 import { usePhoto, type PhotoExporter, type RefineStatus } from '../../state/photo.ts';
+import type { BoxSize } from '../../scene/fit.ts';
 import { useRenderStats } from '../renderStats.ts';
 import { advance, blendWeight, createAccumulator, isComplete, nextWeight, observe, shouldStop } from './accumulate.ts';
 import type { AccumulatePass } from './AccumulatePass.ts';
-import { framingPose } from './framing.ts';
+import { degagerDeLaBarre, framingPose } from './framing.ts';
 import { apertureOffset, pixelJitter } from './jitter.ts';
 import { EXPORT_MARGIN, EXPORT_TILE_LIMIT, EXPORT_WIDTH, exportSize, type PhotoPlan } from './plan.ts';
 import { applyVignette } from './vignette.ts';
@@ -42,7 +43,9 @@ export interface PhotoDirectorProps {
   fov: number;
   distance: number;
   target: Vec3;
-  halfLength: number;
+  /** Boîte du véhicule posé, et son lacet dans la pièce. */
+  size: BoxSize;
+  turn: number;
   /** Sens de l'avant du véhicule sur x (src/render/photo/framing.ts). */
   frontX: number;
   /** Vue d'orbite retrouvée en sortant du mode photo. */
@@ -126,9 +129,11 @@ function restoreCamera(camera: PerspectiveCamera, rig: Rig): void {
   rig.jittered = false;
 }
 
-export function PhotoDirector({ pass, vignette, plan, fov, distance, target, halfLength, frontX, home }: PhotoDirectorProps) {
+export function PhotoDirector({ pass, vignette, plan, fov, distance, target, size, turn, frontX, home }: PhotoDirectorProps) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const controls = useThree((state) => state.controls) as unknown as Controls | null;
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
   const framing = usePhoto((state) => state.framing);
@@ -148,11 +153,12 @@ export function PhotoDirector({ pass, vignette, plan, fov, distance, target, hal
 
   // Cadrage : la caméra s'y pose d'un coup (pas d'animation : l'affinage commence aussitôt).
   useLayoutEffect(() => {
-    const pose = framingPose(framingById(framing), { fov, distance, target, halfLength, frontX });
+    const choisi = framingById(framing);
+    const pose = degagerDeLaBarre(framingPose(choisi, { fov, distance, target, halfLength: size.halfLength, frontX }), choisi, size, turn, width, height);
     placeCamera(camera, controls, pose.position, pose.target, pose.fov);
     aperture.current = plan.depthOfField ? pose.aperture : 0;
     invalidate();
-  }, [framing, request, camera, controls, fov, distance, target, halfLength, frontX, plan.depthOfField, invalidate]);
+  }, [framing, request, camera, controls, fov, distance, target, size, turn, width, height, frontX, plan.depthOfField, invalidate]);
 
   // En sortant : l'image redevient vivante, la caméra retrouve la vue d'orbite.
   const homeRef = useRef(home);

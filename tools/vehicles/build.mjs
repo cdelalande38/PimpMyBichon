@@ -41,6 +41,8 @@ const PIECES_OUT = join(ROOT, 'public', 'assets', 'shared', 'pieces');
 const ENGINES_OUT = join(ROOT, 'public', 'assets', 'shared', 'engines');
 /** Budgets d'un véhicule complet à l'écran (§ 8) : maximum, roues posées comprises. */
 export const VEHICLE_MAX = Object.freeze({ triangles: 400_000, drawCalls: 80 });
+/** Appels de dessin permis : le § 8 compte quatre roues, chaque roue de plus (un camion) apporte ses six appels, jante et pneu. @param {number} roues */
+export const appelsMax = (roues) => VEHICLE_MAX.drawCalls + 6 * Math.max(0, roues - 4);
 
 /**
  * Construit un véhicule et rend ses octets et son résumé.
@@ -203,8 +205,8 @@ export function buildPieces() {
   mkdirSync(PIECES_OUT, { recursive: true });
   for (const poste of catalogue.postes) {
     for (const option of poste.options) {
-      // Capot (vitré, déposé) : des nœuds du modèle du véhicule, aucun fichier partagé.
-      if (option.mount === 'capot') continue;
+      // Capot, et pièces propres à une silhouette : des nœuds du modèle du véhicule, aucun fichier partagé.
+      if (option.mount === 'capot' || option.mount === 'noeuds') continue;
       const file = montees.pieceFile(poste.id, option.id);
       const built = montees.buildPiece(option);
       const m = new kit.Model(file.replace(/\.glb$/, ''));
@@ -351,7 +353,7 @@ export function interiorWorst(body, pieces) {
 
 /**
  * Véhicule complet, pire cas : la caisse et, sur chaque ancre roue_*, la jante et le pneu les plus
- * lourds de son genre.
+ * lourds de son genre. L'app fusionne une jante par matériau (src/scene/vehicle/wheels.ts, rimParts) : un appel chacun.
  * @param {string} id @param {ReturnType<typeof summarize>} body @param {Map<string, ReturnType<typeof summarize>>} wheels
  */
 export function withWheels(id, body, wheels) {
@@ -367,7 +369,7 @@ export function withWheels(id, body, wheels) {
   return {
     anchors,
     triangles: body.triangles + anchors * (worst(rims, 'triangles') + worst(tires, 'triangles')),
-    drawCalls: body.primitives + anchors * (worst(rims, 'primitives') + worst(tires, 'primitives')),
+    drawCalls: body.primitives + anchors * (Math.max(0, ...rims.map((s) => s?.materials.length ?? 0)) + worst(tires, 'primitives')),
   };
 }
 
@@ -516,19 +518,23 @@ async function main() {
         const posed = montees.piecesWorst(JSON.parse(readFileSync(join(OUT, id, 'vehicle.json'), 'utf8')), mounted);
         full.triangles += posed.triangles;
         full.drawCalls += posed.drawCalls;
+        const trop = compartiment.noeudsEnTrop(JSON.parse(readFileSync(join(OUT, id, 'vehicle.json'), 'utf8')), bytes);
+        full.triangles += trop.triangles;
+        full.drawCalls += trop.drawCalls;
         // Capot moteur (pieces.capot) : variante et compartiment à leur tour, moteur posé avec eux.
         const capot = compartiment.capotWorst(JSON.parse(readFileSync(join(OUT, id, 'vehicle.json'), 'utf8')), bytes, postedEngine(id));
         if (capot) {
           full.triangles += capot.triangles;
           full.drawCalls += capot.drawCalls;
         }
-        const over = full.triangles > VEHICLE_MAX.triangles || full.drawCalls > VEHICLE_MAX.drawCalls;
+        const calls = appelsMax(full.anchors);
+        const over = full.triangles > VEHICLE_MAX.triangles || full.drawCalls > calls;
         const extra =
           (inside.anchors > 0 ? ` et habitacle le plus lourd sur ${inside.anchors} ancres` : '') +
           (driver ? ', conducteur à bord' : '') +
           (posed.postes > 0 ? `, pièce montée la plus lourde (${posed.triangles.toLocaleString('fr-FR')} tr.)` : '') +
           (capot ? `, capot au pire cas (${capot.state})` : '');
-        const line = `  complet, roues les plus lourdes sur ${full.anchors} ancres${extra} : ${full.triangles.toLocaleString('fr-FR')} triangles · ${full.drawCalls} appels de dessin (maximum § 8 : ${VEHICLE_MAX.triangles.toLocaleString('fr-FR')} et ${VEHICLE_MAX.drawCalls})`;
+        const line = `  complet, roues les plus lourdes sur ${full.anchors} ancres${extra} : ${full.triangles.toLocaleString('fr-FR')} triangles · ${full.drawCalls} appels de dessin (maximum § 8 : ${VEHICLE_MAX.triangles.toLocaleString('fr-FR')} et ${calls})`;
         if (over) {
           failed += 1;
           console.error(`${line} : HORS BUDGET`);

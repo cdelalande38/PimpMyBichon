@@ -17,7 +17,7 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { VignetteEffect } from 'postprocessing';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Box3, CircleGeometry, Color, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera as Camera, Quaternion, Raycaster, Vector3, type Group, type Material, type Object3D } from 'three';
+import { Box3, DoubleSide, Mesh, PerspectiveCamera as Camera, Quaternion, Raycaster, Vector3, type Group, type Material, type Object3D } from 'three';
 import { SceneBoundary } from '../app/SceneBoundary.tsx';
 import { usePaysage } from '../app/paysage.ts';
 import { useMediaQuery } from '../app/useMediaQuery.ts';
@@ -45,7 +45,7 @@ import { usePhoto } from '../state/photo.ts';
 import { useSettings } from '../state/store.ts';
 import { useView } from '../state/view.ts';
 import { AutoQuality } from './AutoQuality.tsx';
-import { starLayout } from './cabin.ts';
+import { buildSky, disposeSky } from './vehicle/cielEtoile.ts';
 import { SceneExtras } from './extras/SceneExtras.tsx';
 import {
   clampLook,
@@ -70,6 +70,7 @@ import {
   presentPose,
   carryOrbit,
   seatMetrics,
+  startPolar,
   zoneShift,
   type BoxSize,
   type Cast,
@@ -303,7 +304,6 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
   // ne vaut que pour son véhicule : au changement, retour au cadrage d'attente du nouveau.
   const [measured, setMeasured] = useState<{ id: string; measure: VehicleMeasure } | null>(null);
   const measure = measured?.id === vehicle.id ? measured.measure : null;
-  const halfLength = measure?.halfLength ?? vehicle.halfLengthHint;
   const onMeasured = useCallback((id: string, next: VehicleMeasure) => setMeasured({ id, measure: next }), []);
   // Côté de présentation : la pose du véhicule dans la pièce et l'azimut de départ de la caméra.
   const { turn, azimuth } = presentPose(vehicle.presentSide);
@@ -330,7 +330,8 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
   const frameInput = useMemo<VehicleFrameInput>(() => {
     const [hl, hw, h] = sizeKey.split(':').map(Number);
     const size: BoxSize = { halfLength: hl ?? 1, halfWidth: hw ?? 1, height: h ?? 1 };
-    return { width, height, size, turn, azimuth, ...(framePolar !== undefined ? { polar: framePolar } : {}), band: { top: bandTop, bottom: bandBottom }, zoneWidth };
+    const input: VehicleFrameInput = { width, height, size, turn, azimuth, band: { top: bandTop, bottom: bandBottom }, zoneWidth };
+    return { ...input, polar: framePolar ?? startPolar(input, GARAGE.room.height) };
   }, [width, height, sizeKey, turn, azimuth, framePolar, bandBottom, bandTop, zoneWidth]);
   const fit = useMemo(() => fitVehicle(frameInput), [frameInput]);
   const target = fit.target;
@@ -374,7 +375,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
     failed.current = `${vehicle.id}:${attempt}`;
     setStatus('erreur');
   };
-  const position = useMemo(() => orbitPosition(fit.target, fit.distance, fit.azimuth, framePolar), [fit, framePolar]);
+  const position = useMemo(() => orbitPosition(fit.target, fit.distance, fit.azimuth, frameInput.polar), [fit, frameInput]);
   const home = useMemo(() => ({ position, target: fit.target, fov: fit.fov }), [position, fit]);
   // Vue de départ de la caméra et de ses contrôles : elle ne change qu'avec le véhicule, sa mesure
   // ou son côté de présentation (alors la caméra repart de là). Tourner l'écran change le cadrage
@@ -955,7 +956,8 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
           fov={fit.fov}
           distance={fit.distance}
           target={target}
-          halfLength={halfLength}
+          size={frameInput.size}
+          turn={turn}
           frontX={frontX}
           home={home}
         />
@@ -969,35 +971,14 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
 }
 
 /**
- * Force des points du ciel étoilé : au-delà de 1, ils passent le seuil du halo (bloom). Assez haut
- * pour qu'un point de quelques millimètres, plus petit qu'un pixel, se lise encore sur le pavillon.
- */
-const STAR_GLOW = 2.4;
-/** Disque d'un point du ciel, tourné vers le bas (on le voit depuis les sièges). */
-const STAR_DISC = new CircleGeometry(1, 8).rotateX(Math.PI / 2);
-
-/**
- * Ciel étoilé (src/scene/cabin.ts : un seul maillage instancié, un appel de dessin), cadrans et
+ * Ciel étoilé (src/scene/vehicle/cielEtoile.ts : un seul maillage instancié, un appel de dessin), cadrans et
  * écran rétroéclairés, et lumière d'habitacle du manifeste (cabin), dans le repère du véhicule. La lumière reste montée, éteinte
  * hors de la vue intérieure : l'allumer ne recompile aucun programme. Rien ne bouge : au repos,
  * rien n'est redessiné.
  */
 function CabinLights({ cabin, on }: { cabin: CabinLighting; on: boolean }) {
   const { sky, light } = cabin;
-  const stars = useMemo(() => {
-    if (!sky) return null;
-    const layout = starLayout(sky);
-    const material = new MeshBasicMaterial({ color: new Color(sky.color).multiplyScalar(STAR_GLOW), toneMapped: false, fog: false });
-    const mesh = new InstancedMesh(STAR_DISC, material, layout.length);
-    const matrix = new Matrix4();
-    layout.forEach((star, i) => {
-      matrix.makeScale(star.radius, star.radius, star.radius).setPosition(star.x, star.y, star.z);
-      mesh.setMatrixAt(i, matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-    return mesh;
-  }, [sky]);
+  const stars = useMemo(() => (sky ? buildSky(sky) : null), [sky]);
   // Ciel changé (couleur, densité, allumé) : une image de plus, la scène est rendue à la demande.
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
@@ -1005,9 +986,7 @@ function CabinLights({ cabin, on }: { cabin: CabinLighting; on: boolean }) {
   }, [stars, light, invalidate]);
   useEffect(
     () => () => {
-      if (!stars) return;
-      stars.dispose();
-      (stars.material as MeshBasicMaterial).dispose();
+      if (stars) disposeSky(stars);
     },
     [stars],
   );

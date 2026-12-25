@@ -153,6 +153,7 @@ function checkWheels(raw: Raw, problems: string[]): void {
     problems.push('wheels.fit.own doit porter rim et tire (matériaux de la jante et du pneu du modèle), avec wheels.nodes');
   }
   if (!range(fit.diameter, 10, 24)) problems.push('wheels.fit.diameter doit porter deux diamètres de jante, de 10 à 24 pouces');
+  if (fit.twin !== undefined && typeof fit.twin !== 'boolean') problems.push('wheels.fit.twin doit être vrai ou faux');
   if (!range(fit.aspect, 20, 100)) problems.push('wheels.fit.aspect doit porter deux séries, de 20 à 100 %');
   if (fit.width !== undefined && !range(fit.width, 80, 400)) problems.push('wheels.fit.width doit porter deux largeurs, de 80 à 400 mm');
   if (fit.rearWidth !== undefined && !range(fit.rearWidth, 80, 400)) problems.push('wheels.fit.rearWidth doit porter deux largeurs, de 80 à 400 mm');
@@ -217,8 +218,8 @@ function checkView(view: unknown, where: string, problems: string[]): void {
   if (seat === undefined && !point(view.eye)) problems.push(`${where} doit porter seat (place sur les sièges) ou eye (trois nombres, en mètres)`);
   if (view.eye !== undefined && !point(view.eye)) problems.push(`${where}.eye doit porter trois nombres, en mètres`);
   const look = view.look;
-  if (look !== undefined && !(isObject(look) && typeof look.yaw === 'number' && Math.abs(look.yaw) <= 90 && typeof look.pitch === 'number' && Math.abs(look.pitch) <= 60)) {
-    problems.push(`${where}.look doit porter yaw (−90 à 90°) et pitch (−60 à 60°)`);
+  if (look !== undefined && !(isObject(look) && typeof look.yaw === 'number' && Math.abs(look.yaw) <= 180 && typeof look.pitch === 'number' && Math.abs(look.pitch) <= 60)) {
+    problems.push(`${where}.look doit porter yaw (−180 à 180° ; 180 : vers l’arrière) et pitch (−60 à 60°)`);
   }
   if (look === undefined && !point(view.target)) problems.push(`${where} doit porter look (cap du regard) ou target (trois nombres, en mètres)`);
   if (view.target !== undefined && !point(view.target)) problems.push(`${where}.target doit porter trois nombres, en mètres`);

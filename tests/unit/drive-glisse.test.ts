@@ -62,6 +62,18 @@ describe('dose', () => {
 });
 
 describe('fumée et traces', () => {
+  it('deux essieux arrière (un camion) : quatre traces, la fumée d’un seul', () => {
+    const [un, deux] = [banc(), banc()];
+    deux.joueur.tandem = 0.97;
+    un.rouler(30);
+    deux.rouler(30);
+    expect(deux.compter('traces')).toBeGreaterThan(un.compter('traces') * 1.8);
+    expect(Math.abs(deux.compter('fumee') - un.compter('fumee'))).toBeLessThanOrEqual(un.compter('fumee') * 0.15);
+    // Au même instant, les traces du second essieu sont 0,97 m devant celles du premier.
+    const { debut } = deux.glisse.traces.mesh.geometry.attributes;
+    expect(debut!.getX(2) - debut!.getX(0)).toBeCloseTo(0.97, 2);
+  });
+
   it('au sec : fumée et gomme sous les deux roues ; droit : rien de neuf', () => {
     const { glisse, rouler, compter } = banc();
     rouler(30, SEC, motion({ drift: 0 }));

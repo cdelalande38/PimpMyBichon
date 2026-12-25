@@ -5,7 +5,7 @@
 import { Box3, BufferAttribute, BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
-import { buildVehicle, summarize, VEHICLE_MAX } from '../../tools/vehicles/build.mjs';
+import { appelsMax, buildVehicle, summarize, VEHICLE_MAX } from '../../tools/vehicles/build.mjs';
 import * as kit from '../../tools/vehicles/kit.mjs';
 import { buildRim, buildTire, readCatalogue } from '../../tools/vehicles/roues.mjs';
 import { remapTire } from '../../src/scene/vehicle/wheels.ts';
@@ -106,6 +106,7 @@ describe('budgets du véhicule complet (§ 8), roues les plus lourdes posées', 
     ['van', 'car', 4],
     ['quatre-quatre', 'car', 4],
     ['hot-rod', 'car', 4],
+    ['camion', 'car', 6],
     ['bobber', 'bike', 2],
     ['sportive', 'bike', 2],
   ] as const)('%s', async (id, kind, anchors) => {
@@ -113,6 +114,6 @@ describe('budgets du véhicule complet (§ 8), roues les plus lourdes posées', 
     expect(summary.nodes.filter((n) => n.startsWith('roue_'))).toHaveLength(anchors);
     const wheel = heaviest(kind);
     expect(summary.triangles + anchors * wheel.triangles).toBeLessThanOrEqual(VEHICLE_MAX.triangles);
-    expect(summary.primitives + anchors * wheel.primitives).toBeLessThanOrEqual(VEHICLE_MAX.drawCalls);
+    expect(summary.primitives + anchors * wheel.primitives).toBeLessThanOrEqual(appelsMax(anchors));
   }, 60_000);
 });

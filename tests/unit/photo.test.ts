@@ -13,10 +13,11 @@ import {
   restart,
   shouldStop,
 } from '../../src/render/photo/accumulate.ts';
-import { framingPose } from '../../src/render/photo/framing.ts';
+import { degagerDeLaBarre, framingPose } from '../../src/render/photo/framing.ts';
 import { apertureOffset, halton, pixelJitter, projectionJitter } from '../../src/render/photo/jitter.ts';
 import { EXPORT_WIDTH, exportSize, PHOTO_PLANS, photoPlan } from '../../src/render/photo/plan.ts';
-import { fitCamera, orbitPosition } from '../../src/scene/fit.ts';
+import { VEHICLES } from '../../src/data/vehicles.ts';
+import { fitCamera, fitVehicle, orbitPosition, projectBox, START_AZIMUTH, START_POLAR } from '../../src/scene/fit.ts';
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -89,6 +90,43 @@ describe('cadrages', () => {
       framingPose(framingById('profil'), base).position[1],
     );
     expect(() => framingById('inconnu' as never)).toThrow(RangeError);
+  });
+});
+
+describe('écran couché : le véhicule au-dessus de la barre du mode photo', () => {
+  const BARRE = 104;
+  const poser = (vehicle: (typeof VEHICLES)[number], height: number, w: number, h: number) => {
+    const size = { halfLength: vehicle.halfLengthHint, halfWidth: 1.1, height };
+    const input = { width: w, height: h, size, turn: Math.PI, azimuth: START_AZIMUTH, polar: START_POLAR, band: { top: h * 0.2, bottom: h } };
+    const fit = fitVehicle(input);
+    return FRAMINGS.map((item) => {
+      const avant = framingPose(item, { fov: fit.fov, distance: fit.distance, target: fit.target, halfLength: size.halfLength, frontX: -1 });
+      const apres = degagerDeLaBarre(avant, item, size, Math.PI, w, h);
+      return { item, avant, apres, cadre: projectBox(size, Math.PI, { eye: apres.position, target: apres.target, fov: apres.fov, width: w, height: h }) };
+    });
+  };
+
+  it.each([[844, 390], [915, 412], [667, 375]])('%i × %i : un véhicule long y tient en entier, les autres gardent leur cadrage', (w, h) => {
+    let longs = 0;
+    for (const vehicle of VEHICLES) {
+      for (const { item, avant, apres, cadre } of poser(vehicle, 2.56, w, h)) {
+        if (vehicle.halfLengthHint < 2.7 || item.targetAlong !== 0) {
+          expect(apres, `${vehicle.id} ${item.id}`).toBe(avant);
+          continue;
+        }
+        longs += 1;
+        expect(cadre.bottom, `${vehicle.id} ${item.id}`).toBeLessThanOrEqual(h - BARRE + 0.5);
+        expect(cadre.top, `${vehicle.id} ${item.id}`).toBeGreaterThanOrEqual(0);
+        expect(cadre.left, `${vehicle.id} ${item.id}`).toBeGreaterThanOrEqual(0);
+        expect(cadre.right, `${vehicle.id} ${item.id}`).toBeLessThanOrEqual(w);
+        expect(apres.fov).toBe(avant.fov);
+      }
+    }
+    expect(longs).toBeGreaterThan(0);
+  });
+
+  it('debout, rien ne change', () => {
+    for (const vehicle of VEHICLES) for (const { avant, apres } of poser(vehicle, 2.56, 390, 844)) expect(apres).toBe(avant);
   });
 });
 

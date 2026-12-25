@@ -57,6 +57,13 @@
       "phrase": "Le peigne dans la poche, le V8 au grand air.",
       "vehicule": "hot-rod",
       "couleur": "#2f6b4f"
+    },
+    {
+      "id": "tonio",
+      "nom": "Tonio Dix-Pneus",
+      "phrase": "Il livre partout, surtout en retard.",
+      "vehicule": "camion",
+      "couleur": "#c8452e"
     }
   ],
   "niveaux": [

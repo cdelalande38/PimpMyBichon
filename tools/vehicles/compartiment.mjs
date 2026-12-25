@@ -237,6 +237,24 @@ export function engineInVehicle(bytes) {
 }
 
 /**
+ * Pièces propres à une silhouette (manifeste, `pieces.<poste>.nodes`) : la caisse comptée entière les porte toutes, l'app
+ * n'en montre qu'une option par poste. Rend ce qu'il faut ajouter (négatif) pour ne garder que la plus lourde.
+ * @param {{ pieces?: Record<string, any> }} manifest @param {Uint8Array} bytes caisse
+ */
+export function noeudsEnTrop(manifest, bytes) {
+  const costs = nodeCosts(bytes);
+  const total = { triangles: 0, drawCalls: 0 };
+  for (const mount of Object.values(manifest.pieces ?? {})) {
+    if (!mount.nodes) continue;
+    for (const [cle, prop] of /** @type {const} */ ([['triangles', 'triangles'], ['drawCalls', 'primitives']])) {
+      const list = /** @type {string[][]} */ (Object.values(mount.nodes)).map((names) => names.reduce((sum, name) => sum + (costs.get(name)?.[prop] ?? 0), 0));
+      total[cle] += Math.max(...list) - list.reduce((sum, value) => sum + value, 0);
+    }
+  }
+  return total;
+}
+
+/**
  * Coût du capot (manifeste, pieces.capot) au pire cas, en écart sur la caisse comptée entière : la
  * variante (capot vitré) et le compartiment ne se montrent qu'à leur tour, le moteur avec eux. États :
  * fermé (ni variante, ni compartiment, ni moteur), ouvert (compartiment et moteur), vitré (la variante

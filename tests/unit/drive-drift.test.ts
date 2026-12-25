@@ -194,7 +194,7 @@ describe('drift au frein', () => {
 
   // Retour du 24 décembre 2026 : « le drift part un peu trop, le véhicule fait un demi-tour complet » (DRIFT tapé, manche à fond).
   it('manche à fond, plein gaz, DRIFT tapé ou tenu, frein pulsé : l’angle reste borné, jamais de tête-à-queue', () => {
-    for (const id of ['concept', 'cox', 'van', 'buggy', 'hot-rod']) {
+    for (const id of ['concept', 'cox', 'van', 'buggy', 'hot-rod', 'camion']) {
       for (const meteo of ['sec', 'pluie', 'neige'] as const) {
         for (const [nom, duree] of [['frein pulsé', 0], ['DRIFT tapé', 0.1], ['DRIFT tapé', 0.3], ['DRIFT tenu 1 s', 1], ['DRIFT tenu', 9]] as const) {
           for (const kmh of [50, 80]) {

@@ -15,7 +15,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, typ
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { finish as findFinish } from '../../data/finishes.ts';
 import { MATERIAL_ROLES } from '../../data/materialRoles.ts';
-import { fitPositions, flipWinding, isLidMount, mirrorZ, optionsFor, PIECE_NODES, PIECES_DIR, pieceFile, piecePaint, postesOf as tousLesPostes, resolvePiece, type PieceOption } from '../../data/pieces.ts';
+import { fitPositions, flipWinding, hasPieceFile, isNodesMount, mirrorZ, optionsFor, PIECE_NODES, PIECES_DIR, pieceFile, piecePaint, postesOf as tousLesPostes, resolvePiece, type PieceOption } from '../../data/pieces.ts';
 import type { Build, Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { softenMetal } from '../../render/metal.ts';
 import { applyPaint, createPaintMaterial, setRoom, type Room } from '../../render/paint.ts';
@@ -41,12 +41,33 @@ export function loadPieceSource(file: string): Promise<GLTF> {
   return promise;
 }
 
-/** Postes posés par un fichier partagé : tous, sauf le capot (des nœuds du modèle, ./capot.ts). */
+/** Postes posés par un fichier partagé : tous, sauf ceux faits de nœuds du modèle (le capot, ./capot.ts ; montrerNoeuds). */
 function postesOf(vehicle: Pick<VehicleManifest, 'pieces'>) {
-  return tousLesPostes(vehicle).filter((poste) => {
+  return tousLesPostes(vehicle).filter((poste) => poste.options.some(hasPieceFile));
+}
+
+/** Les nœuds de chaque option des postes faits de nœuds, et s'ils se montrent pour ce build. */
+function noeudsDe(vehicle: Pick<VehicleManifest, 'pieces'>, build: Build | undefined): Array<[node: string, visible: boolean]> {
+  return tousLesPostes(vehicle).flatMap((poste) => {
     const mount = vehicle.pieces?.[poste.id];
-    return mount !== undefined && !isLidMount(mount);
+    if (!mount || !isNodesMount(mount)) return [];
+    const id = resolvePiece(vehicle, build, poste.id)?.option?.id;
+    return Object.entries(mount.nodes).flatMap(([option, names]) => names.map((name): [string, boolean] => [name, option === id]));
   });
+}
+
+/** Montre les nœuds des options posées par ce build, cache les autres. */
+export function montrerNoeuds(scene: Object3D, vehicle: Pick<VehicleManifest, 'pieces'>, build: Build | undefined): void {
+  for (const [name, visible] of noeudsDe(vehicle, build)) {
+    const node = scene.getObjectByName(name);
+    if (node) node.visible = visible;
+  }
+}
+
+export function meshesDesNoeuds(scene: Object3D, vehicle: Pick<VehicleManifest, 'pieces'>): Mesh[] {
+  const out: Mesh[] = [];
+  for (const [name] of noeudsDe(vehicle, undefined)) scene.getObjectByName(name)?.traverse((object) => void (object instanceof Mesh && out.push(object)));
+  return out;
 }
 
 /** Les options qu'un véhicule accepte, chargées en tâche de fond : changer d'aileron ne fait plus attendre. */
@@ -140,6 +161,12 @@ function usePieceSources(vehicle: VehicleManifest, choice: string): Loaded {
  */
 export function usePieces(prepared: Prepared, vehicle: VehicleManifest, invalidate: () => void, bodyEnv: number, options: { preload?: boolean; room?: Room } = {}): string {
   const choice = useBuilds((state) => choiceSignature(vehicle, state.builds[vehicle.id]));
+  // Ce que montrent les postes faits de nœuds du modèle : une clé stable, vide quand le véhicule n'en a pas.
+  const noeuds = useBuilds((state) => noeudsDe(vehicle, state.builds[vehicle.id]).filter(([, visible]) => visible).map(([name]) => name).join('|'));
+  useLayoutEffect(() => {
+    montrerNoeuds(prepared.root, vehicle, useBuilds.getState().builds[vehicle.id]);
+    invalidate();
+  }, [prepared, vehicle, noeuds, invalidate]);
   const painted = useBuilds((state) => paintSignature(vehicle, state.builds[vehicle.id]));
   const loaded = usePieceSources(vehicle, choice);
   const postes = useMemo(() => postesOf(vehicle), [vehicle]);
@@ -219,11 +246,12 @@ export function usePieces(prepared: Prepared, vehicle: VehicleManifest, invalida
 
   return useMemo(() => {
     const wanted = new Map(JSON.parse(choice) as Array<[string, string | null]>);
-    return postes
+    const posees = postes
       .map((poste) => {
         const source = loaded[poste.id];
         return wanted.get(poste.id) && source && vehicle.pieces?.[poste.id] ? `${poste.id}:${source.option.id}` : '';
       })
       .join('|');
-  }, [choice, loaded, postes, vehicle]);
+    return noeuds ? `${posees}|${noeuds}` : posees;
+  }, [choice, loaded, postes, vehicle, noeuds]);
 }

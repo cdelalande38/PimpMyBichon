@@ -1059,10 +1059,19 @@ function courroiePlate(x, wheels, width) {
   return k.place(k.roundedExtrude(contour(0.004), { material: 'rubber', depth: width, axis: 'x', holes: [contour(0)], crease: 30 }), { position: [x, 0, 0] });
 }
 
-function quatreEnLigneDiesel() {
+/**
+ * Diesel en ligne à turbo. Au-delà de quatre cylindres, le bloc s'allonge de `D` à chaque bout : l'arrière recule, la
+ * distribution, les accessoires et le turbo avancent d'autant. Quatre cylindres : D = 0.
+ * @param {number} cylindres
+ */
+function enLigneDiesel(cylindres) {
+  const D = (cylindres - 4) * 0.05;
   /** @type {Map<string, Parts>} */
   const n = new Map();
-  const X = [-0.15, -0.05, 0.05, 0.15];
+  const X = cylindres === 4 ? [-0.15, -0.05, 0.05, 0.15] : Array.from({ length: cylindres }, (_, i) => (2 * i + 1 - cylindres) * 0.05);
+  /** Entre les cylindres. */
+  const ENTRE = cylindres === 4 ? [-0.1, 0, 0.1] : X.slice(1).map((x) => x - 0.05);
+  const BOUTS = [-0.2 - D, 0.2 + D];
   /** Extrusion le long de X d'un contour [z, y]. @param {string} material @param {P2[]} contour @param {number} x0 @param {number} x1 @param {number} bevel @returns {Parts} */
   const barre = (material, contour, x0, x1, bevel) => k.place(k.roundedExtrude(contour, { material, depth: x1 - x0, bevel, bevelSegments: 2, axis: 'x', crease: 35 }), { position: [(x0 + x1) / 2, 0, 0] });
   /** Contour symétrique [z, y] d'après sa moitié droite, de bas en haut. @param {P2[]} half @returns {P2[]} */
@@ -1076,84 +1085,84 @@ function quatreEnLigneDiesel() {
   ];
 
   // Bloc : jupe large, fûts en relief sur les flancs, nervures, pastilles de dessablage, pattes de support.
-  put(n, 'bloc', barre(FER, deux([[0.118, -0.07], [0.124, -0.05], [0.124, 0.05], [0.104, 0.095], [0.094, 0.11], [0.094, 0.235]]), -0.215, 0.215, 0.006));
-  put(n, 'bloc', bloc(FER, [0, -0.062, 0], [0.446, 0.016, 0.268], { r: 0.005, bevel: 0.003, segments: 1 }));
-  put(n, 'bloc', bloc(FER, [0, 0.227, 0], [0.442, 0.016, 0.212], { r: 0.005, bevel: 0.003, segments: 1 }));
+  put(n, 'bloc', barre(FER, deux([[0.118, -0.07], [0.124, -0.05], [0.124, 0.05], [0.104, 0.095], [0.094, 0.11], [0.094, 0.235]]), -0.215 - D, 0.215 + D, 0.006));
+  put(n, 'bloc', bloc(FER, [0, -0.062, 0], [0.446 + 2 * D, 0.016, 0.268], { r: 0.005, bevel: 0.003, segments: 1 }));
+  put(n, 'bloc', bloc(FER, [0, 0.227, 0], [0.442 + 2 * D, 0.016, 0.212], { r: 0.005, bevel: 0.003, segments: 1 }));
   for (const s of [-1, 1]) {
     for (const x of X) put(n, 'bloc', k.lathe([[0.036, 0.1], [0.044, 0.108], [0.044, 0.208], [0.036, 0.216]], { material: FER, axis: 'y', segments: 14, phiStart: s > 0 ? -Math.PI / 2 : Math.PI / 2, phiLength: Math.PI }).map((p) => ({ ...p, geometry: p.geometry.translate(x, 0, s * 0.064) })));
-    for (const x of [-0.1, 0, 0.1]) {
+    for (const x of ENTRE) {
       put(n, 'bloc', bloc(FER, [x, 0.165, s * 0.097], [0.014, 0.12, 0.018], { r: 0.004, bevel: 0.002, segments: 1 }));
       put(n, 'bloc', tour(ACIER, [[0.019, 0], [0.019, 0.006], [0.017, 0.009], [0.014, 0.004], [0, 0.004]], [x, 0.012, s * 0.1245], { axis: 'z', segments: 14, rotation: s < 0 ? [Math.PI, 0, 0] : undefined }));
     }
-    for (const x of [-0.2, -0.15, -0.05, 0.05, 0.15, 0.2]) put(n, 'bloc', bloc(FER, [x, 0.012, s * 0.124], [0.01, 0.1, 0.014], { r: 0.003, bevel: 0.002, segments: 1 }));
-    put(n, 'bloc', bloc(FER, [0, 0.066, s * 0.118], [0.42, 0.012, 0.016], { r: 0.003, bevel: 0.002, segments: 1, rotation: [s * 0.4, 0, 0] }));
+    for (const x of [k.at(BOUTS, 0), ...X, k.at(BOUTS, 1)]) put(n, 'bloc', bloc(FER, [x, 0.012, s * 0.124], [0.01, 0.1, 0.014], { r: 0.003, bevel: 0.002, segments: 1 }));
+    put(n, 'bloc', bloc(FER, [0, 0.066, s * 0.118], [0.42 + 2 * D, 0.012, 0.016], { r: 0.003, bevel: 0.002, segments: 1, rotation: [s * 0.4, 0, 0] }));
     // Pattes de support : une équerre et sa vis, là où le support tournant prend le moteur.
-    for (const x of [-0.08, 0.16]) {
+    for (const x of [-0.08 - D, 0.16 + D]) {
       put(n, 'bloc', bloc(NOIR, [x, -0.041, s * 0.15], [0.05, 0.016, 0.06], { r: 0.004, bevel: 0.003, segments: 1 }));
       put(n, 'bloc', vis([x, -0.03, s * 0.163], 'y', 0.009, 0.008));
     }
   }
   // Carter de distribution devant, ses vis, et le corps de la pompe à eau.
-  put(n, 'bloc', barre(F, deux([[0.075, -0.066], [0.112, -0.05], [0.112, 0.06], [0.086, 0.11], [0.086, 0.3], [0.06, 0.325]]), 0.215, 0.25, 0.008));
-  for (const [z, y] of [[0.1, -0.03], [0.1, 0.04], [0.076, 0.13], [0.076, 0.21], [0.076, 0.285]]) for (const s of [-1, 1]) put(n, 'bloc', vis([0.252, y ?? 0, s * (z ?? 0)], 'x', 0.006, 0.006));
-  put(n, 'bloc', tour(F, [[0, 0.24], [0.05, 0.24], [0.05, 0.256], [0.034, 0.268], [0.022, 0.274], [0.022, 0.285], [0, 0.285]], [0, 0.17, 0], { axis: 'x', segments: 28 }));
-  put(n, 'bloc', tour(F, [[0, 0.24], [0.044, 0.24], [0.044, 0.254], [0.03, 0.262], [0, 0.262]], [0, 0, 0], { axis: 'x', segments: 28 }));
+  put(n, 'bloc', barre(F, deux([[0.075, -0.066], [0.112, -0.05], [0.112, 0.06], [0.086, 0.11], [0.086, 0.3], [0.06, 0.325]]), 0.215 + D, 0.25 + D, 0.008));
+  for (const [z, y] of [[0.1, -0.03], [0.1, 0.04], [0.076, 0.13], [0.076, 0.21], [0.076, 0.285]]) for (const s of [-1, 1]) put(n, 'bloc', vis([0.252 + D, y ?? 0, s * (z ?? 0)], 'x', 0.006, 0.006));
+  put(n, 'bloc', tour(F, [[0, 0.24], [0.05, 0.24], [0.05, 0.256], [0.034, 0.268], [0.022, 0.274], [0.022, 0.285], [0, 0.285]], [D, 0.17, 0], { axis: 'x', segments: 28 }));
+  put(n, 'bloc', tour(F, [[0, 0.24], [0.044, 0.24], [0.044, 0.254], [0.03, 0.262], [0, 0.262]], [D, 0, 0], { axis: 'x', segments: 28 }));
   // Boîtier de thermostat et sa durite de retour vers la pompe à eau.
-  put(n, 'bloc', tour(F, [[0, 0.25], [0.026, 0.25], [0.028, 0.256], [0.028, 0.262], [0.019, 0.27], [0, 0.272]], [0, 0.285, 0.045], { axis: 'x', segments: 20 }));
-  put(n, 'bloc', conduite([[0.262, 0.285, 0.045], [0.292, 0.283, 0.05], [0.298, 0.262, 0.056], [0.285, 0.235, 0.052], [0.262, 0.205, 0.03]], [{ jusqua: 1, material: 'rubber', r: 0.0125 }]));
+  put(n, 'bloc', tour(F, [[0, 0.25], [0.026, 0.25], [0.028, 0.256], [0.028, 0.262], [0.019, 0.27], [0, 0.272]], [D, 0.285, 0.045], { axis: 'x', segments: 20 }));
+  put(n, 'bloc', conduite(/** @type {P3[]} */ ([[0.262, 0.285, 0.045], [0.292, 0.283, 0.05], [0.298, 0.262, 0.056], [0.285, 0.235, 0.052], [0.262, 0.205, 0.03]]).map(([x, y, z]) => [x + D, y, z]), [{ jusqua: 1, material: 'rubber', r: 0.0125 }]));
   // Cloche derrière : tôle d'entretoise, volant moteur et sa couronne dentée ; démarreur à gauche.
-  put(n, 'bloc', k.place(k.roundedExtrude(k.roundedRect(0.33, 0.31, 0.12, 8), { material: F, depth: 0.026, bevel: 0.005, bevelSegments: 2, axis: 'x' }), { position: [-0.228, 0.028, 0] }));
+  put(n, 'bloc', k.place(k.roundedExtrude(k.roundedRect(0.33, 0.31, 0.12, 8), { material: F, depth: 0.026, bevel: 0.005, bevelSegments: 2, axis: 'x' }), { position: [-0.228 - D, 0.028, 0] }));
   for (let i = 0; i < 10; i += 1) {
     const a = (2 * Math.PI * (i + 0.5)) / 10;
-    put(n, 'bloc', tour(F, [[0, -0.017], [0.013, -0.017], [0.013, 0.017], [0, 0.017]], [-0.228, 0.028 + 0.142 * Math.sin(a), 0.15 * Math.cos(a)], { axis: 'x', segments: 12 }));
-    put(n, 'bloc', vis([-0.208, 0.028 + 0.142 * Math.sin(a), 0.15 * Math.cos(a)], 'x', 0.007, 0.007));
+    put(n, 'bloc', tour(F, [[0, -0.017], [0.013, -0.017], [0.013, 0.017], [0, 0.017]], [-0.228 - D, 0.028 + 0.142 * Math.sin(a), 0.15 * Math.cos(a)], { axis: 'x', segments: 12 }));
+    put(n, 'bloc', vis([-0.208 - D, 0.028 + 0.142 * Math.sin(a), 0.15 * Math.cos(a)], 'x', 0.007, 0.007));
   }
   const couronne = Array.from({ length: 192 }, (_, i) => /** @type {P2} */ ([(i % 4 < 2 ? 0.136 : 0.131) * Math.cos((2 * Math.PI * i) / 192), (i % 4 < 2 ? 0.136 : 0.131) * Math.sin((2 * Math.PI * i) / 192)]));
-  put(n, 'bloc', k.place(k.roundedExtrude(couronne, { material: ACIER, depth: 0.012, axis: 'x', crease: 20 }), { position: [-0.252, 0, 0] }));
-  put(n, 'bloc', tour(FER, [[0, -0.276], [0.03, -0.276], [0.034, -0.27], [0.07, -0.27], [0.074, -0.274], [0.112, -0.274], [0.116, -0.268], [0.116, -0.245], [0, -0.245]], [0, 0, 0], { axis: 'x', segments: 40 }));
-  for (let i = 0; i < 8; i += 1) put(n, 'bloc', vis([-0.274, 0.048 * Math.cos((i * Math.PI) / 4), 0.048 * Math.sin((i * Math.PI) / 4)], 'x', 0.007, 0.008, -1));
-  put(n, 'bloc', tour(NOIR, [[0, -0.212], [0.036, -0.212], [0.036, -0.18], [0.04, -0.176], [0.04, -0.09], [0.034, -0.08], [0, -0.078]], [0, -0.005, -0.168], { axis: 'x', segments: 28 }));
-  put(n, 'bloc', tour(ACIER, [[0, -0.19], [0.02, -0.19], [0.022, -0.186], [0.022, -0.12], [0.012, -0.112], [0, -0.112]], [0, 0.05, -0.178], { axis: 'x', segments: 20 }));
+  put(n, 'bloc', k.place(k.roundedExtrude(couronne, { material: ACIER, depth: 0.012, axis: 'x', crease: 20 }), { position: [-0.252 - D, 0, 0] }));
+  put(n, 'bloc', tour(FER, [[0, -0.276], [0.03, -0.276], [0.034, -0.27], [0.07, -0.27], [0.074, -0.274], [0.112, -0.274], [0.116, -0.268], [0.116, -0.245], [0, -0.245]], [-D, 0, 0], { axis: 'x', segments: 40 }));
+  for (let i = 0; i < 8; i += 1) put(n, 'bloc', vis([-0.274 - D, 0.048 * Math.cos((i * Math.PI) / 4), 0.048 * Math.sin((i * Math.PI) / 4)], 'x', 0.007, 0.008, -1));
+  put(n, 'bloc', tour(NOIR, [[0, -0.212], [0.036, -0.212], [0.036, -0.18], [0.04, -0.176], [0.04, -0.09], [0.034, -0.08], [0, -0.078]], [-D, -0.005, -0.168], { axis: 'x', segments: 28 }));
+  put(n, 'bloc', tour(ACIER, [[0, -0.19], [0.02, -0.19], [0.022, -0.186], [0.022, -0.12], [0.012, -0.112], [0, -0.112]], [-D, 0.05, -0.178], { axis: 'x', segments: 20 }));
   // Jauge d'huile, côté turbo.
   put(n, 'bloc', k.tube([[0.1, -0.04, 0.135], [0.104, 0.06, 0.142], [0.112, 0.18, 0.128], [0.118, 0.33, 0.118]], { material: ACIER, radius: 0.0045, radial: 8, segments: 24 }));
   put(n, 'bloc', k.tube(Array.from({ length: 12 }, (_, i) => /** @type {P3} */ ([0.118 + 0.011 * Math.sin((i * Math.PI) / 6), 0.345 - 0.013 * Math.cos((i * Math.PI) / 6), 0.118])), { material: ACIER, radius: 0.003, radial: 6, closed: true, segments: 24 }));
 
   // Carter d'huile en tôle emboutie : plat devant (le pont passe dessous), profond derrière ; bride vissée, bouchon.
-  put(n, 'carter_huile', k.roundedExtrude([[-0.205, -0.072], [0.21, -0.072], [0.21, -0.108], [0.075, -0.118], [0.03, -0.192], [-0.165, -0.196], [-0.2, -0.165]], { material: TOLE, depth: 0.216, bevel: 0.016, bevelSegments: 4, crease: 45 }));
-  put(n, 'carter_huile', bloc(TOLE, [0, -0.074, 0], [0.444, 0.007, 0.262], { r: 0.003, bevel: 0.0015 }));
-  for (const s of [-1, 1]) for (let i = 0; i < 7; i += 1) put(n, 'carter_huile', vis([-0.198 + i * 0.066, -0.08, s * 0.121], 'y', 0.0055, 0.006, -1));
+  put(n, 'carter_huile', k.roundedExtrude([[-0.205 - D, -0.072], [0.21 + D, -0.072], [0.21 + D, -0.108], [0.075 + D, -0.118], [0.03 + D, -0.192], [-0.165 - D, -0.196], [-0.2 - D, -0.165]], { material: TOLE, depth: 0.216, bevel: 0.016, bevelSegments: 4, crease: 45 }));
+  put(n, 'carter_huile', bloc(TOLE, [0, -0.074, 0], [0.444 + 2 * D, 0.007, 0.262], { r: 0.003, bevel: 0.0015 }));
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i += 1) put(n, 'carter_huile', vis([-0.198 - D + i * (0.066 + D / 3), -0.08, s * 0.121], 'y', 0.0055, 0.006, -1));
   for (const z of [-0.06, 0, 0.06]) put(n, 'carter_huile', bloc(TOLE, [-0.068, -0.195, z], [0.15, 0.01, 0.016], { r: 0.004, bevel: 0.003, segments: 1 }));
-  put(n, 'carter_huile', tour(ACIER, discProfile(0.012, 0.012, 0.002), [-0.183, -0.17, 0.04], { axis: 'x', segments: 6, crease: 30, rotation: [0, 0, 0.8] }));
+  put(n, 'carter_huile', tour(ACIER, discProfile(0.012, 0.012, 0.002), [-0.183 - D, -0.17, 0.04], { axis: 'x', segments: 6, crease: 30, rotation: [0, 0, 0.8] }));
 
   // Culasse en fonte : joint en acier, bossages des conduits, nervures, vis ; crochets de levage.
-  put(n, 'culasse', bloc(ACIER, [0, 0.2375, 0], [0.436, 0.004, 0.204], { r: 0.0015, bevel: 0.0005 }));
-  put(n, 'culasse', barre(FER, deux([[0.098, 0.24], [0.1, 0.26], [0.09, 0.3], [0.096, 0.318], [0.096, 0.336]]), -0.215, 0.215, 0.005));
+  put(n, 'culasse', bloc(ACIER, [0, 0.2375, 0], [0.436 + 2 * D, 0.004, 0.204], { r: 0.0015, bevel: 0.0005 }));
+  put(n, 'culasse', barre(FER, deux([[0.098, 0.24], [0.1, 0.26], [0.09, 0.3], [0.096, 0.318], [0.096, 0.336]]), -0.215 - D, 0.215 + D, 0.005));
   for (const x of X) {
     for (const s of [-1, 1]) put(n, 'culasse', bloc(FER, [x, 0.277, s * 0.094], [0.056, 0.052, 0.022], { r: 0.012, bevel: 0.004, segments: 2 }));
     // Bougies de préchauffage et leur barrette, côté admission.
     put(n, 'culasse', k.rod([x + 0.036, 0.318, -0.09], [x + 0.036, 0.333, -0.112], 0.0055, { material: ACIER, radial: 8 }));
   }
-  for (const x of [-0.2, -0.1, 0, 0.1, 0.2]) for (const s of [-1, 1]) put(n, 'culasse', bloc(FER, [x, 0.29, s * 0.096], [0.009, 0.082, 0.014], { r: 0.003, bevel: 0.002, segments: 1 }));
-  for (const [x, s] of /** @type {P2[]} */ ([[-0.195, 1], [0.19, -1]])) put(n, 'culasse', k.place(k.roundedExtrude(k.roundedRect(0.034, 0.07, 0.012, 4), { material: ACIER, depth: 0.006, bevel: 0.0015, bevelSegments: 1, holes: [k.circle(0, 0.014, 0.009, 14)] }), { position: [x, 0.345, s * 0.105] }));
+  for (const x of [k.at(BOUTS, 0), ...ENTRE, k.at(BOUTS, 1)]) for (const s of [-1, 1]) put(n, 'culasse', bloc(FER, [x, 0.29, s * 0.096], [0.009, 0.082, 0.014], { r: 0.003, bevel: 0.002, segments: 1 }));
+  for (const [x, s] of /** @type {P2[]} */ ([[-0.195 - D, 1], [0.19 + D, -1]])) put(n, 'culasse', k.place(k.roundedExtrude(k.roundedRect(0.034, 0.07, 0.012, 4), { material: ACIER, depth: 0.006, bevel: 0.0015, bevelSegments: 1, holes: [k.circle(0, 0.014, 0.009, 14)] }), { position: [x, 0.345, s * 0.105] }));
 
   // Couvre-culasse : cuvette d'alu coulé, nervures en long, bride et vis, puits d'injecteur, bouchon d'huile.
   const haut = 0.394;
-  put(n, 'cache_culbuteurs', bloc(F, [0, 0.34, 0], [0.43, 0.008, 0.196], { r: 0.003, bevel: 0.002, segments: 1 }));
-  put(n, 'cache_culbuteurs', k.place(k.roundedExtrude(k.roundedRect(0.412, 0.172, 0.03, 6), { material: F, depth: 0.056, bevel: 0.016, bevelSegments: 4, axis: 'y' }), { position: [0, haut - 0.028, 0] }));
-  for (const z of [0.008, 0.026, 0.044, 0.062]) put(n, 'cache_culbuteurs', bloc(F, [z > 0.05 ? -0.03 : 0, haut + 0.0015, z], [z > 0.05 ? 0.29 : 0.36, 0.011, 0.0075], { r: 0.004, bevel: 0.002, segments: 1 }));
-  for (const s of [-1, 1]) for (const x of [-0.19, -0.1, 0, 0.1, 0.19]) {
+  put(n, 'cache_culbuteurs', bloc(F, [0, 0.34, 0], [0.43 + 2 * D, 0.008, 0.196], { r: 0.003, bevel: 0.002, segments: 1 }));
+  put(n, 'cache_culbuteurs', k.place(k.roundedExtrude(k.roundedRect(0.412 + 2 * D, 0.172, 0.03, 6), { material: F, depth: 0.056, bevel: 0.016, bevelSegments: 4, axis: 'y' }), { position: [0, haut - 0.028, 0] }));
+  for (const z of [0.008, 0.026, 0.044, 0.062]) put(n, 'cache_culbuteurs', bloc(F, [z > 0.05 ? -0.03 : 0, haut + 0.0015, z], [(z > 0.05 ? 0.29 : 0.36) + 2 * D, 0.011, 0.0075], { r: 0.004, bevel: 0.002, segments: 1 }));
+  for (const s of [-1, 1]) for (const x of [-0.19 - D, ...ENTRE, 0.19 + D]) {
     put(n, 'cache_culbuteurs', tour(F, [[0.0105, -0.011], [0.0105, 0.009], [0.0085, 0.011], [0, 0.011]], [x, 0.35, s * 0.089], { segments: 12 }));
     put(n, 'cache_culbuteurs', vis([x, 0.364, s * 0.089], 'y', 0.0062, 0.006));
   }
   for (const x of X) put(n, 'cache_culbuteurs', tour(F, [[0, 0.38], [0.02, 0.38], [0.019, 0.398], [0.016, 0.402], [0, 0.402]], [x, 0, -0.034], { segments: 20 }));
-  put(n, 'cache_culbuteurs', tour('black', [[0, 0.385], [0.02, 0.385], [0.022, 0.39], [0.022, 0.404], [0.018, 0.409], [0, 0.409]], [0.16, 0, 0.062], { segments: 12, crease: 25 }));
+  put(n, 'cache_culbuteurs', tour('black', [[0, 0.385], [0.02, 0.385], [0.022, 0.39], [0.022, 0.404], [0.018, 0.409], [0, 0.409]], [0.16 + D, 0, 0.062], { segments: 12, crease: 25 }));
 
-  // Injection haute pression : rampe commune, quatre injecteurs, tuyaux cintrés, retour, connecteurs.
+  // Injection haute pression : rampe commune, un injecteur par cylindre, tuyaux cintrés, retour, connecteurs.
   const RAIL = /** @type {const} */ ({ y: 0.386, z: -0.114 });
-  put(n, 'rampe', k.rod([-0.19, RAIL.y, RAIL.z], [0.17, RAIL.y, RAIL.z], 0.0125, { material: ACIER, radial: 20 }));
-  put(n, 'rampe', tour('black', [[0, 0], [0.011, 0], [0.011, 0.018], [0.008, 0.022], [0.008, 0.034], [0, 0.034]], [0.17, RAIL.y, RAIL.z], { axis: 'x', segments: 16 }));
-  put(n, 'rampe', vis([-0.194, RAIL.y, RAIL.z], 'x', 0.01, 0.01, -1));
-  for (const x of [-0.1, 0.1]) {
+  put(n, 'rampe', k.rod([-0.19 - D, RAIL.y, RAIL.z], [0.17 + D, RAIL.y, RAIL.z], 0.0125, { material: ACIER, radial: 20 }));
+  put(n, 'rampe', tour('black', [[0, 0], [0.011, 0], [0.011, 0.018], [0.008, 0.022], [0.008, 0.034], [0, 0.034]], [0.17 + D, RAIL.y, RAIL.z], { axis: 'x', segments: 16 }));
+  put(n, 'rampe', vis([-0.194 - D, RAIL.y, RAIL.z], 'x', 0.01, 0.01, -1));
+  for (const x of [-0.1 - D, 0.1 + D]) {
     put(n, 'rampe', bloc(ACIER, [x, 0.362, -0.106], [0.022, 0.05, 0.014], { r: 0.005, bevel: 0.003, segments: 1 }));
     put(n, 'rampe', vis([x, 0.352, -0.116], 'z', 0.006, 0.007, -1));
   }
@@ -1168,7 +1177,7 @@ function quatreEnLigneDiesel() {
     put(n, 'rampe', k.tube([[depart, 0.404, RAIL.z], [depart, 0.428, RAIL.z + 0.002], [depart + 0.003, 0.447, -0.099], [x - 0.012, 0.45, -0.078], [x - 0.002, 0.443, -0.06], [x, 0.428, -0.046]], { material: ACIER, radius: 0.0036, radial: 7, segments: 20 }));
     put(n, 'rampe', k.rod([x, 0.4275, -0.0475], [x, 0.4265, -0.036], 0.0062, { material: ACIER, radial: 6 }));
   });
-  put(n, 'rampe', k.tube(X.flatMap((x) => /** @type {P3[]} */ ([[x - 0.02, 0.431, -0.03], [x, 0.442, -0.034], [x + 0.02, 0.431, -0.03]])), { material: 'black', radius: 0.0028, radial: 6, segments: 60 }));
+  put(n, 'rampe', k.tube(X.flatMap((x) => /** @type {P3[]} */ ([[x - 0.02, 0.431, -0.03], [x, 0.442, -0.034], [x + 0.02, 0.431, -0.03]])), { material: 'black', radius: 0.0028, radial: 6, segments: 15 * cylindres }));
   // Pompe d'injection à l'avant gauche : trois têtes en étoile, bride, et son tuyau vers la rampe.
   const POMPE = /** @type {P3} */ ([0.165, 0.165, -0.148]);
   put(n, 'pompe_injection', tour(F, [[0, -0.045], [0.034, -0.045], [0.038, -0.04], [0.038, 0.022], [0.046, 0.026], [0.046, 0.036], [0, 0.036]], POMPE, { axis: 'x', segments: 28 }));
@@ -1180,7 +1189,7 @@ function quatreEnLigneDiesel() {
   put(n, 'pompe_injection', bloc('black', [POMPE[0] - 0.056, POMPE[1] + 0.004, POMPE[2]], [0.03, 0.03, 0.028], { r: 0.006, bevel: 0.003, segments: 2 }));
   put(n, 'pompe_injection', k.tube([[0.125, 0.19, -0.166], [0.118, 0.215, -0.19], [0.13, 0.25, -0.206], [0.158, 0.3, -0.206], [0.158, 0.355, -0.18], [0.146, 0.372, -0.14], [0.146, 0.386, -0.12]], { material: ACIER, radius: 0.0042, radial: 7, segments: 36 }));
 
-  // Collecteur d'admission à gauche : quatre pipes, plénum fondu, nervures, bride et boîtier papillon devant.
+  // Collecteur d'admission à gauche : une pipe par cylindre, plénum fondu, nervures, bride et boîtier papillon devant.
   const PLENUM = /** @type {P3} */ ([-0.02, 0.268, -0.172]);
   for (const x of X) {
     put(n, 'collecteur', bloc(F, [x, 0.277, -0.109], [0.066, 0.05, 0.01], { r: 0.012, bevel: 0.002, segments: 2 }));
@@ -1188,28 +1197,28 @@ function quatreEnLigneDiesel() {
     put(n, 'collecteur', bloc(F, [x + 0.005, PLENUM[1], PLENUM[2]], [0.008, 0.082, 0.074], { r: 0.012, bevel: 0.003, segments: 2 }));
     for (const s of [-1, 1]) put(n, 'collecteur', vis([x + s * 0.027, 0.277 + s * 0.016, -0.116], 'z', 0.0055, 0.006, -1));
   }
-  put(n, 'collecteur', k.place(k.roundedExtrude(k.roundedRect(0.064, 0.072, 0.026, 6), { material: F, depth: 0.35, bevel: 0.014, bevelSegments: 3, axis: 'x' }), { position: PLENUM }));
-  put(n, 'collecteur', bloc(F, [0.166, 0.268, -0.172], [0.014, 0.078, 0.078], { r: 0.016, bevel: 0.003 }));
-  put(n, 'collecteur', tour(F, [[0, 0.17], [0.032, 0.17], [0.032, 0.196], [0.026, 0.2], [0.026, 0.222], [0, 0.222]], [0, 0.268, -0.172], { axis: 'x', segments: 28 }));
-  put(n, 'collecteur', bloc('black', [0.186, 0.31, -0.176], [0.034, 0.03, 0.04], { r: 0.006, bevel: 0.004 }));
+  put(n, 'collecteur', k.place(k.roundedExtrude(k.roundedRect(0.064, 0.072, 0.026, 6), { material: F, depth: 0.35 + 2 * D, bevel: 0.014, bevelSegments: 3, axis: 'x' }), { position: PLENUM }));
+  put(n, 'collecteur', bloc(F, [0.166 + D, 0.268, -0.172], [0.014, 0.078, 0.078], { r: 0.016, bevel: 0.003 }));
+  put(n, 'collecteur', tour(F, [[0, 0.17], [0.032, 0.17], [0.032, 0.196], [0.026, 0.2], [0.026, 0.222], [0, 0.222]], [D, 0.268, -0.172], { axis: 'x', segments: 28 }));
+  put(n, 'collecteur', bloc('black', [0.186 + D, 0.31, -0.176], [0.034, 0.03, 0.04], { r: 0.006, bevel: 0.004 }));
 
-  // Collecteur d'échappement en fonte brûlée : brides, quatre pipes vers le tronc, la bride du turbo, la descente.
+  // Collecteur d'échappement en fonte brûlée : brides, une pipe par cylindre vers le tronc, la bride du turbo, la descente.
   const TURBO = /** @type {const} */ ({ y: 0.338, z: 0.25 });
   for (const x of X) {
     put(n, 'echappement', bloc(ROUILLE, [x, 0.277, 0.11], [0.07, 0.052, 0.011], { r: 0.012, bevel: 0.003, segments: 2 }));
     for (const s of [-1, 1]) put(n, 'echappement', vis([x + s * 0.028, 0.277 - s * 0.017, 0.118], 'z', 0.006, 0.008));
-    const vers = x < -0.03 ? 1 : -1;
+    const vers = x < D - 0.03 ? 1 : -1;
     put(n, 'echappement', gaine(ROUILLE, /** @type {P3[]} */ ([[x, 0.277, 0.108], [x, 0.277, 0.128], [x + vers * 0.006, 0.273, 0.146], [x + vers * 0.02, 0.266, 0.16], [x + vers * 0.036, 0.262, 0.166]]).map((p, i) => ({ p, r: 0.021 + 0.0006 * i })), { radial: 16 }));
   }
-  put(n, 'echappement', gaine(ROUILLE, [-0.135, -0.128, -0.11, -0.07, -0.03, 0.03, 0.08, 0.11, 0.128, 0.135].map((x, i) => ({ p: /** @type {P3} */ ([x, 0.262, 0.166]), r: i % 9 === 0 ? 0.014 : i % 7 === 1 ? 0.021 : 0.0245 })), { radial: 18 }));
-  put(n, 'echappement', gaine(ROUILLE, [{ p: [-0.03, 0.262, 0.17], r: 0.026 }, { p: [-0.03, 0.276, 0.186], r: 0.026 }, { p: [-0.03, 0.292, 0.194], r: 0.026 }], { radial: 16 }));
-  put(n, 'echappement', bloc(ROUILLE, [-0.03, 0.293, 0.194], [0.078, 0.064, 0.01], { r: 0.014, bevel: 0.002, rotation: [Math.PI / 2, 0, 0] }));
-  put(n, 'echappement', bride(ACIER, [-0.112, TURBO.y, TURBO.z], 0.044, 3));
+  put(n, 'echappement', gaine(ROUILLE, [-0.135, -0.128, -0.11, -0.07, -0.03, 0.03, 0.08, 0.11, 0.128, 0.135].map((x, i) => ({ p: /** @type {P3} */ ([x + (i < 4 ? -D : i > 5 ? D : 0), 0.262, 0.166]), r: i % 9 === 0 ? 0.014 : i % 7 === 1 ? 0.021 : 0.0245 })), { radial: 18 }));
+  put(n, 'echappement', gaine(ROUILLE, [{ p: [D - 0.03, 0.262, 0.17], r: 0.026 }, { p: [D - 0.03, 0.276, 0.186], r: 0.026 }, { p: [D - 0.03, 0.292, 0.194], r: 0.026 }], { radial: 16 }));
+  put(n, 'echappement', bloc(ROUILLE, [D - 0.03, 0.293, 0.194], [0.078, 0.064, 0.01], { r: 0.014, bevel: 0.002, rotation: [Math.PI / 2, 0, 0] }));
+  put(n, 'echappement', bride(ACIER, [D - 0.112, TURBO.y, TURBO.z], 0.044, 3));
   put(n, 'echappement', gaine(ROUILLE, (() => {
-    const c = new CatmullRomCurve3([[-0.115, 0.338, 0.25], [-0.145, 0.334, 0.25], [-0.172, 0.305, 0.248], [-0.18, 0.25, 0.24], [-0.18, 0.1, 0.215], [-0.18, -0.06, 0.2]].map((p) => new Vector3(...p)), false, 'centripetal');
+    const c = new CatmullRomCurve3([[-0.115, 0.338, 0.25], [-0.145, 0.334, 0.25], [-0.172, 0.305, 0.248], [-0.18, 0.25, 0.24], [-0.18, 0.1, 0.215], [-0.18, -0.06, 0.2]].map(([x = 0, y, z]) => new Vector3(x + D, y, z)), false, 'centripetal');
     return Array.from({ length: 25 }, (_, i) => ({ p: /** @type {P3} */ (c.getPointAt(i / 24).toArray()), r: 0.0275 }));
   })(), { radial: 18 }));
-  put(n, 'echappement', tour(ACIER, discProfile(0.044, 0.01, 0.002), [-0.18, -0.06, 0.2], { segments: 24 }));
+  put(n, 'echappement', tour(ACIER, discProfile(0.044, 0.01, 0.002), [D - 0.18, -0.06, 0.2], { segments: 24 }));
 
   // Turbocompresseur : volute d'échappement en fonte brûlée, paliers en fonte, volute de compresseur en alu
   // et sa roue, colliers, arrivée et retour d'huile, capsule de soupape de décharge et sa tige.
@@ -1334,7 +1343,10 @@ function quatreEnLigneDiesel() {
   put(n, 'filtre_huile', tour(NOIR, [[0, -0.034], [0.03, -0.034], [0.036, -0.03], [0.0385, -0.022], [0.0385, 0.056], [0.0415, 0.059], [0.0415, 0.068], [0, 0.068]], [-0.03, 0, -0.176], { segments: 32 }));
   for (let i = 0; i < 10; i += 1) put(n, 'filtre_huile', k.place(bloc(NOIR, [0.0365, -0.02, 0], [0.007, 0.024, 0.007], { r: 0.002, bevel: 0.001, segments: 1 }), { position: [-0.03, 0, -0.176], rotation: [0, (i * Math.PI) / 5, 0] }));
 
-  return { nodes: n, lift: 0.72, support: { cradle: 0.24, clearance: 0.26, arms: 0.15 }, bottom: -0.049, offset: -0.04 };
+  // Accessoires devant et turbo : entiers, ils suivent le bout avant (rien à toucher pour quatre cylindres).
+  if (D > 0) for (const node of ['pompe_injection', 'turbo', 'echangeur', 'filtre_boitier', 'filtre_cornet', 'filtre_conique', 'poulies', 'alternateur']) n.set(node, k.place(n.get(node) ?? [], { position: [D, 0, 0] }));
+
+  return { nodes: n, lift: 0.72, support: { cradle: 0.24 + 2 * D, clearance: 0.26, arms: 0.15 }, bottom: -0.049, offset: -0.04 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1345,7 +1357,8 @@ const FAMILIES = {
   'bicylindre-v': bicylindreV,
   'quatre-en-ligne-moto': quatreEnLigne,
   v8,
-  'quatre-en-ligne-diesel': quatreEnLigneDiesel,
+  'quatre-en-ligne-diesel': () => enLigneDiesel(4),
+  'six-en-ligne-diesel': () => enLigneDiesel(6),
 };
 
 /** Familles que l'outil sait modeler. */

@@ -8,7 +8,7 @@
 // l'ancienne reste montée jusqu'à l'arrivée de la nouvelle, le véhicule ne disparaît jamais.
 
 import { useEffect, useState } from 'react';
-import { BufferGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Material, type MeshPhysicalMaterial, type Object3D } from 'three';
+import { BufferGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector2, Vector3, type Material, type MeshPhysicalMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { create } from 'zustand';
@@ -97,6 +97,25 @@ export function remapTire(source: BufferGeometry, ref: WheelReference, axle: Pic
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/** Jour entre deux pneus jumelés, en mètres. */
+const JUMELLE_JOUR = 0.03;
+
+/**
+ * Roue jumelée : ajoute au pneu celui du dedans, axe Z. On n'en voit que l'ombre entre les roues et un flanc par-derrière : un
+ * anneau uni de 504 triangles suffit, à la cote du pneu du dehors et dans sa géométrie (aucun appel de dessin de plus).
+ */
+export function jumeler(tire: BufferGeometry, { rim, outer, width }: Pick<AxleWheel, 'rim' | 'outer' | 'width'>): BufferGeometry {
+  const w = width / 1000 / 2;
+  const h = outer - rim;
+  const profil: Array<[number, number]> = [[rim, -0.8 * w], [rim + 0.5 * h, -w], [rim + 0.88 * h, -0.95 * w], [outer, -0.8 * w], [outer, 0.8 * w], [rim + 0.88 * h, 0.95 * w], [rim + 0.5 * h, w], [rim, 0.8 * w]];
+  const twin = new LatheGeometry(profil.map(([r, z]) => new Vector2(r, z)), 36).rotateX(Math.PI / 2).translate(0, 0, -(2 * w + JUMELLE_JOUR));
+  for (const name of Object.keys(twin.attributes)) if (!tire.hasAttribute(name)) twin.deleteAttribute(name);
+  const both = mergeGeometries([tire, twin], false);
+  twin.dispose();
+  tire.dispose();
+  return both;
 }
 
 /** Rang de dessin des pièces opaques du véhicule (comme VehicleModel.tsx). */
@@ -260,9 +279,11 @@ export function mountWheels(rig: WheelRig, vehicle: Pick<VehicleManifest, 'kind'
     } else {
       if (!tires && parts?.tire) {
         tires = meshesOf(parts.tire).map((mesh) => {
-          const geometry = remapTire(mesh.geometry, ref, axle);
+          const { name } = mesh.material as Material;
+          let geometry = remapTire(mesh.geometry, ref, axle);
+          if (fit?.twin && !anchor.front && name === 'rubber') geometry = jumeler(geometry, axle);
           owned.push(geometry);
-          return [geometry, material((mesh.material as Material).name)] as [BufferGeometry, Material];
+          return [geometry, material(name)] as [BufferGeometry, Material];
         });
         tireGeometry.set(key, tires);
       }

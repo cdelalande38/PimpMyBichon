@@ -96,7 +96,7 @@ const MONACO_CIRCUIT = 2;
 const PORTRAIT = new Set(['cox', 'bobber']);
 
 test.describe('caméra embarquée : captures de revue', () => {
-  for (const vehicle of ['concept', 'cox', 'buggy', 'van', 'quatre-quatre', 'hot-rod', 'bobber', 'sportive']) {
+  for (const vehicle of ['concept', 'cox', 'buggy', 'van', 'quatre-quatre', 'hot-rod', 'camion', 'bobber', 'sportive']) {
     test(`${vehicle}, de jour, caméra embarquée (${PHASE})`, async ({ page }) => {
       test.skip(!process.env.PMB_CAPTURES_EMBARQUEE, 'captures de revue : PMB_CAPTURES_EMBARQUEE=1');
       test.setTimeout(600_000);

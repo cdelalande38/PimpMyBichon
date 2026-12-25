@@ -24,7 +24,7 @@ import { sanitizeRegard } from '../../src/state/drive.ts';
 import { chargerHabitacle, lire, vitessePerdue, vueConduite, type Habitacle } from './outils/embarquee.ts';
 import { manifesteDe } from './outils/vueConducteur.ts';
 
-const VOITURES = ['concept', 'cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod'];
+const VOITURES = ['concept', 'cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod', 'camion'];
 const PORTRAIT: [number, number] = [390, 844];
 const PAYSAGES: Array<[number, number]> = [
   [844, 390],
@@ -48,6 +48,7 @@ const PLANCHE: Record<string, { paysage: number; portrait: number }> = {
   buggy: { paysage: 0.7, portrait: 0.6 },
   'quatre-quatre': { paysage: 0.64, portrait: 0.6 },
   'hot-rod': { paysage: 0.7, portrait: 0.6 },
+  camion: { paysage: 0.7, portrait: 0.6 },
 };
 
 /** Haut du volant au plus (part de l'image depuis le haut), cran normal : il reste visible en bas. */

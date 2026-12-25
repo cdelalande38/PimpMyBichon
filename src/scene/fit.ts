@@ -288,6 +288,22 @@ export function fitVehicle({ width, height, size, turn, azimuth, polar, band, zo
   };
 }
 
+/** Écart gardé entre l'œil de la vue de départ et le plafond (m). */
+const EYE_BELOW_CEILING = 0.15;
+
+/**
+ * Élévation de la vue de départ : `START_POLAR`, abaissée quand un véhicule long fait tant reculer la caméra
+ * qu'elle passerait au-dessus du plafond (il disparaîtrait, la pièce se verrait du dehors).
+ */
+export function startPolar(input: VehicleFrameInput, ceiling: number): number {
+  let polar = START_POLAR;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const { target, distance } = fitVehicle({ ...input, polar });
+    polar = Math.max(START_POLAR, Math.acos(Math.min(1, Math.max(0, (ceiling - EYE_BELOW_CEILING - target[1]) / distance))));
+  }
+  return polar;
+}
+
 /** Repère de l'orbite : azimut, élévation (depuis la verticale) et distance d'une caméra autour de sa cible. */
 export interface OrbitAngles {
   azimuth: number;

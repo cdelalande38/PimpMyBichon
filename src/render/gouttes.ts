@@ -1,10 +1,12 @@
 // Gouttes dans la couche réfléchissante de la tôle et du vitrage extérieur.
 // On coupe deux champs de petites sphères par la surface de la pièce. Aucun UV
 // requis, aucun déplacement du motif avec la caméra ou le parcours.
-import type { MeshStandardMaterial } from 'three';
+import { Box3, type MeshStandardMaterial } from 'three';
 
 const CHAMP = /* glsl */ `
 uniform float pmbEauCaisse;
+uniform vec3 pmbSecMin;
+uniform vec3 pmbSecMax;
 varying vec3 vSurfaceLocale;
 
 // Centre décalé dans chaque cellule, rayon variable. Le rayon maximal reste
@@ -32,6 +34,8 @@ if (pmbEauCaisse > 0.001) {
   float proche = 1.0-smoothstep(0.006,0.021,taille);
   // L'eau forme un film, même lorsque les gouttes ne sont plus résolues.
   float eau = pmbEauCaisse * smoothstep(0.11,0.28,opacity);
+  // Au sec dans l'habitacle (à deux millimètres près).
+  if (all(greaterThan(vSurfaceLocale, pmbSecMin-0.002)) && all(lessThan(vSurfaceLocale, pmbSecMax+0.002))) eau = 0.0;
   roughnessFactor = mix(roughnessFactor, max(0.055,roughnessFactor*0.52), eau);
   if (proche > 0.0) {
     vec4 a = bille(vSurfaceLocale*19.0);
@@ -63,14 +67,17 @@ diffuseColor.a += (1.0-diffuseColor.a)*0.7*pmbPerle;
 `;
 
 /** Conserve le traitement du vernis et de la vitre. Une seule variante pour
- * toute la course, même lors d'un changement de météo à la volée. */
-export function gouttes(material: MeshStandardMaterial, pluie: { value: number }): void {
+ * toute la course, même lors d'un changement de météo à la volée.
+ * `sec` : boîte abritée, dans le repère du véhicule (vide : rien ne l'est). */
+export function gouttes(material: MeshStandardMaterial, pluie: { value: number }, sec = new Box3()): void {
   const appliquer = material.onBeforeCompile;
   const cle = material.customProgramCacheKey();
   material.customProgramCacheKey = () => cle + '+gouttes';
   material.onBeforeCompile = (shader, renderer) => {
     appliquer.call(material, shader, renderer);
     shader.uniforms.pmbEauCaisse = pluie;
+    shader.uniforms.pmbSecMin = { value: sec.min };
+    shader.uniforms.pmbSecMax = { value: sec.max };
     shader.vertexShader = 'varying vec3 vSurfaceLocale;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
       `vSurfaceLocale = transformed * vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));

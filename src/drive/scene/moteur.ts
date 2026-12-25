@@ -68,7 +68,7 @@ import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEO
 import { bordDur, Etincelles } from './etincelles.ts';
 import { Sillage } from './sillage.ts';
 import { Filets } from './filets.ts';
-import { Glisse } from './glisse.ts';
+import { Glisse, type Glisseur } from './glisse.ts';
 import { MomentMelange } from './moment.ts';
 import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, type DriveProfile } from './profil.ts';
 import { MovingProbe } from './sonde.ts';
@@ -141,10 +141,12 @@ const MIST_BASE = { waterReach: 30, hollow: 6, rate: 0.6 } as const;
  * Mesures du véhicule pour les caméras, roues comprises : des roues larges qui débordent de la caisse
  * ne doivent pas avaler la caméra rasante.
  */
-function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig, essieu?: Vector3): { halfLength: number; halfWidth: number; height: number } {
+function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig, glisseur?: Pick<Glisseur, 'essieu' | 'tandem'>): { halfLength: number; halfWidth: number; height: number } {
   const m = { ...model.measure };
   rig.body.updateWorldMatrix(true, false);
   let rouesArriere = 0;
+  let devant = -Infinity;
+  const essieu = glisseur?.essieu;
   for (const w of model.wheels) {
     // Redressée : dans certains fichiers, les roues avant sont livrées braquées.
     w.node.quaternion.copy(w.base);
@@ -155,7 +157,10 @@ function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig
     if (box.isEmpty()) continue;
     if (essieu && !w.steer) {
       const centre = (box.min.z + box.max.z) * 0.5;
-      essieu.x = (box.min.x + box.max.x) * 0.5;
+      const x = (box.min.x + box.max.x) * 0.5;
+      // Deux essieux arrière : le dernier, et l'écart de celui qui le précède.
+      essieu.x = rouesArriere ? Math.min(essieu.x, x) : x;
+      devant = Math.max(devant, x);
       essieu.y = rouesArriere ? Math.min(centre, essieu.y) : centre;
       essieu.z = rouesArriere ? Math.max(centre, essieu.z) : centre;
       rouesArriere++;
@@ -163,6 +168,7 @@ function withWheels(model: Pick<DriveModel, 'measure' | 'wheels'>, rig: DriveRig
     m.halfWidth = Math.max(m.halfWidth, Math.abs(box.min.z), Math.abs(box.max.z));
     m.halfLength = Math.max(m.halfLength, Math.abs(box.min.x), Math.abs(box.max.x));
   }
+  if (glisseur) glisseur.tandem = devant - glisseur.essieu.x > 0.3 ? devant - glisseur.essieu.x : 0;
   return m;
 }
 
@@ -560,7 +566,7 @@ export class DriveEngine {
       rig.headSpread = model.headSpread;
       // Couleur de la lumière des phares sur la route (Custom › Phares).
       this.uniforms.pmbHeadColor.value.copy(model.headColor);
-      rig.measure = withWheels(model, rig, joueur.essieu);
+      rig.measure = withWheels(model, rig, joueur);
       this.pilot.setSize?.(rig.measure.halfWidth, rig.measure.halfLength);
       this.duel?.mesurerJoueur(rig.measure.halfWidth, rig.measure.halfLength);
     }
@@ -574,7 +580,7 @@ export class DriveEngine {
     const { rival } = this.glisse;
     rival.essieu.set(0, 0, 0);
     rival.motrices = this.duel.pilote.pilot.transmission !== 'traction';
-    if (model) withWheels(model, this.duelRig, rival.essieu);
+    if (model) withWheels(model, this.duelRig, rival);
   }
 
   adversaireAbsent(): void {

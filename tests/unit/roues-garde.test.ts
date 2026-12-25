@@ -79,7 +79,7 @@ function penetration(vehicle: VehicleManifest, nodes: Map<string, ModelNode>, bu
 }
 
 describe('les roues posées ne traversent pas la caisse, assiette au plus bas', () => {
-  for (const id of ['cox', 'buggy', 'van', 'quatre-quatre', 'hot-rod', 'bobber', 'sportive']) {
+  for (const id of ['cox', 'buggy', 'van', 'quatre-quatre', 'hot-rod', 'camion', 'bobber', 'sportive']) {
     it(id, async () => {
       const vehicle = VEHICLES.find((item) => item.id === id)!;
       const fit = vehicle.wheels!.fit!;

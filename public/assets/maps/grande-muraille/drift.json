@@ -5,8 +5,8 @@
   "departs": {
     "integrale": {
       "sec": {
-        "or": 163920,
-        "bronze": 49170,
+        "or": 169470,
+        "bronze": 50840,
         "vehicules": {
           "bobber": {
             "or": 119660,
@@ -15,6 +15,10 @@
           "buggy": {
             "or": 169470,
             "bronze": 50840
+          },
+          "camion": {
+            "or": 222120,
+            "bronze": 66630
           },
           "concept": {
             "or": 244440,
@@ -43,8 +47,8 @@
         }
       },
       "pluie": {
-        "or": 186340,
-        "bronze": 55900,
+        "or": 198620,
+        "bronze": 59580,
         "vehicules": {
           "bobber": {
             "or": 120560,
@@ -53,6 +57,10 @@
           "buggy": {
             "or": 206170,
             "bronze": 61850
+          },
+          "camion": {
+            "or": 244920,
+            "bronze": 73470
           },
           "concept": {
             "or": 250040,
@@ -81,8 +89,8 @@
         }
       },
       "neige": {
-        "or": 154640,
-        "bronze": 46390,
+        "or": 179330,
+        "bronze": 53790,
         "vehicules": {
           "bobber": {
             "or": 92290,
@@ -91,6 +99,10 @@
           "buggy": {
             "or": 220430,
             "bronze": 66120
+          },
+          "camion": {
+            "or": 211920,
+            "bronze": 63570
           },
           "concept": {
             "or": 179330,
@@ -121,8 +133,8 @@
     },
     "cretes": {
       "sec": {
-        "or": 36690,
-        "bronze": 11540,
+        "or": 37680,
+        "bronze": 12360,
         "vehicules": {
           "bobber": {
             "or": 24560,
@@ -131,6 +143,10 @@
           "buggy": {
             "or": 37680,
             "bronze": 12360
+          },
+          "camion": {
+            "or": 48120,
+            "bronze": 14430
           },
           "concept": {
             "or": 50650,
@@ -159,8 +175,8 @@
         }
       },
       "pluie": {
-        "or": 40400,
-        "bronze": 12120,
+        "or": 42890,
+        "bronze": 12860,
         "vehicules": {
           "bobber": {
             "or": 24550,
@@ -169,6 +185,10 @@
           "buggy": {
             "or": 48850,
             "bronze": 14650
+          },
+          "camion": {
+            "or": 51830,
+            "bronze": 15540
           },
           "concept": {
             "or": 55350,
@@ -197,8 +217,8 @@
         }
       },
       "neige": {
-        "or": 34700,
-        "bronze": 10410,
+        "or": 38990,
+        "bronze": 11690,
         "vehicules": {
           "bobber": {
             "or": 21280,
@@ -207,6 +227,10 @@
           "buggy": {
             "or": 47210,
             "bronze": 14160
+          },
+          "camion": {
+            "or": 44160,
+            "bronze": 13240
           },
           "concept": {
             "or": 38990,
@@ -237,8 +261,8 @@
     },
     "oubliee": {
       "sec": {
-        "or": 41060,
-        "bronze": 12310,
+        "or": 44130,
+        "bronze": 13230,
         "vehicules": {
           "bobber": {
             "or": 28960,
@@ -247,6 +271,10 @@
           "buggy": {
             "or": 44320,
             "bronze": 13290
+          },
+          "camion": {
+            "or": 54530,
+            "bronze": 16350
           },
           "concept": {
             "or": 63100,
@@ -275,8 +303,8 @@
         }
       },
       "pluie": {
-        "or": 44360,
-        "bronze": 13310,
+        "or": 47840,
+        "bronze": 14350,
         "vehicules": {
           "bobber": {
             "or": 28730,
@@ -285,6 +313,10 @@
           "buggy": {
             "or": 50540,
             "bronze": 15160
+          },
+          "camion": {
+            "or": 58500,
+            "bronze": 17550
           },
           "concept": {
             "or": 64580,
@@ -313,8 +345,8 @@
         }
       },
       "neige": {
-        "or": 34050,
-        "bronze": 10210,
+        "or": 42060,
+        "bronze": 12610,
         "vehicules": {
           "bobber": {
             "or": 23230,
@@ -323,6 +355,10 @@
           "buggy": {
             "or": 51580,
             "bronze": 15470
+          },
+          "camion": {
+            "or": 48280,
+            "bronze": 14480
           },
           "concept": {
             "or": 42060,
@@ -353,8 +389,8 @@
     },
     "drift": {
       "sec": {
-        "or": 27690,
-        "bronze": 8310,
+        "or": 29200,
+        "bronze": 8760,
         "vehicules": {
           "bobber": {
             "or": 20280,
@@ -363,6 +399,10 @@
           "buggy": {
             "or": 29200,
             "bronze": 8760
+          },
+          "camion": {
+            "or": 37960,
+            "bronze": 11380
           },
           "concept": {
             "or": 44100,
@@ -391,8 +431,8 @@
         }
       },
       "pluie": {
-        "or": 31220,
-        "bronze": 9360,
+        "or": 33780,
+        "bronze": 10130,
         "vehicules": {
           "bobber": {
             "or": 21430,
@@ -401,6 +441,10 @@
           "buggy": {
             "or": 34220,
             "bronze": 10260
+          },
+          "camion": {
+            "or": 42550,
+            "bronze": 12760
           },
           "concept": {
             "or": 43120,
@@ -429,8 +473,8 @@
         }
       },
       "neige": {
-        "or": 26650,
-        "bronze": 7990,
+        "or": 30050,
+        "bronze": 9010,
         "vehicules": {
           "bobber": {
             "or": 15230,
@@ -439,6 +483,10 @@
           "buggy": {
             "or": 37170,
             "bronze": 11150
+          },
+          "camion": {
+            "or": 34810,
+            "bronze": 10440
           },
           "concept": {
             "or": 30050,
@@ -469,8 +517,8 @@
     },
     "belvedere": {
       "sec": {
-        "or": 25170,
-        "bronze": 7550,
+        "or": 25820,
+        "bronze": 7740,
         "vehicules": {
           "bobber": {
             "or": 18150,
@@ -479,6 +527,10 @@
           "buggy": {
             "or": 26300,
             "bronze": 7890
+          },
+          "camion": {
+            "or": 32270,
+            "bronze": 9680
           },
           "concept": {
             "or": 35370,
@@ -507,8 +559,8 @@
         }
       },
       "pluie": {
-        "or": 28310,
-        "bronze": 8490,
+        "or": 29050,
+        "bronze": 8710,
         "vehicules": {
           "bobber": {
             "or": 18290,
@@ -517,6 +569,10 @@
           "buggy": {
             "or": 30430,
             "bronze": 9120
+          },
+          "camion": {
+            "or": 36620,
+            "bronze": 10980
           },
           "concept": {
             "or": 37380,
@@ -545,8 +601,8 @@
         }
       },
       "neige": {
-        "or": 27790,
-        "bronze": 8330,
+        "or": 28260,
+        "bronze": 8470,
         "vehicules": {
           "bobber": {
             "or": 15510,
@@ -555,6 +611,10 @@
           "buggy": {
             "or": 35460,
             "bronze": 10630
+          },
+          "camion": {
+            "or": 34470,
+            "bronze": 10340
           },
           "concept": {
             "or": 28260,

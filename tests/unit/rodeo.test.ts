@@ -233,8 +233,10 @@ describe.each(VEHICLES.map((v) => [v.id, v] as const))('l’enjeu : %s', (_, v) 
       expect(temps(0, 0, distance, [0, 0], -50) - place).toBeGreaterThan(0.05);
       expect(temps(0, 0, distance) - place).toBeGreaterThan(0.25);
     }
-    // Un seul envoi, en deuxième : trop tôt, puis un peu tôt, puis au bon régime.
-    const seul = [-50, -1.5, 0].map((moment) => {
+    // Un seul envoi, en deuxième : trop tôt, puis un peu tôt, puis au bon régime. Un poids lourd ne patine pas en première :
+    // il entre en deuxième déjà dans la fenêtre « un peu tôt », trop tôt n'existe pas pour lui.
+    const lourd = v.performance!.mass! > 3000;
+    const seul = (lourd ? [-1.5, 0] : [-50, -1.5, 0]).map((moment) => {
       const p = createPiloteDroite(createPilot(piste, performanceDe(v)), conduite(0, 0, [0], moment));
       remettreDroite(p, 0, 0, 400, 0);
       for (let i = 0; i < 300; i += 1) pasDroite(p, DT, true);
@@ -247,9 +249,8 @@ describe.each(VEHICLES.map((v) => [v.id, v] as const))('l’enjeu : %s', (_, v) 
       }
       return { note, i };
     });
-    expect(seul.map((x) => x.note.replace(/^parfait .*/, 'parfait'))).toEqual(['rate -1', 'correct -1', 'parfait']);
-    expect(seul[0]!.i).toBeGreaterThan(seul[1]!.i);
-    expect(seul[1]!.i).toBeGreaterThan(seul[2]!.i);
+    expect(seul.map((x) => x.note.replace(/^parfait .*/, 'parfait'))).toEqual([...(lourd ? [] : ['rate -1']), 'correct -1', 'parfait']);
+    for (let n = 1; n < seul.length; n += 1) expect(seul[n - 1]!.i).toBeGreaterThan(seul[n]!.i);
   });
 
   it('NOS : deux poussées, perdues en première, d’autant meilleures qu’elles ne partent pas à la fin', () => {

@@ -116,7 +116,7 @@ describe('GLB — triangles et primitives', () => {
 
 // Construire un véhicule prend une à deux secondes sur un poste calme, bien plus sur un poste chargé.
 describe('GLB — véhicules du catalogue, construits en mémoire', { timeout: 60_000 }, () => {
-  it.each(['cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod'])('compte pour %s les mêmes appels et triangles que build.mjs', async (id) => {
+  it.each(['cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod', 'camion'])('compte pour %s les mêmes appels et triangles que build.mjs', async (id) => {
     const { bytes, summary } = await buildVehicle(id);
     const parsed = parseGlb(bytes);
     if (!parsed.ok) throw new Error(parsed.message);

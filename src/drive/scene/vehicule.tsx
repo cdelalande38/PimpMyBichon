@@ -14,12 +14,13 @@
 // pour l'image (`wheelSteer`) ; une moto tourne aussi sa fourche, son guidon et ses poignées.
 
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import {
   Box3,
   Color,
   DoubleSide,
   Group,
+  InstancedMesh,
   Mesh,
   MeshStandardMaterial,
   Quaternion,
@@ -38,7 +39,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { BASIS_TRANSCODER_DIR } from '../../data/bench.ts';
 import { modelUrl, placeOf } from '../../data/vehicles.ts';
-import type { InteriorView, VehicleManifest } from '../../data/vehicleTypes.ts';
+import type { Build, InteriorView, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { ATMOSPHERE_LAYER } from '../../render/layers.ts';
 import { SunShadow } from '../../render/sunShadow.ts';
 import { shadowSize, VehicleShadowRig } from '../../render/vehicleShadow.ts';
@@ -55,6 +56,7 @@ import { usePieces } from '../../scene/vehicle/pieces.ts';
 import { useCapotScene } from '../../scene/vehicle/capot.ts';
 import { DEFAULT_SEAT, placeEye, seatMetrics, type PlacedSeat } from '../../scene/fit.ts';
 import { bodyPoint, STILL_BODY, useBodyPose } from '../../scene/vehicle/wheels.ts';
+import { buildSky, disposeSky } from '../../scene/vehicle/cielEtoile.ts';
 import { TableauVivant } from '../../scene/vehicle/tableau.ts';
 import { cockpit, COCKPIT, cockpitView, type CockpitView } from '../cameras.ts';
 import { creerRefletVoiture } from './refletVoiture.ts';
@@ -63,7 +65,7 @@ import { eclairerCaisse, ombrerAccessoires } from './eclairageCaisse.ts';
 import type { NightUniforms } from './materiaux.ts';
 import { PILOT } from '../pilote.ts';
 import { DRIVER_POSE, driverSpecOf } from '../../data/conducteur.ts';
-import { INTERIOR_CATALOGUE } from '../../data/habitacle.ts';
+import { cabinFor, INTERIOR_CATALOGUE, resolveSky } from '../../data/habitacle.ts';
 import { livePilot, useDrive } from '../../state/drive.ts';
 import { partDuRegard } from '../../data/regard.ts';
 import { DRIVE_STAGE_CLASS } from '../contrat.ts';
@@ -603,6 +605,7 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
 
   useDriver(drive.prepared, vehicle);
   const tableau = useTableau(vehicle);
+  const { ciel, monte: cielMonte } = useCielSortie(vehicle, build);
 
   const { halfLength, halfWidth, height } = drive.prepared;
   const isBike = vehicle.kind === 'bike';
@@ -704,6 +707,7 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
       <primitive object={rig.body} dispose={null}>
         <primitive object={drive.prepared.root} dispose={null} />
         {tableau && <primitive object={tableau} dispose={null} />}
+        {ciel && <primitive ref={cielMonte} object={ciel} dispose={null} />}
         <primitive object={lights.group} dispose={null} />
         {beams && lights.beamMeshes.map((b) => <primitive key={b.uuid} object={b} dispose={null} />)}
       </primitive>
@@ -739,6 +743,40 @@ function useTableau(vehicle: VehicleManifest): Group | null {
   }, [gl, tableau]);
   useFrame(() => tableau?.frame(stage.current, livePilot.current, performance.now()), 0.5);
   return tableau?.group ?? null;
+}
+
+/**
+ * Ciel étoilé du build (allumé, couleur, densité), le même maillage qu'au garage (src/scene/vehicle/cielEtoile.ts), posé sur
+ * l'assiette de la caisse et dessiné à la caméra embarquée seulement. Aucune lampe : les points luisent d'eux-mêmes.
+ */
+function useCielSortie(vehicle: VehicleManifest, build: Build | undefined): { ciel: InstancedMesh | null; monte: RefObject<InstancedMesh | null> } {
+  const gl = useThree((state) => state.gl);
+  const monte = useRef<InstancedMesh>(null);
+  const pose = useBodyPose((state) => state.poses[vehicle.id]) ?? STILL_BODY;
+  const { on, color, density } = resolveSky(vehicle, build) ?? {};
+  const ciel = useMemo(() => {
+    const sky = cabinFor(vehicle, build)?.sky;
+    return sky ? buildSky(sky) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refait quand un réglage du ciel change, pas quand le build bouge ailleurs.
+  }, [vehicle, on, color, density]);
+  useLayoutEffect(() => {
+    monte.current?.position.setY(pose.y);
+    if (monte.current) monte.current.rotation.z = pose.pitch;
+  }, [ciel, pose]);
+  useEffect(
+    () => () => {
+      if (ciel) disposeSky(ciel);
+    },
+    [ciel],
+  );
+  const stage = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    stage.current = gl.domElement.closest<HTMLElement>(`.${DRIVE_STAGE_CLASS}`);
+  }, [gl]);
+  useFrame(() => {
+    if (monte.current) monte.current.visible = stage.current?.dataset.camera === 'embarquee';
+  }, 0.5);
+  return { ciel, monte };
 }
 
 /**

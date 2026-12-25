@@ -10,8 +10,8 @@
   "departs": {
     "boucle": {
       "tour1": {
-        "auto": 369.4,
-        "main": 180.3,
+        "auto": 369.5,
+        "main": 187.4,
         "vehicules": {
           "bobber": {
             "auto": 369,
@@ -20,6 +20,10 @@
           "buggy": {
             "auto": 370,
             "main": 194
+          },
+          "camion": {
+            "auto": 369.5,
+            "main": 189.3
           },
           "concept": {
             "auto": 368.4,
@@ -48,8 +52,8 @@
         }
       },
       "tours3": {
-        "auto": 1104.1,
-        "main": 531.5,
+        "auto": 1104.3,
+        "main": 550.5,
         "vehicules": {
           "bobber": {
             "auto": 1103.2,
@@ -58,6 +62,10 @@
           "buggy": {
             "auto": 1105.7,
             "main": 571.1
+          },
+          "camion": {
+            "auto": 1104.3,
+            "main": 557.2
           },
           "concept": {
             "auto": 1101.5,
@@ -88,8 +96,8 @@
     },
     "place": {
       "tour1": {
-        "auto": 116.1,
-        "main": 59.6,
+        "auto": 116.2,
+        "main": 62.2,
         "vehicules": {
           "bobber": {
             "auto": 115.9,
@@ -98,6 +106,10 @@
           "buggy": {
             "auto": 116.4,
             "main": 63.3
+          },
+          "camion": {
+            "auto": 116.2,
+            "main": 62.2
           },
           "concept": {
             "auto": 115.9,
@@ -129,7 +141,7 @@
     "quai": {
       "tour1": {
         "auto": 164.3,
-        "main": 83.6,
+        "main": 86.9,
         "vehicules": {
           "bobber": {
             "auto": 164,
@@ -138,6 +150,10 @@
           "buggy": {
             "auto": 164.7,
             "main": 90.1
+          },
+          "camion": {
+            "auto": 164.3,
+            "main": 86.9
           },
           "concept": {
             "auto": 163.6,
@@ -168,8 +184,8 @@
     },
     "jardin": {
       "tour1": {
-        "auto": 133.4,
-        "main": 66.7,
+        "auto": 133.5,
+        "main": 69.5,
         "vehicules": {
           "bobber": {
             "auto": 133.1,
@@ -178,6 +194,10 @@
           "buggy": {
             "auto": 133.6,
             "main": 70.6
+          },
+          "camion": {
+            "auto": 133.5,
+            "main": 70.8
           },
           "concept": {
             "auto": 133.2,
@@ -209,7 +229,7 @@
     "drift": {
       "tour1": {
         "auto": 158.9,
-        "main": 81.6,
+        "main": 84.9,
         "vehicules": {
           "bobber": {
             "auto": 158.6,
@@ -218,6 +238,10 @@
           "buggy": {
             "auto": 159.3,
             "main": 88
+          },
+          "camion": {
+            "auto": 158.9,
+            "main": 84.9
           },
           "concept": {
             "auto": 158,
@@ -258,6 +282,11 @@
         "sec": 14.84,
         "pluie": 15.08,
         "neige": 18.15
+      },
+      "camion": {
+        "sec": 14.33,
+        "pluie": 14.65,
+        "neige": 17.82
       },
       "concept": {
         "sec": 10.42,

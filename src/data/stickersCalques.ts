@@ -25,6 +25,8 @@ export interface LiveryZone {
   center: VehiclePoint;
   /** Largeur, hauteur (vues de dehors) et profondeur du cadre, en mètres. */
   size: readonly [number, number, number];
+  /** Cap de la caméra autour du cadre (radians, 0 : de l'avant), quand la vue habituelle de sa face est bouchée (le capot derrière une haute cabine). */
+  heading?: number;
   /** Reflet de cette zone-là tant que la symétrie est mise (flanc droit d'après le gauche). */
   mirrorOf?: string;
   /** Nom de la paire, symétrie mise (« Flancs ») : porté par la zone source. Absent : son nom. */

@@ -10,8 +10,8 @@
   "departs": {
     "laffrey": {
       "tour1": {
-        "auto": 1052.6,
-        "main": 563.8,
+        "auto": 1052.9,
+        "main": 564.3,
         "vehicules": {
           "bobber": {
             "auto": 1051.3,
@@ -20,6 +20,10 @@
           "buggy": {
             "auto": 1054.1,
             "main": 608.7
+          },
+          "camion": {
+            "auto": 1052.9,
+            "main": 592.8
           },
           "concept": {
             "auto": 1051.6,
@@ -50,8 +54,8 @@
     },
     "rampe": {
       "tour1": {
-        "auto": 1404.1,
-        "main": 774.6,
+        "auto": 1405.1,
+        "main": 775.5,
         "vehicules": {
           "bobber": {
             "auto": 1401.4,
@@ -60,6 +64,10 @@
           "buggy": {
             "auto": 1408.4,
             "main": 836.8
+          },
+          "camion": {
+            "auto": 1405.1,
+            "main": 813.9
           },
           "concept": {
             "auto": 1401,
@@ -90,8 +98,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 112.9,
-        "main": 46.3,
+        "auto": 113,
+        "main": 48.2,
         "vehicules": {
           "bobber": {
             "auto": 112.8,
@@ -100,6 +108,10 @@
           "buggy": {
             "auto": 113.1,
             "main": 49
+          },
+          "camion": {
+            "auto": 113,
+            "main": 48.7
           },
           "concept": {
             "auto": 112.6,
@@ -130,8 +142,8 @@
     },
     "petichet": {
       "tour1": {
-        "auto": 655.7,
-        "main": 382.2,
+        "auto": 655.8,
+        "main": 383,
         "vehicules": {
           "bobber": {
             "auto": 654.6,
@@ -140,6 +152,10 @@
           "buggy": {
             "auto": 656.3,
             "main": 412.7
+          },
+          "camion": {
+            "auto": 655.8,
+            "main": 401.6
           },
           "concept": {
             "auto": 655.3,
@@ -170,8 +186,8 @@
     },
     "pierre-chatel": {
       "tour1": {
-        "auto": 493.4,
-        "main": 284.4,
+        "auto": 493.7,
+        "main": 286.1,
         "vehicules": {
           "bobber": {
             "auto": 492,
@@ -180,6 +196,10 @@
           "buggy": {
             "auto": 494.4,
             "main": 306
+          },
+          "camion": {
+            "auto": 493.7,
+            "main": 298.5
           },
           "concept": {
             "auto": 492.6,
@@ -210,8 +230,8 @@
     },
     "la-mure": {
       "tour1": {
-        "auto": 133,
-        "main": 65.2,
+        "auto": 133.2,
+        "main": 67.5,
         "vehicules": {
           "bobber": {
             "auto": 132.6,
@@ -220,6 +240,10 @@
           "buggy": {
             "auto": 133.4,
             "main": 69.4
+          },
+          "camion": {
+            "auto": 133.2,
+            "main": 68.4
           },
           "concept": {
             "auto": 132.6,
@@ -250,8 +274,8 @@
     },
     "grimpe": {
       "tour1": {
-        "auto": 123.7,
-        "main": 85.9,
+        "auto": 124.2,
+        "main": 88.6,
         "vehicules": {
           "bobber": {
             "auto": 122.2,
@@ -260,6 +284,10 @@
           "buggy": {
             "auto": 126.1,
             "main": 91
+          },
+          "camion": {
+            "auto": 124.2,
+            "main": 89.7
           },
           "concept": {
             "auto": 121.4,
@@ -290,8 +318,8 @@
     },
     "grand-lac": {
       "tour1": {
-        "auto": 140.3,
-        "main": 84.1,
+        "auto": 140.6,
+        "main": 85.2,
         "vehicules": {
           "bobber": {
             "auto": 139.6,
@@ -300,6 +328,10 @@
           "buggy": {
             "auto": 141.1,
             "main": 90.6
+          },
+          "camion": {
+            "auto": 140.6,
+            "main": 87.9
           },
           "concept": {
             "auto": 139.3,
@@ -340,6 +372,11 @@
         "sec": 14.86,
         "pluie": 15.08,
         "neige": 18.16
+      },
+      "camion": {
+        "sec": 14.35,
+        "pluie": 14.63,
+        "neige": 17.8
       },
       "concept": {
         "sec": 10.43,

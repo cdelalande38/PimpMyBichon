@@ -149,7 +149,7 @@ describe('vue intérieure dans les manifestes', () => {
   // On ne juge que les véhicules nommés ici et les motos : un autre fichier de tests dépose un
   // véhicule d'essai dans le même dossier pendant qu'il tourne (tests/unit/vehicules.test.ts).
   it('la Cox, le concept et le van la déclarent, par places nommées ; pas les motos', () => {
-    for (const id of ['cox', 'concept', 'van', 'buggy', 'quatre-quatre', 'hot-rod']) expect(byId(id)?.interiorView, id).toBeDefined();
+    for (const id of ['cox', 'concept', 'van', 'buggy', 'quatre-quatre', 'hot-rod', 'camion']) expect(byId(id)?.interiorView, id).toBeDefined();
     expect(interiorViewsOf(byId('cox')!).map((view) => view.label)).toEqual(['Conducteur', 'Passager', 'Arrière']);
     // Le van : l'arrière est la cabine sous le ciel étoilé.
     expect(interiorViewsOf(byId('van')!).map((view) => view.label)).toEqual(['Conducteur', 'Passager', 'Arrière']);
@@ -159,7 +159,7 @@ describe('vue intérieure dans les manifestes', () => {
     }
   });
 
-  it('chaque place pose son œil (sur ses sièges, ou mesuré dans la boîte du véhicule) et regarde vers l’avant', () => {
+  it('chaque place pose son œil (sur ses sièges, ou mesuré dans la boîte du véhicule) et regarde vers l’avant, sauf une couchette, regardée de l’avant vers le fond', () => {
     // L'œil posé sur les sièges est vérifié sur le modèle chargé : tests/unit/places.test.ts.
     for (const manifest of MANIFESTS) {
       for (const view of interiorViewsOf(manifest)) {
@@ -169,7 +169,11 @@ describe('vue intérieure dans les manifestes', () => {
           expect(view.eye[1], manifest.id).toBeGreaterThan(0.6);
         }
         if (view.target && view.eye) expect(view.target[0], manifest.id).toBeGreaterThan(view.eye[0]);
-        if (view.look) expect(Math.abs(view.look.yaw), manifest.id).toBeLessThan(30);
+        if (view.look && Math.abs(view.look.yaw) > 90) {
+          // Regard tourné vers l'arrière : seulement une place arrière, posée en avant des dossiers.
+          expect(view.place, manifest.id).toBe('arriere');
+          expect(view.seat?.ahead, manifest.id).toBeGreaterThan(0.3);
+        } else if (view.look) expect(Math.abs(view.look.yaw), manifest.id).toBeLessThan(30);
         expect(view.look !== undefined || view.target !== undefined, manifest.id).toBe(true);
       }
     }

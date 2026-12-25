@@ -35,7 +35,7 @@ import { Box3, Group, Mesh, Raycaster, Vector3, type Object3D } from 'three';
 import { builtModel, storedModel } from './places-modeles.ts';
 
 const read = (id: string) => validateManifest(JSON.parse(readFileSync(new URL(`../../public/assets/vehicles/${id}/vehicle.json`, import.meta.url), 'utf8')), id);
-const VOITURES = ['concept', 'cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod'].map(read);
+const VOITURES = ['concept', 'cox', 'van', 'buggy', 'quatre-quatre', 'hot-rod', 'camion'].map(read);
 const MOTOS = ['sportive', 'bobber'].map(read);
 const concept = VOITURES[0] as VehicleManifest;
 const bobber = MOTOS[1] as VehicleManifest;
@@ -82,7 +82,8 @@ describe('manifestes', () => {
         for (const line of zone.spec.tubes ?? []) {
           for (const [x, y, z] of line) {
             expect(y, `${vehicle.id}.${zone.id}`).toBeGreaterThan(0.03);
-            expect(Math.abs(x), `${vehicle.id}.${zone.id}`).toBeLessThan(2.6);
+            // Le camion est le seul à dépasser cinq mètres.
+            expect(Math.abs(x), `${vehicle.id}.${zone.id}`).toBeLessThan(vehicle.id === 'camion' ? 2.97 : 2.6);
             expect(Math.abs(z), `${vehicle.id}.${zone.id}`).toBeLessThan(1.2);
             // Une caisse haute sur roues (4x4) porte ses tubes plus haut : 4 cm sous son plancher au moins.
             if (!zone.habitacle) expect(y, `${vehicle.id}.${zone.id} : sous la caisse`).toBeLessThan(Math.max(0.35, (vehicle.interior?.clearance?.floor ?? 0) - 0.04));
@@ -299,8 +300,8 @@ describe('arcs des passages de roue, contre le modèle', () => {
   for (const vehicle of VOITURES) {
     it(`${vehicle.id} : dans l’arche, sous la tôle, au-dessus du sol et du pneu, roues à leurs extrêmes`, { timeout: 60_000 }, async () => {
       const spec = vehicle.neons?.roues;
-      // Le hot rod n'a pas d'ailes devant : seul le flanc arrière porte une arche.
-      expect(spec?.passages?.length).toBe(vehicle.id === 'hot-rod' ? 1 : 2);
+      // Une arche par essieu : le camion en a trois. Le hot rod n'a pas d'ailes devant : seul le flanc arrière en porte une.
+      expect(spec?.passages?.length).toBe({ 'hot-rod': 1, camion: 3 }[vehicle.id] ?? 2);
       const ruban = spec?.radius ?? NEON_TUBE.rayon;
       const arcs = arceaux('car', [], spec?.passages, ruban);
       const caisse = await caisseDe(vehicle);

@@ -73,6 +73,8 @@ describe('places déclarées', () => {
       expect(['volant', 'pommeau'].map((volet) => placeForVolet(places, volet))).toEqual(['conducteur', 'conducteur']);
       expect(['sieges', 'ciel'].map((volet) => placeForVolet(places, volet))).toEqual(['arriere', 'arriere']);
     }
+    // Le camion : sa couchette est regardée vers le fond, le ciel se voit du passager.
+    expect(['sieges', 'ciel'].map((volet) => placeForVolet(placesOf(read('camion')), volet))).toEqual(['arriere', 'passager']);
     // Sans arrière, les sièges se voient du passager.
     expect(placeForVolet(placesOf(concept), 'sieges')).toBe('passager');
   });
@@ -109,6 +111,7 @@ describe.each([
   ['buggy', read('buggy')],
   ['quatre-quatre', quatreQuatre],
   ['hot-rod', read('hot-rod')],
+  ['camion', read('camion')],
 ] as const)('places de %s, sur chaque siège du catalogue', (id, manifest) => {
   let model: Group;
   beforeAll(async () => {
@@ -137,7 +140,12 @@ describe.each([
         expect(eye[1] - cushion, where).toBeGreaterThan(0.7);
         expect(eye[1] - cushion, where).toBeLessThanOrEqual(0.9 + 1e-9);
         // Siège avant : au-dessus de son assise, devant son dossier ; arrière : derrière les dossiers avant.
-        if (view.seat?.behind === undefined) {
+        const retourne = Math.abs(view.look?.yaw ?? 0) > 90;
+        if (retourne) {
+          // Couchette : entre les deux sièges, devant leurs dossiers, tournée vers le fond.
+          expect(Math.abs(eye[2]), where).toBeLessThan(0.1);
+          expect(eye[0], where).toBeGreaterThan(Math.max(...seats.map((s) => s.anchor[0] + s.metrics.backFront)) + 0.05);
+        } else if (view.seat?.behind === undefined) {
           const s = seats[0]!;
           expect(Math.abs(eye[2] - s.anchor[2]), where).toBeLessThan(0.15);
           expect(eye[0], where).toBeGreaterThan(s.anchor[0] + s.metrics.backFront + 0.05);
@@ -147,8 +155,9 @@ describe.each([
         // Hors de tout maillage : ni dans un dossier, ni dans un montant, ni dans le pavillon.
         const near = clearance(model, eye);
         expect(near.distance, `${where} : à ${near.distance.toFixed(3)} m de ${near.name}`).toBeGreaterThan(MARGIN);
-        // Regard vers l'avant.
-        expect(target[0], where).toBeGreaterThan(eye[0]);
+        // Regard vers l'avant, ou vers le fond pour la couchette.
+        if (retourne) expect(target[0], where).toBeLessThan(eye[0]);
+        else expect(target[0], where).toBeGreaterThan(eye[0]);
         expect(Math.abs(lookFrom(eye, target).pitch), where).toBeLessThan(0.5);
       }
       // Le conducteur à gauche (conduite à gauche), le passager à droite.

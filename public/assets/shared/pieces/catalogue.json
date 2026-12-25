@@ -217,6 +217,51 @@
           "picto": "M22 9.5 L37 3 M27 15 L35 15 L35 21 L27 21 Z"
         }
       ]
+    },
+    {
+      "id": "pare_soleil",
+      "label": "Pare-soleil",
+      "groupe": "carrosserie",
+      "peinture": false,
+      "absent": "n’a pas de casquette au-dessus du pare-brise.",
+      "colorLabel": "Le pare-soleil garde la couleur du toit, dans Peinture.",
+      "none": {"id": "aucun", "label": "Sans", "hint": "Le front dégagé", "phrase": "sans pare-soleil"},
+      "reference": {"width": 1.8},
+      "picto": "M4 27 L4 12 Q4 8 9 8 L28 8 L36 20 L36 27 Z",
+      "options": [
+        {"id": "court", "style": "noeuds", "mount": "noeuds", "label": "Court", "phrase": "le pare-soleil court", "hint": "Une visière et ses cinq feux", "picto": "M28 8 L37 10.5"},
+        {"id": "long", "style": "noeuds", "mount": "noeuds", "label": "Plongeant", "phrase": "le pare-soleil plongeant", "hint": "La grande visière qui tombe sur le pare-brise", "picto": "M28 8 L40 11 L43 15"}
+      ]
+    },
+    {
+      "id": "rampe_toit",
+      "label": "Rampe de toit",
+      "groupe": "carrosserie",
+      "peinture": false,
+      "absent": "n’a pas de quoi porter une rampe de toit ici.",
+      "colorLabel": "La rampe reste chromée ; sa lumière se règle dans Phares.",
+      "none": {"id": "aucune", "label": "Sans rampe", "hint": "Le toit nu", "phrase": "sans rampe"},
+      "reference": {"width": 1.6},
+      "picto": "M4 27 L4 14 Q4 11 9 11 L39 11 Q44 11 44 14 L44 27 Z",
+      "options": [
+        {"id": "projecteurs", "style": "noeuds", "mount": "noeuds", "label": "Cinq projecteurs", "phrase": "la rampe de projecteurs", "hint": "Cinq optiques rondes sur un tube", "picto": "M9 6.5 h4 M17 6.5 h4 M24 6.5 h3 M30 6.5 h4 M37 6.5 h3"},
+        {"id": "arceau", "style": "noeuds", "mount": "noeuds", "label": "Arceau", "phrase": "l’arceau de toit", "hint": "Un gros tube cintré, quatre barres de lumière", "picto": "M6 12 Q8 3.5 24 3.5 Q40 3.5 42 12 M13 7.5 L35 7.5"}
+      ]
+    },
+    {
+      "id": "pare_buffle",
+      "label": "Pare-buffle",
+      "groupe": "carrosserie",
+      "peinture": false,
+      "absent": "n’a pas d’attaches pour un pare-buffle ici.",
+      "colorLabel": "Les tubes restent chromés ; la lame prend la couleur du châssis, dans Peinture.",
+      "none": {"id": "aucun", "label": "Sans", "hint": "Le pare-chocs seul", "phrase": "sans pare-buffle"},
+      "reference": {"width": 1.5},
+      "picto": "M3 8 L16 8 Q30 8 34 14 L36 26 L3 26",
+      "options": [
+        {"id": "tubes", "style": "noeuds", "mount": "noeuds", "label": "En tubes", "phrase": "le pare-buffle en tubes", "hint": "Du gros tube chromé devant la calandre", "picto": "M41 25 L41 12 Q41 9.5 38.5 9.5 M41 17.5 L36 17.5"},
+        {"id": "lame", "style": "noeuds", "mount": "noeuds", "label": "Lame", "phrase": "la lame pleine", "hint": "Une tôle épaisse, percée de trois fentes", "picto": "M40 9 L43 12 L43 25 L40 27.5"}
+      ]
     }
   ]
 }

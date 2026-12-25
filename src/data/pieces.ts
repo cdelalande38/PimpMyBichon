@@ -18,11 +18,14 @@
 // vitré, compartiment) : src/scene/vehicle/capot.ts les montre ou les cache, le style de l'option dit
 // quoi faire (`vitre` : la variante vitrée ; `depose` : plus de capot). Aucune couleur propre : le capot
 // garde la peinture de sa zone.
+//
+// Cinquième pose : « noeuds ». Des pièces propres à une silhouette (rampe, pare-soleil, pare-buffle), déjà dans le
+// modèle : le manifeste nomme les nœuds de chaque option, src/scene/vehicle/pieces.ts montre ceux de l'option posée.
 
 import type { ArticleBoutique } from './boutique.ts';
 import { FINISHES } from './finishes.ts';
 import type { LiveryFace } from './stickersCalques.ts';
-import type { Build, CrownProfile, Paint, PieceLidMount, PieceMount, PieceRailMount, PieceSupports, PieceSurfaceMount, VehicleManifest, VehiclePoint } from './vehicleTypes.ts';
+import type { Build, CrownProfile, Paint, PieceLidMount, PieceMount, PieceNodesMount, PieceRailMount, PieceSupports, PieceSurfaceMount, VehicleManifest, VehiclePoint } from './vehicleTypes.ts';
 
 export interface PieceOption {
   id: string;
@@ -31,9 +34,9 @@ export interface PieceOption {
   /**
    * « surface » : épouse la surface au bord de fuite ; « supports » : aileron de niveau sur pieds ;
    * « rail » : suit une ligne de la caisse (kit carrosserie, section `rail` du manifeste) ; « capot » :
-   * un nœud du modèle (capot vitré, capot déposé), aucun fichier.
+   * un nœud du modèle (capot vitré, capot déposé), aucun fichier ; « noeuds » : des nœuds du modèle nommés par le manifeste.
    */
-  mount: 'surface' | 'supports' | 'rail' | 'capot';
+  mount: 'surface' | 'supports' | 'rail' | 'capot' | 'noeuds';
   label: string;
   /** Le nom avec son article, pour les phrases : « l’aileron haut ». */
   phrase: string;
@@ -150,6 +153,7 @@ export function validatePiecesCatalogue(raw: unknown): PiecesCatalogue {
       if (ref.ends !== undefined && !(typeof ref.ends === 'number' && ref.ends >= 0 && ref.ends < ref.width / 2 - 0.05)) problems.push(`${at}.reference.ends doit être une longueur de 0 à la demi-largeur moins 5 cm`);
     }
     if (mounts.has('rail') && mounts.size > 1) problems.push(`${at}.options : un poste sur rail n'a que des options sur rail`);
+    if (mounts.has('noeuds') && mounts.size > 1) problems.push(`${at}.options : un poste de nœuds n'a que des options de nœuds`);
     if (mounts.has('capot') && mounts.size > 1) problems.push(`${at}.options : un poste de capot n'a que des options de capot`);
     if (mounts.has('capot') && options.some((option: unknown) => !isObject(option) || !(CAPOT_STYLES as readonly unknown[]).includes(option.style))) problems.push(`${at}.options : une option de capot a pour style ${CAPOT_STYLES.join(' ou ')}`);
     if (poste.mirror === true && !mounts.has('rail')) problems.push(`${at}.mirror ne vaut que pour un poste sur rail`);
@@ -162,12 +166,12 @@ export function validatePiecesCatalogue(raw: unknown): PiecesCatalogue {
         typeof option.id !== 'string' ||
         !ID.test(option.id) ||
         !text(option.style) ||
-        (option.mount !== 'surface' && option.mount !== 'supports' && option.mount !== 'rail' && option.mount !== 'capot') ||
+        (option.mount !== 'surface' && option.mount !== 'supports' && option.mount !== 'rail' && option.mount !== 'capot' && option.mount !== 'noeuds') ||
         !text(option.label) ||
         !text(option.phrase) ||
         !text(option.picto)
       ) {
-        problems.push(`${o} doit porter id, style, mount (surface, supports, rail ou capot), label, phrase et picto`);
+        problems.push(`${o} doit porter id, style, mount (surface, supports, rail, capot ou noeuds), label, phrase et picto`);
         return;
       }
       if (seen.has(option.id)) problems.push(`${o}.id « ${option.id} » en double (ou égal à none.id)`);
@@ -207,13 +211,17 @@ export const isRailMount = (mount: PieceMount): mount is PieceRailMount => 'rail
 /** Vrai pour le poste du capot moteur (nœuds du modèle, src/scene/vehicle/capot.ts). */
 export const isLidMount = (mount: PieceMount): mount is PieceLidMount => 'lid' in mount;
 
-/** Une option a-t-elle un fichier partagé (public/assets/shared/pieces/) ? Celles du capot, non. */
-export const hasPieceFile = (option: Pick<PieceOption, 'mount'>): boolean => option.mount !== 'capot';
+/** Vrai pour un poste fait de nœuds du modèle, montrés ou cachés. */
+export const isNodesMount = (mount: PieceMount): mount is PieceNodesMount => 'nodes' in mount;
+
+/** Une option a-t-elle un fichier partagé (public/assets/shared/pieces/) ? Celles faites de nœuds du modèle, non. */
+export const hasPieceFile = (option: Pick<PieceOption, 'mount'>): boolean => option.mount !== 'capot' && option.mount !== 'noeuds';
 
 /** La pose du manifeste reçoit-elle cette option ? Rail pour rail, capot pour capot ; supports seulement s'ils sont déclarés. */
 function accepts(mount: PieceMount, option: PieceOption): boolean {
   if (isRailMount(mount)) return option.mount === 'rail';
   if (isLidMount(mount)) return option.mount === 'capot';
+  if (isNodesMount(mount)) return option.mount === 'noeuds' && mount.nodes[option.id] !== undefined;
   return option.mount === 'surface' || (option.mount === 'supports' && mount.supports !== undefined);
 }
 
@@ -417,22 +425,35 @@ const FACES = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
 /** Problèmes d'un poste de capot (nœuds du modèle, ouverture, pastille, cadre de la caméra). */
 function checkLid(where: string, mount: Raw, problems: string[], catalogue: PiecesCatalogue): void {
-  for (const key of ['anchor', 'normal', 'width', 'crown', 'bend', 'supports', 'rail', 'rise']) if (mount[key] !== undefined) problems.push(`${where}.${key} : un capot n'a que lid, glazed, bay, axis, angle, pin, frame et carries`);
+  for (const key of ['anchor', 'normal', 'width', 'crown', 'bend', 'supports', 'rail', 'rise']) if (mount[key] !== undefined) problems.push(`${where}.${key} : un capot n'a que lid, glazed, bay, follows, axis, angle, pin, frame et carries`);
   const carries = mount.carries;
   if (carries !== undefined && !(Array.isArray(carries) && carries.every((id) => typeof id === 'string' && catalogue.postes.some((poste) => poste.id === id && !poste.options.some((option) => option.mount === 'capot'))))) {
     problems.push(`${where}.carries doit citer des postes du catalogue (ceux posés sur le capot)`);
   }
   if (typeof mount.lid !== 'string' || !NODE.test(mount.lid)) problems.push(`${where}.lid doit nommer le nœud du capot (minuscules, chiffres et _)`);
-  for (const key of ['glazed', 'bay']) if (mount[key] !== undefined && (typeof mount[key] !== 'string' || !NODE.test(mount[key]) || mount[key] === mount.lid)) problems.push(`${where}.${key} doit nommer un autre nœud du modèle`);
+  for (const key of ['glazed', 'bay', 'follows']) if (mount[key] !== undefined && (typeof mount[key] !== 'string' || !NODE.test(mount[key]) || mount[key] === mount.lid)) problems.push(`${where}.${key} doit nommer un autre nœud du modèle`);
   if (!normal(mount.axis)) problems.push(`${where}.axis doit être un axe unitaire (trois nombres), repère du nœud`);
   if (!(typeof mount.angle === 'number' && Math.abs(mount.angle) >= 20 && Math.abs(mount.angle) <= 100)) problems.push(`${where}.angle doit être une ouverture de 20 à 100 degrés (signe : le sens)`);
   const pin = mount.pin;
   if (!isObject(pin) || !point(pin.at) || !normal(pin.normal)) problems.push(`${where}.pin doit porter at (trois nombres, en mètres : la pastille sur le capot) et normal (la normale du capot, unitaire)`);
-  const frame = mount.frame;
+  checkFrame(where, mount.frame, problems);
+}
+
+/** Cadre de la caméra d'un poste fait de nœuds. */
+function checkFrame(where: string, frame: unknown, problems: string[]): void {
   const size = isObject(frame) ? frame.size : undefined;
   if (!isObject(frame) || !FACES.includes(frame.face as string) || !point(frame.center) || !point(size) || !(size as number[]).every((v) => v > 0.05 && v <= 3)) {
     problems.push(`${where}.frame doit porter face (${FACES.join(', ')}), center et size (trois nombres, 5 cm à 3 m)`);
   }
+}
+
+/** Problèmes d'un poste fait de nœuds : une option du catalogue par clé, au moins un nœud chacune. */
+function checkNodes(where: string, mount: Raw, poste: PiecePoste, problems: string[]): void {
+  const { nodes } = mount;
+  const known = poste.options.map((option) => option.id);
+  const ok = isObject(nodes) && Object.keys(nodes).length > 0 && Object.entries(nodes).every(([id, names]) => known.includes(id) && Array.isArray(names) && names.length > 0 && names.every((name) => typeof name === 'string' && NODE.test(name)));
+  if (!ok) problems.push(`${where}.nodes doit donner, par option du catalogue (${known.join(', ')}), les nœuds du modèle à montrer`);
+  checkFrame(where, mount.frame, problems);
 }
 
 /** Problèmes de la section `pieces` d'un manifeste brut, ajoutés à `problems`. */
@@ -456,6 +477,7 @@ export function checkPieces(raw: Raw, problems: string[], catalogue: PiecesCatal
     }
     if (poste.options.some((option) => option.mount === 'rail')) checkRail(where, mount, poste, problems);
     else if (poste.options.some((option) => option.mount === 'capot')) checkLid(where, mount, problems, catalogue);
+    else if (poste.options.some((option) => option.mount === 'noeuds')) checkNodes(where, mount, poste, problems);
     else checkSurface(where, mount, problems);
     const known = poste.options.map((option) => option.id);
     if (mount.options !== undefined && !(Array.isArray(mount.options) && mount.options.length > 0 && mount.options.every((option) => typeof option === 'string' && known.includes(option)))) {
@@ -558,7 +580,7 @@ export function fitPositions(
   floor?: number,
 ): Float32Array {
   if (isRailMount(mount)) return fitRail(source, mount, poste, option, floor);
-  if (isLidMount(mount)) return Float32Array.from(source);
+  if (isLidMount(mount) || isNodesMount(mount)) return Float32Array.from(source);
   return fitSurface(source, node, mount, poste, option);
 }
 
@@ -787,9 +809,13 @@ export function railZone(mount: Pick<PieceRailMount, 'rail'>, mirror: boolean): 
   return { face, center: [(x0 + x1) / 2, low + 0.12, (z0 + z1) / 2], size: [along + 0.2, 0.42, 0.3] };
 }
 
-/** Cadre du compartiment moteur, vu du bout du véhicule où il est : un capot avant se regarde de devant, pas par-dessus le toit. */
-export function cadreCapot({ frame }: Pick<PieceLidMount, 'frame'>): { face: LiveryFace; center: VehiclePoint; size: [number, number, number]; heading: number } {
-  return { face: frame.face, center: frame.center, size: [frame.size[0], frame.size[1], frame.size[2]], heading: frame.center[0] > 0 ? 0 : Math.PI };
+/**
+ * Cadre du compartiment moteur, vu du bout du véhicule où il est : un capot avant se regarde de devant, pas par-dessus le toit.
+ * Un cadre pris de côté (nez qui bascule vers l'avant et cache le moteur) se regarde de ce côté.
+ */
+export function cadreCapot({ frame }: Pick<PieceLidMount, 'frame'>): { face: LiveryFace; center: VehiclePoint; size: [number, number, number]; heading?: number } {
+  const cadre = { face: frame.face, center: frame.center, size: [frame.size[0], frame.size[1], frame.size[2]] as [number, number, number] };
+  return frame.face.endsWith('z') ? cadre : { ...cadre, heading: frame.center[0] > 0 ? 0 : Math.PI };
 }
 
 /**
@@ -798,7 +824,7 @@ export function cadreCapot({ frame }: Pick<PieceLidMount, 'frame'>): { face: Liv
  */
 export function zoneDuPoste(mount: PieceMount, poste: Pick<PiecePoste, 'mirror'>): { face: LiveryFace; center: VehiclePoint; size: [number, number, number]; heading?: number } | null {
   if (isRailMount(mount)) return railZone(mount, poste.mirror === true);
-  if (isLidMount(mount)) return cadreCapot(mount);
+  if (isLidMount(mount) || isNodesMount(mount)) return cadreCapot(mount);
   return null;
 }
 

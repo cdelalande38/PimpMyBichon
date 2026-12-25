@@ -1,0 +1,148 @@
+{
+  "id": "camion",
+  "name": "Le camion",
+  "kind": "car",
+  "wave": 2,
+  "order": 35,
+  "glb": "body.glb",
+  "hint": "Sans remorque, avec cheminées : il prend toute la rue",
+  "placeholder": "placeholder_camion",
+  "halfLengthHint": 2.97,
+  "lights": {"front": ["lamp"], "rear": ["tail"], "interior": ["habitacle"], "accessory": ["rampe_projecteurs_feux", "rampe_arceau_feux"]},
+  "zones": [
+    {"id": "cabine", "label": "Cabine", "materials": ["paint_cabine"], "group": "carrosserie", "paint": {"color": "#1c48cc", "finish": "candy"}},
+    {"id": "bande", "label": "Bas de caisse et ailes", "materials": ["paint_bande"], "group": "carrosserie", "paint": {"color": "#ece6d8", "finish": "brillant"}, "linked": false},
+    {"id": "toit", "label": "Toit et pare-soleil", "materials": ["paint_toit"], "group": "carrosserie", "paint": {"color": "#1c48cc", "finish": "candy"}},
+    {"id": "capot", "label": "Capot", "materials": ["paint_capot"], "group": "carrosserie", "paint": {"color": "#1c48cc", "finish": "candy"}},
+    {"id": "chassis", "label": "Châssis", "materials": ["paint_chassis"], "group": "accastillage", "paint": {"color": "#0d1f52", "finish": "satine"}},
+    {"id": "chromes", "label": "Réservoirs et chromes", "materials": ["paint_chromes"], "group": "accastillage", "paint": {"color": "#d4d6dc", "finish": "chrome"}},
+    {"id": "jantes", "label": "Jantes", "materials": ["paint_jantes"], "group": "accastillage", "paint": {"color": "#d4d6dc", "finish": "chrome"}},
+    {"id": "sellerie", "label": "Sellerie", "materials": ["paint_sellerie"], "group": "accastillage", "paint": {"color": "#8a4b22", "finish": "mat"}}
+  ],
+  "engine": {
+    "label": "6 cylindres en ligne turbo diesel",
+    "fuel": "diesel",
+    "feed": "injection",
+    "boost": "turbo",
+    "power": 480,
+    "sound": "diesel-turbo",
+    "model": "six-en-ligne-diesel",
+    "pose": {"position": [1.79, 0.15, 0], "yaw": 0, "scale": 1.05}
+  },
+  "performance": {"mass": 4800, "topKmh": 150, "grip": 5, "transmission": "propulsion"},
+  "interiorView": {
+    "place": "conducteur",
+    "label": "Conducteur",
+    "seat": {"anchors": ["siege_avant_gauche"], "up": 0.72, "ahead": 0.12},
+    "look": {"yaw": 0, "pitch": -14},
+    "fov": 95,
+    "volets": ["volant", "pommeau"],
+    "conduite": {"lift": 0.014, "ahead": 0.08, "regard": [0.05, 0.018]}
+  },
+  "interiorViews": [
+    {"place": "passager", "label": "Passager", "seat": {"anchors": ["siege_avant_droit"], "up": 0.72, "ahead": 0.12}, "look": {"yaw": -14, "pitch": -12}, "fov": 95, "volets": ["ciel"]},
+    {
+      "place": "arriere",
+      "label": "Couchette",
+      "seat": {"anchors": ["siege_avant_gauche", "siege_avant_droit"], "up": 0.72, "ahead": 0.62},
+      "look": {"yaw": 180, "pitch": -12},
+      "fov": 98,
+      "volets": ["sieges"]
+    }
+  ],
+  "interior": {"steering": {"default": "deux_branches"}, "knob": {"default": "boule"}, "seats": {"default": "confort", "zone": "sellerie", "scale": 0.86}, "clearance": {"floor": 0.945, "dash": [0.83, 1.54]}},
+  "cabin": {
+    "sky": {"center": [0.4, 2.205, 0], "size": [0.78, 1.5], "count": 320, "color": "#ffd28a", "seed": 35},
+    "light": {"position": [-0.2, 1.75, 0], "intensity": 0.4, "distance": 2.8},
+    "panels": [
+      {"shape": "disque", "center": [0.8635, 1.5007, -0.61], "normal": [-0.94, 0.34, 0], "size": [0.114, 0.114], "color": "#f4f1ea", "intensity": 0.9, "instrument": {"mesure": "vitesse", "max": 160}},
+      {"shape": "disque", "center": [0.8635, 1.5007, -0.29], "normal": [-0.94, 0.34, 0], "size": [0.114, 0.114], "color": "#f4f1ea", "intensity": 0.9, "instrument": {"mesure": "regime"}},
+      {"shape": "rectangle", "center": [0.8485, 1.7092, -0.24], "normal": [-0.94, 0.34, 0], "size": [0.086, 0.044], "color": "#ffb347", "intensity": 0.9, "instrument": {"mesure": "vitesse", "affichage": "chiffres"}}
+    ]
+  },
+  "wheels": {
+    "fit": {
+      "zone": "jantes",
+      "rim": "huit_branches",
+      "tire": "route",
+      "front": {"diameter": 20, "width": 285, "aspect": 58},
+      "rear": {"diameter": 20, "width": 245, "aspect": 67.5},
+      "twin": true,
+      "diameter": [17, 20],
+      "width": [215, 315],
+      "aspect": [30, 75]
+    },
+    "gap": [0.09, 0.05],
+    "floor": 0.235
+  },
+  "livery": [
+    {"id": "flanc_gauche", "label": "Flanc gauche", "paints": ["cabine", "bande"], "face": "-z", "center": [0.13, 1.63, -0.6], "size": [1.98, 1.46, 0.7], "pairLabel": "Flancs"},
+    {"id": "flanc_droit", "label": "Flanc droit", "paints": ["cabine", "bande"], "face": "+z", "center": [0.13, 1.63, 0.6], "size": [1.98, 1.46, 0.7], "mirrorOf": "flanc_gauche"},
+    {"id": "nez_gauche", "label": "Nez, côté gauche", "paints": ["capot", "bande"], "face": "-z", "center": [1.92, 1.2, -0.55], "size": [1.5, 0.6, 0.35], "pairLabel": "Côtés du nez"},
+    {"id": "nez_droit", "label": "Nez, côté droit", "paints": ["capot", "bande"], "face": "+z", "center": [1.92, 1.2, 0.55], "size": [1.5, 0.6, 0.35], "mirrorOf": "nez_gauche"},
+    {"id": "capot", "label": "Capot", "paints": ["capot"], "face": "+y", "center": [1.91, 1.42, 0], "size": [1.1, 1.5, 0.26], "heading": 0},
+    {"id": "toit", "label": "Toit", "paints": ["toit"], "face": "+y", "center": [-0.45, 2.4, 0], "size": [1.6, 0.84, 0.2]},
+    {"id": "dos", "label": "Dos de la couchette", "paints": ["cabine", "bande"], "face": "-x", "center": [-0.84, 1.63, 0], "size": [1.7, 1.46, 0.2]}
+  ],
+  "exhaust": {"nodes": ["echappement"], "outlets": [{"position": [-0.95, 2.56, 1.0], "direction": [-0.25, 1, 0], "radius": 0.055}, {"position": [-0.95, 2.56, -1.0], "direction": [-0.25, 1, 0], "radius": 0.055}]},
+  "pieces": {
+    "capot": {
+      "lid": "capot_moteur",
+      "glazed": "capot_moteur_vitre",
+      "bay": "compartiment_moteur",
+      "follows": "nez_basculant",
+      "axis": [0, 0, 1],
+      "angle": -56,
+      "pin": {"at": [1.9, 1.487, 0], "normal": [0.06, 0.998, 0]},
+      "frame": {"face": "+z", "center": [2.1, 1.25, 0], "size": [2.6, 1.9, 1.2]}
+    },
+    "jupes": {
+      "rail": [
+        [1.38, 0.345, 1.03],
+        [1.27, 0.345, 1.03],
+        [1.16, 0.345, 1.03],
+        [1.05, 0.345, 1.03],
+        [0.94, 0.345, 1.03],
+        [0.83, 0.345, 1.03],
+        [0.72, 0.345, 1.03],
+        [0.61, 0.345, 1.03],
+        [0.5, 0.345, 1.03],
+        [0.39, 0.345, 1.03],
+        [0.28, 0.345, 1.03],
+        [0.17, 0.345, 1.03],
+        [0.06, 0.345, 1.03],
+        [-0.05, 0.345, 1.03],
+        [-0.16, 0.345, 1.03],
+        [-0.27, 0.345, 1.03],
+        [-0.38, 0.345, 1.03],
+        [-0.49, 0.345, 1.03],
+        [-0.6, 0.345, 1.03],
+        [-0.71, 0.345, 1.03],
+        [-0.82, 0.345, 1.03]
+      ],
+      "rise": 0.05
+    },
+    "pare_soleil": {"default": "court", "nodes": {"court": ["pare_soleil_court"], "long": ["pare_soleil_long"]}, "frame": {"face": "+x", "center": [1.05, 1.9, 0], "size": [2.0, 0.9, 0.5]}},
+    "rampe_toit": {
+      "default": "projecteurs",
+      "nodes": {"projecteurs": ["rampe_projecteurs", "rampe_projecteurs_feux"], "arceau": ["rampe_arceau", "rampe_arceau_feux"]},
+      "frame": {"face": "+x", "center": [0.9, 2.15, 0], "size": [2.0, 0.8, 0.5]}
+    },
+    "pare_buffle": {"nodes": {"tubes": ["pare_buffle_tubes"], "lame": ["pare_buffle_lame"]}, "frame": {"face": "+x", "center": [2.85, 0.7, 0], "size": [2.2, 1.1, 0.4]}}
+  },
+  "neons": {
+    "avant": {"tubes": [[[2.6, 0.3, -1.0], [2.78, 0.29, -0.85], [2.83, 0.28, -0.6], [2.85, 0.28, -0.3], [2.85, 0.28, 0], [2.85, 0.28, 0.3], [2.83, 0.28, 0.6], [2.78, 0.29, 0.85], [2.6, 0.3, 1.0]]]},
+    "flancs": {
+      "tubes": [
+        [[1.35, 0.33, 0.85], [0.8, 0.33, 0.85], [0.25, 0.33, 0.85], [-0.3, 0.33, 0.85], [-0.85, 0.33, 0.85]],
+        [[-0.85, 0.33, -0.85], [-0.3, 0.33, -0.85], [0.25, 0.33, -0.85], [0.8, 0.33, -0.85], [1.35, 0.33, -0.85]]
+      ]
+    },
+    "arriere": {"tubes": [[[-2.92, 0.5, -0.9], [-2.92, 0.5, -0.45], [-2.92, 0.5, 0], [-2.92, 0.5, 0.45], [-2.92, 0.5, 0.9]]]},
+    "roues": {"arceaux": true, "radius": 0.006, "passages": [{"centre": [2.04, 0.42, 1.1], "rayon": 0.48}, {"centre": [-1.5, 0.42, 1.1], "rayon": 0.455}, {"centre": [-2.47, 0.42, 1.1], "rayon": 0.455}]},
+    "habitacle": {
+      "tubes": [[[0.86, 1.21, -0.8], [0.86, 1.21, 0.8]], [[0.1, 1.03, 0.86], [0.85, 1.03, 0.86]], [[0.85, 1.03, -0.86], [0.1, 1.03, -0.86]], [[-0.79, 1.385, -0.8], [-0.79, 1.385, 0.8]]],
+      "pools": [{"from": [0.6, 1.0, -0.6], "to": [0.6, 1.0, 0.6], "radius": 0.34}]
+    }
+  }
+}

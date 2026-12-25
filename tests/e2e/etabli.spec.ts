@@ -440,6 +440,7 @@ test.describe('Mécanique · Moteur', () => {
       ['sportive', 'quatre-en-ligne-moto', [['collecteur', 'Collecteur d’échappement'], ['bobines', 'Bobines']]],
       ['concept', 'v8', [['echappement', 'Collecteurs d’échappement'], ['carter_huile', 'Carter d’huile'], ['poulies', 'Poulies']]],
       ['quatre-quatre', 'quatre-en-ligne-diesel', [['turbo', 'Turbocompresseur'], ['injection', 'Rampe et pompe d’injection'], ['echangeur', 'Échangeur et durites']]],
+      ['camion', 'six-en-ligne-diesel', [['turbo', 'Turbocompresseur'], ['injection', 'Rampe et pompe d’injection']]],
     ] as const) {
       await poserSauvegarde(page, { jeu: JEU(0), builds: { current: vehicule, builds: {}, recents: [] } });
       await waitForBench(page);

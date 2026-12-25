@@ -66,6 +66,8 @@ describe('catalogue des pièces montées', () => {
 describe('poste par véhicule', () => {
   it('les voitures ont un aileron (et le kit carrosserie, sauf le buggy, tout en tubes), les motos et le hot rod n’en ont pas', () => {
     for (const vehicle of VEHICLES) {
+      // Le camion a ses postes à lui (tests/unit/vehicule-camion.test.ts).
+      if (vehicle.id === 'camion') continue;
       // La Cox, le van et le 4x4 ont en plus leur capot moteur (tests/unit/capot.test.ts).
       const capot = ['cox', 'quatre-quatre', 'van'].includes(vehicle.id) ? ['capot'] : [];
       expect(postesOf(vehicle).map((poste) => poste.id), vehicle.id).toEqual(vehicle.kind === 'car' && vehicle.id !== 'hot-rod' ? ['aileron', ...(vehicle.id === 'buggy' ? [] : ['lame', 'jupes', 'diffuseur']), ...capot] : []);

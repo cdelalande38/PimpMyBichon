@@ -42,6 +42,7 @@ import { createGlare } from './ciel.ts';
 import { AU_DESSUS_DU_RAIL, creerDard, creerLueur } from './nos.ts';
 import { creerRefletVoiture } from './refletVoiture.ts';
 import { asseoir, rollingWheels, wheelSteer, type Wheel } from './roues.ts';
+import { montrerNoeuds } from '../../scene/vehicle/pieces.ts';
 import { prepareForDrive, rollWheels, useLiberationModele, type DriveRig } from './vehicule.tsx';
 
 /** Chargeur propre à l'adversaire : son cache est distinct de celui du joueur (même véhicule : deux copies). */
@@ -157,6 +158,8 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
   });
   const drive = useMemo(() => {
     const prepared = prepareForDrive(gltf.scene, vehicle, rig.pluie, rig.eclairage);
+    // Ses pièces d'origine, pas celles que le joueur a montées sur le sien.
+    montrerNoeuds(prepared.prepared.root, vehicle, undefined);
     // Pas d'habitacle : sièges, volant et planche du modèle restent dans le garage.
     prepared.prepared.root.traverse((o) => {
       if (HABITACLE.test(o.name)) o.visible = false;

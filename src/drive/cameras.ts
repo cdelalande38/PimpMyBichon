@@ -40,7 +40,7 @@
 
 import { liveNos } from '../data/nos.ts';
 import { CAMERA_RODEO } from '../data/rodeo.ts';
-import { cadreCapot, capotDuBuild, posteCapot } from '../data/pieces.ts';
+import { capotDuBuild, posteCapot } from '../data/pieces.ts';
 import type { Build, DriveEyeSpec, VehicleManifest } from '../data/vehicleTypes.ts';
 import { vitesseLue, type CameraId, type CameraShot, type DriveMotion, type OrbitView, type Rail, type RailPose, type Vec3, type VehicleFrame } from './contrat.ts';
 import { createPose, lateralPoint } from './rail.ts';
@@ -261,7 +261,7 @@ export const ORBIT_NEZ: Readonly<OrbitView> = Object.freeze({ yaw: 0.2 - Math.PI
 /** Orbite de départ d'un véhicule : devant son nez si son capot avant est vitré ou déposé, sinon celle de toujours. */
 export function orbiteDeDepart(vehicle: Pick<VehicleManifest, 'pieces'>, build: Build | undefined): Readonly<OrbitView> {
   const mount = capotDuBuild(vehicle, build) ? posteCapot(vehicle)?.mount : undefined;
-  return mount && cadreCapot(mount).heading === 0 ? ORBIT_NEZ : DEFAULT_ORBIT;
+  return mount && mount.frame.center[0] > 0 ? ORBIT_NEZ : DEFAULT_ORBIT;
 }
 
 const orbitYaw = (yaw: number) => (Number.isFinite(yaw) ? yaw - 2 * Math.PI * Math.round(yaw / (2 * Math.PI)) : DEFAULT_ORBIT.yaw);

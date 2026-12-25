@@ -418,6 +418,8 @@ export interface WheelFit {
   rearWidth?: readonly [number, number];
   /** Dessins admis ; absent : toutes les jantes du genre du véhicule. */
   rims?: readonly string[];
+  /** Roues arrière jumelées (un camion) : l'app pose un second pneu contre le premier, côté châssis, à toute cote. */
+  twin?: boolean;
 }
 
 /**
@@ -555,10 +557,22 @@ export interface PieceLidMount extends PieceChoices {
   frame: { face: '+x' | '-x' | '+y' | '-y' | '+z' | '-z'; center: VehiclePoint; size: VehiclePoint };
   /** Postes posés sur le capot (un aileron sur le capot moteur) : ils s'ouvrent avec lui, partent avec lui. */
   carries?: readonly string[];
+  /**
+   * Nœud du modèle qui bascule avec le capot (les ailes, la calandre et les phares d'un nez d'un bloc) mais reste en place quand
+   * le capot est vitré ou déposé. Il a le même pivot que `lid`.
+   */
+  follows?: string;
 }
 
-/** Un poste de pièce montée : sur une surface, le long d'une ligne, ou un capot. Absent du manifeste : le poste n'existe pas. */
-export type PieceMount = PieceSurfaceMount | PieceRailMount | PieceLidMount;
+/** Poste fait de nœuds du modèle : ceux de l'option posée se montrent, les autres se cachent. */
+export interface PieceNodesMount extends PieceChoices {
+  nodes: Readonly<Record<string /* option du catalogue */, readonly string[]>>;
+  /** Où la caméra regarde ce poste. */
+  frame: PieceLidMount['frame'];
+}
+
+/** Un poste de pièce montée : sur une surface, le long d'une ligne, un capot, ou des nœuds du modèle. Absent du manifeste : le poste n'existe pas. */
+export type PieceMount = PieceSurfaceMount | PieceRailMount | PieceLidMount | PieceNodesMount;
 
 /**
  * Une zone de néons (Custom › Néons, src/data/neons.ts) : où passent ses tubes ou ses rubans, des lignes

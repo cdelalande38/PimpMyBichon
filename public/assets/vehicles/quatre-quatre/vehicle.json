@@ -55,7 +55,7 @@
     "clearance": {"floor": 0.47, "dash": [0.155, 1.1]}
   },
   "cabin": {
-    "sky": {"center": [-0.75, 1.8, 0], "size": [1.5, 1.2], "count": 380, "color": "#ffd28a", "seed": 23, "on": false},
+    "sky": {"center": [-0.62, 1.8, 0], "size": [1.76, 1.2], "count": 450, "color": "#ffd28a", "seed": 1789, "on": false},
     "light": {"position": [-0.5, 1.1, 0], "intensity": 1.4, "distance": 2.6},
     "panels": [
       {

@@ -10,8 +10,8 @@
   "departs": {
     "lac": {
       "tour1": {
-        "auto": 796.5,
-        "main": 455.2,
+        "auto": 798.6,
+        "main": 475,
         "vehicules": {
           "bobber": {
             "auto": 787.5,
@@ -20,6 +20,10 @@
           "buggy": {
             "auto": 811.7,
             "main": 482.7
+          },
+          "camion": {
+            "auto": 798.6,
+            "main": 480.5
           },
           "concept": {
             "auto": 777.4,
@@ -50,8 +54,8 @@
     },
     "drift": {
       "tour1": {
-        "auto": 134.1,
-        "main": 83,
+        "auto": 134.6,
+        "main": 86.9,
         "vehicules": {
           "bobber": {
             "auto": 131.7,
@@ -60,6 +64,10 @@
           "buggy": {
             "auto": 137.8,
             "main": 88
+          },
+          "camion": {
+            "auto": 134.6,
+            "main": 86.9
           },
           "concept": {
             "auto": 129.5,
@@ -90,8 +98,8 @@
     },
     "lacets": {
       "tour1": {
-        "auto": 148.6,
-        "main": 87,
+        "auto": 149,
+        "main": 91.8,
         "vehicules": {
           "bobber": {
             "auto": 146,
@@ -100,6 +108,10 @@
           "buggy": {
             "auto": 152.2,
             "main": 91.8
+          },
+          "camion": {
+            "auto": 149,
+            "main": 92.5
           },
           "concept": {
             "auto": 142.7,
@@ -130,8 +142,8 @@
     },
     "descente": {
       "tour1": {
-        "auto": 660.4,
-        "main": 397.4,
+        "auto": 662.6,
+        "main": 417.5,
         "vehicules": {
           "bobber": {
             "auto": 651.1,
@@ -140,6 +152,10 @@
           "buggy": {
             "auto": 675.9,
             "main": 420
+          },
+          "camion": {
+            "auto": 662.6,
+            "main": 419.7
           },
           "concept": {
             "auto": 641,
@@ -180,6 +196,11 @@
         "sec": 14.86,
         "pluie": 15.08,
         "neige": 18.1
+      },
+      "camion": {
+        "sec": 14.35,
+        "pluie": 14.63,
+        "neige": 17.77
       },
       "concept": {
         "sec": 10.43,
@@ -222,6 +243,11 @@
         "sec": 30.36,
         "pluie": 30.58,
         "neige": 33.57
+      },
+      "camion": {
+        "sec": 29.12,
+        "pluie": 29.41,
+        "neige": 32.62
       },
       "concept": {
         "sec": 18.65,

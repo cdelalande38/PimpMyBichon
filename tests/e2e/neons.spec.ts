@@ -263,6 +263,7 @@ test.describe('néons : captures de revue', () => {
       ['van', ['avant', 'flancs', 'arriere', 'roues']],
       ['quatre-quatre', ['avant', 'flancs', 'arriere', 'roues']],
       ['hot-rod', ['avant', 'flancs', 'arriere', 'roues']],
+      ['camion', ['avant', 'flancs', 'arriere', 'roues']],
       ['sportive', ['cadre', 'roues']],
       ['bobber', ['cadre', 'roues']],
     ];

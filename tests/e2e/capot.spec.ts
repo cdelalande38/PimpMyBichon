@@ -188,7 +188,7 @@ test.describe('Capot moteur', () => {
 });
 
 test.describe('Capot moteur : depuis l’établi', () => {
-  for (const [vehicule, famille] of [['cox', 'quatre-a-plat'], ['quatre-quatre', 'quatre-en-ligne-diesel'], ['van', 'quatre-en-ligne-diesel']] as const) test(`« Sous le capot », dans Mécanique · Moteur, quitte l’établi et ouvre le capot sur le moteur posé (${vehicule})`, async ({ page }) => {
+  for (const [vehicule, famille] of [['cox', 'quatre-a-plat'], ['quatre-quatre', 'quatre-en-ligne-diesel'], ['van', 'quatre-en-ligne-diesel'], ['camion', 'six-en-ligne-diesel']] as const) test(`« Sous le capot », dans Mécanique · Moteur, quitte l’établi et ouvre le capot sur le moteur posé (${vehicule})`, async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
     await waitForScene(page);

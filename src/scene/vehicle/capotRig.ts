@@ -21,6 +21,8 @@ interface Fondu {
   total: number;
   /** Fin du compartiment (indices) ; 0 : il n'y en a pas ici. */
   head: number;
+  /** Début de ce qui bascule avec le capot sans en être (`follows`) ; `tail` : il n'y en a pas ici. */
+  nose: number;
   /** Début du capot (indices) ; `total` : il n'y en a pas ici. */
   tail: number;
 }
@@ -31,11 +33,17 @@ export interface CapotRig {
   lid: Object3D | null;
   glazed: Object3D | null;
   bay: Object3D | null;
+  /** Ce qui bascule avec le capot (manifeste, `follows`) mais reste quand il est vitré ou déposé. */
+  nose: Object3D | null;
+  noseMeshes: ReadonlySet<Mesh>;
+  noseClones: Mesh[];
   lidMeshes: ReadonlySet<Mesh>;
   bayMeshes: ReadonlySet<Mesh>;
   /** Copies des pièces du capot fondues avec la caisse : elles tournent avec lui, capot ouvert. */
   clones: Mesh[];
   fondus: Fondu[];
+  /** Géométries refaites par `auRepere`, à libérer avec le véhicule. */
+  geometries: BufferGeometry[];
   /** Matériau de la tôle du capot (sa zone de peinture), s'il est à lui seul. */
   paint: MeshStandardMaterial | null;
   axis: Vector3;
@@ -77,7 +85,9 @@ export function preparerCapot(scene: Object3D, vehicle: VehicleManifest, meshes:
   const lid = nodeNamed(scene, mount.lid);
   const glazed = nodeNamed(scene, mount.glazed);
   const bay = nodeNamed(scene, mount.bay);
+  const nose = nodeNamed(scene, mount.follows);
   const lidMeshes = meshesOf(lid);
+  const noseMeshes = meshesOf(nose);
   const bayMeshes = meshesOf(bay);
   // La vitre du capot vitré : une copie du vitrage, plus claire et moins miroir, pour voir le moteur.
   let smoked: MeshStandardMaterial | null = null;
@@ -97,7 +107,8 @@ export function preparerCapot(scene: Object3D, vehicle: VehicleManifest, meshes:
   if (bay) bay.visible = false;
   // Un capot d'une seule matière est un maillage, pas un groupe : fondu, son nœud (le pivot) partirait.
   if (lid instanceof Mesh) apart.add(lid);
-  const rank = (mesh: Mesh) => (bayMeshes.has(mesh) ? 0 : lidMeshes.has(mesh) ? 2 : 1);
+  if (nose instanceof Mesh) apart.add(nose);
+  const rank = (mesh: Mesh) => (bayMeshes.has(mesh) ? 0 : lidMeshes.has(mesh) ? 3 : noseMeshes.has(mesh) ? 2 : 1);
   meshes.sort((a, b) => rank(a) - rank(b));
   const axis = new Vector3(...mount.axis).normalize();
   return {
@@ -105,10 +116,14 @@ export function preparerCapot(scene: Object3D, vehicle: VehicleManifest, meshes:
     lid,
     glazed,
     bay,
+    nose,
+    noseMeshes,
+    noseClones: [],
     lidMeshes,
     bayMeshes,
     clones: [],
     fondus: [],
+    geometries: [],
     paint: null,
     axis,
     restLid: lid ? lid.quaternion.clone() : new Quaternion(),
@@ -127,26 +142,51 @@ export function noterFusion(rig: CapotRig | null, mesh: Mesh, parts: readonly Me
   if (!rig) return;
   let total = 0;
   let head = 0;
+  let nose = -1;
   let tail = -1;
   parts.forEach((part, i) => {
     const count = counts[i] ?? 0;
     if (rig.bayMeshes.has(part)) head = total + count;
+    if (rig.noseMeshes.has(part) && nose < 0) nose = total;
     if (rig.lidMeshes.has(part) && tail < 0) tail = total;
     total += count;
   });
-  if (head === 0 && tail < 0) return;
-  rig.fondus.push({ geometry: mesh.geometry as BufferGeometry, total, head, tail: tail < 0 ? total : tail });
-  if (!rig.lid) return;
-  const toLid = new Matrix4().copy(rig.lid.matrixWorld).invert();
+  if (head === 0 && tail < 0 && nose < 0) return;
+  if (tail < 0) tail = total;
+  rig.fondus.push({ geometry: mesh.geometry as BufferGeometry, total, head, nose: nose < 0 ? tail : nose, tail });
+  copier(rig, rig.lid, rig.lidMeshes, parts, rig.clones);
+  copier(rig, rig.nose, rig.noseMeshes, parts, rig.noseClones);
+}
+
+const estPeinture = (material: Material | Material[]): boolean => !Array.isArray(material) && material.name.startsWith('paint_');
+
+/**
+ * Met les sommets d'une tôle qui tourne dans le repère de la caisse, capot fermé : la livrée (./livree.ts) n'a qu'une
+ * projection par peinture, il faut que les maillages d'une même peinture partagent leur repère.
+ */
+function auRepere(rig: CapotRig, mesh: Mesh): void {
+  mesh.geometry = (mesh.geometry as BufferGeometry).clone().applyMatrix4(mesh.matrixWorld);
+  rig.geometries.push(mesh.geometry as BufferGeometry);
+  if (mesh.parent) new Matrix4().copy(mesh.parent.matrixWorld).invert().decompose(mesh.position, mesh.quaternion, mesh.scale);
+}
+
+/** Copies cachées, sous leur nœud, des pièces fondues qui en viennent. */
+function copier(rig: CapotRig, node: Object3D | null, own: ReadonlySet<Mesh>, parts: readonly Mesh[], clones: Mesh[]): void {
+  if (!node) return;
+  const toNode = new Matrix4().copy(node.matrixWorld).invert();
   for (const part of parts) {
-    if (!rig.lidMeshes.has(part)) continue;
+    if (!own.has(part)) continue;
     const clone = new Mesh(part.geometry, part.material);
     clone.name = `${part.name}_ouvert`;
     clone.renderOrder = part.renderOrder;
-    clone.applyMatrix4(new Matrix4().multiplyMatrices(toLid, part.matrixWorld));
+    clone.applyMatrix4(new Matrix4().multiplyMatrices(toNode, part.matrixWorld));
     clone.visible = false;
-    rig.lid.add(clone);
-    rig.clones.push(clone);
+    node.add(clone);
+    clones.push(clone);
+    if (estPeinture(clone.material)) {
+      clone.updateMatrixWorld(true);
+      auRepere(rig, clone);
+    }
   }
 }
 
@@ -158,6 +198,8 @@ export function finirCapot(rig: CapotRig | null): void {
     const material = mesh.material as Material;
     if (material instanceof MeshStandardMaterial && material.name.startsWith('paint_')) rig.paint = material;
   }
+  // Capot vitré : ses autres peintures, partagées avec la caisse.
+  for (const mesh of meshesOf(rig.glazed)) if (estPeinture(mesh.material) && mesh.material !== rig.paint) auRepere(rig, mesh);
   poserCapot(rig, { style: null, angle: 0, ouvert: false });
 }
 
@@ -174,21 +216,27 @@ export function poserCapot(rig: CapotRig, pose: CapotPose): void {
   // Capot d'origine fermé, au repos : celui qui est fondu avec la caisse (même image, même coût).
   const merged = origin && !pose.ouvert && pose.angle === 0;
   const bay = !merged;
-  const key = `${pose.style}|${merged}|${pose.angle.toFixed(5)}`;
+  const bascule = pose.angle !== 0 || (origin && pose.ouvert);
+  const key = `${pose.style}|${merged}|${bascule}|${pose.angle.toFixed(5)}`;
   if (key === rig.posed) return;
   rig.posed = key;
   for (const fondu of rig.fondus) {
     const start = bay ? 0 : fondu.head;
-    const end = merged ? fondu.total : fondu.tail;
+    const end = merged ? fondu.total : bascule ? fondu.nose : fondu.tail;
     fondu.geometry.setDrawRange(start, Math.max(0, end - start));
   }
   if (rig.bay) rig.bay.visible = bay;
   if (rig.lid) rig.lid.visible = origin;
   for (const clone of rig.clones) clone.visible = origin && !merged;
+  for (const clone of rig.noseClones) clone.visible = bascule;
   if (rig.glazed) rig.glazed.visible = pose.style === 'vitre';
   rig.turn.setFromAxisAngle(rig.axis, pose.angle);
   if (rig.lid) rig.lid.quaternion.copy(rig.restLid).multiply(rig.turn);
   if (rig.glazed) rig.glazed.quaternion.copy(rig.restGlazed).multiply(rig.turn);
+  if (rig.nose) {
+    rig.nose.quaternion.copy(rig.restLid).multiply(rig.turn);
+    rig.nose.updateMatrixWorld(true);
+  }
   rig.lid?.updateMatrixWorld(true);
   rig.glazed?.updateMatrixWorld(true);
   // Le dessous de la tôle se voit dès que le capot quitte sa place (ouvert, ou vitré : son cadre).

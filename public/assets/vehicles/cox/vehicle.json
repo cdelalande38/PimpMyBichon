@@ -90,7 +90,7 @@
     "clearance": { "floor": 0.113, "dash": [0.53, 0.97] }
   },
   "cabin": {
-    "sky": { "center": [-0.27, 1.32, 0], "size": [0.76, 0.6], "crown": 0.05, "count": 260, "color": "#ffd28a", "seed": 11, "on": false },
+    "sky": { "center": [-0.19, 1.305, 0], "size": [0.92, 0.7], "crown": 0.065, "count": 365, "color": "#ffd28a", "seed": 2952, "on": false },
     "panels": [
       {
         "shape": "disque",

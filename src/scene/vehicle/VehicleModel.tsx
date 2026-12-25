@@ -46,7 +46,7 @@ import { resolvePaints, useBuilds } from '../../state/builds.ts';
 import { resolveWheels, TIRE_PAINT, WHEEL_SLOTS, wheelFiles } from '../../data/wheels.ts';
 import type { Build } from '../../data/vehicleTypes.ts';
 import { useHabitacle } from './habitacle.ts';
-import { usePieces } from './pieces.ts';
+import { meshesDesNoeuds, montrerNoeuds, usePieces } from './pieces.ts';
 import { monterEmbouts, separerEchappement, useFinitionEchappement } from './echappement.ts';
 import { useCapotScene } from './capot.ts';
 import { finirCapot, noterFusion, preparerCapot, type CapotRig } from './capotRig.ts';
@@ -374,9 +374,15 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
 
   if (pluie) {
     for (const { material } of glass) gouttes(material, pluie);
+    // La planche peinte (nœud `habitacle`) partage la peinture de la caisse et se fusionne avec elle : sa boîte reste au sec.
+    const sec = new Box3();
+    const tole = new Set<Material | undefined>(vehicle.zones.filter((zone) => zone.group === 'carrosserie').map((zone) => zones.get(zone.id)));
+    scene.getObjectByName('habitacle')?.traverse((node) => {
+      if (node instanceof Mesh && tole.has(node.material as Material)) sec.expandByObject(node);
+    });
     for (const zone of vehicle.zones) {
       const paint = zones.get(zone.id);
-      if (paint && zone.group === 'carrosserie') gouttes(paint, pluie);
+      if (paint && zone.group === 'carrosserie') gouttes(paint, pluie, sec);
     }
   }
 
@@ -385,6 +391,9 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
   // 4 ter. Voyants de l'habitacle dans la matière d'une optique : à part, hors des réglages des phares (./phares.ts).
   separerVoyants(scene, vehicle, owned);
 
+  // Pièces faites de nœuds du modèle (./pieces.ts) : jamais fusionnées, elles se montrent ou se cachent.
+  for (const mesh of meshesDesNoeuds(scene, vehicle)) apart.add(mesh);
+  montrerNoeuds(scene, vehicle, useBuilds.getState().builds[vehicle.id]);
   // 4 ter. Capot moteur du manifeste (./capot.ts) : compartiment en tête de la fusion, capot en queue,
   //        variante vitrée à part.
   const capot = preparerCapot(scene, vehicle, meshes, apart, owned);
@@ -426,6 +435,7 @@ export function prepare(source: Group, vehicle: VehicleManifest, pluie?: { value
     for (const part of parts) removeMerged(part);
   }
   finirCapot(capot);
+  if (capot) mergedGeometries.push(...capot.geometries);
 
   // 6. Pose : longueur sur X, au sol, centré. Orientation mesurée, jamais supposée.
   const root = new Group();

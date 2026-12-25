@@ -17,6 +17,9 @@ export const PRIX_CARROSSERIE: Readonly<Record<string, Readonly<Record<string, n
   jupes: Object.freeze({ fines: 90, sport: 170, larges: 260 }),
   diffuseur: Object.freeze({ simple: 120, ailettes: 220 }),
   capot: Object.freeze({ vitre: 240, sans: 140 }),
+  pare_soleil: Object.freeze({ court: 90, long: 180 }),
+  rampe_toit: Object.freeze({ projecteurs: 160, arceau: 240 }),
+  pare_buffle: Object.freeze({ tubes: 190, lame: 150 }),
 });
 
 export const ARTICLES_CARROSSERIE: readonly ArticleBoutique[] = Object.entries(PRIX_CARROSSERIE).flatMap(([poste, prix]) => articlesDuPoste(poste, prix));

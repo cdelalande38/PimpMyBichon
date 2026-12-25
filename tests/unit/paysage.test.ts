@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAYSAGE } from '../../src/app/paysage.ts';
-import { carryOrbit, defaultZone, fitVehicle, FRAME_SHARE, MENU_SHARE, orbitAngles, orbitPosition, presentPose, projectBox, RAIL_SHARE, START_POLAR, zoneShift, type VehicleFrameInput } from '../../src/scene/fit.ts';
+import { carryOrbit, defaultZone, fitVehicle, FRAME_SHARE, MENU_SHARE, orbitAngles, orbitPosition, presentPose, projectBox, RAIL_SHARE, START_POLAR, startPolar, zoneShift, type VehicleFrameInput } from '../../src/scene/fit.ts';
 
 // Le garage en paysage : le véhicule se cadre dans la zone libre entre les boutons ronds et le
 // menu en colonne ; la vue glisse (vers la gauche) pour l'y centrer ; menu fermé, rien ne glisse.
@@ -191,6 +191,19 @@ describe('orbite lue et reportée', () => {
       expect(Math.abs(shareAfter - shareBefore)).toBeLessThan(0.2);
       expect(after.top).toBeGreaterThanOrEqual(0);
       expect(after.bottom).toBeLessThanOrEqual(screen.height + 1);
+    }
+  });
+});
+
+describe('véhicule long', () => {
+  it('la vue de départ reste sous le plafond du garage, le véhicule entier dans la zone ; les autres gardent leur élévation', () => {
+    const camion = { halfLength: 2.99, halfWidth: 1.16, height: 2.56 };
+    for (const screen of SCREENS) {
+      const base = input(screen, camion, screen.width > screen.height);
+      const polar = startPolar(base, 2.9);
+      const fit = fitVehicle({ ...base, polar });
+      expect(orbitPosition(fit.target, fit.distance, fit.azimuth, polar)[1]).toBeLessThan(2.8);
+      for (const size of Object.values(SIZES)) expect(startPolar(input(screen, size, screen.width > screen.height), 2.9)).toBe(START_POLAR);
     }
   });
 });

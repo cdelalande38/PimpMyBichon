@@ -56,9 +56,9 @@ describe('capot : catalogue, boutique, manifestes', () => {
     expect(optionsFor(cox, 'capot').map((option) => option.id)).toEqual(['vitre', 'sans']);
   });
 
-  it('la Cox, le 4x4 et le van déclarent un capot et y posent leur moteur ; le concept et les motos n’ont ni poste ni moteur posé', () => {
+  it('la Cox, le 4x4, le van et le camion déclarent un capot et y posent leur moteur ; le concept et les motos n’ont ni poste ni moteur posé', () => {
     const declared = VEHICLES.filter((vehicle) => posteCapot(vehicle) !== null).map((vehicle) => vehicle.id);
-    expect(declared.sort()).toEqual(['cox', 'quatre-quatre', 'van']);
+    expect(declared.sort()).toEqual(['camion', 'cox', 'quatre-quatre', 'van']);
     expect(posteCapot(car('cox'))?.mount.lid).toBe('capot_moteur');
     expect(posteCapot(car('cox'))?.mount.carries).toEqual(['aileron']);
     for (const id of ['concept', 'bobber', 'sportive']) expect(moteurPose(car(id))).toBeNull();
@@ -140,6 +140,8 @@ describe.each([
   // Tout en tôle ; la variante a la vitre et son jonc. Les injecteurs passent à 4 mm sous le capot.
   { id: 'quatre-quatre', famille: 'quatre-en-ligne-diesel', pivot: [0.472, 1.09], tole: 1, vitre: 3, jour: 0.003 },
   { id: 'van', famille: 'quatre-en-ligne-diesel', pivot: [1.68, 1.27], tole: 1, vitre: 3, jour: 0.015 },
+  // Le nez long d'un camion : charnière au pied de la calandre, deux tons, fentes, joncs.
+  { id: 'camion', famille: 'six-en-ligne-diesel', pivot: [2.7, 0.77], tole: 4, vitre: 5, jour: 0.03 },
 ])('capot : le modèle ($id) et le moteur posé', ({ id, famille: moteur, pivot, tole, vitre, jour }) => {
   let bytes: Uint8Array;
   let engine: Uint8Array;

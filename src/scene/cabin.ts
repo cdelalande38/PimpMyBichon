@@ -1,6 +1,6 @@
 // Ciel de toit étoilé (§ 5.10 du cahier des charges) : où poser les points lumineux sous le
 // plafond, d'après le manifeste du véhicule (cabin.sky). Logique pure, sans three.js : la scène
-// (src/scene/GarageCanvas.tsx, CabinLights) en fait un seul maillage instancié.
+// (src/scene/vehicle/cielEtoile.ts) en fait un seul maillage instancié, au garage comme en sortie.
 // Le semis est plus serré au centre, plus épars vers les bords ; les points sont de tailles
 // inégales (beaucoup de petits, quelques gros). Sous un pavillon bombé (crown), ils suivent sa
 // courbe. Couleur, densité, allumage : choix du build (src/data/habitacle.ts, cabinFor). Le médaillon central est un cercle de points et un

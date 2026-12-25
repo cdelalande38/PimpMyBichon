@@ -199,7 +199,7 @@ describe('vitrage : réglage du rôle « glass »', () => {
   });
 });
 
-for (const id of ['van', 'cox', 'buggy', 'quatre-quatre', 'hot-rod']) {
+for (const id of ['van', 'cox', 'buggy', 'quatre-quatre', 'hot-rod', 'camion']) {
   describe(`vitrage vu de l'intérieur : ${id}`, () => {
     const manifest = manifestOf(id);
     let tri: Triangles;
