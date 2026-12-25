@@ -305,14 +305,22 @@ export const SOL_SURFACE = /* glsl */ `
       vec2 c = abs( fract( p ) - 0.5 );
       float net = 1.0 - smoothstep( 0.22, 0.85, length( fwidth( p ) ) );
       float joint = smoothstep( 0.35, 0.47, max( c.x, c.y ) + 0.25 * min( c.x, c.y ) * step( 0.36, min( c.x, c.y ) ) );
-      float ton = pmbHash( id );
+      // Au loin, les pavés se groupent par 2, 4, 8… en long et en travers : la plus petite maille de deux pixels porte
+      // la teinte, fondue d'une taille à l'autre. Sans elle, la rue vire à l'enrobé à dix mètres.
+      vec2 maille = max( vec2( 0.0 ), log2( fwidth( vPmbRoad.xy ) / 0.056 ) );
+      vec2 fondu = fract( maille );
+      vec2 groupe = vPmbRoad.xy / 0.112 / exp2( floor( maille ) );
+      float loin = mix(
+        mix( pmbHash( floor( groupe ) ), pmbHash( floor( groupe * vec2( 0.5, 1.0 ) ) ), fondu.x ),
+        mix( pmbHash( floor( groupe * vec2( 1.0, 0.5 ) ) ), pmbHash( floor( groupe * 0.5 ) ), fondu.x ), fondu.y );
+      float ton = mix( loin, pmbHash( id ), net );
       float plage = pmbNoise( q * 0.33 + 2.0 ) * 0.6 + pmbNoise( q * 1.4 ) * 0.4;
-      vec3 basalte = mix( vec3( 0.034, 0.035, 0.041 ), vec3( 0.1, 0.095, 0.091 ), mix( 0.45, ton, net ) );
+      vec3 basalte = mix( vec3( 0.034, 0.035, 0.041 ), vec3( 0.1, 0.095, 0.091 ), mix( 0.45, ton, 0.45 + 0.55 * net ) );
       diffuseColor.rgb = basalte * ( 0.62 + 0.76 * plage ) * ( 1.0 - 0.78 * joint * net ) * ( 1.0 - 0.14 * ( 1.0 - net ) );
-      roughnessFactor = mix( 0.6, 0.5 + 0.2 * ton + 0.35 * joint, net );
+      roughnessFactor = mix( 0.6, 0.5 + 0.2 * ton + 0.35 * joint, 0.3 + 0.7 * net );
       pmbSolLow = mix( 0.5, 0.25 + 0.75 * joint, net );
       pmbSolGrain = mix( 0.5, 0.7 - 0.5 * joint, net );
-      pmbSolN = vec3( ton - 0.5, 0.0, pmbHash( id + 19.0 ) - 0.5 ) * 0.34 * net;
+      pmbSolN = vec3( ton - 0.5, 0.0, mix( loin, pmbHash( id + 19.0 ), net ) - 0.5 ) * ( 0.015 + 0.325 * net );
     }
     }
     #endif

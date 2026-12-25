@@ -44,6 +44,8 @@ Dernière mise à jour le 25 décembre 2026.
 - **Carrière, saison 5, « Dolce vita et grand large »** : douze rendez-vous sur ces trois cartes, de 250 à 450 $, finale en duel de nuit au bord de l'océan.
 - **Fabrication des cartes** : deux fois plus rapide à Paris (80 s, puis 41 s), fichiers identiques à l'octet (`tools/maps/geom2d.mjs`, `bords.mjs`, `immeubles.mjs`).
 - **Rodéo** : passé la ligne, chacun garde sa voie. Sur la neige à Pise, le van coupait celle de l'adversaire en rejoignant sa trajectoire de virage ; mesuré sur les 18 lignes droites, sept véhicules et trois météos, plus aucun contact.
+- **Écran « Jouer » en paysage** : avec onze lieux, « matheysin » se coupait au milieu du mot et la tuile « Balade » sortait de l'écran. Tout tient, vu en 740 × 360, 844 × 390, 915 × 412, 390 × 844 et 1 440 × 810.
+- **Pavés de Rome** : à dix mètres devant la voiture, la rue virait à l'enrobé uni. Au loin, les pavés se groupent maintenant par deux, quatre, huit, et la pierre se lit jusqu'au bout de la rue (`sol.ts`). Écart mesuré d'une image à la suivante à 60 km/h, pour ne pas scintiller : 8 → 13 sur 255 la nuit dans les phares, 5 → 6 le jour.
 
 ### 24 décembre
 
