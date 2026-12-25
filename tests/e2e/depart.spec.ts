@@ -52,14 +52,16 @@ test.describe('départ arrêté', () => {
     let vus = 0;
     const rouges = new Set<number>();
     for (let k = 0; k < 600; k += 1) {
-      const phase = await stage(page).getAttribute('data-depart');
-      if (phase !== 'feux') break;
+      // Tout en une lecture : le vert peut tomber entre deux.
+      const lu = await stage(page).evaluate((el) => {
+        const { depart, vitesse, s, chrono } = (el as HTMLElement).dataset;
+        return { depart, vitesse, s, chrono, rouges: document.querySelectorAll('.drive-feux i[data-feu="rouge"]').length };
+      });
+      if (lu.depart !== 'feux') break;
       vus += 1;
-      expect(await attr(page, 'data-vitesse')).toBe(0);
-      expect(await attr(page, 'data-s')).toBe(s0);
-      expect(await attr(page, 'data-chrono')).toBe(0);
-      rouges.add(await feux.locator('i[data-feu="rouge"]').count());
-      await page.waitForTimeout(250);
+      expect(lu).toMatchObject({ vitesse: '0', s: String(s0), chrono: '0' });
+      rouges.add(lu.rouges);
+      await page.waitForTimeout(100);
     }
     expect(vus).toBeGreaterThan(1);
     // Les rouges s'allument l'un après l'autre (un relevé peut manquer un état bref, jamais les deux).
