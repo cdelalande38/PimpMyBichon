@@ -597,7 +597,9 @@ export const useDrive = create<DriveState>()(
             delete meilleurs[cle];
             meilleurs[cle] = old && old > 0 ? (drift ? Math.max(old, marque) : Math.min(old, marque)) : marque;
           }
-          return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...appuisDe(now.input) }, director: true };
+          // En rodéo, chacun garde sa voie passé la ligne : la trajectoire de virage couperait celle de l'adversaire.
+          const { voie } = now.input;
+          return { fin, meilleurs: sanitizeMeilleurs(meilleurs), input: { ...AUTO_INPUT, ...appuisDe(now.input), ...(voie !== undefined && { voie }) }, director: true };
         });
       },
       objectifRate: null,

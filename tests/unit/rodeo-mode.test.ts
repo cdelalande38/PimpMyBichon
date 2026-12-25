@@ -68,7 +68,7 @@ function courir(map: MapManifest, depart: MapStart, vehicle: VehicleManifest, { 
   const pas = () => {
     const { motion } = p.pilot;
     if (tropTot && etat.phase === 'feux' && etat.rouges === 2 && !p.input.rapport) p.input.rapport = 1;
-    if (fini) p.pilot.step(DT, AUTO_INPUT, 'car');
+    if (fini) p.pilot.step(DT, { ...AUTO_INPUT, voie: -VOIE_RODEO }, 'car');
     else {
       const tenu = rodeo.tenir(etat, p.input);
       pasDroite(p, DT, tenu);
@@ -266,6 +266,15 @@ describe('temps, médailles, records, gains', () => {
     expect(resultatDe(finie(16), meilleurs).ancienRecord).toBe(15);
     // Ailleurs, la clé n'a pas bougé : les records gardés restent.
     expect(cleRecord('c', 'd', 'tour1', vehicule)).toBe('course2|c|d|tour1');
+  });
+
+  it('passé la ligne, l’app reprend le volant sans quitter la voie du joueur', () => {
+    const { input } = debutDeSortie({ format: 'rodeo', direction: 'libre', directionDrift: 'libre', input: { ...AUTO_INPUT } });
+    const avant = useDrive.getState();
+    useDrive.setState({ input });
+    useDrive.getState().terminerCourse(finie(16));
+    expect(useDrive.getState().input).toMatchObject({ auto: true, voie: -VOIE_RODEO });
+    useDrive.setState(avant);
   });
 
   it('un rodéo paie à la minute comme un duel, jamais de prime « sans choc »', () => {

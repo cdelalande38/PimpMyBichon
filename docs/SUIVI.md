@@ -43,6 +43,7 @@ Dernière mise à jour le 25 décembre 2026.
   - **La côte australe** (17,6 km, cinq départs) : route de corniche, houle et rouleaux, eucalyptus, arche de bois, panneaux à kangourou.
 - **Carrière, saison 5, « Dolce vita et grand large »** : douze rendez-vous sur ces trois cartes, de 250 à 450 $, finale en duel de nuit au bord de l'océan.
 - **Fabrication des cartes** : deux fois plus rapide à Paris (80 s, puis 41 s), fichiers identiques à l'octet (`tools/maps/geom2d.mjs`, `bords.mjs`, `immeubles.mjs`).
+- **Rodéo** : passé la ligne, chacun garde sa voie. Sur la neige à Pise, le van coupait celle de l'adversaire en rejoignant sa trajectoire de virage ; mesuré sur les 18 lignes droites, sept véhicules et trois météos, plus aucun contact.
 
 ### 24 décembre
 

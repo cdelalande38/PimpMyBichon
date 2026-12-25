@@ -1894,7 +1894,7 @@ export function createPilot(rail: Rail, performance: PerformanceRoute = DEFAULT_
         manche.weight = 0;
         mode = 'auto';
       }
-      let target = sampleLine(line.offset, line, lead);
+      let target = input.voie ?? sampleLine(line.offset, line, lead);
       target = Math.max(here[0], Math.min(here[1], target));
       const omega = PILOT.lane.omega;
       offsetRate += (omega * omega * (target - motion.offset) - 2 * omega * offsetRate) * h;

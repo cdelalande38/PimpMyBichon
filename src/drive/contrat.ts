@@ -96,7 +96,7 @@ export interface DriveInput {
   sansAide?: boolean;
   /** « Rapport suivant » : compteur d'appuis, comme `nos` ; ignoré sans `manuelle`. */
   rapport?: number;
-  /** Direction assistée : écart à l'axe (m, positif à gauche) à tenir, à la place de la trajectoire et du manche. */
+  /** Direction assistée ou pilote automatique : écart à l'axe (m, positif à gauche) à tenir, à la place de la trajectoire et du manche. */
   voie?: number;
   /** DRIFT tenu : la glisse part dès qu'elle le peut et garde son angle ; relâché, elle se referme. */
   drift?: boolean;
