@@ -26,7 +26,7 @@
 // quand elle finit sans un contact ; sinon le pilote automatique, qui doit alors finir propre et sous le seuil (sans
 // marge de plus : il respecte les panneaux, un joueur va deux fois plus vite). Rien n'est écrit ; sortie en erreur si un rendez-vous passe sous la marge ou se gagne d'avance.
 //
-// Options : --saison <id> (une seule saison), --marge <part> (marge minimale, 0,05 par défaut),
+// Options : --saison <id> (une seule saison), --vehicule <id> (un seul véhicule), --marge <part> (marge minimale, 0,05 par défaut),
 // --detail (une ligne par véhicule, au lieu du plus serré).
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,6 +37,7 @@ import { createServer } from 'vite';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 const seule = args.includes('--saison') ? args[args.indexOf('--saison') + 1] : null;
+const seulVehicule = args.includes('--vehicule') ? args[args.indexOf('--vehicule') + 1] : null;
 const MARGE_MIN = args.includes('--marge') ? Number(args[args.indexOf('--marge') + 1]) : 0.05;
 
 const detail = args.includes('--detail');
@@ -189,7 +190,8 @@ try {
       }
       const departs = rdv.format === 'rodeo' ? departsRodeo(MAPS.find((/** @type {{ id: string }} */ m) => m.id === rdv.carte)) : route.starts;
       const start = departs.find((/** @type {{ id: string }} */ st) => st.id === rdv.depart);
-      const permis = VEHICLES.filter((/** @type {any} */ v) => !(rdv.contraintes.includes('moto') && v.kind !== 'bike') && !(rdv.contraintes.includes('voiture') && v.kind !== 'car'));
+      const permis = VEHICLES.filter((/** @type {any} */ v) => (!seulVehicule || v.id === seulVehicule) && !(rdv.contraintes.includes('moto') && v.kind !== 'bike') && !(rdv.contraintes.includes('voiture') && v.kind !== 'car'));
+      if (permis.length === 0) return;
       const conditions = [rdv.meteo, rdv.moment, rdv.format].join(', ');
       for (const etat of ['série', 'préparé']) {
         const essais = permis.map((/** @type {any} */ v) => ({ id: v.id, ...essayer(rdv, start, v, etat === 'série' ? undefined : prepare(v, rdv.meteo)) }));
