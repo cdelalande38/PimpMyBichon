@@ -14,6 +14,7 @@
 import { CHAUSSEE_PAVEE } from './hiver.ts';
 import { DataTexture, RepeatWrapping, TextureLoader, Vector4, type Texture } from 'three';
 import { PISTE_BORD } from './circuit.ts';
+import { CHAUSSEE_RAILS } from './rails.ts';
 import { MAPS_DIR } from '../../data/maps.ts';
 import type { MapMaterialRole } from '../../data/mapTypes.ts';
 
@@ -183,6 +184,15 @@ vec3 pmbDayGrass( vec2 q ) {
   float m4 = pmbNoise( q * 0.7 + 3.3 );
   return tint * ( 0.54 + 0.46 * m2 + 0.32 * m3 + 0.22 * m4 );
 }
+#ifdef PMB_GRES
+// Herbe rase du bord de mer : paille, olive et touffes sombres couchées par le vent.
+vec3 pmbRase( vec2 q ) {
+  float m1 = pmbNoise( q * 0.017 + 5.1 );
+  float m2 = pmbNoise( q * 0.08 + 2.2 );
+  float touffe = mix( pmbNoise( q * vec2( 1.5, 2.3 ) ), 0.5, smoothstep( 0.12, 0.5, length( fwidth( q ) ) ) );
+  return mix( vec3( 0.72, 0.8, 0.86 ), vec3( 1.32, 1.12, 0.98 ), smoothstep( 0.3, 0.72, 0.55 * m1 + 0.45 * m2 ) ) * ( 0.6 + 0.35 * m2 + 0.5 * touffe );
+}
+#endif
 #ifdef PMB_ARIDE
 // Sable : plaques pâles, plaques rouges et cailloutis, de jour comme de nuit.
 vec3 pmbSable( vec2 q ) {
@@ -306,6 +316,7 @@ export const SOL_SURFACE = /* glsl */ `
     }
     }
     #endif
+    ${CHAUSSEE_RAILS}
     #endif
     #else
     {
@@ -329,7 +340,13 @@ export const SOL_SURFACE = /* glsl */ `
     float w = max( px, 0.01 );
     vec3 base = diffuseColor.rgb;
     float lum = dot( base, vec3( 0.3, 0.59, 0.11 ) );
-    if ( pmbUrban > 0.5 ) {
+    #ifdef PMB_GRES
+    // Ni bordure ni dalles : le village garde son bas-côté de gravier.
+    const bool dalles = false;
+    #else
+    bool dalles = pmbUrban > 0.5;
+    #endif
+    if ( dalles ) {
       vec2 rp = vec2( vPmbRoad.x, lat );
       vec4 t = texture( pmbSolDalles, rp / pmbSolTuiles.y );
       float curb = pmbBox( d, -0.2, 0.22, w );
@@ -357,18 +374,32 @@ export const SOL_SURFACE = /* glsl */ `
 ${PISTE_BORD}
       #else
       vec4 t = pmbSolTex( pmbSolTerrain, q, pmbSolTuiles.z );
+      #ifdef PMB_GRES
+      // Gravier roulé : le grain du terrain, resserré (l'enrobé y laisserait ses fissures).
+      vec4 g = texture( pmbSolTerrain, q * 2.3 / pmbSolTuiles.z );
+      #else
       vec4 g = texture( pmbSolEnrobe, q / pmbSolTuiles.x );
+      #endif
       float gravel = 1.0 - smoothstep( 0.25, 0.9, d + 0.35 * ( pmbNoise( q * 1.7 ) - 0.5 ) );
       vec3 gravelC = vec3( lum ) * vec3( 1.9, 1.8, 1.65 ) * ( 0.4 + 1.2 * g.b );
       // Le gravier se fond dans la prairie avec la même teinte au bord du terrain.
       vec3 grassC = pmbPrairie * ( 0.4 + 1.2 * t.b );
       #ifdef PMB_ARIDE
       grassC *= pmbSable( q );
+      #elif defined( PMB_GRES )
+      // Gravier ocre du bas-côté et des belvédères, repris par l'herbe rase par endroits.
+      gravel = 1.0 - 0.8 * smoothstep( 0.52, 0.72, pmbNoise( q * 0.42 ) + 0.12 * smoothstep( 0.8, 2.0, d ) ) * smoothstep( 0.5, 1.3, d );
+      gravelC = mix( vec3( 1.0 ), vec3( 0.62, 0.72, 1.0 ), 1.0 - pmbJour ) * vec3( lum ) * vec3( 2.05, 1.62, 1.1 ) * ( 0.45 + 1.1 * g.b );
+      grassC *= pmbRase( q );
       #else
       if ( pmbJour > 0.0 ) grassC = mix( grassC, grassC * pmbDayGrass( q ), pmbJour );
       #endif
       diffuseColor.rgb = mix( grassC, gravelC, gravel );
       vec2 n = ( mix( t.xy, g.xy, gravel ) - 0.5 ) * 2.0;
+      #ifdef PMB_GRES
+      // Sous le soleil rasant, un relief plus fort dessinait des vagues dans le gravier.
+      n *= 0.4;
+      #endif
       pmbSolN = vec3( n.x, 0.0, n.y ) * 0.4 * reliefNear;
       #endif
     }
@@ -398,6 +429,25 @@ ${PISTE_BORD}
     vec3 dirt = base * vec3( 1.02, 0.83, 0.7 ) * ( 0.45 + 1.1 * t.a );
     float banc = pmbNoise( vec2( vPmbWorld.y * 0.55 + macro * 1.7, dot( q, vec2( 0.011, 0.007 ) ) ) );
     vec3 rock = base * mix( vec3( 0.78, 0.5, 0.38 ), vec3( 1.22, 1.02, 0.84 ), smoothstep( 0.35, 0.68, banc ) ) * ( 0.62 + 0.5 * strate ) * ( 0.4 + 1.2 * t.a );
+    #elif defined( PMB_GRES )
+    // Côte de grès : herbe rase, terre rousse sur les pentes, falaises en bancs ocre et crème, sable au ras de l'eau.
+    grass = base * pmbRase( q ) * ( 0.5 + t.b );
+    vec3 dirt = vec3( lum ) * vec3( 1.75, 1.2, 0.72 ) * ( 0.45 + 1.1 * t.a );
+    float assise = vPmbWorld.y * 0.42 + 0.9 * macro + 0.5 * pmbNoise( q * 0.05 );
+    float banc = pmbNoise( vec2( assise * 1.6, dot( q, vec2( 0.013, 0.009 ) ) ) );
+    // Joints entre les bancs, par endroits seulement, et diaclases debout.
+    float fente = mix( 1.0, smoothstep( 0.0, 0.16, abs( fract( assise + 0.8 * pmbNoise( vec2( assise * 0.4, 7.0 ) ) ) - 0.5 ) ), smoothstep( 0.35, 0.62, pmbNoise( vec2( floor( assise ) * 3.7, dot( q, vec2( 0.021, 0.027 ) ) ) ) ) ) * ( 0.78 + 0.22 * smoothstep( 0.2, 0.42, pmbNoise( pr * vec2( 0.55, 0.16 ) ) ) );
+    vec3 rock = vec3( lum ) * mix( vec3( 1.7, 1.0, 0.5 ), vec3( 2.5, 1.95, 1.3 ), smoothstep( 0.3, 0.72, banc ) ) * mix( 0.62, 1.0, fente ) * ( 0.7 + 0.5 * strate ) * ( 0.45 + 1.1 * t.a );
+    float haut = vPmbWorld.y - PMB_GRES;
+    // Le sable couvre le bas en pente douce ; au pied des falaises il ne reste que la roche mouillée.
+    float sable = 1.0 - smoothstep( 1.6, 2.9, haut + 1.6 * ( macro - 0.5 ) );
+    vec3 sec = vec3( lum ) * vec3( 2.75, 2.2, 1.45 ) * ( 0.86 + 0.2 * t.b + 0.14 * pmbNoise( q * 0.7 ) );
+    vec3 mouille = sec * vec3( 0.5, 0.5, 0.55 );
+    float marge = smoothstep( 0.35, 0.95, haut + 0.3 * pmbNoise( q * 0.14 ) );
+    sec = mix( mouille, sec, marge );
+    grass = mix( grass, sec, sable );
+    dirt = mix( dirt, sec, sable );
+    rock *= mix( 0.42, 1.0, smoothstep( 0.4, 2.2, haut + macro ) );
     #else
     if ( pmbJour > 0.0 ) grass = mix( grass, grass * pmbDayGrass( q ), pmbJour );
     vec3 dirt = vec3( lum ) * vec3( 1.45, 1.1, 0.78 ) * ( 0.4 + 1.2 * t.a );

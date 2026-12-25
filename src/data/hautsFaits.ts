@@ -128,4 +128,6 @@ export const HAUTS_FAITS: readonly HautFaitDef[] = [
   { id: 'saison-3-en-or', label: 'De l’or plein la valise', description: 'Décroche l’or sur les douze épreuves de la troisième saison.', recompense: { articles: ['sticker-carte-as-pique'] }, quand: [egal('carriere.bouclee', 1)] },
   { id: 'saison-4-bouclee', label: 'Le grand voyage', description: 'Boucle la quatrième saison de la carrière.', recompense: { articles: ['sticker-carte-as-coeur'] }, quand: [egal('carriere.bouclee', 1)] },
   { id: 'saison-4-en-or', label: 'Carré d’or', description: 'Décroche l’or sur les douze épreuves de la quatrième saison.', recompense: { articles: ['sticker-cartes-enseignes'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'saison-5-bouclee', label: 'Dolce vita et grand large', description: 'Boucle la cinquième saison de la carrière.', recompense: { articles: ['sticker-damier-onde'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'saison-5-en-or', label: 'Le volant d’or', description: 'Décroche l’or sur les douze épreuves de la cinquième saison.', recompense: { articles: ['sticker-volant'] }, quand: [egal('carriere.bouclee', 1)] },
 ];

@@ -1,0 +1,47 @@
+{
+  "id": "cote-australe",
+  "name": "La côte australe",
+  "hint": "La route des falaises : l’océan à gauche, l’arche de bois et le village de la baie",
+  "kind": "route",
+  "order": 95,
+  "zone": {
+    "id": "australie",
+    "label": "Australie",
+    "circuit": "La route de l’océan"
+  },
+  "route": "route.json",
+  "fond": {
+    "paysage": "fond-paysage-c68a6308.webp",
+    "portrait": "fond-portrait-57c33899.webp"
+  },
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, trait de côte, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "© Commonwealth of Australia (Geoscience Australia) 2017, relief",
+      "licence": "CC BY 4.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "SRTM and GMTED2010 courtesy of the U.S. Geological Survey",
+      "licence": "Domaine public",
+      "date": "2026-12"
+    },
+    {
+      "source": "ETOPO1, U.S. National Oceanic and Atmospheric Administration",
+      "licence": "Domaine public",
+      "date": "2026-12"
+    }
+  ],
+  "droites": [
+    {
+      "id": "dunes",
+      "label": "La ligne de la plage",
+      "at": 1340,
+      "longueur": 1000
+    }
+  ]
+}

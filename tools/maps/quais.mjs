@@ -41,8 +41,8 @@ const glisser = (c, ferme, r, f) =>
 /**
  * @param {Array<{ y: number, anneaux: number[][][] }>} fleuve plans d'eau du fleuve (contour, puis îles)
  * @param {(x: number, z: number) => number} terrainNu
- * @param {{ berge?: number, parapet?: number, libre?: (x: number, z: number) => number }} [o] berge : hauteur de la berge
- *   basse au-dessus de l'eau ; parapet : sa hauteur ; libre : distance à l'emprise de la route (négative dedans)
+ * @param {{ berge?: number, parapet?: number, mur?: { teinte: string, lumiere: number }, libre?: (x: number, z: number) => number }} [o] berge : hauteur de la berge
+ *   basse au-dessus de l'eau ; parapet : sa hauteur ; mur : mur haut de brique sur un pied de pierre, et sa lumière (0 à 7) ; libre : distance à l'emprise de la route (négative dedans)
  */
 export function preparerQuais(fleuve, terrainNu, o = {}) {
   const libre = o.libre ?? (() => Infinity);
@@ -166,6 +166,7 @@ export function preparerQuais(fleuve, terrainNu, o = {}) {
     niveau,
     berge,
     parapet: o.parapet ?? 0.95,
+    mur: o.mur,
     chaines,
     eau,
     en,
@@ -252,6 +253,8 @@ export function couperTerrain(te, f, bord) {
 
 /** Épaisseur du parapet, m. */
 const EPAISSEUR = 0.45;
+/** Pied de pierre d'un mur de brique (carte.json, « quais.mur »), m : 0,8 sous l'eau. */
+const SOCLE = 1.9;
 
 /**
  * Murs des quais : mur bas et sa margelle, berge pavée, mur haut à cordon, parapet.
@@ -343,7 +346,13 @@ export function tracerQuais(quais, o) {
       }
       // Sous un pont, le mur s'arrête au-dessous du tablier : rien ne dépasse sur la chaussée.
       const haut = p.plein ? quais.parapet : -0.4;
-      mur(m, E(A, A.w), E(B, B.w), sansBerge ? pied : quais.berge - 0.1, A.y + haut, B.y + haut, { style: 'pierre', teinte: '#b9ae97' });
+      const bas = sansBerge ? pied : quais.berge - 0.1;
+      if (quais.mur) {
+        m.lumiere = quais.mur.lumiere;
+        mur(m, E(A, A.w), E(B, B.w), bas, bas + SOCLE, bas + SOCLE, { style: 'pierre', teinte: '#c4b99f' });
+        mur(m, E(A, A.w), E(B, B.w), bas + SOCLE, A.y + haut, B.y + haut, { style: 'brique', teinte: quais.mur.teinte });
+        m.lumiere = 0;
+      } else mur(m, E(A, A.w), E(B, B.w), bas, A.y + haut, B.y + haut, { style: 'pierre', teinte: '#b9ae97' });
       if (!p.plein) continue;
       // Cordon au niveau du quai : l'arête claire qui file le long du mur.
       const c0 = E(A, A.w - 0.14);

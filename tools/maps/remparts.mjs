@@ -128,7 +128,7 @@ export function tracerRemparts(m, o, c) {
  * @property {boolean} [ronde]
  * @property {number} corps sommet du corps
  * @property {number[]} [etages] hauteur de chaque étage en retrait
- * @property {number} tente hauteur du toit
+ * @property {number} tente hauteur du toit (0, sans étages : la tour s'arrête à ses créneaux)
  * @property {number} [lanterne] hauteur du petit étage ajouré posé sur la tente tronquée (0 : tente pointue)
  * @property {number} [fleche]
  * @property {boolean} [horloge]
@@ -165,6 +165,8 @@ export function tourRempart(m, o, c) {
   const couronne = S(r + 0.55);
   const pas = o.ronde ? 1.9 : 2;
   couronne.forEach((p, i) => creneaux(m, p, /** @type {number[]} */ (couronne[(i + 1) % couronne.length]), y0 + o.corps, y0 + o.corps, { pas, h: 1.5, teinte: blanc > 1 ? BLANC : brique.teinte }));
+  // Tour découronnée : rien au-dessus des créneaux.
+  if (!o.tente && !o.etages) return;
   if (blanc)
     for (const [a = 0, b = 0] of o.ronde ? [] : couronne) {
       const k = r * 0.13;

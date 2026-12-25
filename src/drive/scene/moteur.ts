@@ -58,7 +58,7 @@ import { localWeather, nearestSpan, shelteredAt, type WeatherAmounts } from './a
 import { createFarLights, createProbeBand, createRain, createSky, createTownGlow, SKY } from './ciel.ts';
 import { driveDebug, type DriveMeasure } from './debug.ts';
 import { Decor, DecorKit, teteLampe } from './decor.ts';
-import { Chevrons } from './chevrons.ts';
+import { Chevrons, RARES } from './chevrons.ts';
 import { LignesDepart } from './lignes.ts';
 import { createReflets } from './reflets.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
@@ -350,7 +350,7 @@ export class DriveEngine {
     this.kind = vehicle.kind;
     this.profile = DRIVE_PROFILES[level];
     this.uniforms = createNightUniforms();
-    this.roles = createRoleMaterials(this.uniforms, route.terrasses, route.fleuve !== undefined && this.profile.reflection > 0, route);
+    this.roles = createRoleMaterials(this.uniforms, route.terrasses || route.pelouses, route.fleuve !== undefined && this.profile.reflection > 0, route);
     this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles, route.climat);
     this.decor = new Decor(base, route, this.roles, this.kit, this.profile);
     this.rain = createRain(this.profile.rainDrops, this.uniforms);
@@ -397,7 +397,7 @@ export class DriveEngine {
     this.vehicleId = vehicle.id;
     this.halfLengthHint = vehicle.halfLengthHint;
     this.lignes = new LignesDepart(this.uniforms);
-    this.chevrons = new Chevrons(this.uniforms, this.rail, undefined, undefined, route.modeles?.virage !== undefined, route.modeles?.virage === 'creneaux' ? 1.2 : 0);
+    this.chevrons = new Chevrons(this.uniforms, this.rail, undefined, route.modeles?.virage === 'rares' ? RARES : undefined, route.modeles?.virage !== undefined, route.modeles?.virage === 'creneaux' ? 1.2 : 0);
     liveDepart.current = this.depart;
     // Lumières lointaines : les lampadaires de toute la carte, la lueur des villages.
     this.farLights = createFarLights(routeLampHeads(route), this.uniforms.pmbLampColor.value);

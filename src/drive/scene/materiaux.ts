@@ -40,6 +40,7 @@ import {
 } from 'three';
 import { CLIMATS } from '../../data/climats.ts';
 import type { MapMaterialRole, MapRoute } from '../../data/mapTypes.ts';
+import { HOULE_HEAD, HOULE_NORMAL, HOULE_REFLET, HOULE_SURFACE, HOULE_VERTEX, HOULE_VERTEX_HEAD } from './houle.ts';
 import { NEON_FACADE, NEON_FRAGMENT, NEON_FRAGMENT_HEAD, NEON_UNIFORMS, NEON_VERTEX, NEON_VERTEX_HEAD } from './villeNeon.ts';
 import { PISTE_FRAGMENT_HEAD, PISTE_VERTEX, PISTE_VERTEX_HEAD } from './circuit.ts';
 import { PIERRE_FRAGMENT, PIERRE_FRAGMENT_HEAD, PIERRE_VERTEX, PIERRE_VERTEX_HEAD } from './pierre.ts';
@@ -261,6 +262,10 @@ varying vec3 vPmbTree;
 ${PIERRE_VERTEX_HEAD}
 ${NEON_VERTEX_HEAD}
 ${PISTE_VERTEX_HEAD}
+${HOULE_VERTEX_HEAD}
+#ifdef PMB_BALNEAIRE
+flat varying vec2 vPmbLot;
+#endif
 `;
 
 const VERTEX_BODY = /* glsl */ `
@@ -325,6 +330,10 @@ const VERTEX_BODY = /* glsl */ `
   ${PIERRE_VERTEX}
   ${NEON_VERTEX}
   ${PISTE_VERTEX}
+  ${HOULE_VERTEX}
+  #ifdef PMB_BALNEAIRE
+  vPmbLot = uv;
+  #endif
   #ifdef PMB_FOLIAGE
   {
     // Arbre : écorce ou feuillage, pied de l'arbre (graine de sa teinte) et hauteur dans l'arbre.
@@ -518,6 +527,11 @@ ${OMBRE_SOLEIL}
 ${BRUIT_DECOR}
 ${NEON_FRAGMENT_HEAD}
 ${PISTE_FRAGMENT_HEAD}
+${HOULE_HEAD}
+#ifdef PMB_BALNEAIRE
+// Teintes de la maison (tools/maps/bungalows.mjs) : graine, et 1 sous le plancher.
+flat varying vec2 vPmbLot;
+#endif
 // Créneau filtré : 1 entre a et b, bords adoucis sur la largeur d'un pixel (w) ; sans scintillement au loin.
 float pmbBox( float x, float a, float b, float w ) {
   return clamp( ( x - a ) / w + 0.5, 0.0, 1.0 ) - clamp( ( x - b ) / w + 0.5, 0.0, 1.0 );
@@ -563,6 +577,7 @@ float pmbRainL = pmbRain * ( 1.0 - pmbDryL );
 float pmbSnowL = pmbSnow * ( 1.0 - pmbDryL );
 float pmbWetA = 0.0;
 ${SOL_SURFACE}
+${HOULE_SURFACE}
 #ifdef PMB_OUVRAGE
 // Tablier et parapets. Les tunnels restent à zéro, y compris dans les
 // tronçons qui contiennent les deux types d'ouvrage.
@@ -699,6 +714,8 @@ float pmbGrain = 0.5;
     diffuseColor.rgb *= 1.0 - 0.36 * gutter - 0.32 * joint + pmbPolish * (0.20 + 0.27 * pmbStrie);
     roughnessFactor *= 1.0 - 0.23 * pmbPolish - 0.24 * joint;
     #ifdef PMB_DALLES
+    float s = vPmbRoad.x;
+    if ( PMB_DALLES ) {
     // Dallage : rangs de 90 cm en travers, dalles de 1,2 m croisées, chacune sa teinte, l'herbe dans quelques joints.
     vec2 sq = vec2( vPmbRoad.x, lat );
     vec2 sw = max( fwidth( sq ), vec2( 0.003 ) );
@@ -711,9 +728,14 @@ float pmbGrain = 0.5;
     float ton = pmbHash( floor( d ) + 3.0 );
     float mousseD = smoothstep( 0.55, 0.75, pmbNoise( q * 0.045 + 9.0 ) );
     diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.72, 0.73, 0.76 ), vec3( 1.3, 1.22, 1.06 ), ton ), 0.35 + 0.65 * dalleNet );
+    #ifdef PMB_DALLES_BLONDES
+    diffuseColor.rgb *= vec3( 3.9, 3.6, 3.1 );
+    mousseD = 0.0;
+    #endif
     diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.72 * fente ), diffuseColor.rgb * vec3( 0.5, 0.62, 0.26 ), mousseD * fente );
     roughnessFactor = clamp( roughnessFactor * ( 0.78 + 0.34 * ton ) + 0.3 * fente, 0.03, 1.0 );
     pmbWetA *= 1.0 - 0.5 * fente;
+    }
     #else
     // Regard : un disque de 0,6 m tous les 37 m environ, sur une voie (au hasard du tronçon).
     float cell = floor( vPmbRoad.x / 37.0 );
@@ -863,6 +885,10 @@ if ( vPmbBranch.x >= 6.0 ) {
   float aiguilles = mix(0.5,pmbNoise(q*31.0-pmbSeed),fin);
   float tuft = grappe*0.62+aiguilles*0.38;
   if (dot(q,q) > 0.27+tuft*1.04) discard;
+  #ifdef PMB_GRES
+  // Feuillage clairsemé : le ciel passe entre les bouquets.
+  if (tuft < 0.34 + 0.12*dot(q,q)) discard;
+  #endif
   pmbLeaf = (0.45+1.34*tuft)*(1.0+0.47*q.y);
   diffuseColor.rgb *= vec3(0.88,1.08,1.23);
   #endif
@@ -879,6 +905,11 @@ if ( vPmbTrunk < 0.5 ) {
 #endif
 diffuseColor.rgb *= pmbLeaf;
 vec3 pmbPlaques = mix( vec3( 0.2, 0.19, 0.13 ), vec3( 0.4, 0.38, 0.27 ), smoothstep( 0.42, 0.6, pmbNoise( vec2( vPmbWorld.x + vPmbWorld.z, vPmbWorld.y * 0.7 ) * 5.3 ) ) );
+#ifdef PMB_GRES
+// Eucalyptus : fût lisse et crème, taché de gris ; fougères vert vif au creux des ravins.
+pmbPlaques = 0.09 + pmbPlaques * vec3( 1.12, 1.1, 1.16 );
+if ( vPmbBranch.x >= 4.0 && vPmbBranch.x < 6.0 ) diffuseColor.rgb *= vec3( 0.62, 1.25, 0.5 );
+#endif
 if ( pmbEcorce > 0.5 ) diffuseColor.rgb = pmbPlaques * 0.45;
 if ( pmbJour > 0.0 ) {
   // Plein jour : chaque arbre a sa teinte (vert sombre, vert jaune, vert bleuté) ; le feuillage se
@@ -895,6 +926,8 @@ if ( pmbJour > 0.0 ) {
     vec3 tint = mix( vec3( 0.78, 1.0, 1.08 ), vec3( 1.28, 1.12, 0.66 ), hs ) * ( 0.72 + 0.56 * hs2 );
     #ifdef PMB_AUTOMNE
     tint = vec3( 0.8 + 0.4 * hs2 );
+    #elif defined( PMB_GRES )
+    tint = mix( vec3( 1.0, 0.98, 0.86 ), vec3( 1.42, 1.08, 0.72 ), hs ) * ( 0.78 + 0.44 * hs2 );
     #endif
     #ifdef PMB_ARIDE
     day = diffuseColor.rgb * mix( vec3( 1.0, 0.97, 0.9 ), vec3( 1.25, 1.05, 0.72 ), hs ) * ( 0.75 + 0.5 * hs2 ) * ( 0.62 + 0.76 * tuft ) * ( 0.7 + 0.3 * smoothstep( 0.0, 1.4, vPmbTree.z ) );
@@ -995,6 +1028,13 @@ float pmbGlassFar = 0.0;
                  ( hs < 0.68 ? vec3( 0.55, 0.33, 0.1 ) : ( hs < 0.82 ? vec3( 0.2, 0.27, 0.38 ) : vec3( 0.32, 0.21, 0.13 ) ) ) ) );
     float usure = smoothstep( 0.3, 0.72, pmbNoise( vec2( u, vPmbWorld.y ) * 0.9 + seed * 9.0 ) * 0.6 + 0.4 * veine );
     vec3 mur = mix( peint * ( 0.8 + 0.4 * veine ), brut, devant > 0.5 ? 0.72 * usure : 1.0 );
+    #ifdef PMB_BALNEAIRE
+    // Clins peints de clair, entretenus : blanc, sable, vert d'eau, bleu pâle, gris galet ; le dessous reste de bois.
+    float lot = vPmbLot.x;
+    peint = lot < 0.26 ? vec3( 0.8, 0.79, 0.74 ) : ( lot < 0.44 ? vec3( 0.72, 0.62, 0.45 ) : ( lot < 0.6 ? vec3( 0.32, 0.56, 0.49 ) : ( lot < 0.76 ? vec3( 0.34, 0.53, 0.7 ) : ( lot < 0.88 ? vec3( 0.5, 0.52, 0.5 ) : vec3( 0.62, 0.3, 0.2 ) ) ) ) );
+    mur = mix( mix( peint, vec3( 0.84, 0.82, 0.76 ), devant > 0.5 || hgt > 1.2 ? 0.0 : 0.85 ) * ( 0.88 + 0.2 * veine ), brut * mix( 1.0, 0.42, vPmbLot.y ), max( vPmbLot.y, plat ? 0.7 : 0.14 * usure ) );
+    joint *= 0.55;
+    #endif
     mur *= 1.0 - 0.55 * joint;
     mur *= 0.62 + 0.38 * smoothstep( 0.0, 1.2, y );
     roughnessFactor = 0.9;
@@ -1298,6 +1338,14 @@ ${NEON_FRAGMENT}
     vec2 hd = normalize( vec2( -nW.z, nW.x ) + vec2( 1e-4 ) );
     float col = fract( dot( q, hd ) * 2.4 + floor( vPmbWorld.y * 3.2 ) * 0.5 );
     float joint = ( 1.0 - smoothstep( 0.0, 0.12, row ) + ( 1.0 - smoothstep( 0.0, 0.06, min( col, 1.0 - col ) ) ) * 0.6 ) * fine * ( 1.0 - smoothstep( 0.03, 0.08, px ) );
+    #ifdef PMB_BALNEAIRE
+    // Tôle ondulée : ondes dans le sens de la pente, une teinte par toit, coulures de sel.
+    hb = fract( vPmbLot.x * 7.3 );
+    tile = hb < 0.34 ? vec3( 0.5, 0.52, 0.52 ) : ( hb < 0.56 ? vec3( 0.36, 0.42, 0.38 ) : ( hb < 0.78 ? vec3( 0.42, 0.17, 0.12 ) : vec3( 0.2, 0.22, 0.25 ) ) );
+    float onde = dot( q, hd ) * 9.0;
+    tile *= mix( 1.0, 0.8 + 0.4 * abs( fract( onde ) - 0.5 ) * 2.0, 1.0 - smoothstep( 0.2, 0.6, fwidth( onde ) ) );
+    joint = 0.0;
+    #endif
     diffuseColor.rgb = tile * ( 1.0 - 0.45 * clamp( joint, 0.0, 1.0 ) ) * ( 0.85 + 0.3 * pmbNoise( q * 0.6 ) );
   } else {
     float g = pmbHash( floor( q * 6.0 ) );
@@ -1467,6 +1515,7 @@ const OUTPUT_PATCH = /* glsl */ `
       reflet += vec3( 0.02, 0.034, 0.026 ) * pmbJour * ( 1.0 - Fw );
     }
     #endif
+    ${HOULE_REFLET}
     pmbExtra += reflet;
   }
   #endif
@@ -1541,6 +1590,9 @@ const OUTPUT_PATCH = /* glsl */ `
   float pied = vPmbRebond.a * vPmbRebond.a;
   outgoingLight *= 1.0 - 0.62 * pied * (0.32 + 0.68*pied);
   outgoingLight += vPmbRebond.rgb * pmbGlow * (0.055 + 0.4*diffuseColor.rgb) * (0.48 + 0.52*pied);
+  #ifdef PMB_GAZON
+  outgoingLight += vPmbRebond.rgb * pmbGlow * diffuseColor.rgb * 2.6;
+  #endif
   #endif
   #if defined( PMB_ROAD ) && defined( PMB_REFLECT )
   // La caisse occulte le ciel sous le châssis, y compris sans miroir planaire.
@@ -1604,6 +1656,8 @@ const FOG_PATCH = /* glsl */ `
     float clair = pmbJour * (1.0 - max(pmbRain, pmbSnow));
     #ifdef PMB_ARIDE
     horizon *= mix(vec3(1.0), vec3(0.72, 0.56, 0.47), clair * smoothstep(0.08, 0.8, fogFactor));
+    #elif defined( PMB_GRES )
+    horizon *= mix(vec3(1.0), vec3(0.6, 0.58, 0.36), clair * smoothstep(0.08, 0.8, fogFactor));
     #elif defined( PMB_AUTOMNE )
     horizon *= mix(vec3(1.0), vec3(0.54, 0.5, 0.42), clair * smoothstep(0.08, 0.8, fogFactor));
     #else
@@ -1619,6 +1673,10 @@ const FOG_PATCH = /* glsl */ `
   float dy = y1 - y0;
   float col = abs( dy ) > 0.01 ? ( exp( -b * y0 ) - exp( -b * y1 ) ) / ( b * dy ) : exp( -b * y0 );
   float mist = 1.0 - exp( -pmbMistDensity * L * col );
+  #ifdef PMB_HOULE
+  // Horizon net : la mer garde sa ligne sous le ciel.
+  mist *= 0.3;
+  #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, pmbMistColor, mist * ( 1.0 - fogFactor ) );
 }
 #endif
@@ -1644,6 +1702,10 @@ export interface NightPatch {
   road?: boolean;
   /** Façades dessinées (attribut `pmbFacade` : pied, sommet, graine du bâtiment). */
   facade?: boolean;
+  /** Océan à houle et à rouleaux (houle.ts) ; `large` : la mer jusqu'à l'horizon. */
+  houle?: 'rivage' | 'large';
+  /** Côte de grès (src/data/climats.ts) : falaises ocre en bancs, sable au ras de l'eau (niveau de la mer, m), herbe rase. */
+  gres?: number;
   /** Bâti de pierre et de fer (pierre.ts) ; ajoure : panneaux à claire-voie. */
   pierre?: boolean;
   ajoure?: boolean;
@@ -1666,6 +1728,8 @@ export interface NightPatch {
   sol?: SolUse;
   /** Éclairage calculé par sommet du trottoir et du terrain lors de la fabrication. */
   rebond?: boolean;
+  /** Herbe sous projecteurs (route.pelouses). */
+  gazon?: boolean;
   /** Arbres et palmiers (attribut `pmbTrunk`) : teinte par arbre, touffes et écorce, de jour. */
   foliage?: boolean;
   /** Pays sec (src/data/climats.ts) : sable et roche rouge, plantes sans fleurs, horizon de poussière. */
@@ -1678,12 +1742,18 @@ export interface NightPatch {
   hiver?: boolean;
   /** Portions de chaussée pavées, [début, fin] en mètres (hiver.ts). */
   paves?: ReadonlyArray<readonly [number, number]>;
+  /** Portions de chaussée dallées de granit, [début, fin] en mètres (rails.ts). */
+  dallage?: ReadonlyArray<readonly [number, number]>;
+  /** Portions de chaussée à rails de tramway, [début, fin] en mètres (rails.ts). */
+  rails?: ReadonlyArray<readonly [number, number]>;
   /** Pavés en rangs cernés de bandes claires, au lieu de petits pavés en diagonale (sol.ts). */
   rangs?: boolean;
   /** Marquage : la ligne d'axe est jaune, les rives restent blanches. */
   axeJaune?: boolean;
   /** Façades : devantures et planches d'un village de bois (genres 11 et 12, abri.ts). */
   bois?: boolean;
+  /** Maisons de bord de mer : planches peintes de clair, toits de tôle ondulée. */
+  balneaire?: boolean;
   /** Enseignes, écrans et viaducs d'une ville de néons (villeNeon.ts). */
   neon?: boolean;
   /** Façades : grande ville d'Asie, lots étroits et étages vitrés (villeNeon.ts). */
@@ -1749,17 +1819,25 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.pierre) defines.PMB_PIERRE = '';
   if (patch.ajoure) defines.PMB_AJOURE = '';
   if (patch.miroir) defines.PMB_MIROIR = '';
+  if (patch.houle) defines.PMB_HOULE = '';
+  if (patch.houle === 'large') defines.PMB_LARGE = '';
+  if (patch.gres !== undefined) defines.PMB_GRES = `( ${fixed(patch.gres)} )`;
   if (patch.portee !== undefined) defines.PMB_LOINTAIN = '';
   if (patch.ouvrage) defines.PMB_OUVRAGE = '';
   if (patch.grass) defines.PMB_GRASS = '';
   if (patch.foliage) defines.PMB_FOLIAGE = '';
   if (patch.aride) defines.PMB_ARIDE = '';
   if (patch.automne) defines.PMB_AUTOMNE = '';
-  if (patch.dalles) defines.PMB_DALLES = '';
+  // Dalles partout, ou sur les seules portions pavées (blondes : la place d'une ville).
+  if (patch.dalles) defines.PMB_DALLES = patch.paves?.length ? conditionPaves(patch.paves) : 'true';
+  if (patch.dalles && patch.paves?.length) defines.PMB_DALLES_BLONDES = '';
   if (patch.hiver) defines.PMB_HIVER = '';
-  if (patch.paves?.length) defines[patch.rangs ? 'PMB_RANGS' : 'PMB_PAVES'] = conditionPaves(patch.paves);
+  if (patch.paves?.length && !patch.dalles) defines[patch.rangs ? 'PMB_RANGS' : 'PMB_PAVES'] = conditionPaves(patch.paves);
+  if (patch.rails?.length) defines.PMB_RAILS = conditionPaves(patch.rails);
+  if (patch.dallage?.length || patch.rails?.length) defines.PMB_DALLAGE = conditionPaves([...(patch.dallage ?? []), ...(patch.rails ?? [])]);
   if (patch.axeJaune) defines.PMB_AXE_JAUNE = '';
   if (patch.bois) defines.PMB_BOIS = '';
+  if (patch.balneaire) defines.PMB_BALNEAIRE = '';
   if (patch.neon) defines.PMB_NEON = '';
   if (patch.villeNeon) defines.PMB_VILLE_NEON = '';
   if (patch.piste) defines[patch.neon ? 'PMB_PISTE' : patch.grass ? 'PMB_PISTE_BORD' : 'PMB_LISSE'] = '';
@@ -1770,6 +1848,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
     defines.PMB_SKY_METAL = fixed(patch.sky.metal);
   }
   if (patch.rebond) defines.PMB_REBOND = '';
+  if (patch.gazon) defines.PMB_GAZON = '';
   if (patch.sol) Object.assign(defines, solDefines(patch.sol));
   defines.PMB_HEAD_DIFFUSE = fixed(patch.head?.diffuse ?? 1);
   defines.PMB_HEAD_SPEC = fixed(patch.head?.spec ?? 1);
@@ -1785,7 +1864,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
       FRAGMENT_HEAD +
       shader.fragmentShader
         .replace('#include <roughnessmap_fragment>', ROUGHNESS_PATCH)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SOL_NORMAL}\n${FOLIAGE_NORMAL}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SOL_NORMAL}\n${HOULE_NORMAL}\n${FOLIAGE_NORMAL}`)
         .replace('#include <lights_fragment_begin>', LIGHTS_BEGIN)
         .replace('#include <emissivemap_fragment>', EMISSIVE_PATCH)
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + HEADLIGHT_PATCH)
@@ -1851,11 +1930,15 @@ function ajourer(m: MeshStandardMaterial): void {
   m.depthWrite = false;
 }
 
+/** Part de la distance que compte la brume sur l'océan : son horizon se voit de loin. */
+const PORTEE_MER = 0.11;
+
 /** Les matières des rôles, une par rôle, partagées par tous les tronçons ; fleuve : l'eau prend le miroir planaire. */
-export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false, lieu: Pick<MapRoute, 'climat' | 'modeles' | 'paves'> = {}): Map<string, MeshStandardMaterial> {
+export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, fleuve = false, lieu: Pick<MapRoute, 'climat' | 'modeles' | 'paves' | 'mer' | 'pelouses' | 'rails' | 'dallage'> = {}): Map<string, MeshStandardMaterial> {
   const out = new Map<string, MeshStandardMaterial>();
   const aride = lieu.climat !== undefined && CLIMATS[lieu.climat].aride === true;
   const automne = lieu.climat !== undefined && CLIMATS[lieu.climat].automne === true;
+  const gres = lieu.climat !== undefined && CLIMATS[lieu.climat].gres === true;
   for (const [role, ordinaire] of Object.entries(ROLE_LOOKS) as Array<[MapMaterialRole, RoleLook]>) {
     const look = role === 'glissiere' && lieu.modeles?.glissiere === 'blanche' ? GLISSIERE_BLANCHE : ordinaire;
     const m = new MeshStandardMaterial({ color: look.color, roughness: look.roughness, metalness: look.metalness ?? 0, envMapIntensity: look.envMapIntensity ?? 1 });
@@ -1871,19 +1954,31 @@ export function createRoleMaterials(uniforms: NightUniforms, terrasses = false, 
     const rebond = terrasses && (role === 'terrain' || role === 'accotement');
     patchNight(m, uniforms, {
       // Le bord d'un dallage est une rigole de pierre nue : ni herbe ni terre.
-      ...look.patch, ...(role === 'accotement' && lieu.modeles?.chaussee === 'dalles' ? { grass: false } : { sol: SOL_ROLES[role] }), rebond, ...(fleuve && role === 'eau' ? { miroir: true } : {}),
+      ...look.patch, ...(role === 'accotement' && lieu.modeles?.chaussee === 'dalles' && !lieu.paves ? { grass: false } : { sol: SOL_ROLES[role] }), rebond, gazon: lieu.pelouses && role === 'terrain', ...(fleuve && role === 'eau' ? { miroir: true } : {}),
       aride: aride && (role === 'terrain' || role === 'accotement'),
       automne: automne && role === 'terrain',
       dalles: role === 'chaussee' && lieu.modeles?.chaussee === 'dalles',
       paves: role === 'chaussee' ? lieu.paves : undefined,
+      rails: role === 'chaussee' ? lieu.rails : undefined,
+      dallage: role === 'chaussee' ? lieu.dallage : undefined,
       rangs: lieu.modeles?.chaussee === 'rangs',
       axeJaune: role === 'marquage' && lieu.modeles?.axe === 'jaune',
-      bois: role === 'mur' && lieu.modeles?.bati === 'bois',
+      bois: role === 'mur' && (lieu.modeles?.bati === 'bois' || lieu.modeles?.bati === 'balneaire'),
+      balneaire: (role === 'mur' || role === 'toit') && lieu.modeles?.bati === 'balneaire',
       villeNeon: role === 'mur' && lieu.modeles?.bati === 'neon',
       piste: lieu.modeles?.bord === 'piste' && (role === 'neon' || role === 'accotement' || role === 'chaussee'),
+      gres: gres && (role === 'terrain' || role === 'accotement') ? (lieu.mer?.niveau ?? -1000) : undefined,
+      ...(role === 'eau' && lieu.mer ? { houle: 'rivage', portee: PORTEE_MER } : {}),
     });
     if (SOL_ROLES[role]) m.addEventListener('dispose', releaseSolTextures);
     out.set(role, m);
+  }
+  if (lieu.mer) {
+    const eau = out.get('eau')!;
+    const large = new MeshStandardMaterial({ roughness: eau.roughness, envMapIntensity: 0 });
+    large.color = eau.color;
+    large.name = 'nuit_large';
+    out.set('large', patchNight(large, uniforms, { ...ROLE_LOOKS.eau.patch, houle: 'large', portee: PORTEE_MER }));
   }
   // Partager la même couleur, y compris pendant le changement d’heure.
   uniforms.pmbPrairie.value = out.get('terrain')!.color;

@@ -383,7 +383,8 @@ vue des captures). Aucun identifiant de carte dans le code.
     chaque fois que le tracé, la largeur ou un départ change. `courses:temps -- --rodeo` ne refait que les temps
     des lignes droites (quelques secondes).
     Pour un véhicule neuf, `courses:drift -- --ajouter <id,id>` ne calcule que lui et garde les paliers des autres.
-11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>`. La
+11. **Fond de chargement** : une prise dans `tools/fonds/prises.json`, puis `npm run fonds:build -- <id>` (`y`, facultatif :
+    hauteur du véhicule dans l'image, 0,5 d'office ; plus bas, un monument haut tient dans le cadre). La
     vignette du menu en sort : `node tools/captures/catalogue.mjs` écrit `src/ui/catalogue/lieu-<id>.webp`.
 12. **Verser** : `carte.json`, `donnees.json`, `map.json`, `courses.json`, `drift.json`, les deux fonds et la vignette. `brut/`,
     `route.json`, `apercu.json`, `chunks/` et `lointain.glb` ne sont jamais versionnés.
@@ -519,12 +520,28 @@ vue des captures). Aucun identifiant de carte dans le code.
     `fleche`, `ronde`, `horloge`, `blanc`) y pose une tour. `toit: "bulbe"` et `bulbe` (`motif`, `a`, `b`, `cotes`, `relief`,
     `torsion`, `forme`, `or`, `ampleur`) coiffent un volume d'une coupole peinte (`tools/maps/coupoles.mjs`) ; `boule` (rayon) :
     boule dorée au sommet. Styles `brique`, `tuiles`, `bulbe`, `galerie` (vitrines aux arêtes d'ampoules).
+- **Ville à tramways** (s'ajoute à la ville à fleuve) :
+  - `dallage` (`[[de, a], …]`, abscisses) : chaussée en grandes dalles de granit ; `tramway` : la même chaussée avec deux voies de
+    rails encastrés sur `rails` (`[[de, a], …]`), câbles au-dessus (`cables: false` pour s'en passer), et des `rames` arrêtées au
+    bord (`s`, `cote`, `ecart` du bord de l'emprise au flanc, `longueur`). Outil `tools/maps/tramway.mjs`, image
+    `src/drive/scene/rails.ts` ; ni l'adhérence ni le son ne changent.
+  - `paroisLumineuses` (`de`, `a`, `teintes`) : filets de couleur sur les parois d'un tunnel, bornés aux parois dessinées ; la teinte glisse d'un bout à l'autre.
+  - `lumieres` (`[[x, z, hauteur, r, v, b], …]`) : lumières posées à la main sur une place.
+  - `facades: "balcons"` : enduits ocre, gris et crème, garde-corps de fer, dalle de balcon au premier étage, stores de toile.
+  - Styles de pierre `vitrage` (tour de verre, filets qui montent d'étage en étage)
+    et `marbre` (gothique blanc, projecteurs blancs ; une teinte sans bleu en fait une verrière d'ogive, largeur en
+    dixièmes et hauteur en cinquièmes de mètre) : `src/drive/scene/tours.ts`.
+  - `modeles.virage: "rares"` : peu de chevrons, sans glissière. Une tour de rempart à `tente: 0`, sans `etages`, s'arrête à ses créneaux.
+  - `nivellement` ne va pas avec `fabrication.lisserRelief` : le relief lissé est lu avant le nivellement et l'annule.
 - **Vieille ville du sud** (s'ajoute à la ville à fleuve) :
   - `facades: "ocre"` : enduits de couleur, persiennes de bois, toits de tuiles ; une église garde une coupole, et les
     bâtiments compris dans `ruines` (rectangles `x0, z0, x1, z1` en mètres) deviennent des pans de brique
     (`tools/maps/eglises.mjs`). `facades: "enduits"` : seulement des façades de couleur.
   - `ilots` (`de`, `a` : distances à la route ; `etages` ; `libres` : rectangles laissés vides) : immeubles inventés
     derrière ce que la donnée connaît et le long du quai d'en face (`tools/maps/ilots.mjs`).
+  - `fabrication.talusTunnel` : arbres et objets posés sur le talus d'un tunnel, au lieu du niveau de sa dalle, et murs en aile
+    qui ferment ses deux têtes ; à mettre sur toute carte neuve.
+  - `fabrication.arbresPortee` (m) : aucun arbre plus loin de la route, là où le bord du couloir plonge sous le relief lointain.
   - `degagements` (rectangles `x0, z0, x1, z1`, m) : ni bâtiment, ni arbre, pour ouvrir une vue.
   - `paves` (`[[de, a], …]`, abscisses) : chaussée de petits pavés de basalte, ou en rangs avec `modeles.chaussee: "rangs"` ;
     ailleurs, de l'enrobé. Une carte pavée qui ne déclare pas d'`enseignes` n'a que celles de ses commerces, sans néon d'ambiance.
@@ -534,12 +551,42 @@ vue des captures). Aucun identifiant de carte dans le code.
   - `modelages` (`a`, `b`, `profil` : `[[écart à droite, hauteur], …]`, `bouts`) : talus et creux ajoutés au relief.
   - `quais.niveau` impose l'altitude du fleuve, `quais.surface` (m²) range parmi les cours d'eau un plan d'eau que la donnée
     ne dit pas être un fleuve.
+- **Ville de marbre** (s'ajoute à la vieille ville du sud ; modèle : `assets-src/maps/pise-nuit/carte.json`) :
+  - `reperes` : volumes `anneau` (`[u, v, rayon, travées]`) et `galerie` (`[u0, v0, u1, v1, travées]`, le dehors à droite de la marche), avec `de`,
+    `a`, `r` (fût), `fond`, `plein` : colonnettes sous arcs, à jour (`tools/maps/galeries.mjs`) ; `merlons` (`[u0, v0, u1, v1]`, `a`) :
+    couronne d'une porte ou d'une tour ; `penche` (`[degrés, cap]`, 180 : vers le sud) incline le repère entier autour de son pied.
+    Styles `marbre` et `arcature` (`src/drive/scene/marbre.ts`).
+  - `murailles` (`min`, `epaisseur`, `teinte`, `tours` : `pas`, `cote`, `h`, `portee`, `lumiere`) : les murs de la donnée hauts d'au
+    moins `min` mètres deviennent une enceinte à merlons, ouverte là où passe la route (`tools/maps/murailles.mjs`).
+  - `pelouses` (contours `[longitude, latitude]`) : herbe d'une place, éclairée la nuit au pied des monuments (`tools/maps/pelouses.mjs`).
+  - `quais.rive` (m) : l'eau avance jusqu'à cette distance du trottoir là où la route la longe, sauf autour de `quais.pointes`
+    (`[longitude, latitude, rayon]`) (`tools/maps/rives.mjs`) ; `quais.murets` (m) : pas de muret de la donnée à moins de cette distance de la rive.
+    Avec `quais.rive`, les façades « ocre » du premier rang laissent leur traînée sur l'eau, la nuit (`refleterFacades`).
+  - `quais.mur` (`teinte`, `lumiere` de 0 à 7) : mur de quai en brique sur un pied de pierre, éclairé la nuit ; sans lui, pierre non éclairée.
+  - `modeles.chaussee: "dalles"` avec `paves` : dallage blond sur ces portions, enrobé ailleurs.
+  - `fabrication.vitrines` (m, 14 par défaut) : distance d'un commerce à laquelle un immeuble prend une devanture.
+    `fabrication.bandeaux` (m) : au-delà, le bandeau du premier étage n'est plus écrit, et il n'a plus de dessous (0,3 Mo de moins à
+    charger). `fabrication.combles: "bornes"` : pas de toit en pointe au-dessus de la rue au bout d'un mitoyen (les cartes d'avant sont laissées telles quelles).
+  - `ponts[].endroit: true` : faces du parapet du bon côté (sans lui, on voit à travers depuis le tablier ; les cartes d'avant sont laissées telles quelles).
   - `fabrication` : `lisserRelief` (m) efface les toits du relief « monde » ; `detours` (`de`, `a` sur l'axe de la donnée, `par`
     ou `sol`) reprend le tracé ; `urbain: "partout"` : lampadaires et trottoirs partout, ponts compris.
   - Nouvelle carte : `node tools/maps/reperes.mjs <carte> --requetes` affiche les requêtes Overpass qui
     manquent ; ranger chaque réponse dans `brut/reperes/<repère>.json`, puis relancer sans l'option :
     `reperes.json` (versionné) en garde les volumes, sans aucun nom.
   - N'y mets ni œuvre d'architecte encore protégée, ni éclairage d'auteur.
+- **Route de l'océan** (tout est facultatif ; `tools/maps/houle.mjs`, `tools/maps/bungalows.mjs`, `src/drive/scene/houle.ts`,
+  `src/drive/scene/cotier.ts`) : une carte sans `mer.houle` garde sa mer et son terrain, à l'octet près.
+  - `mer` (celui de `carte.json`, à la place de `true`) : `houle: true` (l'eau porte sa distance au rivage : rouleaux, écume et eau claire ;
+    elle continue au loin jusqu'à `large`, m), `falaise` (largeur de la paroi au bord de l'eau, m), `deblai` (hauteur ajoutée aux
+    talus côté terre, m, jusqu'à l'abscisse `deblaiJusque`), `plages` (`[[début, fin], …]`, abscisses : sable en pente douce),
+    `embouchures` (un plan d'eau à moins de tant de mètres au-dessus de la mer est ramené à son niveau).
+  - `fabrication` : `talus` (pente des talus), `arbresMax` (arbres par tronçon, 900 par
+    défaut), `belvederes` (`debut`, `fin`, `largeur` : bas-côté de gravier élargi des deux côtés).
+  - `climat: "austral"`, `bati: "balneaire"` (maisons de planches sur plancher, vérandas), `modeles` : `arbre: "eucalyptus"`,
+    `conduite: "gauche"` (panneaux à gauche), `trottoirs: false` (village au bas-côté de gravier).
+  - `semis` : `plat: true` (jamais sur une paroi ; au bord de l'océan, seuls les `bloc` descendent sur la plage) ; espèces `fougere` et `bloc`. `mobilier.objets` : `portique`, `losange`,
+    `kangourou`, `jetee`, `parasol`, `planches`, avec `pose` (`"axe"` : en travers de la route ; `"eau"` : au niveau de la mer), `tourne`
+    (degrés) et `recul` (à tant de mètres du rivage).
 - **Départs** : `debut`, `avantFin` (mètres avant la fin), `pres` (plan d'eau nommé), `etape` (rang
   d'une étape de l'itinéraire) ou `rue` (première entrée dans la rue), plus `decalage` en mètres.
   `arrivee`, en mètres depuis ce départ, lui donne sa propre ligne d'arrivée : une course courte sur la

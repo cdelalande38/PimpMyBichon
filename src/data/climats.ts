@@ -5,7 +5,7 @@
 import type { Weather } from '../drive/contrat.ts';
 import type { Look, Moment } from './moments.ts';
 
-export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal';
+export type ClimatId = 'aride' | 'brumeux' | 'encaisse' | 'forestier' | 'cretes' | 'hivernal' | 'austral';
 
 type Bloc = 'ciel' | 'astre' | 'ambiance' | 'reflet' | 'brouillard' | 'brume' | 'lointain' | 'matieres';
 type Retouche = { [K in Bloc]?: Partial<Look[K]> };
@@ -17,6 +17,8 @@ export interface Climat {
   automne?: true;
   /** Arbres sans feuilles, blancs quand il neige (définition PMB_HIVER des nuanceurs). */
   hiver?: true;
+  /** Côte de grès : falaises ocre en bancs, sable doré au ras de la mer, herbe rase et sèche (définition PMB_GRES des nuanceurs). */
+  gres?: true;
   /** Profondeur sous la route où se couche la brume, en mètres (6 par défaut). */
   creux?: number;
   retouches: Partial<Record<Moment, Retouche>>;
@@ -124,6 +126,43 @@ export const CLIMATS: Readonly<Record<ClimatId, Climat>> = {
         matieres: { terrain: '#6a6647', accotement: '#6c6a50', lointain: '#6f7465' },
       },
       aurore: { matieres: { terrain: '#6a6647', accotement: '#6c6a50', lointain: '#6f7465' } },
+    },
+  },
+  // Côte du grand sud : l'astre au-dessus de l'océan, une mer bleu-vert, des collines d'eucalyptus gris-vert ; le soir, tout est orange.
+  austral: {
+    gres: true,
+    creux: 14,
+    retouches: {
+      nuit: {
+        ciel: { milieu: '#0c1a38', horizon: '#33507f' },
+        astre: { direction: [-0.42, 0.34, 0.84], couleur: '#b9cdf2', intensite: 1.8 },
+        ambiance: { ciel: '#7c9bd4', sol: '#4a4a60', intensite: 1.75 },
+        reflet: { horizon: '#2c4a78', zenith: '#0a1730' },
+        brouillard: { couleur: '#15233f' },
+        brume: { couleur: '#3f5578', densite: 0.007 },
+        lointain: { voile: '#35507f', voileForce: 0.5, voileMin: 0.12 },
+        matieres: { terrain: '#34362a', accotement: '#33312a', arbre: '#42524c', chaussee: '#3b3b3d', lointain: '#111a24', eau: '#02070c' },
+      },
+      jour: {
+        ciel: { zenith: '#1c5fae', milieu: '#4fa3df', horizon: '#dfeaf0', lueur: '#ffe2b8', lueurDirection: [-0.4, 0, 0.9], nuages: 0.4 },
+        astre: { direction: [-0.42, 0.56, 0.71], couleur: '#ffe9c8', intensite: 4.7 },
+        ambiance: { ciel: '#a9cdf5', sol: '#9a8568', intensite: 1.65 },
+        reflet: { horizon: '#a9cfe2', zenith: '#2f7fbe' },
+        brouillard: { couleur: '#a9c4d6' },
+        brume: { couleur: '#dfe9ec', densite: 0.0014 },
+        lointain: { voile: '#a3c1d6', voileForce: 0.88, voileMin: 0.3 },
+        matieres: { terrain: '#74745a', accotement: '#8f8064', arbre: '#869a80', chaussee: '#74726f', lointain: '#62704e', eau: '#0a3f55' },
+      },
+      aurore: {
+        ciel: { zenith: '#2b3f84', milieu: '#c2697c', horizon: '#ff9a4a', lueur: '#ff7a2e', lueurDirection: [-0.72, 0, 0.69], nuages: 0.55, teinteNuages: '#ffb27a' },
+        astre: { direction: [-0.71, 0.17, 0.68], couleur: '#ff9d55', intensite: 4.6, teinteCiel: '#ffb066' },
+        ambiance: { ciel: '#a48fc4', sol: '#b07a55', intensite: 1.55 },
+        reflet: { horizon: '#f08c50', zenith: '#5a5c9a' },
+        brouillard: { couleur: '#cf9384' },
+        brume: { couleur: '#ffb488', densite: 0.0022 },
+        lointain: { voile: '#b9849a', voileForce: 0.85, voileMin: 0.3 },
+        matieres: { terrain: '#736a52', accotement: '#8f7c60', arbre: '#7c8568', chaussee: '#726d69', lointain: '#5f6246', eau: '#0b3038' },
+      },
     },
   },
 };

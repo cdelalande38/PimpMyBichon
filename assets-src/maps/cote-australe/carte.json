@@ -1,0 +1,358 @@
+{
+  "id": "cote-australe",
+  "nom": "La route de l’océan",
+  "fournisseur": "osm",
+  "relief": "monde",
+  "pays": "australie",
+  "note": "Route de falaises au-dessus de l'océan, de l'arche de bois au bout de la baie.",
+  "emprise": {
+    "lonMin": 143.955,
+    "latMin": -38.552,
+    "lonMax": 144.115,
+    "latMax": -38.45
+  },
+  "itineraire": {
+    "boucle": false,
+    "sensIgnore": true,
+    "penalite": 6,
+    "etapes": [
+      {
+        "nom": "L’arche de bois",
+        "lon": 144.0957,
+        "lat": -38.4672,
+        "par": [
+          "Great Ocean Road"
+        ]
+      },
+      {
+        "nom": "Le cap",
+        "lon": 144.03,
+        "lat": -38.5,
+        "par": [
+          "Great Ocean Road"
+        ]
+      },
+      {
+        "nom": "La baie",
+        "lon": 143.978,
+        "lat": -38.54,
+        "par": [
+          "Great Ocean Road"
+        ]
+      }
+    ],
+    "aussi": []
+  },
+  "couloir": {
+    "demiLargeur": 110,
+    "pasRelief": 10
+  },
+  "lointain": {
+    "proche": {
+      "pas": 100,
+      "marge": 2500
+    },
+    "loin": {
+      "pas": 400,
+      "marge": 4500
+    }
+  },
+  "mer": {
+    "houle": true,
+    "falaise": 11,
+    "large": 9000,
+    "deblai": 7,
+    "embouchures": 7,
+    "plages": [
+      [
+        850,
+        2850
+      ],
+      [
+        14450,
+        16500
+      ]
+    ],
+    "deblaiJusque": 14250
+  },
+  "massifs": false,
+  "fabrication": {
+    "vitesseMin": 50,
+    "rayonMin": 18,
+    "largeurMin": {
+      "uneVoie": 8.6,
+      "plusieursVoies": 9,
+      "virage": 10.4
+    },
+    "pasRail": 2,
+    "pasProfil": 3,
+    "lissagePlan": 6,
+    "lissageAltitude": 20,
+    "longueurTroncon": 250,
+    "porteeEau": 450,
+    "virages": "nets",
+    "talus": 1.35,
+    "pasLampadaires": 90,
+    "belvederes": [
+      {
+        "debut": 1960,
+        "fin": 2050,
+        "largeur": 4.5
+      },
+      {
+        "debut": 5380,
+        "fin": 5470,
+        "largeur": 4.5
+      },
+      {
+        "debut": 9030,
+        "fin": 9110,
+        "largeur": 4.5
+      },
+      {
+        "debut": 11010,
+        "fin": 11100,
+        "largeur": 4.5
+      },
+      {
+        "debut": 12960,
+        "fin": 13050,
+        "largeur": 4.5
+      }
+    ],
+    "arbresMax": 240
+  },
+  "departs": [
+    {
+      "id": "debut",
+      "label": "L’arche de bois",
+      "debut": true,
+      "decalage": 20
+    },
+    {
+      "id": "cap",
+      "label": "Le grand virage",
+      "debut": true,
+      "decalage": 5050,
+      "arrivee": 1450
+    },
+    {
+      "id": "drift",
+      "label": "Les lacets de la forêt",
+      "debut": true,
+      "decalage": 6370,
+      "arrivee": 1800,
+      "drift": true
+    },
+    {
+      "id": "falaises",
+      "label": "Les hautes falaises",
+      "debut": true,
+      "decalage": 9560,
+      "arrivee": 2150
+    },
+    {
+      "id": "village",
+      "label": "La baie et sa jetée",
+      "debut": true,
+      "decalage": 14150,
+      "arrivee": 1850
+    }
+  ],
+  "climat": "austral",
+  "bati": "balneaire",
+  "modeles": {
+    "arbre": "eucalyptus",
+    "virage": "panneaux",
+    "conduite": "gauche",
+    "trottoirs": false
+  },
+  "mobilier": {
+    "objets": [
+      {
+        "nature": "portique",
+        "s": 64,
+        "cote": "droite",
+        "ecart": 0,
+        "pose": "axe",
+        "tourne": 90
+      },
+      {
+        "nature": "losange",
+        "s": 330,
+        "cote": "gauche",
+        "ecart": 0.9,
+        "tourne": -90
+      },
+      {
+        "nature": "losange",
+        "s": 4950,
+        "cote": "gauche",
+        "ecart": 0.9,
+        "tourne": -90
+      },
+      {
+        "nature": "losange",
+        "s": 9720,
+        "cote": "gauche",
+        "ecart": 0.9,
+        "tourne": -90
+      },
+      {
+        "nature": "losange",
+        "s": 13620,
+        "cote": "gauche",
+        "ecart": 0.9,
+        "tourne": -90
+      },
+      {
+        "nature": "kangourou",
+        "s": 470,
+        "cote": "droite",
+        "ecart": 27,
+        "tourne": 35
+      },
+      {
+        "nature": "kangourou",
+        "s": 474,
+        "cote": "droite",
+        "ecart": 31,
+        "tourne": -60
+      },
+      {
+        "nature": "kangourou",
+        "s": 5080,
+        "cote": "droite",
+        "ecart": 30,
+        "tourne": 20
+      },
+      {
+        "nature": "jetee",
+        "s": 15480,
+        "cote": "gauche",
+        "ecart": 0,
+        "pose": "eau",
+        "recul": 2
+      },
+      {
+        "nature": "parasol",
+        "s": 14960,
+        "nombre": 5,
+        "pas": 47,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 13,
+        "tourne": 150
+      },
+      {
+        "nature": "parasol",
+        "s": 15590,
+        "nombre": 6,
+        "pas": 61,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 12,
+        "tourne": 170
+      },
+      {
+        "nature": "parasol",
+        "s": 1540,
+        "nombre": 3,
+        "pas": 70,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 14,
+        "tourne": 160
+      },
+      {
+        "nature": "planches",
+        "s": 15420,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 17
+      },
+      {
+        "nature": "planches",
+        "s": 15640,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 16
+      },
+      {
+        "nature": "planches",
+        "s": 2010,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 18
+      },
+      {
+        "nature": "planches",
+        "s": 14985,
+        "cote": "gauche",
+        "ecart": 0,
+        "recul": 17
+      }
+    ]
+  },
+  "semis": [
+    {
+      "espece": "massif",
+      "parHectare": 60,
+      "de": 2.5,
+      "a": 60,
+      "taille": [
+        0.4,
+        1.1
+      ],
+      "plat": true
+    },
+    {
+      "espece": "bloc",
+      "parHectare": 10,
+      "de": 2.4,
+      "a": 45,
+      "taille": [
+        0.3,
+        1.4
+      ],
+      "plat": true
+    },
+    {
+      "espece": "fougere",
+      "parHectare": 70,
+      "de": 2.6,
+      "a": 40,
+      "taille": [
+        0.7,
+        1.4
+      ],
+      "zones": [
+        [
+          6500,
+          7000
+        ],
+        [
+          7050,
+          7350
+        ],
+        [
+          7850,
+          8150
+        ],
+        [
+          8400,
+          8600
+        ],
+        [
+          9600,
+          10400
+        ],
+        [
+          11200,
+          11500
+        ]
+      ],
+      "plat": true
+    }
+  ]
+}

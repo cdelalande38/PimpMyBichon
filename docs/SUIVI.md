@@ -37,6 +37,11 @@ Dernière mise à jour le 25 décembre 2026.
   - **Le buggy** : deux places à ciel ouvert, 720 kg, 85 ch, 142 km/h, moteur à l'air libre. Celui de l'établi se voit donc toujours, chromes compris (`engine.pose.apparent`). Le modèle libre de droits était trop grossier de près : la voiture est redessinée par le code à ses cotes, donc affichée « maquette » (`placeholder_buggy`). Ni lame, ni jupes, ni diffuseur.
   - **Le 4x4** : le modèle libre de droits, repris et complété (pare-buffle, treuil, prise d'air, galerie, jerricans, roue de secours, projecteurs de toit réglables sans faisceau, `lights.accessory`). 1 950 kg, 160 ch, 165 km/h, quatre roues motrices. Avec 190 ch, le NOS du Rodéo devenait trop facile. Pas encore de moteur pour l'établi ni de capot ouvrant.
   - **Deux adversaires de plus** : Zaza des Dunes (buggy) et Gégé Caillasse (4x4). Temps de référence, médailles de drift et du Rodéo recalculés avec sept véhicules.
+- **Trois cartes de plus**, quinze en tout (fin de la liste du 24 décembre), chacune relue par un second agent, tracés et bâtiments d'OpenStreetMap, monuments dessinés par volumes :
+  - **Pise, la nuit** (6,2 km, quatre départs) : la tour, les murailles, les deux rives du fleuve et leurs façades qui s'y reflètent. La tour penche vers la rue, pas vers le sud comme la vraie, pour que cela se voie en roulant (`penche`, carte.json) : à valider.
+  - **Milan, la nuit** (8,8 km, cinq départs) : la cathédrale au bout de la place, le château, les rails de tramway, un quartier de verre aux tours inventées (celles qui existent sont protégées).
+  - **La côte australe** (17,6 km, cinq départs) : route de corniche, houle et rouleaux, eucalyptus, arche de bois, panneaux à kangourou.
+- **Carrière, saison 5, « Dolce vita et grand large »** : douze rendez-vous sur ces trois cartes, de 250 à 450 $, finale en duel de nuit au bord de l'océan.
 - **Fabrication des cartes** : deux fois plus rapide à Paris (80 s, puis 41 s), fichiers identiques à l'octet (`tools/maps/geom2d.mjs`, `bords.mjs`, `immeubles.mjs`).
 
 ### 24 décembre
@@ -778,10 +783,10 @@ Les commandes en paysage, la pause, les routes et une première passe de rendu o
    5. *Cartes habillées* (gros, carte par carte ; rejoint « Textures des cartes ») : textures de chaussée et de façades (les immeubles sont aujourd'hui des boîtes tirées d'OpenStreetMap), mobilier urbain, végétation modélisée, lumière précalculée par tronçon.
    6. *Mode photo en rendu de film* (moyen) : un moteur de lancer de rayons qui affine l'image en quelques secondes pour les captures du garage ; c'est là qu'on approche le plus le photoréalisme.
 3. **Rodéo** : fait le 24 décembre (journal). Des rendez-vous de rodéo sont dans la saison 3 de la carrière.
-4. **Cartes** (gros, une par lot ; données téléchargées par la boucle principale, licence notée dans `CREDITS.md`) : Paris, le mont Haruna, la route 66, puis Tokyo (avec Shibuya), Moscou, Rome, les Ardennes et la Grande Muraille sont faites (24 décembre, journal). **Restent trois cartes** dont les données sont téléchargées et les consignes écrites : **Pise** (boucle de 6,4 km : la tour, les murailles, les deux rives du fleuve), **Milan** (boucle de 9,5 km : cathédrale, château, tours de verre, gare) et **l'Australie** (17,6 km de route côtière à flanc de falaise).
+4. **Cartes** (gros, une par lot ; données téléchargées par la boucle principale, licence notée dans `CREDITS.md`) : Paris, le mont Haruna, la route 66, puis Tokyo (avec Shibuya), Moscou, Rome, les Ardennes et la Grande Muraille sont faites (24 décembre, journal). Pise, Milan et la côte australe sont faites aussi (25 décembre, journal) : la liste est finie.
 5. **Véhicules** (gros, un par lot) : le buggy et le 4x4 sont faits (25 décembre, journal) ; restent un moteur d'établi et un capot ouvrant pour le 4x4 et le van, le hot rod, puis un camion à cabine personnalisable. Un convoi avec remorque articulée est un chantier à part (conduite, caméra, grille).
 6. **Sourcing de modèles 3D** ([première sélection du 19 décembre](VEHICULES_CANDIDATS.md)) : une liste de modèles existants de voitures et de camions sous licence ouverte vérifiée (CC0 ou CC-BY), sans constructeur réel, découpables en pièces ; rien n'est téléchargé avant son choix. Un modèle acheté ne peut vivre que dans le dépôt privé des assets.
-7. **Carrière** : saisons 3 et 4 faites le 24 décembre (journal). Un rendez-vous se change dans `public/assets/carriere/carriere.json`, puis `node tools/courses/faisabilite.mjs --saison <id>`.
+7. **Carrière** : saisons 3 et 4 faites le 24 décembre, saison 5 le 25 (journal). Le format est plein : cinq saisons, soixante rendez-vous (`SAISONS_MAX`, `RENDEZ_VOUS_MAX`, `src/data/carriere.ts`). Un rendez-vous se change dans `public/assets/carriere/carriere.json`, puis `node tools/courses/faisabilite.mjs --saison <id>`.
 8. **Textures des cartes** (demande de fond) et les points ouverts du § 3.
 
 ## 5. Décisions qui attendent le commanditaire

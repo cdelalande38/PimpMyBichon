@@ -325,6 +325,23 @@ describe('boucle, tunnel et bâtiment au-dessus', () => {
     const acc = j.accessors[j.meshes[mi].primitives[0].attributes.POSITION];
     expect(acc.min[1] + (c?.origin[1] ?? 0)).toBeGreaterThan(7);
   });
+
+  it('`talusTunnel` ferme chaque tête par un mur en aile de chaque côté, sans rien ajouter d’autre', () => {
+    const f = join(dir, 'boucle', 'carte.json');
+    const avant = readFileSync(f, 'utf8');
+    const carte = JSON.parse(avant) as { fabrication: object };
+    writeFileSync(f, JSON.stringify({ ...carte, fabrication: { ...carte.fabrication, talusTunnel: true } }));
+    const ferme = buildMap('boucle', { srcDir: dir });
+    writeFileSync(f, avant);
+    const triangles = (x: typeof b) => (x.route as MapRoute).chunks.reduce((n, c) => {
+      const j = json(x.fichiers.get(c.file) as Uint8Array);
+      const m = (j.meshes as Array<{ name: string; primitives: Array<{ indices: number }> }>).find((q) => q.name === 'fusion_ouvrage');
+      return n + (m ? j.accessors[m.primitives[0]!.indices].count / 3 : 0);
+    }, 0);
+    // Deux têtes, deux côtés, deux triangles vus des deux faces.
+    expect(triangles(ferme) - triangles(b)).toBe(16);
+    expect(ferme.mesures.solSurRoute.fautes).toBe(0);
+  });
 });
 
 /**

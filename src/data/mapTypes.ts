@@ -156,7 +156,7 @@ export type MapMaterialRole =
  * palmiers viennent d'OpenStreetMap (absents des cartes fabriquées sans lui) ; cactus, roches, miroirs,
  * distributeurs et lanternes, des choix de carte.json (« semis », « mobilier »).
  */
-export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne' | 'lampion' | 'poteau' | 'foule' | 'hetre' | 'pin' | 'cypres' | 'terrasse' | 'fontaine';
+export type MapInstanceKind = 'arbre' | 'lampadaire' | 'balise' | 'feu' | 'palmier' | 'massif' | 'etal' | 'cactus' | 'rocher' | 'miroir' | 'distributeur' | 'lanterne' | 'lampion' | 'poteau' | 'foule' | 'hetre' | 'pin' | 'cypres' | 'terrasse' | 'fontaine' | 'portique' | 'kangourou' | 'losange' | 'jetee' | 'parasol' | 'planches' | 'fougere' | 'bloc';
 
 /** Nombres par instance dans `MapChunk.instances` : x, y, z, échelle, cap (radians autour de Y). */
 export const MAP_INSTANCE_STRIDE = 5;
@@ -225,6 +225,8 @@ export type Promenade = {
 /** Route d'une carte : public/assets/maps/<id>/route.json, produit par tools/maps/. */
 export type MapRoute = {
   terrasses?: boolean;
+  /** Pelouses éclairées par les projecteurs des monuments : lumière portée par les sommets du terrain (tools/maps/pelouses.mjs). */
+  pelouses?: boolean;
   promenade?: Promenade;
   format: 'pmb-carte';
   version: 1;
@@ -266,16 +268,23 @@ export type MapRoute = {
   pave?: boolean;
   /** Chaussée pavée : abscisses de début et de fin, en mètres. Petits pavés en diagonale, ou en rangs (`modeles.chaussee: 'rangs'`). Ailleurs, de l'enrobé. */
   paves?: Array<[number, number]>;
+  /** Chaussée en grandes dalles de granit : abscisses de début et de fin, en mètres. */
+  dallage?: Array<[number, number]>;
+  /** Chaussée à rails de tramway sur ses dalles de granit : abscisses de début et de fin, en mètres (tools/maps/tramway.mjs). */
+  rails?: Array<[number, number]>;
   /** Lumières au bord du fleuve dont la nuit étire le reflet, `MAP_REFLET_STRIDE` nombres chacune : x, z, hauteur sur l'eau, teinte (0xrrggbb). */
   reflets?: number[];
+  /** Océan à houle (tools/maps/houle.mjs, src/drive/scene/houle.ts) : niveau de l'eau (m, repère de la carte). */
+  mer?: { niveau: number };
   /** Niveau du fleuve (m, repère de la carte) : son eau prend le miroir planaire. */
   fleuve?: number;
   /**
    * Modèle d'un objet répété, quand le lieu n'a pas celui de tous les jours. `axe` : ligne centrale jaune ;
    * `lampadaire: 'papier'` : lanterne de papier au bout d'une perche courte (`'globes'` : trois globes laiteux) ; `chaussee: 'dalles'` : dallage de pierre ;
-   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`).
+   * `virage: 'panneaux'` : chevrons sans glissière ajoutée (`'rares'` : quelques-uns, dehors des virages serrés ; `'creneaux'` : dressés sur le parapet) ; `bord: 'piste'` : vibreurs, graviers et bitume peint (circuit.ts) ; `bati` : devantures de planches (`bois`), immeubles étroits et vitrés (`neon`), maisons peintes de bord de mer (`balneaire`) ;
+   * `conduite: 'gauche'` : les panneaux de bord de route sont tous à gauche. `trottoirs: false` : village au bas-côté de gravier.
    */
-  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux'; bati?: 'bois' | 'neon'; bord?: 'piste' };
+  modeles?: { arbre?: 'platane' | 'cedre' | 'yucca' | 'feuillu' | 'eucalyptus'; lampadaire?: 'lanterne' | 'papier' | 'globes'; chaussee?: 'dalles' | 'rangs'; glissiere?: 'blanche'; axe?: 'jaune'; virage?: 'panneaux' | 'creneaux' | 'rares'; bati?: 'bois' | 'neon' | 'balneaire'; conduite?: 'gauche'; trottoirs?: false; bord?: 'piste' };
   /** Ville de néons (tools/maps/neons.mjs) : atlas des mots d'enseigne, relatif au dossier de la carte. */
   neons?: { atlas: string };
   /** Climat du lieu (src/data/climats.ts) : sol, ciel et brume. Absent : celui de tous les jours. */

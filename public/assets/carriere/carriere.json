@@ -84,6 +84,27 @@
         { "id": "entre-les-tours", "titre": "Entre les tours, sans NOS", "carte": "tokyo-neons", "depart": "tours", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "or", "prime": 360, "contraintes": ["sans-nos"] },
         { "id": "le-grand-carrefour", "titre": "Shibuya sous la pluie", "carte": "tokyo-neons", "depart": "carrefour", "format": "tour1", "meteo": "pluie", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 400 }
       ]
+    },
+    {
+      "id": "dolce-vita",
+      "titre": "Dolce vita et grand large",
+      "sousTitre": "Pise, Milan, puis l’autre bout du monde : la côte australe et ses falaises.",
+      "hautFait": "saison-5-bouclee",
+      "hautFaitOr": "saison-5-en-or",
+      "rendezVous": [
+        { "id": "au-pied-de-la-tour", "titre": "Droit sur la tour", "carte": "pise-nuit", "depart": "tour", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "argent", "prime": 250 },
+        { "id": "la-ligne-du-quai", "titre": "Quatre cents mètres le long du fleuve", "carte": "pise-nuit", "depart": "quai-400", "format": "rodeo", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 260 },
+        { "id": "d-une-rive-a-l-autre", "titre": "D’une rive à l’autre, à deux", "carte": "pise-nuit", "depart": "rives", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 280 },
+        { "id": "la-porte-en-travers", "titre": "La vieille porte, en travers", "carte": "pise-nuit", "depart": "drift", "format": "drift", "meteo": "sec", "moment": "nuit", "objectif": "argent", "prime": 290 },
+        { "id": "la-rue-des-palais", "titre": "La rue des palais, sans une rayure", "carte": "milan-nuit", "depart": "palais", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "argent", "prime": 300, "contraintes": ["sans-choc"] },
+        { "id": "les-pneus-et-les-rails", "titre": "En glisse entre les rails mouillés", "carte": "milan-nuit", "depart": "drift", "format": "drift", "meteo": "pluie", "moment": "nuit", "objectif": "argent", "prime": 320 },
+        { "id": "la-ligne-de-l-avenue", "titre": "L’avenue d’un seul souffle", "carte": "milan-nuit", "depart": "avenue-400", "format": "rodeo", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "facile", "prime": 330 },
+        { "id": "sous-les-tours-de-verre", "titre": "Les tours de verre sous l’averse", "carte": "milan-nuit", "depart": "tours", "format": "tour1", "meteo": "pluie", "moment": "nuit", "objectif": "or", "prime": 350 },
+        { "id": "la-ligne-de-la-plage", "titre": "Mille mètres face à l’océan", "carte": "cote-australe", "depart": "dunes-1000", "format": "rodeo", "meteo": "sec", "moment": "jour", "objectif": "devant", "niveau": "facile", "prime": 370 },
+        { "id": "les-lacets-des-eucalyptus", "titre": "Les lacets sous les eucalyptus", "carte": "cote-australe", "depart": "drift", "format": "drift", "meteo": "sec", "moment": "jour", "objectif": "argent", "prime": 390 },
+        { "id": "les-hautes-falaises", "titre": "Les hautes falaises, sans NOS", "carte": "cote-australe", "depart": "falaises", "format": "tour1", "meteo": "sec", "moment": "jour", "objectif": "or", "prime": 410, "contraintes": ["sans-nos"] },
+        { "id": "au-bout-du-monde", "titre": "Au bout du monde, l’un derrière l’autre", "carte": "cote-australe", "depart": "village", "format": "tour1", "meteo": "sec", "moment": "nuit", "objectif": "devant", "niveau": "normal", "prime": 450 }
+      ]
     }
   ]
 }

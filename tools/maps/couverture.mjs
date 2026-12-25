@@ -167,7 +167,7 @@ const ROLES_SOL = new Set(['terrain', 'eau', 'lointain']);
  * `tolerance` ; dans un tunnel, seulement sous le plafond (le terrain qui recouvre la voûte est à sa
  * place). Les sommets du terrain sont sondés un à un dans la largeur de la chaussée : une lame presque
  * verticale en travers de la route passe entre les points du balayage.
- * @param {{ rail: number[], step: number, loop: boolean, length: number, sections: Array<{ from: number, to: number, ground: string, width: number, urban?: boolean }>, piste?: { place: number[][] } }} route
+ * @param {{ rail: number[], step: number, loop: boolean, length: number, sections: Array<{ from: number, to: number, ground: string, width: number, urban?: boolean }>, modeles?: { trottoirs?: boolean }, piste?: { place: number[][] } }} route
  * @param {Array<{ role: string, positions: ArrayLike<number>, index: ArrayLike<number> | null }>} maillages tronçons, repère de la carte
  * @param {Array<{ role: string, positions: ArrayLike<number>, index: ArrayLike<number> | null }>} [lointain] relief lointain, repère de la carte
  * @param {{ pas?: number, pasTravers?: number, tolerance?: number }} [o]
@@ -223,7 +223,7 @@ export function solSurChaussee(route, maillages, lointain = [], o = {}) {
     const z0 = P(i, 2) + (P(i + 1, 2) - P(i, 2)) * t;
     const hw = se.width / 2;
     const pl = route.piste?.place[0];
-    const e = hw + (pl ? (pl[Math.min(pl.length - 1, Math.round((s / route.length) * (pl.length - 1)))] ?? 1) : se.urban ? 2.2 : 1.0) - 0.1;
+    const e = hw + (pl ? (pl[Math.min(pl.length - 1, Math.round((s / route.length) * (pl.length - 1)))] ?? 1) : se.urban && route.modeles?.trottoirs !== false ? 2.2 : 1.0) - 0.1;
     const nU = Math.ceil((2 * e) / pasT);
     /** @type {number[][]} points à sonder : x, z, écart à l'axe, hauteur du sommet de terrain s'il y en a un */
     const sondes = [];

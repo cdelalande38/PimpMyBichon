@@ -4,7 +4,9 @@
 // des travées et des étages, ou des mètres. Le relief des baies est feint par le regard : le fond
 // d'une fenêtre est lu en retrait du mur, son embrasure se découvre en passant devant.
 
+import { MARBRE_BRANCHE, STYLES_MARBRE } from './marbre.ts';
 import { ENDUITS, BRIQUE_BRANCHES, BRIQUE_FRAGMENT_HEAD, STYLES_BRIQUE } from './brique.ts';
+import { BALCONS, STYLES_TOURS, TOURS_BRANCHES, TOURS_FRAGMENT_HEAD } from './tours.ts';
 
 /** Styles, mêmes numéros que STYLES de tools/maps/volumes.mjs (un test vérifie l'accord). */
 export const STYLES_PIERRE = {
@@ -31,6 +33,8 @@ export const STYLES_PIERRE = {
   tuile: 20,
   arche: 21,
   ...STYLES_BRIQUE,
+  ...STYLES_MARBRE,
+  ...STYLES_TOURS,
 } as const;
 
 export const PIERRE_VERTEX_HEAD = /* glsl */ `
@@ -55,6 +59,7 @@ varying vec2 vPmbPlan;
 flat varying vec4 vPmbTeinte;
 #endif
 ${BRIQUE_FRAGMENT_HEAD}
+${TOURS_FRAGMENT_HEAD}
 `;
 
 const st = STYLES_PIERRE;
@@ -100,6 +105,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float etages = floor( don.g * 255.0 / 16.0 + 0.5 );
     // Façades d'enduit (tools/maps/immeubles.mjs, « ocre ») : même code, décalé d'un quart.
     bool ocre = immeuble && abs( fract( don.b * 2.0 ) - 0.5 ) < 0.2;
+    bool balcons = immeuble && abs( abs( don.b - 0.5 ) - 0.28 ) < 0.012;
     // Sous le seuil, là où la rue descend : un soubassement nu.
     float y = immeuble ? ( q.y < 4.2 ? max( q.y, 0.0 ) / 4.2 : 1.0 + ( q.y - 4.2 ) / 3.2 ) : q.y + 1.0;
     float haut = immeuble ? ( q.y < 4.2 ? 4.2 : 3.2 ) : 1.0 / max( length( vec2( dFdx( q.y ), dFdy( q.y ) ) ) / max( length( vec2( dFdx( vPmbWorld.y ), dFdy( vPmbWorld.y ) ) ), 1e-5 ), 1e-3 );
@@ -120,6 +126,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
         creme = p < 1.0 ? vec3( 0.58, 0.32, 0.12 ) : p < 2.0 ? vec3( 0.62, 0.3, 0.19 ) : p < 3.0 ? vec3( 0.66, 0.44, 0.18 ) : p < 4.0 ? vec3( 0.46, 0.18, 0.1 ) : p < 5.0 ? vec3( 0.66, 0.38, 0.2 ) : vec3( 0.64, 0.5, 0.35 );
       }
       ${ENDUITS}
+      ${BALCONS}
       t = creme * ( 0.82 + 0.3 * fract( graine * 3.7 ) );
       // Enduit lavé par la pluie, plus sombre au pied.
       if ( ocre ) t *= 0.78 + 0.34 * pmbNoise( vec2( ( vPmbWorld.x + vPmbWorld.z ) * 0.55, vPmbWorld.y * 0.09 ) );
@@ -210,11 +217,11 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     t = mix( t, t * 0.34, baie );
     t = mix( t, vitre, verre );
     t = mix( t, immeuble ? vec3( 0.42, 0.4, 0.37 ) : vec3( 0.24, 0.22, 0.2 ), verre * bois * 0.8 );
-    lum += chaud * ( allume * verre * piece * ( 1.0 - 0.85 * bois ) * ( boutique ? 0.8 : 0.34 + 0.4 * vie ) );
+    lum += chaud * ( allume * verre * piece * ( 1.0 - 0.85 * bois ) * ( boutique ? ( balcons ? 0.5 : 0.8 ) : 0.34 + 0.4 * vie ) );
     // L'embrasure prend la lumière de la pièce.
     lum += chaud * allume * ( baie - verre ) * 0.1;
     // Garde-corps : filant au premier et au dernier étage, sinon devant chaque fenêtre.
-    if ( immeuble && !rez && !ocre ) {
+    if ( immeuble && !rez && ( !ocre || balcons ) ) {
       float filant = etage < 1.5 || ( etages > 3.0 && etage > etages - 0.5 && etage < etages + 0.5 ) ? 1.0 : pmbBox( x, -dl - 0.12, dl + 0.12, wx );
       float grille = pmbBox( fy, 0.0, 0.98, wy ) * filant;
       float barreau = 1.0 - pmbBox( fract( x * 7.0 ), 0.14, 0.86, wx * 7.0 );
@@ -451,7 +458,7 @@ export const PIERRE_FRAGMENT = /* glsl */ `
     float axe = step( abs( q.x ), 1.0 );
     float trait = pmbBox( file, -1.0, 0.07, fw.x ) * max( axe, pmbBox( fract( q.y / 9.0 ), 0.0, 0.36, fw.y / 9.0 ) );
     t = mix( t, vec3( 0.5, 0.49, 0.46 ), trait * 0.85 );
-  } ${BRIQUE_BRANCHES} else {
+  } ${BRIQUE_BRANCHES} ${MARBRE_BRANCHE} ${TOURS_BRANCHES} else {
     #ifdef PMB_AJOURE
     // Fer à claire-voie : membrures, croisillons, et leur moyenne quand la maille devient plus
     // fine qu'un pixel. L'opacité suit la part de métal.

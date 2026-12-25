@@ -311,6 +311,9 @@ export interface SolBalises {
 /** Réglages de pose sur le relief (comme les lignes de départ, src/drive/scene/lignes.ts). */
 const POSE = { deversMax: 0.08, enfoncement: 0.04 } as const;
 
+/** Peu de panneaux, au droit des virages : ce qui borde la route dessine déjà la courbe. */
+export const RARES: ReglagesVirages = { ...REGLAGES_VIRAGES, chevrons: { ...REGLAGES_VIRAGES.chevrons, ecart: [30, 22, 18, 16], avance: [0, 0, 0, 14] } };
+
 /** Les balises d'une sortie : plan calculé à l'entrée, panneaux posés autour du véhicule, libérés au démontage. */
 export class Chevrons {
   readonly group = new Group();
@@ -353,7 +356,7 @@ export class Chevrons {
     this.sansLisse = sansLisse;
     this.virages = virages ?? trouverVirages(rail, reglages);
     // Sur un rempart, dont les créneaux dessinent déjà la courbe : quelques panneaux au droit des virages les plus serrés.
-    if (hausse) reglages = { ...reglages, chevrons: { ...reglages.chevrons, ecart: [30, 22, 18, 16], avance: [0, 0, 0, 14] } };
+    if (hausse) reglages = RARES;
     this.reglages = reglages;
     // Route ouverte : des panneaux aux virages serrés seulement (rayon sous 90 m), le paysage reste dégagé.
     this.plan = planBalises(rail, this.virages, reglages, hausse ? 4 : sansLisse ? 3 : undefined);

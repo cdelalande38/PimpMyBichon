@@ -240,9 +240,13 @@ export function validateRoute(raw: unknown, map: Pick<MapManifest, 'id'>): MapRo
     });
   }
   if (raw.terrasses !== undefined && typeof raw.terrasses !== 'boolean') problems.push('terrasses doit être un booléen');
+  if (raw.pelouses !== undefined && typeof raw.pelouses !== 'boolean') problems.push('pelouses doit être un booléen');
   if (raw.climat !== undefined && !(typeof raw.climat === 'string' && Object.hasOwn(CLIMATS, raw.climat))) problems.push('climat inconnu');
   // Écrit tel quel dans un nuanceur (src/drive/scene/hiver.ts) : des nombres, rien d'autre.
-  if (raw.paves !== undefined && !(Array.isArray(raw.paves) && raw.paves.every((p: unknown) => Array.isArray(p) && p.length === 2 && p.every(finite) && Number(p[0]) < Number(p[1])))) problems.push('paves : liste de [début, fin] attendue');
+  for (const cle of ['paves', 'dallage', 'rails'] as const) {
+    const v = raw[cle];
+    if (v !== undefined && !(Array.isArray(v) && v.every((p: unknown) => Array.isArray(p) && p.length === 2 && p.every(finite) && Number(p[0]) < Number(p[1])))) problems.push(`${cle} : liste de [début, fin] attendue`);
+  }
   const parc = raw.promenade;
   if (parc !== undefined) {
     const vecteur = (v: unknown, n: number): v is number[] => Array.isArray(v) && v.length === n && v.every(finite);

@@ -83,8 +83,9 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
     return () => engine.dispose();
   }, [engine, scene, camera, setDpr, stage]);
 
-  // Départ : celui choisi (MapStart.id), sinon le premier ; repris si l'interface en change.
-  useEffect(() => {
+  // Départ : celui choisi (MapStart.id), sinon le premier ; repris si l'interface en change. Posé avant la première
+  // image : sinon elle demande d'abord les tronçons du début de la route, un demi-mégaoctet pour rien.
+  useLayoutEffect(() => {
     if (!engine) return undefined;
     engine.start(useDrive.getState().start);
     return useDrive.subscribe((state, previous) => {

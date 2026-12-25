@@ -57,9 +57,12 @@ export const SCOPED_LICENSES = Object.freeze([
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/tokyo-neons/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/spa-ardennes/' }),
   Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/rome-nuit/' }),
+  Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/pise-nuit/' }),
+  Object.freeze({ license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/milan-nuit/' }),
   Object.freeze({ license: 'domaine public', scope: 'public/assets/maps/route-66/' }),
   Object.freeze({ license: 'domaine public', scope: 'public/assets/maps/grande-muraille/' }),
   Object.freeze({ license: 'domaine public', scope: 'public/assets/maps/moscou-kremlin/' }),
+  Object.freeze({ license: 'domaine public', scope: 'public/assets/maps/cote-australe/' }),
 ]);
 
 /**

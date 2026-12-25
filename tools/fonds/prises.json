@@ -51,6 +51,11 @@
       "orbite": { "yaw": 0.3, "pitch": 0.13, "distance": 7.5 },
       "portrait": { "s": 5975, "orbite": { "yaw": -0.16, "pitch": 0.1, "distance": 12 } }
     },
+    "milan-nuit": {
+      "vehicule": "cox", "peinture": "candy:ff8a00", "moment": "nuit", "meteo": "pluie", "s": 296, "camera": "orbite", "y": 0.6,
+      "orbite": { "yaw": 2.75, "pitch": 0.06, "distance": 8 },
+      "portrait": { "s": 660, "orbite": { "yaw": 0.03, "pitch": -0.02, "distance": 13 } }
+    },
     "rome-nuit": {
       "vehicule": "cox", "peinture": "metallise:b42a24", "moment": "nuit", "meteo": "pluie", "s": 7110, "camera": "orbite",
       "orbite": { "yaw": -0.35, "pitch": 0.05, "distance": 7.4 },
@@ -60,6 +65,16 @@
       "vehicule": "concept", "peinture": "candy:1f7bff", "moment": "nuit", "meteo": "neige", "s": 3805, "camera": "orbite",
       "orbite": { "yaw": -0.42, "pitch": 0.02, "distance": 7.6 },
       "portrait": { "s": 3560, "orbite": { "yaw": -0.1, "pitch": 0.02, "distance": 10 } }
+    },
+    "cote-australe": {
+      "vehicule": "van", "peinture": "metallise:e34513", "moment": "aurore", "meteo": "sec", "s": 36, "camera": "orbite",
+      "orbite": { "yaw": 0.44, "pitch": 0.04, "distance": 8.4 },
+      "portrait": { "s": 12850, "orbite": { "yaw": -0.55, "pitch": 0.05, "distance": 14 } }
+    },
+    "pise-nuit": {
+      "vehicule": "concept", "peinture": "candy:c4161c", "moment": "nuit", "meteo": "pluie", "s": 92, "camera": "orbite",
+      "orbite": { "yaw": -0.22, "pitch": -0.06, "distance": 9 },
+      "portrait": { "s": 6140, "orbite": { "yaw": -0.12, "pitch": -0.06, "distance": 15 } }
     }
   }
 }

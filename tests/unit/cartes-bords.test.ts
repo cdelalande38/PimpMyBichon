@@ -47,6 +47,17 @@ describe('place au-delà de la chaussée', () => {
     expect(verifierBords({ ...r, bords: vide }, []).erreurs[0]).toContain('bords.droite');
   });
 
+  it('un portique au-dessus de la route n’arrête que par ses socles', () => {
+    // Route vers +X : le portique, dont le passage suit Z, est tourné d'un quart de tour.
+    const place = (width: number) => {
+      const r = route({ portique: [100, 0, 0, 1, Math.PI / 2] });
+      const { bords } = bordsDe({ ...r, sections: [{ ...r.sections[0], width }] }, [], 4, () => ({ rive: width / 2, bordure: 0.14 }));
+      return [Math.min(...bords.gauche), Math.min(...bords.droite)];
+    };
+    expect(place(9)).toEqual([BORDS.mordre, BORDS.mordre]);
+    for (const v of place(12)) expect(v).toBeCloseTo(6.5 - 6 - BORDS.garde, 1);
+  });
+
   it('un mur, un parapet, une glissière arrêtent ; une voûte, un marquage et le trottoir non', () => {
     const place = (m: ReturnType<typeof mur>) => Math.min(...bordsDe(route(), [m], 4, profil()).bords.gauche);
     for (const role of ['mur', 'ouvrage', 'glissiere', 'pierre']) expect(place(mur(60, 120, -4, 0, 0.9, role)), role).toBeCloseTo(0.5 - BORDS.garde, 1);

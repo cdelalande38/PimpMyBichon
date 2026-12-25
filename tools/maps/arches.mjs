@@ -17,6 +17,7 @@ import { cercle, contour, extruder, panneau, rvb, volume } from './volumes.mjs';
  * @property {string} [teinte] pierre ou peinture
  * @property {string} [neon] filet sous les arcs
  * @property {number} [bombe] relèvement du milieu, m
+ * @property {boolean} [endroit] faces du parapet tournées vers le tablier et vers l'eau ; sans lui, elles sont à l'envers (ponts d'avant, laissés tels quels)
  * @property {boolean} [bastions] piles montées jusqu'au parapet, en demi-lune
  * @property {number} [chaussee] part de la largeur roulée (0 : passerelle)
  * @property {Array<{ t: number, u: number, h: number, l: number, or?: boolean }>} [pylones] t : mètres depuis le début (négatif : depuis la fin), u : part de la demi-largeur
@@ -144,7 +145,7 @@ export function tracerArches(m, f, o, pose) {
       for (const [ua = 0, ha = 0, ub = 0, hb = 0] of faces) {
         const q = [[t0, ua + c * e0, y0 + ha], [t0, ub + c * e0, y0 + hb], [t1, ub + c * e1, y1 + hb], [t1, ua + c * e1, y1 + ha]];
         const uv = [[t0, ha], [t0, hb], [t1, hb], [t1, ha]];
-        if (c > 0) carre(q, uv);
+        if (c > 0 !== !!o.endroit) carre(q, uv);
         else carre([...q].reverse(), [...uv].reverse());
       }
       if (fer) {

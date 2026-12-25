@@ -55,7 +55,7 @@ const USAGE = 'usage : npm run fonds:build [-- <carte|garage> …] [--port <n>] 
 
 /**
  * @typedef {{ yaw: number, pitch: number, distance: number }} Orbite
- * @typedef {{ vehicule?: string, peinture?: string, s?: number, camera?: string, orbite?: Orbite, meteo?: string, moment?: string, portrait?: Partial<Prise> }} Prise
+ * @typedef {{ vehicule?: string, peinture?: string, s?: number, camera?: string, orbite?: Orbite, meteo?: string, moment?: string, y?: number, portrait?: Partial<Prise> }} Prise `y` : hauteur du véhicule dans l'image (FOCAL), pour montrer un monument haut
  */
 
 /** @param {string[]} argv */
@@ -114,11 +114,11 @@ async function startServer(port, base) {
 /**
  * Rendu d'un cadrage (pixels CSS) : assez grand pour que son centre tombe au point FOCAL du cadrage, et
  * la fenêtre du cadrage dans ce rendu (left, top).
- * @param {keyof typeof FOCAL} sujet @param {keyof typeof FORMATS} nom
+ * @param {keyof typeof FOCAL} sujet @param {keyof typeof FORMATS} nom @param {number} [y] de la prise
  */
-function rendu(sujet, nom) {
+function rendu(sujet, nom, y = FOCAL[sujet][nom].y) {
   const { width: w, height: h } = FORMATS[nom];
-  const { x, y } = FOCAL[sujet][nom];
+  const { x } = FOCAL[sujet][nom];
   const width = Math.round(w * 2 * Math.max(x, 1 - x));
   const height = Math.round(h * 2 * Math.max(y, 1 - y));
   return { width, height, left: Math.max(0, Math.round(width / 2 - x * w)), top: Math.max(0, Math.round(height / 2 - y * h)) };
@@ -127,11 +127,11 @@ function rendu(sujet, nom) {
 /**
  * WebP de MAX_BYTES au plus, au cadrage `nom` : le rendu est ramené à sa taille en pixels CSS
  * (anticrénelage), on en garde la fenêtre du cadrage ; la qualité baisse par crans jusqu'à tenir.
- * @param {Buffer} image @param {keyof typeof FOCAL} sujet @param {keyof typeof FORMATS} nom
+ * @param {Buffer} image @param {keyof typeof FOCAL} sujet @param {keyof typeof FORMATS} nom @param {number} [y] de la prise
  */
-async function webp(image, sujet, nom) {
+async function webp(image, sujet, nom, y) {
   const size = FORMATS[nom];
-  const r = rendu(sujet, nom);
+  const r = rendu(sujet, nom, y);
   const cadre = await sharp(await sharp(image).resize(r.width, r.height, { fit: 'fill', kernel: 'lanczos3' }).toBuffer())
     .extract({ left: r.left, top: r.top, ...size })
     .png()
@@ -237,12 +237,13 @@ async function carte(browser, base, id) {
   const fichiers = {};
   for (const nom of /** @type {const} */ (['paysage', 'portrait'])) {
     const size = FORMATS[nom];
-    const { width, height } = rendu('carte', nom);
+    const y = (nom === 'portrait' ? p.portrait : p)?.y;
+    const { width, height } = rendu('carte', nom, y);
     await page.setViewportSize({ width: 480, height: 270 });
     await poser(page, nom === 'portrait' ? { ...p, ...p.portrait } : p);
     await page.setViewportSize({ width, height });
     await images(page, 12);
-    const { out, quality } = await webp(await page.screenshot(), 'carte', nom);
+    const { out, quality } = await webp(await page.screenshot(), 'carte', nom, y);
     const fichier = `fond-${nom}-${empreinte(out)}.webp`;
     writeFileSync(join(MAPS, id, fichier), out);
     fichiers[nom] = fichier;
@@ -314,7 +315,7 @@ async function garage(/** @type {import('@playwright/test').Browser} */ browser,
 async function essai(/** @type {import('@playwright/test').Browser} */ browser, /** @type {string} */ base, /** @type {string} */ id, /** @type {string} */ spec) {
   const p = prise(id);
   // Le cadrage paysage d'une carte à demi-taille (FOCAL).
-  const r = rendu('carte', 'paysage');
+  const r = rendu('carte', 'paysage', p.y);
   const size = { width: 960, height: 540 };
   const context = await browser.newContext({ viewport: { width: Math.round(r.width / 2), height: Math.round(r.height / 2) }, deviceScaleFactor: 1 });
   const page = await ouvrir(context, base, id, p);

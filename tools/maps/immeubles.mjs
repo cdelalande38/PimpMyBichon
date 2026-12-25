@@ -135,6 +135,7 @@ export function etager(h) {
  * @property {number} bas pied des murs (sous le sol)
  * @property {number} graine de 0 à 1
  * @property {boolean} devant premier rang : relief de façade et cheminées
+ * @property {boolean} [rive] premier rang d'un quai : éclairé d'en bas même loin de la route
  * @property {boolean} boutique devantures au rez-de-chaussée
  * @property {boolean} annexe appentis, garage, kiosque : ni étage ni comble
  */
@@ -143,12 +144,16 @@ export function etager(h) {
  * @param {Immeuble[]} liste
  * @param {(x: number, z: number) => import('./volumes.mjs').Volumes} maille
  * @param {number[][]} yeux points de vue de la route [x, z, altitude] : ce qu'aucun ne voit n'est pas écrit
- * @param {'ocre' | 'enduits'} [facades] `ocre` : enduits de couleur, persiennes et toits de tuiles à faible pente ; `enduits` : façades de couleur, le reste comme la pierre et le zinc
+ * @param {'ocre' | 'enduits' | 'balcons'} [facades] `ocre` : enduits de couleur, persiennes et toits de tuiles à faible pente ; `enduits` : façades de couleur, le reste comme la pierre et le zinc ; `balcons` : comme `ocre`, avec garde-corps de fer et stores aux boutiques
+ * @param {{ bandeaux?: number, combles?: 'bornes' }} [o] carte.json, « fabrication » : bandeaux : distance à la route, m, au-delà de laquelle celui du premier étage (22 cm)
+ *   n'est plus écrit (donnée, il perd aussi son dessous) ; combles bornes : sans pointe au bout d'un mitoyen (volumes.mjs, retrait)
  */
-export function batirImmeubles(liste, maille, yeux, facades) {
-  const ocre = facades === 'ocre';
-  /** Troisième octet de la teinte détournée : devanture, et façade de couleur (décalage d'un quart, src/drive/scene/pierre.ts, ou d'un huitième, brique.ts). @param {boolean} boutique */
-  const [plein, vitrine] = ocre ? [64, 191] : facades === 'enduits' ? [32, 223] : [0, 255];
+export function batirImmeubles(liste, maille, yeux, facades, o = {}) {
+  const bandeaux = o.bandeaux ?? Infinity;
+  const balcons = facades === 'balcons';
+  const ocre = facades === 'ocre' || balcons;
+  /** Troisième octet de la teinte détournée : devanture, et façade de couleur (décalage d'un quart, src/drive/scene/pierre.ts, d'un huitième, brique.ts, ou entre les deux, tours.ts). @param {boolean} boutique */
+  const [plein, vitrine] = balcons ? [56, 199] : ocre ? [64, 191] : facades === 'enduits' ? [32, 223] : [0, 255];
   const code = (/** @type {boolean} */ boutique) => (boutique ? vitrine : plein);
   const C = 40;
   /** @type {Map<string, number[]>} */
@@ -196,7 +201,7 @@ export function batirImmeubles(liste, maille, yeux, facades) {
     const pierre = /** @type {const} */ ({ style: 'pierre', teinte: ocre ? '#b98a5e' : '#c3b79e' });
     const tuiles = /** @type {import('./volumes.mjs').Face} */ ({ style: 'tuile', teinte: /** @type {string} */ (['#a5603c', '#b27048', '#95553a'][g % 3]) });
     // Façades d'enduit éclairées par en bas au premier rang, plus ou moins.
-    m.lumiere = ocre && b.devant ? 1 + Math.floor(b.graine * 2.99) : 0;
+    m.lumiere = ocre && (b.devant || b.rive) ? 1 + Math.floor(b.graine * 2.99) : 0;
     if (b.plainpied) {
       an.forEach((p, k) => {
         const q = /** @type {number[]} */ (an[(k + 1) % an.length]);
@@ -228,7 +233,10 @@ export function batirImmeubles(liste, maille, yeux, facades) {
       if (libre) {
         // Teinte détournée : graine, étages, devanture (style « immeuble »).
         extruderPan(m, p, q, b, L, [g, b.n * 16, code(b.boutique)]);
-        if (b.devant && L > 5) relief(m, p, q, b, ux, uz, ocre);
+        if (b.devant && L > 5) {
+          const [mx, mz] = [(p[0] ?? 0) + (ux * L) / 2, (p[1] ?? 0) + (uz * L) / 2];
+          relief(m, p, q, b, ux, uz, ocre, yeux.some(([x = 0, z = 0]) => Math.hypot(x - mx, z - mz) < bandeaux + L / 2), bandeaux === Infinity, balcons);
+        }
       } else {
         if (contre < b.egout - 0.6) {
           // Pignon : un étage dépasse au moins, des fenêtres ; sinon le mur reste nu.
@@ -254,7 +262,7 @@ export function batirImmeubles(liste, maille, yeux, facades) {
     const teinte = /** @type {[number, number, number]} */ ([[104, 114, 126], [116, 124, 133], [92, 101, 113]][g % 3] ?? [104, 114, 126]);
     const couvert = /** @type {import('./volumes.mjs').Face} */ ({ style: 'zinc', teinte });
     if (ocre) {
-      if (s >= 24) mansarde(m, an, b.egout, 1.7, { ecarts: ecarts.map((e) => (e ? 4.2 : 0)), sans: colles.map((c, k) => c || !vu[k]), brisis: tuiles, dessus: dessus ? tuiles : null, mitoyen: { style: 'uni', teinte: '#a87a52' } });
+      if (s >= 24) mansarde(m, an, b.egout, 1.7, { borne: o.combles === 'bornes', ecarts: ecarts.map((e) => (e ? 4.2 : 0)), sans: colles.map((c, k) => c || !vu[k]), brisis: tuiles, dessus: dessus ? tuiles : null, mitoyen: { style: 'uni', teinte: '#a87a52' } });
     } else if (enComble) mansarde(m, an, b.egout, ETAGE, { ecarts, sans: colles.map((c, k) => c || !vu[k]), brisis: { style: 'comble', teinte, travee: TRAVEE }, dessus: dessus ? couvert : null });
     else if (dessus) dalle(m, an, b.egout, couvert);
   });
@@ -274,21 +282,47 @@ function extruderPan(m, p, q, b, L, donnees) {
   ]);
 }
 
-/** Corniche et balcons filants en saillie : ce qui se lit d'une façade vue en enfilade. @param {import('./volumes.mjs').Volumes} m @param {number[]} p @param {number[]} q @param {{ y: number, n: number, egout: number }} b @param {number} ux @param {number} uz @param {boolean} [ocre] corniche plus saillante, simple bandeau au premier étage */
-function relief(m, p, q, b, ux, uz, ocre) {
-  /** Face et dessous : le dessus ne se voit pas de la route. @param {number} y0 @param {number} y1 @param {number} e saillie @param {string} teinte @param {number} r retrait aux bouts */
-  const bande = (y0, y1, e, teinte, r) => {
+/** Corniche et balcons filants en saillie : ce qui se lit d'une façade vue en enfilade. @param {import('./volumes.mjs').Volumes} m @param {number[]} p @param {number[]} q @param {{ y: number, n: number, egout: number, boutique: boolean, graine: number }} b @param {number} ux @param {number} uz @param {boolean} ocre corniche plus saillante, simple bandeau au premier étage @param {boolean} bandeau @param {boolean} dessous le bandeau a un dessous @param {boolean} balcons garde-corps et stores */
+function relief(m, p, q, b, ux, uz, ocre, bandeau, dessous, balcons) {
+  /** Face et dessous : le dessus ne se voit pas de la route. @param {number} y0 @param {number} y1 @param {number} e saillie @param {string} teinte @param {number} r retrait aux bouts @param {boolean} [plein] avec le dessous */
+  const bande = (y0, y1, e, teinte, r, plein = true) => {
     const [ax, az, bx, bz] = [(p[0] ?? 0) + ux * r, (p[1] ?? 0) + uz * r, (q[0] ?? 0) - ux * r, (q[1] ?? 0) - uz * r];
     const [ox, oz] = [uz * e, -ux * e];
     m.peindre(teinte, 'uni');
     m.carre([[ax + ox, y0, az + oz], [ax + ox, y1, az + oz], [bx + ox, y1, bz + oz], [bx + ox, y0, bz + oz]]);
-    m.carre([[ax, y0, az], [ax + ox, y0, az + oz], [bx + ox, y0, bz + oz], [bx, y0, bz]]);
+    if (plein) m.carre([[ax, y0, az], [ax + ox, y0, az + oz], [bx + ox, y0, bz + oz], [bx, y0, bz]]);
   };
   if (ocre) {
     bande(b.egout - 0.5, b.egout + 0.1, 0.8, '#c9a878', 0);
-    if (b.n > 1) bande(b.y + REZ - 0.12, b.y + REZ + 0.14, 0.22, '#c4aa84', 0);
+    if (bandeau && b.n > 1) bande(b.y + REZ - 0.12, b.y + REZ + 0.14, 0.22, '#c4aa84', 0, dessous);
+    if (balcons) garnir(m, p, q, b, ux, uz, bande);
     return;
   }
   bande(b.egout - 0.45, b.egout + 0.12, 0.55, '#ddd1b7', 0);
   for (const n of b.n >= 4 ? [1, b.n - 1] : b.n > 1 ? [1] : []) bande(b.y + REZ + (n - 1) * ETAGE + 0.02, b.y + REZ + (n - 1) * ETAGE + 0.2, 0.7, '#cdbfa3', 0.4);
+}
+
+/**
+ * Dalle de balcon filante au premier étage, et stores de toile tendus au-dessus des devantures, par groupes de deux travées.
+ * @param {import('./volumes.mjs').Volumes} m @param {number[]} p @param {number[]} q @param {{ y: number, n: number, boutique: boolean, graine: number }} b @param {number} ux @param {number} uz
+ * @param {(y0: number, y1: number, e: number, teinte: string, r: number) => void} bande
+ */
+function garnir(m, p, q, b, ux, uz, bande) {
+  if (b.n > 2) bande(b.y + REZ + 0.02, b.y + REZ + 0.18, 0.75, '#c8bda6', 0.4);
+  if (!b.boutique) return;
+  const L = Math.hypot((q[0] ?? 0) - (p[0] ?? 0), (q[1] ?? 0) - (p[1] ?? 0));
+  const n = Math.max(1, Math.round(L / TRAVEE));
+  const pas = L / n;
+  const toile = /** @type {string} */ (['#7a1f22', '#1f4a38', '#c9b486', '#23344f', '#8a6a2c'][Math.floor(b.graine * 47) % 5]);
+  for (let k = 0; k < n; k += 2) {
+    if (hasard(Math.round((p[0] ?? 0) + k * 7), Math.round((p[1] ?? 0) + b.graine * 90)) < 0.45) continue;
+    const [t0, t1] = [k * pas + 0.15, Math.min(n, k + 2) * pas - 0.15];
+    const P = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ y) => [(p[0] ?? 0) + ux * t + uz * e, b.y + y, (p[1] ?? 0) + uz * t - ux * e];
+    m.peindre(toile, 'uni');
+    // Toile vue du dessus et de dessous, puis son lambrequin.
+    const pente = [P(t0, 0.02, 3.25), P(t1, 0.02, 3.25), P(t1, 1.3, 2.62), P(t0, 1.3, 2.62)];
+    m.carre(pente);
+    m.carre([...pente].reverse());
+    m.carre([P(t0, 1.3, 2.36), P(t0, 1.3, 2.62), P(t1, 1.3, 2.62), P(t1, 1.3, 2.36)]);
+  }
 }

@@ -30,6 +30,8 @@ const RAYONS = Object.freeze({ arbre: 0.3, lampadaire: 0.1, balise: 0.08, feu: 0
 const RAYON_LANTERNE = 0.24;
 /** Étal posé sur un parapet : demi-longueur (x) et demi-profondeur (z), m. */
 const ETAL = { long: 4.3, large: 0.4 };
+/** Portique au-dessus de la route (src/drive/scene/cotier.ts) : face des socles côté chaussée (x) et leur demi-longueur le long de la route (z), m. */
+const PORTIQUE = { face: 6.5, long: 1.5 };
 
 /** @typedef {{ role: string, positions: ArrayLike<number>, index: ArrayLike<number> | null }} Maillage */
 
@@ -169,6 +171,10 @@ export function obstacles(route, maillages) {
           for (let u = -ETAL.long; u <= ETAL.long + 1e-9; u += ETAL.long / 10) for (const w of [-ETAL.large, ETAL.large]) point(x + cos * u + sin * w, y, z - sin * u + cos * w, genre, true);
           continue;
         }
+        if (genre === 'portique') {
+          for (const u of [-PORTIQUE.face, PORTIQUE.face]) for (const w of [-PORTIQUE.long, 0, PORTIQUE.long]) point(x + cos * u + sin * w, y, z - sin * u + cos * w, genre, true);
+          continue;
+        }
         const r = (genre === 'lampadaire' && route.modeles?.lampadaire === 'lanterne' ? RAYON_LANTERNE : (/** @type {Record<string, number>} */ (RAYONS)[genre] ?? 0.3)) * echelle;
         for (let a = 0; a < 12; a += 1) point(x + r * Math.cos((a * Math.PI) / 6), y, z + r * Math.sin((a * Math.PI) / 6), genre, true);
       }
@@ -184,7 +190,7 @@ export function obstacles(route, maillages) {
 function sectionsDe(route, i) {
   const [a, b] = [i * route.step, (i + 1) * route.step];
   const l = route.sections.filter((/** @type {any} */ s) => s.to > a + 1e-6 && s.from < b - 1e-6);
-  return { demi: Math.max(...l.map((/** @type {any} */ s) => s.width)) / 2, urbain: l.every((/** @type {any} */ s) => s.urban) };
+  return { demi: Math.max(...l.map((/** @type {any} */ s) => s.width)) / 2, urbain: route.modeles?.trottoirs !== false && l.every((/** @type {any} */ s) => s.urban) };
 }
 
 /**

@@ -37,13 +37,17 @@ export const STYLES = /** @type {const} */ ({
   bulbe: 23,
   tuiles: 24,
   galerie: 25,
+  marbre: 26,
+  arcature: 27,
+  vitrage: 28,
+  gothique: 29,
 });
 /** @typedef {keyof typeof STYLES} Style */
 /** @typedef {[number, number, number]} Rvb */
 /** @typedef {{ style?: Style, teinte?: string | Rvb, travee?: number, etage?: number }} Face */
 
 /** Styles dont u compte des travées et v des étages ; les autres sont en mètres. */
-const PAR_TRAVEES = new Set(['fenetres', 'arcades', 'arche', 'colonnade', 'lancettes', 'verriere', 'immeuble', 'comble', 'guet', 'galerie']);
+const PAR_TRAVEES = new Set(['fenetres', 'arcades', 'arche', 'colonnade', 'lancettes', 'verriere', 'immeuble', 'comble', 'guet', 'galerie', 'arcature', 'vitrage']);
 
 /** @param {string | Rvb} c '#rrggbb' ou octets @returns {Rvb} */
 export function rvb(c) {
@@ -275,8 +279,9 @@ function pans(m, an, y0, y, k, regions, h, murs, toit) {
 /**
  * Contour rentré de d mètres (un écart par côté, ou le même partout) ; null s'il se replie.
  * @param {number[][]} an trigonométrique @param {number | number[]} d
+ * @param {boolean} [borne] un coin rentré qui sort du contour (mitoyen presque aligné, épingle de la donnée) reste à sa place : sinon le comble finit en pointe au-dessus de la rue
  */
-export function retrait(an, d) {
+export function retrait(an, d, borne = false) {
   const n = an.length;
   const ecart = (/** @type {number} */ i) => (typeof d === 'number' ? d : (d[(i + n) % n] ?? 0));
   const dir = an.map((p, i) => {
@@ -297,6 +302,13 @@ export function retrait(an, d) {
     }
     return [(p[0] ?? 0) + (-(a[0] ?? 0) * db + (b[0] ?? 0) * da) / k, (p[1] ?? 0) + (-(a[1] ?? 0) * db + (b[1] ?? 0) * da) / k];
   });
+  if (borne) {
+    const [cx = 0, cz = 0] = centre(an);
+    out.forEach(([x = 0, z = 0], i) => {
+      // Un rien vers le milieu : un coin posé sur le mur mitoyen est dedans.
+      if (!dansPolygone(x + (cx - x) * 0.03, z + (cz - z) * 0.03, [an])) out[i] = /** @type {number[]} */ (an[i]);
+    });
+  }
   for (let i = 0; i < n; i += 1) {
     const p = /** @type {number[]} */ (out[i]);
     const q = /** @type {number[]} */ (out[(i + 1) % n]);
@@ -310,14 +322,14 @@ export function retrait(an, d) {
 /**
  * Comble à la mansarde : brisis raide à lucarnes, puis terrasson presque plat.
  * @param {Volumes} m @param {number[][]} an @param {number} y @param {number} ht hauteur du brisis
- * @param {{ ecarts?: number[], sans?: boolean[], brisis?: Face, dessus?: Face | null, mitoyen?: Face }} [o] ecarts : retrait par côté (0 : mur mitoyen) ; sans : côté collé à un voisin de même hauteur, pas de pignon ; dessus null : terrasson non écrit
+ * @param {{ ecarts?: number[], sans?: boolean[], brisis?: Face, dessus?: Face | null, mitoyen?: Face, borne?: boolean }} [o] ecarts : retrait par côté (0 : mur mitoyen) ; sans : côté collé à un voisin de même hauteur, pas de pignon ; dessus null : terrasson non écrit ; borne : voir `retrait`
  * @returns {number[][]} contour du terrasson
  */
 export function mansarde(m, an, y, ht, o = {}) {
   const plein = o.ecarts ?? an.map(() => ht * 0.42);
   let haut = null;
   for (const k of [1, 0.7, 0.45, 0.25]) {
-    haut = retrait(an, plein.map((e) => e * k));
+    haut = retrait(an, plein.map((e) => e * k), o.borne);
     if (haut) break;
   }
   if (!haut) {

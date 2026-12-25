@@ -105,7 +105,7 @@ export function cactusGeometry(): BufferGeometry {
 }
 
 /** Roche du désert : bloc cassé, à demi enterré, sa base plus sombre. */
-export function rocherGeometry(): BufferGeometry {
+export function rocherGeometry(teintes: readonly [string, string] = ['#7d4c33', '#c48d62']): BufferGeometry {
   const g = new IcosahedronGeometry(1, 1);
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i += 1) {
@@ -114,7 +114,7 @@ export function rocherGeometry(): BufferGeometry {
     p.setXYZ(i, x * k * 1.25, Math.min(0.62, y * k * 0.8) + 0.22, z * k);
   }
   g.computeVertexNormals();
-  const [bas, haut] = [new Color('#7d4c33'), new Color('#c48d62')];
+  const [bas, haut] = [new Color(teintes[0]), new Color(teintes[1])];
   const c = new Color();
   return teinter(g, (i) => c.copy(bas).lerp(haut, Math.min(1, Math.max(0, p.getY(i) * 0.8 + 0.25 + 0.2 * Math.sin(Math.floor(i / 3) * 2.7)))));
 }

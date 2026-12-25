@@ -11,6 +11,7 @@ import { projectionLocale } from './fournisseurs/osm.mjs';
 import { LAMBERT93, repereCarte } from './geo.mjs';
 import { Assembleur, ecrireObjets } from './maillage.mjs';
 import { tracerQuais } from './quais.mjs';
+import { batirMurailles } from './murailles.mjs';
 import { construireReperes } from './reperes.mjs';
 import { Volumes } from './volumes.mjs';
 
@@ -240,6 +241,11 @@ export function preparerPermanent(c) {
       return an;
     }),
   });
+  if (c.carte.murailles) {
+    const murs = batirMurailles(c.donnees.osm.barrieres, c.carte.murailles, c);
+    objets.push(...murs.objets);
+    emprises.push(...murs.emprises);
+  }
   // Façades illuminées des repères du bord de l'eau : une traînée par tranche de 16 m, aux deux tiers de sa hauteur.
   if (c.quais) {
     /** Sommet le plus haut de chaque case. @type {Map<string, number[]>} */

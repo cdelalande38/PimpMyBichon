@@ -39,9 +39,12 @@ describe('CREDITS.md — licence admise sur un seul dossier', () => {
       { license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/tokyo-neons/' },
       { license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/spa-ardennes/' },
       { license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/rome-nuit/' },
+      { license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/pise-nuit/' },
+      { license: 'utilisation libre avec mention de la source', scope: 'public/assets/maps/milan-nuit/' },
       { license: 'domaine public', scope: 'public/assets/maps/route-66/' },
       { license: 'domaine public', scope: 'public/assets/maps/grande-muraille/' },
       { license: 'domaine public', scope: 'public/assets/maps/moscou-kremlin/' },
+      { license: 'domaine public', scope: 'public/assets/maps/cote-australe/' },
     ]);
     expect(isAllowedLicense('droits du commanditaire')).toBe(false);
     expect(licenseScope('Droits du commanditaire')).toBe('public/assets/audio/radio/accueil/');

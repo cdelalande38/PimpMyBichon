@@ -22,7 +22,7 @@ describe('scène de la sortie : règles', () => {
   });
 
   it('ne lit la conduite que par le contrat et ses fichiers', () => {
-    const allowed = new Set(['../contrat.ts', '../rail.ts', '../pilote.ts', '../cameras.ts', '../realisateur.ts', '../../state/drive.ts', './contrat.ts', '../state/drive.ts']);
+    const allowed = new Set(['../contrat.ts', '../rail.ts', '../pilote.ts', '../cameras.ts', '../realisateur.ts', './rails.ts', '../../state/drive.ts', './contrat.ts', '../state/drive.ts']);
     for (const { file, text } of sources) {
       for (const match of text.matchAll(/from '(\.\.?\/[^']*(?:drive|contrat|rail|pilote|cameras|realisateur)[^']*)'/g)) {
         const spec = match[1] ?? '';

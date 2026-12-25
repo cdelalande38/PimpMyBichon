@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { LAMBERT93 } from './geo.mjs';
 import { boule } from './coupoles.mjs';
 import { aire, boite, dansPolygone } from './geom2d.mjs';
+import { pencher, rangDeColonnes } from './galeries.mjs';
+import { couronner } from './murailles.mjs';
 import { percer } from './voutes.mjs';
 import { tourRempart, tracerRemparts } from './remparts.mjs';
 import { centre, cercle, contour, dalle, disque, extruder, panneau, TOITS_OSM, volume, Volumes } from './volumes.mjs';
@@ -248,6 +250,12 @@ export function construireReperes(liste, donnees, ctx) {
     if (o.remparts) tracerRemparts(m, o.remparts, rempart);
     for (const v of o.volumes ?? []) {
       if (v.tour) tourRempart(m, v.tour, rempart);
+      else if (v.galerie || v.anneau) rangDeColonnes(m, P, y0, v, { style: 'marbre', teinte: murs.teinte, ...v.mur });
+      else if (v.merlons) {
+        // Couronne de merlons droits au sommet d'un rectangle [u0, v0, u1, v1].
+        const [u0, v0, u1, v1] = v.merlons;
+        couronner(m, contour([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([a, b]) => P(a, b))), y0 + v.a, { ...murs, ...v.mur });
+      }
       else if (v.boite) {
         const [u0, v0, u1, v1] = v.boite;
         poser(contour([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([a, b]) => P(a, b))), v);
@@ -299,6 +307,7 @@ export function construireReperes(liste, donnees, ctx) {
       const w0 = o.tour.profil[0][1];
       emprises.push([P(-w0, -w0), P(w0, -w0), P(w0, w0), P(-w0, w0)]);
     }
+    if (o.penche) pencher(m, [cx, y0, cz], o.penche[0], o.penche[1]);
     const portee = o.portee ?? 2000;
     if (m.triangles) objets.push({ nom: `repere_${o.id}`, role: 'pierre', maille: m, portee });
     if (f.triangles) objets.push({ nom: `repere_${o.id}_fer`, role: 'treillis', maille: f, portee });

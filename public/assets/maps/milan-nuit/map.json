@@ -1,0 +1,40 @@
+{
+  "id": "milan-nuit",
+  "name": "Milan, la nuit",
+  "hint": "La forêt de flèches blanches, le château de brique et les tours de verre",
+  "kind": "ville",
+  "order": 87,
+  "zone": {
+    "id": "italie",
+    "label": "Italie",
+    "circuit": "La boucle des cent flèches"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-08748651.webp", "portrait": "fond-portrait-a028f6d3.webp" },
+  "droites": [
+    {
+      "id": "palais",
+      "label": "La ligne des palais",
+      "at": 7860,
+      "longueur": 500
+    },
+    {
+      "id": "avenue",
+      "label": "La ligne de l’avenue",
+      "at": 6230,
+      "longueur": 600
+    }
+  ],
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "Produced using Copernicus data and information funded by the European Union - EU-DEM layers",
+      "licence": "Copernicus, libre avec mention",
+      "date": "2026-12"
+    }
+  ]
+}

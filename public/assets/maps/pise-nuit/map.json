@@ -1,0 +1,34 @@
+{
+  "id": "pise-nuit",
+  "name": "Pise, la nuit",
+  "hint": "La tour penchée au bout de la rue, les murailles et les deux rives du fleuve",
+  "kind": "ville",
+  "order": 86,
+  "zone": {
+    "id": "italie",
+    "label": "Italie",
+    "circuit": "La tour et les deux rives"
+  },
+  "route": "route.json",
+  "fond": { "paysage": "fond-paysage-16416842.webp", "portrait": "fond-portrait-56767401.webp" },
+  "droites": [
+    {
+      "id": "quai",
+      "label": "La ligne du quai",
+      "at": 3540,
+      "longueur": 500
+    }
+  ],
+  "credits": [
+    {
+      "source": "© les contributeurs d’OpenStreetMap (routes, bâtiments, eau, végétation, mobilier urbain)",
+      "licence": "ODbL 1.0",
+      "date": "2026-12"
+    },
+    {
+      "source": "Produced using Copernicus data and information funded by the European Union - EU-DEM layers",
+      "licence": "Copernicus, libre avec mention",
+      "date": "2026-12"
+    }
+  ]
+}
