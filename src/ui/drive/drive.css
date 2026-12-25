@@ -568,11 +568,23 @@
   .parcours-carte[data-carte] .parcours-texte {
     max-width: 72%;
   }
+  /* Le tracé passe dans le coin : un titre long tient sur une ligne, les trois affiches à l'écran. */
   .parcours-liste:has(> [data-carte]:nth-child(3):last-child) > .parcours-carte {
-    min-height: min(6rem, 22dvh);
+    min-height: min(6rem, 20dvh);
+  }
+  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .picto-carte {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.375rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
   .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .parcours-texte {
-    max-width: 82%;
+    max-width: none;
+  }
+  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .parcours-texte b {
+    padding-right: 1.5rem;
+    font-size: 0.875rem;
   }
   .parcours-liste:has(> [data-carte]:nth-child(3):last-child) small {
     font-size: 0.75rem;
