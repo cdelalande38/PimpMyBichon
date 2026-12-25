@@ -5,6 +5,7 @@
   "osm": true,
   "bati": "montagne",
   "climat": "montagnard",
+  "bouts": "raquette",
   "abords": {
     "poteaux": { "pas": 44, "ecart": 3.2 },
     "clotures": { "ecart": 2.6, "part": 0.6 },

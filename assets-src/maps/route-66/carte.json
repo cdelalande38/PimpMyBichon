@@ -5,6 +5,7 @@
   "relief": "etats-unis",
   "note": "États-Unis, Arizona : l'ancien tracé de la route 66, du village d'Oatman au col de Sitgreaves, puis le versant est jusqu'au bas de la descente, 13,7 km. EMPRISE : le parcours et 600 m autour. ÉTAPES : la route se suit par son numéro d'OpenStreetMap, « US 66 Hist » (la voie porte aussi « CR 10 »), sans demi-tour. L'arrivée est le premier bout de tronçon après la descente, 370 m trop loin : fabrication.rogner les retire (14,069 km dans les données, 13,7 km sur la carte ; essai du 24/12/2026). COULOIR : 110 m, le terrain est nu et se voit de loin ; relief à 10 m, tiré d'un sol nu relevé au mètre. LOINTAIN : 4 km fins pour les crêtes autour du col, 12 km larges pour le désert. FABRICATION : l'épingle la plus serrée fait 8,8 m de rayon, ses branches sont à 18 m : rayonMin 8 (le minimum du rail) n'y touche pas. Chaussée élargie à 8 m, 9 m dans les virages (la donnée ne donne pas la vraie largeur). lissageAltitude 20 : la vraie route suit ses bosses. DÉPARTS : calés sur route.json : épingles à 4727, 4911, 6688, 8150, 8641 et 9160 m, col vers 7 000 m. HABILLAGE : la donnée ne connaît du village que des bâtiments autour du départ ; les rangées de devantures de bois (14 à 168 m) y bâtissent la rue, inventées, pas relevées. La fin du parcours, presque droite, est faite pour rouler à fond.",
   "emprise": { "lonMin": -114.402, "latMin": 35.02, "lonMax": -114.298, "latMax": 35.053 },
+  "bouts": "raquette",
   "itineraire": {
     "routes": ["US 66 Hist"],
     "etapes": [
