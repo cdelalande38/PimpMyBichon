@@ -46,6 +46,8 @@ function lireCourse(champ: Champ, r: ResultatCourse, record: boolean): number | 
       const d = r.rodeo;
       return d && d.auVert === 'parfait' && !d.fauxDepart && d.parfaits > 0 && d.corrects + d.rates === 0 ? 1 : 0;
     }
+    case 'course.victoireASix':
+      return r.peloton && r.peloton.place === 1 && r.peloton.partants === 6 ? RANG_MEDAILLE[r.peloton.palier] : 0;
     default:
       return undefined;
   }

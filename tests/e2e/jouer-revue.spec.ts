@@ -72,7 +72,7 @@ for (const f of FORMATS) {
       await dock(page).locator('[data-mode="carriere"]').click();
       await photo(page, f.nom, '2-carriere');
       await page.keyboard.press('Escape');
-      await dock(page).locator('[data-mode="course"]').click();
+      await dock(page).locator('[data-mode="chrono"]').click();
       await photo(page, f.nom, '3-lieu');
       await dock(page).getByRole('group', { name: 'Lieu' }).locator(`[data-zone="${carte.zone}"]`).click();
       if (plusieurs) {
@@ -83,7 +83,7 @@ for (const f of FORMATS) {
       await expect(dock(page).locator('.drive-entry[data-etape="reglages"]')).toBeVisible();
       await page.waitForTimeout(1500);
       await photo(page, f.nom, '5-reglages-course');
-      console.log(f.nom, 'course', JSON.stringify(await mesurer(page)));
+      console.log(f.nom, 'chrono', JSON.stringify(await mesurer(page)));
       await dock(page).locator('.entree-ciel-resume').click();
       await photo(page, f.nom, '5b-reglages-course-ciel');
       await page.keyboard.press('Escape');

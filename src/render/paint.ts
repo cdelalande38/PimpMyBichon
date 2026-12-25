@@ -355,6 +355,8 @@ export function createPaintMaterial(source?: Material): MeshPhysicalMaterial {
   const material = new MeshPhysicalMaterial();
   if (source) {
     material.name = source.name;
+    // Teintes portées par les sommets (modèles allégés : un seul matériau pour tous les chromes).
+    material.vertexColors = source.vertexColors;
     const normalMap = (source as Partial<MeshPhysicalMaterial>).normalMap ?? null;
     if (normalMap) {
       material.normalMap = normalMap;

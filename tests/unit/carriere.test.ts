@@ -15,8 +15,9 @@ import type { FichierCourses } from '../../src/data/courses.ts';
 import type { FichierDrift } from '../../src/data/drift.ts';
 import { mapById, MAPS } from '../../src/data/maps.ts';
 import { departsRodeo } from '../../src/data/rodeo.ts';
-import { carriereBouclee, duelImpose, echecEnCourse, enregistrerCourse, indexCourant, jugerRendezVous, nettoyerProgression, primeDue, progressionVide, rendezVousCourant } from '../../src/jeu/carriere.ts';
+import { carriereBouclee, duelImpose, echecEnCourse, enregistrerCourse, indexCourant, jugerRendezVous, nettoyerProgression, primeDue, progressionVide, rendezVousCourant, vehiculePermis } from '../../src/jeu/carriere.ts';
 import type { Bilan, ResultatCourse } from '../../src/jeu/contrat.ts';
+import { avertissementFamille } from '../../src/ui/carriere/FicheRendezVous.tsx';
 
 const db = () => createStore('pimpmybichon', 'kv');
 
@@ -100,7 +101,7 @@ describe('le contrôle refuse ce qui ne se court pas', () => {
   };
   const drift: Record<string, FichierDrift> = { route: { format: 'pmb-drift', version: 3, departs: { debut: { sec: { or: 1000, bronze: 300, vehicules: {} } } } } as unknown as FichierDrift };
   const droites = [{ id: 'droite', label: 'La droite', at: 0, longueur: 900 }];
-  const contexte = { cartes: [{ id: 'boucle' }, { id: 'route', droites }, { id: 'sans-temps' }], references, drift, niveaux: [{ id: 'facile' }, { id: 'normal' }] as never };
+  const contexte = { cartes: [{ id: 'boucle' }, { id: 'route', droites }, { id: 'sans-temps' }], references, drift, niveaux: [{ id: 'facile' }, { id: 'normal' }] as never, vehicules: [{ id: 'cox' }, { id: 'buggy' }], adversaires: [{ id: 'nova' }, { id: 'zaza' }, { id: 'nono' }] };
   const bon = { id: 'un', titre: 'Un', carte: 'boucle', depart: 'ligne', format: 'tours3', meteo: 'pluie', moment: 'nuit', objectif: 'bronze', prime: 100 };
   const lire = (...rendezVous: unknown[]) => lireCarriere({ format: 'pmb-carriere', version: 2, saisons: [{ id: 'une', titre: 'Une', sousTitre: 'La seule.', rendezVous }] }, contexte);
 
@@ -128,6 +129,13 @@ describe('le contrôle refuse ce qui ne se court pas', () => {
     ['finir devant à une difficulté inconnue', { format: 'tour1', objectif: 'devant', niveau: 'titan' }, /niveau/],
     ['une difficulté sans adversaire', { niveau: 'facile' }, /niveau/],
     ['finir devant en trois tours', { objectif: 'devant', niveau: 'facile' }, /devant/],
+    ['un véhicule hors du catalogue', { vehicule: 'tracteur' }, /véhicule « tracteur »/],
+    ['un véhicule et une famille à la fois', { vehicule: 'cox', contraintes: ['voiture'] }, /véhicule « cox »/],
+    ['des rivaux dans une course seul', { rivaux: ['nova'] }, /rivaux/],
+    ['un rival inconnu', { objectif: 'premier', niveau: 'facile', partants: 3, rivaux: ['personne'] }, /rivaux/],
+    ['le même rival deux fois', { objectif: 'premier', niveau: 'facile', partants: 3, rivaux: ['nova', 'nova'] }, /rivaux/],
+    ['trois rivaux pour deux places', { objectif: 'premier', niveau: 'facile', partants: 3, rivaux: ['nova', 'zaza', 'nono'] }, /rivaux/],
+    ['deux rivaux dans un duel', { format: 'tour1', objectif: 'devant', niveau: 'facile', rivaux: ['nova', 'zaza'] }, /rivaux/],
     ['un drift sans score de référence', { format: 'drift' }, /drift/],
     ['un drift sans score sous cette météo', { carte: 'route', depart: 'debut', format: 'drift' }, /drift/],
     ['un rodéo hors d’une ligne droite', { carte: 'route', depart: 'debut', format: 'rodeo', objectif: 'devant', niveau: 'facile' }, /départ « debut » inconnu/],
@@ -214,14 +222,24 @@ describe('règles de la progression', () => {
   it('duel et rodéo : finir devant l’adversaire que le rendez-vous impose ; derrière, de combien ; en route, il a déjà passé la ligne', () => {
     for (const format of ['tour1', 'rodeo'] as const) {
       const face = { ...rdv('d', 'devant'), format, niveau: 'normal' };
-      expect(duelImpose(face)).toEqual({ actif: true, adversaire: null, niveau: 'normal' });
+      expect(duelImpose(face)).toEqual({ actif: true, adversaire: null, niveau: 'normal', peloton: false, partants: null });
       expect(jugerRendezVous(face, resultat(60, null, { format, duel: { gagne: true, ecart: 2, adversaire: 'Nova' } }), null)).toMatchObject({ reussi: true, raison: 'devant' });
       expect(jugerRendezVous(face, resultat(60, 'or', { format, duel: { gagne: false, ecart: 1.2, adversaire: 'Nova' } }), null)).toMatchObject({ reussi: false, raison: 'derriere', ecart: 1.2 });
       expect(jugerRendezVous(face, resultat(60, 'or', { format }), null).reussi).toBe(false);
       expect(echecEnCourse(face, { chocs: 0, nos: 0 }, 9e6, null)).toBeNull();
       expect(echecEnCourse(face, { chocs: 0, nos: 0 }, 100, null, true)).toBe('devance');
     }
-    expect(duelImpose(rdv('a'))).toEqual({ actif: false, adversaire: null, niveau: null });
+    expect(duelImpose(rdv('a'))).toEqual({ actif: false, adversaire: null, niveau: null, peloton: false, partants: null });
+    expect(duelImpose({ ...rdv('d', 'devant'), niveau: 'normal', rivaux: ['nova'] })).toMatchObject({ actif: true, adversaire: 'nova' });
+  });
+
+  it('véhicule imposé : aucun autre ne passe, même de sa famille', () => {
+    const impose = { ...rdv('v'), vehicule: 'buggy' };
+    expect(['buggy', 'cox'].map((id) => vehiculePermis(impose, { id, kind: 'car' }))).toEqual([true, false]);
+    expect(jugerRendezVous(impose, resultat(60, null, { vehicule: 'buggy' }), null, 0, 0, 'car')).toMatchObject({ reussi: true });
+    expect(jugerRendezVous(impose, resultat(60, null, { vehicule: 'cox' }), null, 0, 0, 'car')).toMatchObject({ reussi: false, raison: 'non-conforme', ecarts: ['vehicule'] });
+    expect(avertissementFamille(impose, 'cox')).toBe('Prends le buggy pour cette épreuve.');
+    expect(avertissementFamille(impose, 'buggy')).toBeNull();
   });
 
   it('une course courue autrement que le rendez-vous, ou un rendez-vous pas encore ouvert, ne valide rien', () => {

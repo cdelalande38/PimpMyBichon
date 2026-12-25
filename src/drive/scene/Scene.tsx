@@ -187,7 +187,27 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
           </Suspense>
         </SceneBoundary>
       )}
+      {engine?.pelotonRigs.map((r, i) => (
+        <RivalDeCourse key={`rival-${r.rival.adversaire.id}`} engine={engine} i={i} bodyEnv={bodyEnv} />
+      ))}
       <PostChain defilement={defilement} ambiance={ambiance} profile={quality} accumulate={accumulate} vignette={vignette} floatTargets={floatTargets} />
     </>
+  );
+}
+
+/**
+ * Un rival de la course à plusieurs, en modèle allégé ; en modèle complet si l'allégé manque (hors ligne, jamais chargé).
+ * Seul sous sa garde : tombé deux fois, il court invisible.
+ */
+function RivalDeCourse({ engine, i, bodyEnv }: { engine: DriveEngine; i: number; bodyEnv: number }) {
+  const { rival, rig } = engine.pelotonRigs[i]!;
+  const [leger, setLeger] = useState(true);
+  const onModel = useCallback((model: ModeleAdversaire | null) => engine.setRival(i, model), [engine, i]);
+  return (
+    <SceneBoundary key={String(leger)} onFail={() => (leger ? setLeger(false) : engine.rivalAbsent(i))}>
+      <Suspense fallback={null}>
+        <DriveAdversaire duel={rival} rig={rig} bodyEnv={bodyEnv} onModel={onModel} leger={leger} />
+      </Suspense>
+    </SceneBoundary>
   );
 }

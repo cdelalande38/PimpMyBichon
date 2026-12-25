@@ -29,7 +29,7 @@ import './duel.css';
 export const AIDE_DUEL = 'Un tour contre un adversaire, dollars en plus';
 
 /** « 1,2 s » au dixième. */
-function ecartDixieme(s: number): string {
+export function ecartDixieme(s: number): string {
   return `${Math.max(0, s).toFixed(1).replace('.', ',')} s`;
 }
 
@@ -77,9 +77,7 @@ export function ChoixAdversaire({ droite }: { droite?: { carte: string; depart: 
   const duel = useDuelChoisi();
   const choisi = duel || droite !== undefined;
   const adversaire = useDuel((state) => state.adversaire);
-  const niveau = useDuel((state) => state.niveau);
   const choisir = useDuel((state) => state.choisir);
-  const choisirNiveau = useDuel((state) => state.choisirNiveau);
   const vehicle = resolveVehicle(useBuilds((state) => state.current));
   const build = useBuilds((state) => state.builds[vehicle.id]);
   const meteo = useDrive((state) => state.weather);
@@ -89,7 +87,6 @@ export function ChoixAdversaire({ droite }: { droite?: { carte: string; depart: 
   const tj = surDroite ? surDroite.temps : trempe(vehicle.id);
   const tempsDe = (id: string) => (droite ? tempsRodeo(droite.carte, droite.depart.id, id, meteo) : trempe(id));
   const actuel = adversaireParId(adversaire) ?? mesure;
-  const n = niveauDuel(niveau);
   return (
     <>
       <div className="chips duel-adversaires" role="group" aria-label="Adversaire">
@@ -105,15 +102,24 @@ export function ChoixAdversaire({ droite }: { droite?: { carte: string; depart: 
           </button>
         ))}
       </div>
-      <div className="chips duel-niveaux" role="group" aria-label="Difficulté">
-        {NIVEAUX_DUEL.map((x) => (
-          <button key={x.id} type="button" className="chip duel-niveau" data-niveau={x.id} aria-pressed={x.id === n?.id} onClick={() => choisirNiveau(x.id)}>
-            <b>{x.label}</b>
-            <small>{(droite && PHRASES_DROITE[x.id]) ?? x.phrase}</small>
-          </button>
-        ))}
-      </div>
+      <ChoixNiveau phrases={droite && PHRASES_DROITE} />
     </>
+  );
+}
+
+/** La difficulté, commune au duel, au rodéo et à la course à plusieurs. `phrases` : ce que chacune veut dire ici. */
+export function ChoixNiveau({ phrases }: { phrases?: Readonly<Record<string, string>> | undefined }) {
+  const n = niveauDuel(useDuel((state) => state.niveau));
+  const choisirNiveau = useDuel((state) => state.choisirNiveau);
+  return (
+    <div className="chips duel-niveaux" role="group" aria-label="Difficulté">
+      {NIVEAUX_DUEL.map((x) => (
+        <button key={x.id} type="button" className="chip duel-niveau" data-niveau={x.id} aria-pressed={x.id === n?.id} onClick={() => choisirNiveau(x.id)}>
+          <b>{x.label}</b>
+          <small>{phrases?.[x.id] ?? x.phrase}</small>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -195,9 +201,9 @@ export function VerdictDuelFin({ bilan }: { bilan: Bilan }) {
   );
 }
 
-/** Les boutons de fin d'un duel : « Revanche » à la place de « Rejouer », toujours en principal. En carrière, ceux du rendez-vous restent. */
+/** Les boutons de fin d'un duel ou d'une course à plusieurs : « Revanche » à la place de « Rejouer », toujours en principal. En carrière, ceux du rendez-vous restent. */
 export function boutonsDuel(boutons: BoutonFin[], bilan: Bilan): BoutonFin[] {
-  if (!verdictDuelDe(bilan) || verdictDe(bilan)) return boutons;
+  if ((!verdictDuelDe(bilan) && !bilan.resultat.peloton) || verdictDe(bilan)) return boutons;
   const autres = boutons.filter((b) => b.acte !== 'rejouer' && b.acte !== 'retenter' && b.acte !== 'suivante');
   return [{ acte: 'rejouer', label: 'Revanche', principal: true }, ...autres.map((b) => ({ ...b, principal: false }))];
 }

@@ -183,7 +183,8 @@ export default defineConfig({
         // jamais lue, l'app fixe transcoderPath sur libs/basis/. Inutile de la précacher (≈ 0,6 Mo).
         // Les cartes de sortie (assets/maps/<id>/ : tronçons GLB, relief lointain, route.json) se
         // chargent à la demande, au fil de la route : jamais dans le précache (≈ 10 Mo par carte).
-        globIgnores: ['assets/audio/radio/**', 'assets/basis_transcoder-*', 'assets/maps/**'],
+        // Les modèles allégés (≈ 0,5 Mo par véhicule) ne servent qu'aux courses à plusieurs : à la demande aussi.
+        globIgnores: ['assets/audio/radio/**', 'assets/basis_transcoder-*', 'assets/maps/**', 'assets/vehicles/*/leger.glb'],
         // Le concept pèse près de 10 Mo (budget d'un véhicule : 8 à 15 Mo, § 8).
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
       },

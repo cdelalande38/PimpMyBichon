@@ -17,6 +17,7 @@ import { useTutos } from '../../state/tutos.ts';
 import { useView } from '../../state/view.ts';
 import { ecranCourant, ecranDuGarage, premierPassageActif } from './ecran.ts';
 import { useDuelChoisi } from '../drive/Duel.tsx';
+import { usePelotonChoisi } from '../drive/Peloton.tsx';
 import { etapeDe } from '../drive/entree/etapes.ts';
 import './tuto.css';
 
@@ -40,8 +41,9 @@ function useEcran(): EcranKey | null {
   const remembered = useDock((state) => state.entries);
   const etape = etapeDe(useDock((state) => state.levels));
   const duel = useDuelChoisi();
+  const course = usePelotonChoisi();
   const drift = useDrive((state) => state.format === 'drift');
-  const jouer = etape === 'carriere' ? 'carriere' : etape !== 'reglages' ? undefined : duel ? 'duel' : drift ? 'drift' : undefined;
+  const jouer = etape === 'carriere' ? 'carriere' : etape !== 'reglages' ? undefined : duel ? 'duel' : drift ? 'drift' : course ? 'course' : undefined;
   const hasEngine = resolveVehicle(useBuilds((state) => state.current)).engine !== undefined;
 
   // Comme le dock : une section absente pour ce véhicule (Mécanique sans moteur) retombe sur la première.

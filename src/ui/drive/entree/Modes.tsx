@@ -4,9 +4,8 @@
 // format et le duel (le choix est gardé), puis l'étape du lieu s'ouvre ; la carrière a son panneau, avec la
 // fiche du prochain rendez-vous (ce que portait son bouton rond du garage : sa météo et son numéro).
 
-import { formatSpec } from '../../../data/courses.ts';
 import { cartesDuFormat, mapById } from '../../../data/maps.ts';
-import { formatDuMode, MODES_JEU, modeDe, type ModeJeu } from '../../../data/modes.ts';
+import { formatDuMode, MODES_JEU, modeDe, nomDuMode, type ModeJeu } from '../../../data/modes.ts';
 import { ADVERSAIRES } from '../../../data/adversaires.ts';
 import { useDuel } from '../../../drive/adversaire/choix.ts';
 import { useDock } from '../../../state/dock.ts';
@@ -31,6 +30,7 @@ export function EtapeMode() {
   const choix = useDrive((state) => state.choice);
   const format = useDrive((state) => state.format);
   const duelActif = useDuel((state) => state.actif);
+  const peloton = useDuel((state) => state.peloton);
   const push = useDock((state) => state.push);
   const setLevels = useDock((state) => state.setLevels);
   const { courant, numero, total, saisonNumero, reussis } = carriere;
@@ -40,7 +40,7 @@ export function EtapeMode() {
   const memo = choix.map !== null ? choix : derniere;
   const carteReprise = mapById(memo?.map, cartesDuFormat(format));
   const suite = reprise(entamee, aCarriere && courant !== null, derniere, carteReprise !== undefined);
-  const dernierMode = modeDe(format, duelActif && ADVERSAIRES.length > 0);
+  const dernierMode = modeDe(format, duelActif && ADVERSAIRES.length > 0, peloton && ADVERSAIRES.length > 0);
   const rendezVous = courant ? `Rendez-vous ${numero} sur ${total}${saisonNumero > 1 ? ` (saison ${saisonNumero})` : ''} · ${courant.titre}` : null;
 
   const choisir = (mode: ModeJeu) => {
@@ -51,6 +51,7 @@ export function EtapeMode() {
     const drive = useDrive.getState();
     drive.setFormat(formatDuMode(mode.id, drive.format));
     useDuel.getState().setActif(mode.id === 'duel');
+    useDuel.getState().setPeloton(mode.id === 'course');
     push(niveauLieu(mode.label));
   };
   const continuer = () => {
@@ -76,13 +77,13 @@ export function EtapeMode() {
               {suite === 'carriere' && rendezVous
                 ? `Carrière · ${rendezVous}`
                 : suite === 'libre' && carteReprise
-                  ? `${rappel(carteReprise, null)} · ${duelActif && dernierMode === 'duel' ? 'Duel' : formatSpec(format).label}`
+                  ? `${rappel(carteReprise, null)} · ${nomDuMode(dernierMode, format)}`
                   : ''}
             </small>
           </span>
         </button>
       )}
-      {MODES_JEU.filter((mode) => mode.disponible && (mode.id !== 'carriere' || aCarriere) && (mode.id !== 'duel' || ADVERSAIRES.length > 0) && (mode.id !== 'rodeo' || cartesDuFormat('rodeo').length > 0)).map((mode) => (
+      {MODES_JEU.filter((mode) => mode.disponible && (mode.id !== 'carriere' || aCarriere) && ((mode.id !== 'duel' && mode.id !== 'course') || ADVERSAIRES.length > 0) && (mode.id !== 'rodeo' || cartesDuFormat('rodeo').length > 0)).map((mode) => (
         <button key={mode.id} type="button" className="jouer-carte" data-mode={mode.id} onClick={() => choisir(mode)}>
           {mode.id === 'carriere' && <Apercu type="lieu" id={courant?.carte} />}
           <PictoMode id={mode.id} />

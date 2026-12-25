@@ -166,9 +166,9 @@ test.describe('menu visuel', () => {
     const ambiances = dock(page).getByRole('group', { name: 'Ambiance' });
     await expect(ambiances.locator('svg.picto')).toHaveCount(await ambiances.getByRole('button').count());
 
-    // Jouer : la miniature du tracé de chaque lieu (celui de sa première carte), après « Course ».
+    // Jouer : la miniature du tracé de chaque lieu (celui de sa première carte), après « Contre la montre ».
     await openEntry(page, ENTREE_SORTIE);
-    await dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode="course"]').tap();
+    await dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode="chrono"]').tap();
     const maps = dock(page).getByRole('group', { name: 'Lieu' });
     await expect(maps.getByRole('button').first()).toBeVisible();
     await expect(maps.locator('svg.picto-carte')).toHaveCount(await maps.getByRole('button').count());

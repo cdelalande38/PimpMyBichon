@@ -57,7 +57,8 @@ const leve = (ruban: Ruban): boolean => ruban.vif < 0;
 export class Glisse {
   readonly group = new Group();
   readonly joueur = new Glisseur();
-  readonly rival = new Glisseur();
+  /** Le véhicule d'en face : celui du duel, ou le plus proche de la course à plusieurs. */
+  rival = new Glisseur();
   readonly fumee: Fumee | null;
   readonly traces: Traces;
   /** Part des bouffées gardées quand la scène s'allège faute de cadence. */

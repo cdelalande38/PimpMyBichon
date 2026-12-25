@@ -3,8 +3,8 @@
 // d'une carte, le nom d'un départ, l'adversaire d'un rendez-vous et ce que vise son objectif.
 
 import { useEffect, useState } from 'react';
-import { CARRIERE, placeDe, SAISONS, type RendezVous, type Saison } from '../../data/carriere.ts';
-import { niveauDuel, type Adversaire } from '../../data/adversaires.ts';
+import { CARRIERE, placeDe, placesPodium, SAISONS, type RendezVous, type Saison } from '../../data/carriere.ts';
+import { adversaireParId, niveauDuel, type Adversaire } from '../../data/adversaires.ts';
 import { formatPoints } from '../../data/drift.ts';
 import { loadRoute, mapById } from '../../data/maps.ts';
 import type { MapManifest } from '../../data/mapTypes.ts';
@@ -88,18 +88,22 @@ export function useVehiculeCourant(): string {
   return resolveVehicle(useBuilds((state) => state.current)).id;
 }
 
-/** L'adversaire qui attend le véhicule à l'écran à ce rendez-vous (le même que sur la route : à la mesure du véhicule de série, préparé il prend l'avantage) ; `undefined` : on y court seul. */
+/** L'adversaire qui attend le véhicule à l'écran à ce rendez-vous (le même que sur la route : nommé par le rendez-vous, sinon à la mesure du véhicule de série, préparé il prend l'avantage) ; `undefined` : on y court seul. */
 export function useRival(rdv: RendezVous | undefined): Adversaire | undefined {
   const vehicule = resolveVehicle(useBuilds((state) => state.current));
   if (rdv?.objectif !== 'devant') return undefined;
-  if (rdv.format !== 'rodeo') return adversaireAMesure(vehicule.id);
+  if (rdv.format !== 'rodeo') return adversaireParId(rdv.rivaux?.[0]) ?? adversaireAMesure(vehicule.id);
   const start = departsRodeo(mapById(rdv.carte)).find((d) => d.id === rdv.depart);
   return start && mesureDuRodeo(vehicule, undefined, rdv.carte, start, rdv.meteo).adversaire;
 }
 
-/** Ce que vise l'objectif avec ce véhicule : « sous 1:05.7 », « 12 450 points », ou l'adversaire (« Nova, en Normal ») ; `null` : rien à préciser. */
+/** Ce que vise l'objectif avec ce véhicule : « sous 1:05.7 », « 12 450 points », « les 3 premiers, en Normal », ou l'adversaire (« Nova, en Normal ») ; `null` : rien à préciser. */
 export function cibleDe(rdv: RendezVous, vehicule: string, rival: Adversaire | undefined): string | null {
   if (rival) return `${rival.nom}, en ${niveauDuel(rdv.niveau)?.label ?? ''}`;
+  if (rdv.partants) {
+    const niveau = `en ${niveauDuel(rdv.niveau)?.label ?? ''}`;
+    return rdv.objectif === 'podium' ? `les ${placesPodium(rdv.partants)} premiers, ${niveau}` : niveau;
+  }
   const seuil = seuilObjectif(rdv.objectif, { ...rdv, vehicule });
   if (seuil === null) return null;
   return rdv.format === 'drift' ? formatPoints(seuil) : `sous ${formatChrono(seuil * 1000)}`;

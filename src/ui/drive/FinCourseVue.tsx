@@ -9,6 +9,7 @@
 // retours au garage à l'écran, et rien pour partir sur la course suivante) : trois au plus, le principal en rouge.
 // En paysage (fincourse.css), le résultat et les boutons à gauche, toujours visibles ; la suite à droite, qui
 // défile seule : aucune moitié d'écran vide, à aucun moment du défilement.
+// Course à plusieurs (`resultat.peloton`) : la place et le classement prennent celle de la médaille, du temps et du record.
 // Le bilan vient de `cloturerCourse` (src/jeu/bilan.ts) : vide, l'écran le dit en clair.
 // Format « Drift » (vague V) : le score à la place du temps, le palier de la médaille d'au-dessus, puis le
 // meilleur drift et le plus long à la place du record ; le temps passe dans les chiffres de la course. Entre les deux,
@@ -23,7 +24,7 @@
 import { useMemo } from 'react';
 import { formatChrono } from '../../drive/depart.ts';
 import type { SonInterface } from '../../data/bruitages.ts';
-import { METEO_LABEL, type RendezVous } from '../../data/carriere.ts';
+import { epreuveDe, METEO_LABEL, type RendezVous } from '../../data/carriere.ts';
 import { formatSpec, seuilsDe } from '../../data/courses.ts';
 import { formatPoints, paliersDrift, scoreReference } from '../../data/drift.ts';
 import { secondesRodeo } from '../../data/rodeo.ts';
@@ -36,6 +37,7 @@ import { resumeRendezVous } from '../carriere/FicheRendezVous.tsx';
 import { ProchainRendezVous } from '../carriere/ProchainRendezVous.tsx';
 import { MotDeFin } from '../histoire/Bulle.tsx';
 import { boutonsDuel, VerdictDuelFin } from './Duel.tsx';
+import { ClassementFin } from './Peloton.tsx';
 import { DetailRodeo } from './Rodeo.tsx';
 import { ViragesFin } from './ViragesFin.tsx';
 
@@ -183,9 +185,10 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, onF
         <div className="fin-course-bloc fin-course-resultat">
           <header className="fin-course-tete">
             <h2 id="fin-course-titre">Arrivée</h2>
-            <span className="fin-course-format">{formatSpec(r.format).label}</span>
+            <span className="fin-course-format">{r.duel || r.peloton ? epreuveDe({ format: r.format, objectif: 'devant', partants: r.peloton?.partants }) : formatSpec(r.format).label}</span>
           </header>
           <VerdictDuelFin bilan={bilan} />
+          {r.peloton ? <ClassementFin peloton={r.peloton} tempsDuTour={temps} /> : <>
           <p className="fin-course-medaille" data-medaille={r.medaille ?? 'aucune'}>
             <i aria-hidden="true" />
             {r.medaille ? `${MEDAILLE_LABEL[r.medaille]} ${METEO_LABEL[r.meteo].toLowerCase()}` : 'Pas de médaille cette fois'}
@@ -198,6 +201,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, onF
           <p className="fin-course-record" data-record={record.record || undefined}>
             {record.texte}
           </p>
+          </>}
           <div className="fin-course-chiffres">
             {r.tours.length > 1 && (
               <ol className="fin-course-tours" aria-label="Temps par tour">
@@ -210,7 +214,7 @@ export function FinCourseVue({ bilan, onRejouer, onGarage, onCourseSuivante, onF
               </ol>
             )}
             {r.rodeo ? <DetailRodeo stats={r.rodeo} nos={stats.nos} /> : <p className="fin-course-stats">
-              {drift && `${formatChrono(r.temps * 1000)} · `}
+              {(drift || r.peloton) && `${formatChrono(r.temps * 1000)} · `}
               {(stats.distance / 1000).toFixed(1).replace('.', ',')} km · {Math.round(stats.vitesseMax)} km/h au plus · {stats.chocs} choc{stats.chocs > 1 ? 's' : ''} · {Math.round(stats.glisse)} m de glisse · NOS ×{stats.nos}
             </p>}
           </div>

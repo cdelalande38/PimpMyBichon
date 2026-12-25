@@ -15,7 +15,7 @@ import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { RangeRequestsPlugin } from 'workbox-range-requests';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { CacheFirst } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst } from 'workbox-strategies';
 import { PRECACHE_PROGRESS, SKIP_WAITING, WELCOME_CACHE, type PrecacheProgressMessage } from './messages.ts';
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -139,6 +139,13 @@ async function mapFile(request: Request, url: URL): Promise<Response> {
 registerRoute(
   ({ url, request }) => isMapFile(url, request),
   ({ url, request }) => mapFile(request, url),
+);
+
+// Modèles allégés des rivaux (assets/vehicles/<id>/leger.glb, hors du précache) : gardés à la première course à
+// plusieurs. Leur nom ne change jamais : le réseau d'abord, la copie du cache hors ligne ou s'il traîne.
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && /\/assets\/vehicles\/[^/]+\/leger\.glb$/.test(url.pathname),
+  new NetworkFirst({ cacheName: 'pmb-legers-v1', networkTimeoutSeconds: 4, plugins: [new CacheableResponsePlugin({ statuses: [200] })] }),
 );
 
 // Mise à jour : la nouvelle version attend que la page le demande (geste de l'utilisateur)

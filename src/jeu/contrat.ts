@@ -6,6 +6,8 @@
 // (src/jeu/bilan.ts) rend le `Bilan` (gains, hauts faits, déblocages) et l'enregistre → l'écran de fin
 // l'affiche. Ce qui se possède s'interroge par `possede` (src/jeu/bilan.ts).
 
+import type { Partants } from '../data/adversaires.ts';
+
 /** Balade : la conduite libre d'aujourd'hui, sans gain. Course : un tour, ou trois sur une carte en boucle. Drift : un tour, au score. Rodéo : une ligne droite, côte à côte, boîte à la main. */
 export type FormatCourse = 'balade' | 'tour1' | 'tours3' | 'drift' | 'rodeo';
 
@@ -61,6 +63,31 @@ export interface ResultatCourse {
   rodeo?: StatsRodeo;
   /** Duel et rodéo : qui a passé la ligne en premier ; absent sans adversaire. */
   duel?: StatsDuel;
+  /** Course à plusieurs : la place et le classement ; absent seul en piste. Ni record ni médaille au temps. */
+  peloton?: PlaceCourse;
+}
+
+/** L'arrivée d'une course à plusieurs (src/drive/adversaire/pelotonEnCourse.ts). */
+export interface PlaceCourse {
+  /** Place du joueur, 1 pour le premier. */
+  place: number;
+  /** Véhicules au départ, joueur compris. */
+  partants: Partants;
+  /** Niveau couru (identifiant du fichier des adversaires) et son palier de gains. */
+  niveau: string;
+  palier: Medaille;
+  /** Tous les participants, dans l'ordre d'arrivée. */
+  classement: readonly LigneClassement[];
+}
+
+export interface LigneClassement {
+  nom: string;
+  vehicule: string;
+  /** Couleur de sa carrosserie (#rrggbb). */
+  couleur: string;
+  /** Temps de course, en secondes. */
+  temps: number;
+  joueur?: boolean;
 }
 
 /** L'issue d'une course contre un adversaire (src/drive/adversaire/duel.ts, `VerdictDuel`). */

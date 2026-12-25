@@ -7,6 +7,9 @@
 // ou au bout de la course (src/drive/son.ts, `actif`). Rien de synthétisé : un véhicule sans sons reste muet.
 // Coût : les boucles de sa famille décodées une seconde fois (même véhicule que le joueur compris) et autant
 // de voix que de boucles, plus trois nœuds (gain, coupure, placement).
+//
+// Course à plusieurs : deux lecteurs, pour les deux rivaux les plus proches (`choisirVoix`) ; quand l'un en remplace un
+// autre, le premier s'efface en `FONDU` s avant que le suivant monte.
 
 import { EngineSoundPlayer } from '../../audio/engine/lecteur.ts';
 import { SON_ADVERSAIRE, type ReglageSon } from '../../data/adversaires.ts';
@@ -14,7 +17,8 @@ import { livePilot } from '../../state/drive.ts';
 import { soundFamilyOf, useEngineSound } from '../../state/engineSound.ts';
 import { regimeJoue } from '../boite.ts';
 import { devant } from './contact.ts';
-import { liveDuel } from './course.ts';
+import { liveDuel, type DuelEnCourse } from './course.ts';
+import { livePeloton, type PelotonEnCourse, type RivalEnCourse } from './pelotonEnCourse.ts';
 
 export interface PlaceSon {
   /** Volume, de 0 à `niveau`. */
@@ -72,14 +76,66 @@ export function suivreApproche(suivi: SuiviApproche, dist: number, dt: number, l
   return suivi.vitesse;
 }
 
+/** Fondu (s) d'une voix qui change de rival. */
+const FONDU = 0.3;
+
+/** Les deux rivaux les plus proches de `s`, écrits dans `voix`. Celui qui a déjà une voix la garde tant qu'un autre n'est pas nettement plus près. */
+export function choisirVoix(peloton: Pick<PelotonEnCourse, 'enPiste' | 'rivaux'> | null, s: number, voix: [RivalEnCourse | null, RivalEnCourse | null]): void {
+  let a: RivalEnCourse | null = null;
+  let b: RivalEnCourse | null = null;
+  let da = Infinity;
+  let db = Infinity;
+  if (peloton?.enPiste) {
+    for (let i = 0; i < peloton.rivaux.length; i += 1) {
+      const r = peloton.rivaux[i]!;
+      if (!r.corps.present) continue;
+      const { rail } = r.pilote.pilot;
+      const d = Math.abs(devant(s, r.corps.s, rail.length, rail.loop)) * (r === voix[0] || r === voix[1] ? 0.7 : 1);
+      if (d < da) {
+        b = a;
+        db = da;
+        a = r;
+        da = d;
+      } else if (d < db) {
+        b = r;
+        db = d;
+      }
+    }
+  }
+  // Chacun garde sa voix : seul le nouveau venu en prend une.
+  const croise = a === voix[1] || b === voix[0];
+  voix[0] = croise ? b : a;
+  voix[1] = croise ? a : b;
+}
+
+/** Les moteurs qu'on entend autour du joueur : l'adversaire du duel, ou les deux rivaux les plus proches. */
+export function brancherSonRivaux() {
+  const voix: [RivalEnCourse | null, RivalEnCourse | null] = [null, null];
+  const premiere = brancherSonAdversaire(undefined, undefined, () => liveDuel.current ?? voix[0]);
+  const seconde = brancherSonAdversaire(undefined, undefined, () => voix[1]);
+  return {
+    maj(actif: boolean, niveau: number): void {
+      choisirVoix(livePeloton.current, livePilot.current?.motion.s ?? 0, voix);
+      premiere.maj(actif, niveau);
+      seconde.maj(actif, niveau);
+    },
+    couper(): void {
+      premiere.couper();
+      seconde.couper();
+    },
+  };
+}
+
 /** Branche le moteur de l'adversaire ; `maj` est relu dix fois par seconde avec le son de la sortie (src/drive/son.ts). */
-export function brancherSonAdversaire(audio: () => { ctx: AudioContext; sortie: AudioNode } | null = () => useEngineSound.getState().audio(), reglage: ReglageSon = SON_ADVERSAIRE) {
+export function brancherSonAdversaire(audio: () => { ctx: AudioContext; sortie: AudioNode } | null = () => useEngineSound.getState().audio(), reglage: ReglageSon = SON_ADVERSAIRE, cible: () => DuelEnCourse | null = () => liveDuel.current) {
   let lecteur: EngineSoundPlayer | null = null;
   let famille: string | null = null;
   let tente = false;
   const place: PlaceSon = { gain: 0, pan: 0, coupure: OUVERT, hauteur: 1 };
   const suivi: SuiviApproche = { dist: Number.NaN, vitesse: 0 };
   let dernier = 0;
+  let courant: DuelEnCourse | null = null;
+  let efface = -1;
   const couper = () => {
     lecteur?.dispose();
     lecteur = null;
@@ -91,7 +147,21 @@ export function brancherSonAdversaire(audio: () => { ctx: AudioContext; sortie: 
   return {
     /** `actif` : le moteur du joueur tourne en course ; `niveau` : son volume (curseur « Moteur »). */
     maj(actif: boolean, niveau: number): void {
-      const duel = liveDuel.current;
+      const duel = cible();
+      if (duel !== courant) {
+        // Un autre rival prend la voix : le premier s'efface d'abord.
+        const t = performance.now() / 1000;
+        if (duel && courant && lecteur && actif) {
+          if (efface < 0) {
+            efface = t;
+            lecteur.setLevel(0, FONDU);
+          }
+          if (t - efface < FONDU) return;
+        }
+        efface = -1;
+        courant = duel;
+        suivi.dist = Number.NaN;
+      }
       const joueur = livePilot.current;
       const fam = actif && duel && duel.enPiste && duel.modele === 'pret' && joueur ? soundFamilyOf(duel.vehicule) : null;
       if (!fam || !duel || !joueur) {

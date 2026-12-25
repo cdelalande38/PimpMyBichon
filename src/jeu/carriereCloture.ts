@@ -15,7 +15,7 @@ import { paliersDrift, scoreReference } from '../data/drift.ts';
 import { HAUTS_FAITS } from '../data/hautsFaits.ts';
 import { vehicleById } from '../data/vehicles.ts';
 import { etatDe, useJeu } from '../state/jeu.ts';
-import { carriereBouclee, enregistrerCourse, indexCourant, jugerRendezVous, primeDue, saisonBouclee, saisonEnOr, type Jugement } from './carriere.ts';
+import { carriereBouclee, enregistrerCourse, indexCourant, jugerRendezVous, medailleDeCarriere, primeDue, saisonBouclee, saisonEnOr, type Jugement } from './carriere.ts';
 import { accorder } from './cloture.ts';
 import type { Bilan, Medaille, ResultatCourse } from './contrat.ts';
 import { visible } from './hautsFaits.ts';
@@ -54,9 +54,9 @@ export function verdictDe(bilan: Bilan | null | undefined): VerdictRendezVous | 
   return bilan ? (verdicts.get(bilan.resultat) ?? null) : null;
 }
 
-/** Seuil de la médaille visée par un objectif pour cette course (s ; au drift, des points), véhicule et météo compris ; `null` pour « finir », « devant » ou sans référence. */
+/** Seuil de la médaille visée par un objectif pour cette course (s ; au drift, des points), véhicule et météo compris ; `null` pour « finir », « devant », une place ou sans référence. */
 export function seuilObjectif(objectif: ObjectifRendezVous, resultat: Pick<ResultatCourse, 'carte' | 'depart' | 'format' | 'vehicule' | 'meteo'>): number | null {
-  if (objectif === 'finir' || objectif === 'devant') return null;
+  if (objectif === 'finir' || objectif === 'devant' || objectif === 'podium' || objectif === 'premier') return null;
   if (resultat.format === 'drift') {
     const ref = scoreReference(resultat.carte, resultat.depart, resultat.meteo, resultat.vehicule);
     return ref && paliersDrift(ref)[objectif];
@@ -90,7 +90,7 @@ export function conclureRendezVous(id: string, bilan: Bilan, saisons: readonly S
     // Une course hors du rendez-vous (pas encore ouvert, ou courue autrement) ne s'enregistre pas ; une
     // contrainte manquée compte l'essai, sans le temps ni la médaille (ils ne valent pas pour ce rendez-vous).
     const compte = jugement.raison !== 'pas-encore' && jugement.raison !== 'non-conforme';
-    const couru = jugement.raison === 'contrainte' ? { temps: Number.NaN, medaille: null } : bilan.resultat;
+    const couru = jugement.raison === 'contrainte' ? { temps: Number.NaN, medaille: null } : { ...bilan.resultat, medaille: medailleDeCarriere(bilan.resultat) };
     const apres = compte ? enregistrerCourse(avant, rdv, couru, jugement.reussi) : avant;
     const prime = compte ? primeDue(avant, rdv, jugement.reussi) : 0;
     const bouclee = !carriereBouclee(avant, carriere) && carriereBouclee(apres, carriere);

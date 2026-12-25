@@ -61,13 +61,15 @@ export const TROPHEES: readonly ArticleBoutique[] = [
   { id: 'sticker-etoile-laurier', famille: 'sticker', label: 'Étoile aux lauriers', prix: null, description: 'Gagné avec l’or en drift.' },
   { id: 'sticker-couronne-laurier', famille: 'sticker', label: 'Couronne de laurier', prix: null, description: 'Gagnée en bouclant la deuxième saison de la carrière.' },
   { id: 'sticker-coupe-or', famille: 'sticker', label: 'Coupe d’or', prix: null, description: 'Gagnée avec l’or sur toute la deuxième saison.' },
-  // Les saisons 3 à 5 : six motifs d'un pack à vendre, gagnés seuls.
+  // Les saisons 3 à 6 : huit motifs d'un pack à vendre, gagnés seuls.
   { id: 'sticker-bande-fleche-rallye', famille: 'sticker', label: 'Bande flèche', prix: null, description: 'Gagnée en bouclant la troisième saison de la carrière.' },
   { id: 'sticker-carte-as-pique', famille: 'sticker', label: 'As de pique', prix: null, description: 'Gagné avec l’or sur toute la troisième saison.' },
   { id: 'sticker-carte-as-coeur', famille: 'sticker', label: 'As de cœur', prix: null, description: 'Gagné en bouclant la quatrième saison de la carrière.' },
   { id: 'sticker-cartes-enseignes', famille: 'sticker', label: 'Les quatre enseignes', prix: null, description: 'Gagnées avec l’or sur toute la quatrième saison.' },
   { id: 'sticker-damier-onde', famille: 'sticker', label: 'Damier ondulé', prix: null, description: 'Gagné en bouclant la cinquième saison de la carrière.' },
   { id: 'sticker-volant', famille: 'sticker', label: 'Volant', prix: null, description: 'Gagné avec l’or sur toute la cinquième saison.' },
+  { id: 'sticker-aile-chauve-souris', famille: 'sticker', label: 'Ailes de chauve-souris', prix: null, description: 'Gagnées en bouclant la sixième saison de la carrière.' },
+  { id: 'sticker-tete-de-mort-pistons', famille: 'sticker', label: 'Crâne et pistons', prix: null, description: 'Gagné avec l’or sur toute la sixième saison.' },
   // Le duel (vague V) : un motif d'un pack à vendre, gagné seul à la première victoire à un niveau de difficulté.
   { id: 'sticker-sponsor-turbo-mamie', famille: 'sticker', label: 'Turbo Mamie', prix: null, description: 'Gagné à ta première victoire en duel, en Facile.' },
   { id: 'sticker-damier-dissous', famille: 'sticker', label: 'Damier dissous', prix: null, description: 'Gagné à ta première victoire en duel, en Normal.' },

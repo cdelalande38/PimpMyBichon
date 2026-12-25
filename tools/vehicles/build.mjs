@@ -13,10 +13,11 @@
 // montées sur la caisse (ailerons… : catalogue public/assets/shared/pieces/, modelées par
 // tools/vehicles/pieces.mjs), comptées au pire cas avec le véhicule qui les accepte. Fabrique enfin les
 // moteurs de l'établi, un par famille (catalogue public/assets/shared/engines/, modelés par
-// tools/vehicles/moteurs.mjs), tenus à leur budget et à leur cadre. Node seul, déterministe.
+// tools/vehicles/moteurs.mjs), tenus à leur budget et à leur cadre. En dernier, le modèle allégé de chaque
+// véhicule (leger.glb, tools/vehicles/leger.mjs), tiré de son body.glb, concept compris. Node seul, déterministe.
 // Mode d'emploi : assets-src/vehicles/LISEZ-MOI.md.
 //
-//   node tools/vehicles/build.mjs [id…]      (sans id : tous les dossiers qui ont un model.mjs)
+//   node tools/vehicles/build.mjs [id…]      (sans id : tous les dossiers qui ont un model.mjs, et l'allégé de chaque véhicule)
 //   npm run vehicles:build [-- id…]
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,6 +31,7 @@ import * as conducteur from './conducteur.mjs';
 import * as montees from './pieces.mjs';
 import * as moteurs from './moteurs.mjs';
 import * as compartiment from './compartiment.mjs';
+import { fabriquerLeger, LEGER, LEGER_MAX } from './leger.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'assets-src', 'vehicles');
@@ -409,10 +411,25 @@ export function engineFit(manifest, bytes) {
   return { ok: false, line: `${base} ; ${r.outside} traversent la caisse, jusqu'à ${cm(r.worst)} cm${at}${r.ground <= 0.05 ? ', garde au sol trop basse' : ''}` };
 }
 
+/** Allégé d'un véhicule, tiré de son body.glb ; écrit leger.glb et rend sa ligne de compte rendu, hors budget ou non. @param {string} id */
+async function buildLeger(id) {
+  const started = Date.now();
+  const manifest = JSON.parse(readFileSync(join(OUT, id, 'vehicle.json'), 'utf8'));
+  const complet = readFileSync(join(OUT, id, 'body.glb'));
+  const { bytes, erreur } = await fabriquerLeger(manifest, complet, join(OUT, '..', 'shared'), compartiment.poseOffset(complet));
+  writeFileSync(join(OUT, id, LEGER), bytes);
+  const s = summarize(bytes);
+  const ok = s.triangles <= LEGER_MAX.triangles && s.primitives <= LEGER_MAX.drawCalls && s.bytes <= LEGER_MAX.bytes;
+  const line = `${id} allégé : ${s.triangles.toLocaleString('fr-FR')} triangles · ${s.primitives} appels de dessin · ${(s.bytes / 1000).toFixed(0)} ko · écart de forme ${(erreur * 1000).toFixed(1)} mm · ${((Date.now() - started) / 1000).toFixed(1)} s`;
+  return { ok, line };
+}
+
 async function main() {
   const args = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-  const ids = args.length > 0 ? args : existsSync(SRC) ? readdirSync(SRC).filter((d) => existsSync(join(SRC, d, 'model.mjs'))).sort() : [];
-  if (ids.length === 0) {
+  const aUnModele = (/** @type {string} */ id) => existsSync(join(OUT, id, 'vehicle.json')) && existsSync(join(OUT, id, 'body.glb'));
+  // Un vrai modèle (pas de model.mjs) n'a que son allégé à fabriquer.
+  const ids = args.length > 0 ? args.filter((id) => existsSync(join(SRC, id, 'model.mjs')) || !aUnModele(id)) : existsSync(SRC) ? readdirSync(SRC).filter((d) => existsSync(join(SRC, d, 'model.mjs'))).sort() : [];
+  if (ids.length === 0 && args.length === 0) {
     console.log('vehicles:build : aucun assets-src/vehicles/<id>/model.mjs');
     return;
   }
@@ -558,6 +575,20 @@ async function main() {
     } catch (error) {
       failed += 1;
       console.error(`${id} : ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  for (const id of args.length > 0 ? args : readdirSync(OUT).sort()) {
+    if (!aUnModele(id)) continue;
+    try {
+      const { ok, line } = await buildLeger(id);
+      if (ok) console.log(line);
+      else {
+        failed += 1;
+        console.error(`${line} : HORS BUDGET`);
+      }
+    } catch (error) {
+      failed += 1;
+      console.error(`${id} allégé : ${error instanceof Error ? error.message : error}`);
     }
   }
   if (failed) process.exitCode = 1;

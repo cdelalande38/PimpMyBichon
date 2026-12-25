@@ -79,6 +79,7 @@ import { ReglagesPanneau, useReglages } from './Reglages.tsx';
 import './drive.css';
 import { brancherPauseCachee, garderEcranAllume } from './veille.ts';
 import { PositionDuel } from './Duel.tsx';
+import { GrilleDepart, PositionPeloton, usePelotonEnSortie } from './Peloton.tsx';
 import { PaveRodeo, TableauRodeo } from './Rodeo.tsx';
 import { OffreMiseAJour } from './QuitterSortie.tsx';
 
@@ -168,6 +169,7 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
   const pause = useAppui(() => setPaused(!useDrive.getState().paused));
   const ouvrir = useAppui(ouvrirReglages);
   const rodeo = useDrive((state) => state.format === 'rodeo') && !apercu;
+  const peloton = usePelotonEnSortie();
   const boutonPause = (
     <button type="button" className="drive-round drive-pause" aria-label={paused ? 'Reprendre' : 'Pause'} aria-pressed={paused} {...pause}>
       <DriveIcon name={paused ? 'lecture' : 'pause'} />
@@ -204,7 +206,7 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
       {!apercu && <CompteTours />}
       {!apercu && <FeuxDepart />}
       {!apercu && <ChronoSortie />}
-      {!apercu && <PositionDuel />}
+      {!apercu && (peloton ? <PositionPeloton /> : <PositionDuel />)}
       <div className="drive-top-droite">
         <button type="button" className="drive-round drive-reglages-btn" aria-label="Réglages de la sortie" aria-haspopup="dialog" aria-expanded={reglages} {...ouvrir}>
           <DriveIcon name="reglages" />
@@ -216,6 +218,7 @@ function DriveTop({ apercu, reglages, ouvrirReglages }: { apercu: boolean; regla
       {!apercu && (
         <div className="drive-minicarte-place" data-place="minicarte">
           <MiniCarte />
+          <GrilleDepart />
         </div>
       )}
     </header>

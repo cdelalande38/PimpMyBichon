@@ -24,4 +24,6 @@ test('précache : seuls les fichiers nommés d’après leur contenu se passent 
   const avecRevision = entries.filter((entry) => entry.revision !== 'null').map((entry) => entry.url);
   expect(avecRevision.some((url) => /^assets\/vehicles\/[^/]+\/body\.glb$/.test(url))).toBe(true);
   expect(avecRevision.some((url) => url.startsWith('assets/shared/'))).toBe(true);
+  // Les modèles allégés, réservés aux courses à plusieurs, n'alourdissent pas la première ouverture.
+  expect(entries.filter(({ url }) => url.endsWith('/leger.glb'))).toEqual([]);
 });

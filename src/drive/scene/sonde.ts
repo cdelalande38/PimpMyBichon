@@ -16,6 +16,8 @@ export class MovingProbe {
   private readonly cube: CubeCamera;
   private phase = 0;
   private frame = 0;
+  /** Ce qui se voyait avant la passe : un rival masqué pour la caméra le reste après elle. */
+  private readonly vus: boolean[] = [];
 
   constructor(size: number, far: number) {
     this.target = new WebGLCubeRenderTarget(size, { type: HalfFloatType, generateMipmaps: false });
@@ -56,12 +58,16 @@ export class MovingProbe {
     const previous = gl.getRenderTarget();
     const previousFace = gl.getActiveCubeFace();
     const previousLevel = gl.getActiveMipmapLevel();
-    for (let i = 0; i < hidden.length; i += 1) (hidden[i] as Object3D).visible = false;
+    for (let i = 0; i < hidden.length; i += 1) {
+      const objet = hidden[i] as Object3D;
+      this.vus[i] = objet.visible;
+      objet.visible = false;
+    }
     if (all) {
       this.phase = 0;
       for (let i = 0; i < ORDRE_FACES.length; i += 1) this.renderFace(gl, scene);
     } else this.renderFace(gl, scene);
-    for (let i = 0; i < hidden.length; i += 1) (hidden[i] as Object3D).visible = true;
+    for (let i = 0; i < hidden.length; i += 1) (hidden[i] as Object3D).visible = this.vus[i] as boolean;
     gl.setRenderTarget(previous, previousFace, previousLevel);
   }
 

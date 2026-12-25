@@ -20,7 +20,8 @@ import { viragesEnDirect } from '../../drive/course.ts';
 import { createPose } from '../../drive/rail.ts';
 import { annonceActive, couleurDuCran, liveVirages, situationNeuve, situer } from '../../drive/virages.ts';
 import { liveDepart, livePilot } from '../../state/drive.ts';
-import { liveDuel } from '../../drive/adversaire/course.ts';
+import { liveDuel, type DuelEnCourse } from '../../drive/adversaire/course.ts';
+import { livePeloton } from '../../drive/adversaire/pelotonEnCourse.ts';
 import { devant } from '../../drive/adversaire/contact.ts';
 import './minicarte.css';
 
@@ -239,23 +240,27 @@ export function MiniCarte() {
         }
       }
 
-      // Duel : l'adversaire, un point de sa couleur sur le tracé, quand il est dans le cadre.
-      const duel = liveDuel.current;
-      if (duel && duel.enPiste) {
+      // L'adversaire du duel, ou tous les rivaux de la course : un point de sa couleur sur le tracé, dans le cadre.
+      const peloton = livePeloton.current?.enPiste ? livePeloton.current : null;
+      const nombre = peloton ? peloton.rivaux.length : liveDuel.current?.enPiste ? 1 : 0;
+      let dedans = 0;
+      for (let i = 0; i < nombre; i += 1) {
+        if (peloton && !peloton.rivaux[i]!.corps.present) continue;
+        const duel: DuelEnCourse = peloton ? peloton.rivaux[i]! : liveDuel.current!;
         const d = devant(s, duel.pilote.pilot.motion.s, longueur, rail.loop);
-        if (d > -derriere && d < portee) {
-          rail.poseAt(s + d, pose);
-          projeter(0, px, pz, fx, fz, k);
-          ctx.beginPath();
-          ctx.arc(xs[0]!, ys[0]!, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = duel.adversaire.couleur;
-          ctx.strokeStyle = '#f4f1e6';
-          ctx.lineWidth = 1.5;
-          ctx.fill();
-          ctx.stroke();
-        }
-        ecrire('adversaire', 'data-adversaire', d > -derriere && d < portee ? 'cadre' : 'hors');
+        if (d <= -derriere || d >= portee) continue;
+        dedans += 1;
+        rail.poseAt(s + d, pose);
+        projeter(0, px, pz, fx, fz, k);
+        ctx.beginPath();
+        ctx.arc(xs[0]!, ys[0]!, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = duel.adversaire.couleur;
+        ctx.strokeStyle = '#f4f1e6';
+        ctx.lineWidth = 1.5;
+        ctx.fill();
+        ctx.stroke();
       }
+      if (nombre > 0) ecrire('adversaire', 'data-adversaire', peloton ? String(dedans) : dedans > 0 ? 'cadre' : 'hors');
 
       // Le véhicule : une pointe claire, fixe, vers le haut.
       ctx.beginPath();

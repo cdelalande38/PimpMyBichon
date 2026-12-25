@@ -6,12 +6,12 @@
 // (src/data/carriere.ts). Rien ne s'y touche.
 // Vague V : la saison (à partir de la deuxième), l'objectif d'argent ou d'or avec son temps, les
 // contraintes en puces cerclées d'ambre juste sous les conditions, et un avertissement quand le véhicule à
-// l'écran n'est pas de la famille imposée.
+// l'écran n'est pas de la famille imposée, ou pas celui que le rendez-vous impose (saison 6).
 
 import { useMemo } from 'react';
 import { conseilDe, conseilsEpreuve, CONTRAINTE_LABEL, epreuveDe, METEO_LABEL, MOMENT_LABEL, OBJECTIF_LABEL, placeDe, type RendezVous } from '../../data/carriere.ts';
 import { Apercu } from '../catalogue/Apercu.tsx';
-import { familleRequise } from '../../jeu/carriere.ts';
+import { familleRequise, vehiculePermis } from '../../jeu/carriere.ts';
 import { mapById } from '../../data/maps.ts';
 import { resolveVehicle, vehicleById } from '../../data/vehicles.ts';
 import { possedeDans } from '../../jeu/achats.ts';
@@ -36,9 +36,9 @@ export function resumeRendezVous(rdv: RendezVous): string {
   return [...(epreuve ? [epreuve] : []), zoneDe(map) ?? map?.name ?? rdv.carte, METEO_LABEL[rdv.meteo].toLowerCase(), MOMENT_LABEL[rdv.moment].toLowerCase()].join(' · ');
 }
 
-/** « Drift », « Duel », « Rodéo » ; `null` pour une course contre la montre. */
-export function epreuveSpeciale(rdv: Pick<RendezVous, 'format' | 'objectif'>): string | null {
-  return rdv.format === 'tours3' || (rdv.format === 'tour1' && rdv.objectif !== 'devant') ? null : epreuveDe(rdv);
+/** « Drift », « Duel », « Course à 6 » ; `null` pour une course contre la montre. */
+export function epreuveSpeciale(rdv: Pick<RendezVous, 'format' | 'objectif' | 'partants'>): string | null {
+  return !rdv.partants && (rdv.format === 'tours3' || (rdv.format === 'tour1' && rdv.objectif !== 'devant')) ? null : epreuveDe(rdv);
 }
 
 /**
@@ -64,11 +64,17 @@ export function numeroRendezVous(id: string, numero: number, total: number): str
   return saison > 1 ? `Saison ${saison} · rendez-vous ${numero} sur ${total}` : `Rendez-vous ${numero} sur ${total}`;
 }
 
-/** La phrase d'avertissement quand le véhicule à l'écran n'est pas de la famille imposée ; `null` sinon. */
-export function avertissementFamille(rdv: Pick<RendezVous, 'contraintes'>, vehicule: string): string | null {
-  const requise = familleRequise(rdv);
-  if (!requise || vehicleById(vehicule)?.kind === requise) return null;
-  return requise === 'bike' ? 'Choisis une moto pour cette épreuve.' : 'Choisis une voiture pour cette épreuve.';
+/** « le buggy », « la Cox » : le nom d'un véhicule dans une phrase. */
+function leVehicule(id: string): string {
+  const nom = vehicleById(id)?.name ?? id;
+  return nom.charAt(0).toLowerCase() + nom.slice(1);
+}
+
+/** La phrase d'avertissement quand le véhicule à l'écran n'est pas celui, ou pas de la famille, que le rendez-vous impose ; `null` sinon. */
+export function avertissementFamille(rdv: Pick<RendezVous, 'contraintes' | 'vehicule'>, vehicule: string): string | null {
+  if (vehiculePermis(rdv, { id: vehicule, kind: vehicleById(vehicule)?.kind ?? null })) return null;
+  if (rdv.vehicule) return `Prends ${leVehicule(rdv.vehicule)} pour cette épreuve.`;
+  return familleRequise(rdv) === 'bike' ? 'Choisis une moto pour cette épreuve.' : 'Choisis une voiture pour cette épreuve.';
 }
 
 export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: RendezVous; numero: number; total: number; panneau?: boolean }) {
@@ -105,6 +111,7 @@ export function FicheRendezVous({ rdv, numero, total, panneau = false }: { rdv: 
         </li>
         <li data-moment={rdv.moment}>{MOMENT_LABEL[rdv.moment]}</li>
         <li data-format={rdv.format}>{epreuveDe(rdv)}</li>
+        {rdv.vehicule && <li data-contrainte="vehicule">Avec {leVehicule(rdv.vehicule)}</li>}
         {rdv.contraintes.map((c) => (
           <li key={c} data-contrainte={c}>
             {CONTRAINTE_LABEL[c].court}

@@ -103,6 +103,16 @@ export interface ReglagePilote {
   passe: string | null;
 }
 
+/** La course à plusieurs (src/drive/adversaire/pelotonEnCourse.ts) : comment les rivaux s'étalent autour du niveau choisi. */
+export interface ReglageCourse {
+  /** Part d'allure en moins d'un rival au suivant, le premier de la grille au niveau choisi, de 0 à 0,1. */
+  ecart: number;
+  /** Conduite du meilleur rival, par nombre au départ (« 3 », « 6 ») puis par niveau : elle remplace celle du duel. */
+  niveaux: Readonly<Record<string, Readonly<Record<string, Partial<Pick<NiveauDuel, 'allure' | 'freinage' | 'audace'>>>>>>;
+  /** Irrégularité de chacun au moins, de 0 à 0,1 : ils ne tournent pas en file. */
+  irregularite: number;
+}
+
 export interface FichierAdversaires {
   adversaires: readonly Adversaire[];
   niveaux: readonly NiveauDuel[];
@@ -111,6 +121,7 @@ export interface FichierAdversaires {
   contact: ReglageContact;
   son: ReglageSon;
   pilote: ReglagePilote;
+  course: ReglageCourse;
 }
 
 const MEDAILLES: readonly Medaille[] = ['bronze', 'argent', 'or'];
@@ -124,12 +135,13 @@ const CONTACT_DEFAUT: ReglageContact = { garde: 0.3, approche: 6, relache: 12, e
 type ReglageApproche = Pick<ReglageSon, 'chute' | 'approche' | 'hauteur' | 'vitesseRef' | 'lissage'>;
 const SON_DEFAUT: ReglageSon = { niveau: 1, proche: 6, portee: 120, derriere: 1800, chute: 1.6, approche: 0.3, hauteur: 0.04, vitesseRef: 30, lissage: 0.4 };
 const PILOTE_DEFAUT: ReglagePilote = { passe: null };
+const COURSE_DEFAUT: ReglageCourse = { ecart: 0.015, irregularite: 0.02, niveaux: {} };
 const objet = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
 /** Valide le fichier des adversaires d'après le catalogue des véhicules. */
 export function lireAdversaires(raw: unknown, vehicules: readonly Pick<VehicleManifest, 'id'>[]): FichierAdversaires & { problemes: string[] } {
   const where = 'public/assets/adversaires/adversaires.json';
-  const vide = { adversaires: [], niveaux: [], niveauParDefaut: '', pilotage: PILOTAGE_DEFAUT, contact: CONTACT_DEFAUT, son: SON_DEFAUT, pilote: PILOTE_DEFAUT };
+  const vide = { adversaires: [], niveaux: [], niveauParDefaut: '', pilotage: PILOTAGE_DEFAUT, contact: CONTACT_DEFAUT, son: SON_DEFAUT, pilote: PILOTE_DEFAUT, course: COURSE_DEFAUT };
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...vide, problemes: [`${where} : ce n’est pas un objet`] };
   const source = raw as Record<string, unknown>;
   const problemes: string[] = [];
@@ -190,6 +202,12 @@ export function lireAdversaires(raw: unknown, vehicules: readonly Pick<VehicleMa
   if (!nombre(approche.chute, 1, 3) || !nombre(approche.approche, 0, 0.6) || !nombre(approche.hauteur, 0, 0.1) || !nombre(approche.vitesseRef, 5, 100) || !nombre(approche.lissage, 0.05, 2)) problemes.push(`${where} : son.chute (1 à 3), son.approche (0 à 0,6), son.hauteur (0 à 0,1), son.vitesseRef (5 à 100 m/s), son.lissage (0,05 à 2 s)`);
   const pilote = objet(source.pilote);
   if (pilote.passe !== undefined && (typeof pilote.passe !== 'string' || !/^[a-z]{2,24}$/.test(pilote.passe))) problemes.push(`${where} : pilote.passe, l'id d'une passe du conducteur`);
+  // Absents d'un ancien fichier : les réglages par défaut.
+  const course = { ...COURSE_DEFAUT, ...objet(source.course) };
+  if (!nombre(course.ecart, 0, 0.1) || !nombre(course.irregularite, 0, 0.1)) problemes.push(`${where} : course.ecart et course.irregularite entre 0 et 0,1`);
+  for (const [partants, parNiveau] of Object.entries(course.niveaux)) for (const [id, n] of Object.entries(parNiveau)) {
+    if (!niveaux.some((x) => x.id === id) || !nombre(n.allure ?? 1, 0.3, 1) || !nombre(n.freinage ?? 1, 0.2, 1) || !nombre(n.audace ?? 1, 0, 100)) problemes.push(`${where} : course.niveaux.${partants}.${id}, un niveau connu, allure (0,3 à 1), freinage (0,2 à 1) et audace (0 à 100)`);
+  }
   if (problemes.length > 0) return { ...vide, problemes };
   return {
     adversaires,
@@ -199,6 +217,7 @@ export function lireAdversaires(raw: unknown, vehicules: readonly Pick<VehicleMa
     contact: { garde: c.garde as number, approche: c.approche as number, relache: c.relache as number, ecartParSeconde: c.ecartParSeconde as number, frottement: c.frottement as number, cedeParSeconde: c.cedeParSeconde as number },
     son: { niveau: son.niveau as number, proche: son.proche as number, portee: son.portee as number, derriere: son.derriere as number, ...(approche as ReglageApproche) },
     pilote: { passe: typeof pilote.passe === 'string' ? pilote.passe : null },
+    course: { ecart: course.ecart, irregularite: course.irregularite, niveaux: course.niveaux },
     problemes,
   };
 }
@@ -214,6 +233,7 @@ export const PILOTAGE_ADVERSAIRE: ReglagePilotage = LECTURE.pilotage;
 export const CONTACT_ADVERSAIRE: ReglageContact = LECTURE.contact;
 export const SON_ADVERSAIRE: ReglageSon = LECTURE.son;
 export const PILOTE_ADVERSAIRE: ReglagePilote = LECTURE.pilote;
+export const COURSE_PELOTON: ReglageCourse = LECTURE.course;
 /** Ce qui fait refuser le fichier (vide quand tout va bien). */
 export const PROBLEMES_ADVERSAIRES: readonly string[] = LECTURE.problemes;
 
@@ -224,6 +244,22 @@ export function adversaireParId(id: string | null | undefined, liste: readonly A
 /** Le niveau `id`, sinon celui par défaut du fichier ; `undefined` si le fichier est refusé. */
 export function niveauDuel(id: string | null | undefined, liste: readonly NiveauDuel[] = NIVEAUX_DUEL, defaut: string = LECTURE.niveauParDefaut): NiveauDuel | undefined {
   return liste.find((n) => n.id === id) ?? liste.find((n) => n.id === defaut);
+}
+
+/** Véhicules au départ d'une course à plusieurs, joueur compris. */
+export const PARTANTS = [3, 6] as const;
+export type Partants = (typeof PARTANTS)[number];
+
+/** Pastille du joueur dans la grille et le classement : l'ambre de l'interface. */
+export const COULEUR_JOUEUR = '#ffb224';
+
+/** Ce que dit la difficulté quand ils sont plusieurs. */
+export const PHRASES_PELOTON: Readonly<Record<string, string>> = { facile: 'Ils courent sans forcer', normal: 'Rapides, quelques fautes', difficile: 'Ils freinent tard, relancent au NOS' };
+
+/** Relit le choix de la course à plusieurs, rangé avec celui du duel. Une sauvegarde d'avant n'en a pas : qui courait seul retrouve « Contre la montre ». */
+export function relireChoixPeloton(persisted: unknown): { peloton: boolean; partants: Partants | null } {
+  const p = objet(persisted);
+  return { peloton: p.peloton === true && p.actif !== true && ADVERSAIRES.length > 0, partants: PARTANTS.find((n) => n === p.partants) ?? null };
 }
 
 /**

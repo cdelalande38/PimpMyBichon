@@ -150,7 +150,7 @@ export function ArriveePanneau() {
             }}
           >
             <DriveIcon name="repartir" />
-            {rodeo ? 'Courir ce rodéo' : 'Course d’un tour ici'}
+            {rodeo ? 'Courir ce rodéo' : 'Contre la montre ici'}
           </button>
           <button type="button" className="btn" onClick={commencer}>
             Repartir

@@ -23,7 +23,7 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 /** Sort sur Miami Beach, au dernier départ : il reste peu de route. */
-async function sortirDuMenu(page: Page, mode: 'course' | 'balade' = 'course'): Promise<void> {
+async function sortirDuMenu(page: Page, mode: 'chrono' | 'balade' = 'chrono'): Promise<void> {
   await openApp(page);
   await waitForScene(page);
   await openEntry(page, ENTREE_SORTIE);

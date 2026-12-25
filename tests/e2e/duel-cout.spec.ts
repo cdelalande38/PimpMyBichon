@@ -38,7 +38,7 @@ async function relever(page: Page, images: number): Promise<{ calls: number; tri
 
 async function sortieEnFeux(page: Page, duel: boolean): Promise<void> {
   await openEntry(page, ENTREE_SORTIE);
-  await pickMap(page, 0, duel ? 'duel' : 'course');
+  await pickMap(page, 0, duel ? 'duel' : 'chrono');
   await ouvrirCiel(page);
   if (PLUIE) {
     const pluie = page.locator('footer.dock').getByRole('group', { name: 'Météo' }).getByRole('button', { name: 'Pluie', exact: true });

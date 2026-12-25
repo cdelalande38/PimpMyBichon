@@ -45,12 +45,12 @@ test.describe('courses : format, tours, écran de fin', () => {
     await openEntry(page, ENTREE_SORTIE);
     await carte(page, 'Miami Beach');
     // Route ouverte : la course d'un tour par défaut (vague U), 3 tours grisés ; la raison est sur la case (vague X).
-    await expect(format(page, 'Course 1 tour')).toHaveAttribute('aria-pressed', 'true');
-    await expect(format(page, 'Course 3 tours')).toBeDisabled();
-    await expect(format(page, 'Course 3 tours')).toContainText('Sur un circuit fermé seulement');
-    await expect(format(page, 'Course 1 tour')).not.toContainText('circuit fermé');
-    await format(page, 'Course 1 tour').tap();
-    await expect(format(page, 'Course 1 tour')).toHaveAttribute('aria-pressed', 'true');
+    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
+    await expect(format(page, '3 tours')).toBeDisabled();
+    await expect(format(page, '3 tours')).toContainText('Sur un circuit fermé seulement');
+    await expect(format(page, '1 tour')).not.toContainText('circuit fermé');
+    await format(page, '1 tour').tap();
+    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
     // Le circuit : 3 tours possibles.
     await carte(page, 'Monaco, le circuit');
     await expect(formats(page)).toHaveAttribute('data-boucle', 'oui');
@@ -58,23 +58,23 @@ test.describe('courses : format, tours, écran de fin', () => {
     const objectif = dock(page).locator('.plan-or b');
     const unTour = parseFloat((await distance.innerText()).replace(',', '.'));
     const chrono = await objectif.innerText();
-    await format(page, 'Course 3 tours').tap();
+    await format(page, '3 tours').tap();
     // L'écran arrondit les deux distances au dixième de km.
     expect(Math.abs(parseFloat((await distance.innerText()).replace(',', '.')) - 3 * unTour)).toBeLessThan(0.21);
     await expect(objectif).not.toHaveText(chrono);
-    await expect(format(page, 'Course 3 tours')).toHaveAttribute('aria-pressed', 'true');
-    await expect(format(page, 'Course 3 tours')).not.toContainText('circuit fermé');
+    await expect(format(page, '3 tours')).toHaveAttribute('aria-pressed', 'true');
+    await expect(format(page, '3 tours')).not.toContainText('circuit fermé');
     // Chaque format offre 48 px au doigt.
-    for (const nom of ['Course 1 tour', 'Course 3 tours']) {
+    for (const nom of ['1 tour', '3 tours']) {
       const box = await format(page, nom).boundingBox();
       expect(box?.height ?? 0, nom).toBeGreaterThanOrEqual(48);
     }
     await shot(page, '01-format-menu');
     // Retour sur une route ouverte : le choix gardé est grisé, on y courrait 1 tour.
     await carte(page, 'Miami Beach');
-    await expect(format(page, 'Course 1 tour')).toHaveAttribute('aria-pressed', 'true');
-    await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toContainText('Course 1 tour');
-    await format(page, 'Course 3 tours').scrollIntoViewIfNeeded();
+    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
+    await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toContainText('Contre la montre, 1 tour');
+    await format(page, '3 tours').scrollIntoViewIfNeeded();
     await shot(page, '02-format-route-ouverte');
     // Gardé au rechargement.
     await reloadSaved(page);
@@ -82,7 +82,7 @@ test.describe('courses : format, tours, écran de fin', () => {
     await backToSections(page);
     await openEntry(page, ENTREE_SORTIE);
     await carte(page, 'Monaco, le circuit');
-    await expect(format(page, 'Course 3 tours')).toHaveAttribute('aria-pressed', 'true');
+    await expect(format(page, '3 tours')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('course en 3 tours sur le circuit : « Tour 1/3 » près du chrono', async ({ page }) => {
@@ -93,7 +93,7 @@ test.describe('courses : format, tours, écran de fin', () => {
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
     await carte(page, 'Monaco, le circuit');
-    await format(page, 'Course 3 tours').tap();
+    await format(page, '3 tours').tap();
     await auSec(page);
     await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
     await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
@@ -129,7 +129,7 @@ test.describe('courses : format, tours, écran de fin', () => {
       await openEntry(page, ENTREE_SORTIE);
       await carte(page, 'Miami Beach');
       await choisirDepart(page, /Vers la 41e rue/);
-      await format(page, 'Course 1 tour').tap();
+      await format(page, '1 tour').tap();
       await auSec(page);
       await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
       await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
@@ -148,7 +148,7 @@ test.describe('courses : format, tours, écran de fin', () => {
       await page.mouse.up();
       await expect(stage(page)).toHaveAttribute('data-depart', 'arrive');
       await expect(fin.getByRole('heading', { name: 'Arrivée' })).toBeVisible();
-      await expect(fin).toContainText('Course 1 tour');
+      await expect(fin).toContainText('Contre la montre, 1 tour');
       await expect(fin).toContainText('Premier temps posé ici dans ce format');
       // Les gains : la prime de la course finie, toujours ; médailles et primes dépendent du temps posé.
       const gains = fin.locator('.fin-course-gains');
@@ -213,7 +213,7 @@ test.describe('courses : format, tours, écran de fin', () => {
       await carte(page, 'Miami Beach');
       await choisirDepart(page, /Vers la 41e rue/);
       await expect(dock(page).locator('.plan-depart')).toContainText('0,2 km');
-      await format(page, 'Course 1 tour').tap();
+      await format(page, '1 tour').tap();
       await auSec(page);
       await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
       await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });

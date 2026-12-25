@@ -45,7 +45,9 @@ import { etapeFondu, liveDepart, livePilot, useDrive } from '../../state/drive.t
 import { cameraFeel, cameraShot, chase, guardShot } from '../cameras.ts';
 import { vitesseLue, type CameraId, type CameraShot, type Director, type DriveTelemetry, type Rail, type RailPose, type VehicleFrame } from '../contrat.ts';
 import { armerDepart, CHAUFFE_MS, cleTemps, createDepart, distanceArrivee, enCourse, lancerDepart, longueurSortie, pasDepart, progressionSortie, tenuSurLaLigne } from '../depart.ts';
-import { rendezVousParId } from '../../data/carriere.ts';
+import { placeVisee, rendezVousParId } from '../../data/carriere.ts';
+import { COULEUR_JOUEUR, niveauDuel } from '../../data/adversaires.ts';
+import { vehicleById } from '../../data/vehicles.ts';
 import { duelImpose, echecEnCourse } from '../../jeu/carriere.ts';
 import { seuilObjectif } from '../../jeu/carriereCloture.ts';
 import { courseFinie, SuiviCourse } from '../course.ts';
@@ -68,7 +70,7 @@ import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEO
 import { bordDur, Etincelles } from './etincelles.ts';
 import { Sillage } from './sillage.ts';
 import { Filets } from './filets.ts';
-import { Glisse, type Glisseur } from './glisse.ts';
+import { Glisse, Glisseur } from './glisse.ts';
 import { MomentMelange } from './moment.ts';
 import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, type DriveProfile } from './profil.ts';
 import { MovingProbe } from './sonde.ts';
@@ -80,7 +82,8 @@ import { createRig, rollWheels, TAIL_LIGHT, type DriveModel, type DriveRig } fro
 import { devant } from '../adversaire/contact.ts';
 import { duelDeLaSortie, liveDuel, type DuelEnCourse } from '../adversaire/course.ts';
 import { mesureDuRodeo, rodeoDeLaSortie, type RodeoEnCourse } from '../adversaire/rodeo.ts';
-import { useDuel } from '../adversaire/choix.ts';
+import { partantsParDefaut, useDuel } from '../adversaire/choix.ts';
+import { livePeloton, PelotonEnCourse, tirerPlateau, type RivalEnCourse } from '../adversaire/pelotonEnCourse.ts';
 import { conclureDuel } from '../adversaire/cloture.ts';
 import { poserAdversaire, poserModeleAdversaire, type ModeleAdversaire } from './adversaire.tsx';
 
@@ -112,6 +115,20 @@ const WEATHER_STEPS = ['completes', 'allegees', 'minimales'] as const;
 
 /** Plan proche de la caméra : 0,3 m (deux fois plus de précision de profondeur au loin) ; embarquée : 0,12 m. */
 const NEAR = { default: 0.3, cockpit: 0.12 } as const;
+
+/** Course à plusieurs : un rival, son véhicule, et ses pneus. `larges` : objets dessinés d'office le temps du chargement. */
+interface RivalPose {
+  rival: RivalEnCourse;
+  rig: DriveRig;
+  glisseur: Glisseur;
+  larges: Object3D[];
+  /** Les lueurs de ses phares, dessinées seulement quand on le voit de face. */
+  phares: Object3D | null;
+}
+const VISEE = new Vector3();
+const VERS = new Vector3();
+/** Au bout d'une route ouverte, un rival arrivé file encore tant de mètres avant de s'effacer. */
+const SORTIE_VISIBLE = 40;
 
 /** Force de la bande d'horizon vue par la sonde (reflet clair qui dessine la caisse) : celle de la nuit (src/data/moments.ts). */
 const PROBE_BAND_GAIN = 0.5;
@@ -358,6 +375,12 @@ export class DriveEngine {
   readonly duelRig: DriveRig | null;
   private readonly duelPose: RailPose = { s: 0, position: [0, 0, 0], tangent: [1, 0, 0], heading: 0, pitch: 0, curvature: 0, ground: 'sol', urban: false, lanes: 2, width: 7 };
 
+  /** Course à plusieurs (src/drive/adversaire/pelotonEnCourse.ts) : les rivaux, chacun son véhicule ; `null` sinon. */
+  readonly peloton: PelotonEnCourse | null = null;
+  readonly pelotonRigs: readonly RivalPose[] = [];
+  /** Le rival le plus proche : lui seul fume, trace, et se reflète dans la route mouillée. */
+  private proche: RivalPose | null = null;
+
   constructor(base: string, route: MapRoute, level: QualityLevel, vehicle: VehicleManifest) {
     this.route = route;
     this.level = level;
@@ -392,7 +415,7 @@ export class DriveEngine {
       const mesure = mesureDuRodeo(vehicle, rdv ? undefined : useBuilds.getState().builds[vehicle.id], route.id, this.departDe(drive0.start), drive0.weather);
       this.rodeo = rodeoDeLaSortie(choix, this.rail, mesure.adversaire, Math.floor(Math.random() * 1e6));
     }
-    this.duel = this.rodeo ?? duelDeLaSortie(choix, formatCouru(drive0.format, route.loop), this.rail, vehicle.id);
+    this.duel = this.rodeo ?? duelDeLaSortie(choix, formatCouru(drive0.format, route.loop), this.rail, vehicle.id, rdv?.rivaux && performanceRoute(vehicle));
     this.duelRig = this.duel ? createRig(this.rig.pluie, this.uniforms) : null;
     if (this.duelRig) {
       this.duelRig.group.name = 'sortie_adversaire';
@@ -404,6 +427,20 @@ export class DriveEngine {
       if (avance > 0) this.lignes.poser(this.rail, this.pilot.motion.s + avance, this.rig.measure?.halfLength ?? this.halfLengthHint, this.arrivee);
     };
     liveDuel.current = this.duel;
+    const format = formatCouru(drive0.format, route.loop);
+    const niveau = niveauDuel(choix.niveau);
+    if (choix.peloton && !this.duel && niveau && (format === 'tour1' || format === 'tours3')) {
+      // Le plateau est tiré ici, une fois par sortie : « Revanche » garde les mêmes rivaux.
+      const plateau = tirerPlateau((choix.partants ?? partantsParDefaut()) - 1, undefined, undefined, rdv?.rivaux);
+      this.peloton = new PelotonEnCourse(plateau, this.rail, niveau, performanceRoute(vehicle));
+      this.peloton.surGrille = (ligne) => this.lignes.poser(this.rail, ligne, this.rig.measure?.halfLength ?? this.halfLengthHint, this.arrivee);
+      this.pelotonRigs = this.peloton.rivaux.map((rival) => {
+        const rig = createRig(this.rig.pluie, this.uniforms);
+        rig.group.name = 'sortie_adversaire';
+        this.hidden.push(rig.group);
+        return { rival, rig, glisseur: new Glisseur(), larges: [], phares: null };
+      });
+    }
     // Performances du véhicule (manifeste, préparation du build) ; le pilote est publié pour le
     // compte-tours et le son (src/state/drive.ts, livePilot).
     this.pilot = createPilot(this.rail, (this.rodeo ? performanceDe : performanceRoute)(vehicle, useBuilds.getState().builds[vehicle.id]));
@@ -510,6 +547,12 @@ export class DriveEngine {
       this.duel.pilote.pilot.setWeather(drive.weather);
       this.duel.depart(this.pilot, this.kind, this.pilot.motion.s, this.pilot.motion.offset, m?.halfWidth ?? 0.95, m?.halfLength ?? this.halfLengthHint, tours, !drive.apercu, aCourir);
     }
+    if (this.peloton) {
+      livePeloton.current = this.peloton;
+      this.peloton.setMeteo(drive.weather);
+      if (drive.apercu) this.peloton.retirer();
+      else this.peloton.depart(this.pilot, this.kind, this.depart, this.pilot.motion.s, this.pilot.motion.offset, tours, aCourir);
+    }
   }
 
   /** Début du fondu au noir de fin d'aperçu (performance.now, ms), -1 hors fondu. */
@@ -569,6 +612,7 @@ export class DriveEngine {
       rig.measure = withWheels(model, rig, joueur);
       this.pilot.setSize?.(rig.measure.halfWidth, rig.measure.halfLength);
       this.duel?.mesurerJoueur(rig.measure.halfWidth, rig.measure.halfLength);
+      this.peloton?.mesurerJoueur(rig.measure.halfWidth, rig.measure.halfLength);
     }
     this.sillage?.essieu.copy(joueur.essieu);
   }
@@ -581,6 +625,60 @@ export class DriveEngine {
     rival.essieu.set(0, 0, 0);
     rival.motrices = this.duel.pilote.pilot.transmission !== 'traction';
     if (model) withWheels(model, this.duelRig, rival);
+  }
+
+  /** Course à plusieurs : le modèle du rival `i` posé (ou retiré). */
+  setRival(i: number, model: ModeleAdversaire | null): void {
+    const r = this.pelotonRigs[i];
+    if (!r) return;
+    poserModeleAdversaire(r.rig, r.rival, model);
+    r.glisseur.essieu.set(0, 0, 0);
+    r.glisseur.motrices = r.rival.pilote.pilot.transmission !== 'traction';
+    r.larges.length = 0;
+    if (!model) return;
+    withWheels(model, r.rig, r.glisseur);
+    r.phares = r.rig.group.getObjectByName('adversaire_phares') ?? null;
+    // Dessinés d'office jusqu'aux feux, même derrière la caméra : matières, textures et ombres sont prêtes avant le vert.
+    r.rig.group.traverse((o) => {
+      if (!o.frustumCulled) return;
+      o.frustumCulled = false;
+      r.larges.push(o);
+    });
+  }
+
+  rivalAbsent(i: number): void {
+    const r = this.pelotonRigs[i];
+    if (r) r.rival.modele = 'absent';
+  }
+
+  /** Une fois l'image cadrée : les rivaux derrière la caméra ou noyés dans la brume ne sont pas dessinés. */
+  private cadrerRivaux(camera: PerspectiveCamera, chauffe: boolean): void {
+    camera.getWorldDirection(VISEE);
+    const brume = this.fog?.density ?? 0;
+    this.proche = null;
+    let pres = Infinity;
+    for (let i = 0; i < this.pelotonRigs.length; i += 1) {
+      const r = this.pelotonRigs[i]!;
+      const { group } = r.rig;
+      if (!chauffe && r.larges.length > 0) {
+        for (let k = 0; k < r.larges.length; k += 1) r.larges[k]!.frustumCulled = true;
+        r.larges.length = 0;
+      }
+      if (!group.visible) continue;
+      VERS.subVectors(group.position, camera.position);
+      const d = VERS.length();
+      const { demiLongueur, demiLargeur } = r.rival.gabarit;
+      const cap = group.rotation.y;
+      if (r.phares) r.phares.visible = chauffe || VERS.x * Math.cos(cap) - VERS.z * Math.sin(cap) < 0;
+      const devant = VERS.dot(VISEE);
+      // La caméra dans sa caisse, ou juste au bout de son capot : il masquerait toute la route.
+      const dedans = devant < demiLongueur + 1.5 && Math.abs(VERS.x * VISEE.z - VERS.z * VISEE.x) < demiLargeur + 0.4;
+      if (!chauffe && (dedans || devant < -demiLongueur - 1 || d * brume > 2.1 || r.rival.sortie > SORTIE_VISIBLE)) group.visible = false;
+      else if (d < pres) {
+        pres = d;
+        this.proche = r;
+      }
+    }
   }
 
   adversaireAbsent(): void {
@@ -622,15 +720,19 @@ export class DriveEngine {
     const motion = this.pilot.step(dt, drive.input, this.kind);
     const arrived = depart.phase === 'arrive';
     this.suivi.pas(depart, dt, drive.input, motion, this.pilot.contact ?? 0, this.pilot.train?.nos === true);
-    pasDepart(depart, dt, this.chaude(this.vehicleReady && decor.status.loaded > 0) && !this.vehicleFailed && (this.duel?.pret ?? true), motion.s, this.rail, motion.finished);
+    pasDepart(depart, dt, this.chaude(this.vehicleReady && decor.status.loaded > 0) && !this.vehicleFailed && (this.duel?.pret ?? true) && (this.peloton?.pret ?? true), motion.s, this.rail, motion.finished);
     if (this.mission && !drive.objectifRate && depart.phase === 'parti' && enCourse(depart)) {
-      const objectifRate = echecEnCourse(this.mission, this.suivi.mesures, depart.chrono, this.seuilMission, !this.rodeo && this.duel?.duel.adv.phase === 'arrive');
+      const objectifRate = echecEnCourse(this.mission, this.suivi.mesures, depart.chrono, this.seuilMission, this.peloton ? this.peloton.arrives >= placeVisee(this.mission) : !this.rodeo && this.duel?.duel.adv.phase === 'arrive');
       if (objectifRate) useDrive.setState({ objectifRate });
     }
     // Duel : l'adversaire avance avec le joueur ; le contact le range ou retient celui de derrière.
     if (this.duel) {
       this.duel.pilote.pilot.setWeather(drive.weather);
       this.duel.pas(dt, this.pilot, depart, this.rig.measure?.halfWidth ?? 0.95, this.rig.measure?.halfLength ?? this.halfLengthHint, drive.input.auto);
+    }
+    if (this.peloton) {
+      this.peloton.setMeteo(drive.weather);
+      this.peloton.pas(dt, this.pilot, depart, drive.input.auto);
     }
     if (!arrived && depart.phase === 'arrive' && drive.map && !depart.lance) {
       const format = formatCouru(drive.format, depart.boucle);
@@ -641,6 +743,7 @@ export class DriveEngine {
           ...finie,
           ...(this.rodeo && { rodeo: this.rodeo.bilanJoueur(motion.speed) }),
           ...(this.duel && verdict && { duel: { gagne: verdict.gagne, ecart: verdict.ecart, adversaire: this.duel.adversaire.nom } }),
+          ...(this.peloton?.enPiste && { peloton: this.peloton.classement(depart.arrivee / 1000, { nom: 'Toi', vehicule: vehicleById(this.vehicleId)?.name ?? '', couleur: COULEUR_JOUEUR }) }),
         });
       }
       else {
@@ -693,6 +796,16 @@ export class DriveEngine {
     }
     rig.group.updateMatrixWorld();
     if (this.duel && this.duelRig) poserAdversaire(this.duelRig, this.duel, this.duelPose, dt, this.moment.etat.phares);
+    for (let i = 0; i < this.pelotonRigs.length; i += 1) {
+      const { rig: sien, rival } = this.pelotonRigs[i]!;
+      poserAdversaire(sien, rival, this.duelPose, dt, this.moment.etat.phares);
+      if (rival.sortie === 0) continue;
+      const [ax, ay, az] = this.duelPose.tangent;
+      sien.group.position.x += ax * rival.sortie;
+      sien.group.position.y += ay * rival.sortie;
+      sien.group.position.z += az * rival.sortie;
+      sien.group.updateMatrixWorld();
+    }
 
     // Plan de la caméra.
     const frame = this.frameOf;
@@ -718,6 +831,7 @@ export class DriveEngine {
     if (pose.ground !== 'tunnel') guardShot(shot, decor.relief);
     camera.position.set(shot.position[0], shot.position[1], shot.position[2]);
     camera.lookAt(shot.target[0], shot.target[1], shot.target[2]);
+    if (this.peloton) this.cadrerRivaux(camera, depart.phase === 'attente');
     if (shot.roll) camera.rotateZ(shot.roll);
     if (camera.fov !== shot.fov) {
       camera.fov = shot.fov;
@@ -869,6 +983,14 @@ export class DriveEngine {
     glisse.avancer(dt, look, rig, motion.braking);
     glisse.suivre(dt, glisse.joueur, rig.group, motion, here);
     if (this.duel && this.duelRig) glisse.suivre(dt, glisse.rival, this.duelRig.group, this.duel.pilote.pilot.motion, here);
+    if (this.proche) {
+      const { glisseur, rig: sien, rival } = this.proche;
+      if (glisse.rival !== glisseur) {
+        glisse.rival.lever();
+        glisse.rival = glisseur;
+      }
+      glisse.suivre(dt, glisseur, sien.group, rival.pilote.pilot.motion, here);
+    }
     this.sillage?.suivre(this.time, lue, pluiePneus, look.phares * (motion.braking ? 1 : 0.68), off?.glisse ? 0 : glisse.joueur.dose, motion.drift ?? 0);
     this.filets?.suivre(this.rail, motion, dt, look.jour, cameraId === 'poursuite' && !this.degraded && !motion.reversing);
     this.rain.visible = (wet > 0.03 || dust > 0.02) && !off?.gouttes && this.density > 0.02;
@@ -934,7 +1056,8 @@ export class DriveEngine {
         // On garde le reflet complet pour ces plans et on le recalcule dès la coupe.
         const conduite = !off?.refletVoiture && (cameraId === 'poursuite' || cameraId === 'embarquee');
         const joueur = conduite ? this.rig.reflet : null;
-        const rival = conduite && this.duelRig?.group.visible ? this.duelRig.reflet : null;
+        const autre = this.duelRig ?? this.proche?.rig;
+        const rival = conduite && autre?.group.visible ? autre.reflet : null;
         try {
           joueur?.avant();
           rival?.avant();
@@ -993,6 +1116,16 @@ export class DriveEngine {
       // Virage : braquage montré des roues avant et roulis de la caisse, en degrés arrondis.
       putData(stage, 'braquage', String(Math.round((steer * 180) / Math.PI)));
       putData(stage, 'roulis', String(Math.round((motion.roll * 180) / Math.PI)));
+      if (this.peloton) {
+        // Course à plusieurs, pour les parcours : place, écart (dixièmes de s), rivaux dessinés et arrivés, distance de chacun (m).
+        const p = this.peloton;
+        putData(stage, 'place', p.enPiste ? `${p.place}/${p.partants}` : 'non');
+        putData(stage, 'placeEcart', p.ecart === null ? 'non' : String(Math.round(p.ecart * 10)));
+        putData(stage, 'rivauxVus', String(this.pelotonRigs.filter((r) => r.rig.group.visible).length));
+        putData(stage, 'rivauxArrives', String(p.arrives));
+        putData(stage, 'rivauxDevant', p.rivaux.map((r) => Math.round(devant(motion.s, r.corps.s, this.rail.length, this.rail.loop))).join(' '));
+        putData(stage, 'plateau', p.rivaux.map((r) => r.adversaire.id).join(' '));
+      }
       if (this.duel) {
         // Duel, pour les parcours : position, écart (dixièmes de s), abscisse de l'adversaire, verdict.
         const d = this.duel.duel;
@@ -1196,6 +1329,7 @@ export class DriveEngine {
   dispose(): void {
     if (livePilot.current === this.pilot) livePilot.current = null;
     if (liveDuel.current === this.duel) liveDuel.current = null;
+    if (livePeloton.current === this.peloton) livePeloton.current = null;
     if (liveDepart.current === this.depart) liveDepart.current = null;
     feuxSon.rouges = 0;
     feuxSon.vert = false;

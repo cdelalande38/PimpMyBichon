@@ -19,7 +19,7 @@ export function EtiquetteRendezVous() {
   const rival = useRival(rdv);
   if (!enCours || !rdv) return null;
   if (echec) {
-    const motif = echec === 'bord' ? 'Bord touché' : echec === 'nos' ? 'NOS utilisé' : echec === 'devance' ? `${rival?.nom ?? 'Ton rival'} a fini devant` : 'Temps dépassé';
+    const motif = echec === 'bord' ? 'Bord touché' : echec === 'nos' ? 'NOS utilisé' : echec === 'devance' ? rdv.partants ? (rdv.objectif === 'premier' ? 'La victoire est prise' : 'Le podium est complet') : `${rival?.nom ?? 'Ton rival'} a fini devant` : 'Temps dépassé';
     return (
       <div className="drive-echec">
         <span role="alert"><b>Objectif raté</b> {motif}</span>

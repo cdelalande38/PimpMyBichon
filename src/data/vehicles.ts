@@ -521,6 +521,31 @@ export function modelUrl(vehicle: Pick<VehicleManifest, 'id' | 'glb'>): string {
   return `${import.meta.env.BASE_URL}${VEHICLES_DIR}${vehicle.id}/${vehicle.glb}`;
 }
 
+/** Fichier du modèle allégé (tools/vehicles/leger.mjs), à côté du modèle complet de chaque véhicule. */
+const LEGER = 'leger.glb';
+
+/** Adresse du modèle allégé d'un véhicule : les rivaux d'une course à plusieurs. */
+export function legerUrl(vehicle: Pick<VehicleManifest, 'id'>): string {
+  return modelUrl({ id: vehicle.id, glb: LEGER });
+}
+
+/**
+ * Manifeste de l'allégé, à passer partout où l'on passe celui du véhicule : le fichier porte déjà ses roues d'origine et
+ * son moteur à l'air libre ; ni pièces au choix, ni capot qui s'ouvre, ni stickers, ni néons.
+ */
+export function manifesteLeger(vehicle: VehicleManifest): VehicleManifest {
+  const { engine, wheels } = vehicle;
+  return {
+    ...vehicle,
+    glb: LEGER,
+    pieces: undefined,
+    livery: undefined,
+    neons: undefined,
+    ...(engine && { engine: { ...engine, pose: undefined } }),
+    ...(wheels && { wheels: { gap: wheels.gap, floor: wheels.floor } }),
+  };
+}
+
 // Modèles présents au moment du build (« <id>/<fichier> »), relevés par vite.config.ts : les GLB
 // des substituts sont produits avant le build et peuvent manquer. Absent hors build (tests).
 declare const __PMB_VEHICLE_MODELS__: readonly string[] | undefined;

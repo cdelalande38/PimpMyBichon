@@ -32,7 +32,7 @@ import { useBuilds } from '../state/builds.ts';
 import { livePilot, useDrive } from '../state/drive.ts';
 import { soundFamilyOf, useEngineSound, useEngineSoundPrefs } from '../state/engineSound.ts';
 import { useMixage, VOIES_MIXAGE } from '../state/mixage.ts';
-import { brancherSonAdversaire } from './adversaire/son.ts';
+import { brancherSonRivaux } from './adversaire/son.ts';
 import { vitesseLue } from './contrat.ts';
 import { etatInitial, pasBoite, regimeJoue, type EtatBoite } from './boite.ts';
 import { arretFinal, chargeDe, etatAffiche, lisserAccel, melangeSortie, moteurVoulu, RAMPE_RADIO, type ConditionsSon, type EtatSonSortie } from './mixage.ts';
@@ -114,8 +114,8 @@ export function brancherSonSortie(): () => void {
   // Ce que les bruitages écoutent, réécrit sur place à chaque relecture.
   const etatRoute: EtatRoute = { vitesseKmh: 0, pluie: 0, neige: 0, mouille: 0, abri: 0, nos: false };
   const instant = instantRepos();
-  // Duel : le moteur de l'adversaire, quand celui du joueur tourne (src/drive/adversaire/son.ts).
-  const sonAdversaire = brancherSonAdversaire();
+  // Duel, course à plusieurs : le moteur des adversaires proches, quand celui du joueur tourne (src/drive/adversaire/son.ts).
+  const sonAdversaire = brancherSonRivaux();
 
   const conditions = (): ConditionsSon => {
     const drive = useDrive.getState();

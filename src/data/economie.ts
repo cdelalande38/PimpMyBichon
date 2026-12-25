@@ -88,6 +88,29 @@ export const ECONOMIE_DUEL_RODEO: Readonly<BaremeDuel> = {
   prime: { bronze: 15, argent: 30, or: 50 },
 };
 
+/**
+ * La course à plusieurs (src/drive/adversaire/pelotonEnCourse.ts) : les lignes de son format ci-dessus, sans médaille ni
+ * record, puis la place, selon la difficulté. Une première victoire à six a son haut fait (src/data/hautsFaits.ts).
+ */
+export interface BaremePeloton {
+  /** Par place, la première d'abord, à six au départ. */
+  places: readonly Readonly<Record<Medaille, number>>[];
+  /** À trois au départ : la part de ces montants, et combien de places paient. */
+  aTrois: { part: number; places: number };
+}
+
+export const ECONOMIE_PELOTON: Readonly<BaremePeloton> = {
+  places: [
+    { bronze: 40, argent: 70, or: 110 },
+    { bronze: 20, argent: 40, or: 60 },
+    { bronze: 10, argent: 20, or: 30 },
+  ],
+  aTrois: { part: 0.6, places: 2 },
+};
+
+/** Motif de la ligne de place, par place payée. */
+export const MOTIFS_PELOTON = ['Premier de la course', 'Deuxième de la course', 'Troisième de la course'] as const;
+
 export const MOTIFS_DUEL = {
   victoire: 'Duel gagné',
   victoireRodeo: 'Rodéo gagné',

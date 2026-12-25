@@ -17,6 +17,7 @@ interface Props {
   start: MapStart;
   format: FormatCourse;
   meteo: MeteoCourse;
+  /** Un adversaire ou plusieurs : aucune médaille au temps à viser. */
   duel: boolean;
 }
 

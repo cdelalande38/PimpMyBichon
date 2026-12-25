@@ -9,7 +9,7 @@ import { isSheetRoute, parseHash } from '../../app/router.ts';
 import { closeSheet, closeSheetNow, openSheet, switchSheet } from '../../app/useRoute.ts';
 import type { RendezVous } from '../../data/carriere.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
-import { familleRequise } from '../../jeu/carriere.ts';
+import { vehiculePermis } from '../../jeu/carriere.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useDock } from '../../state/dock.ts';
 import { useDrive } from '../../state/drive.ts';
@@ -25,8 +25,7 @@ export function ouvrirCarriere(): void {
 
 /** Relire la sélection au clic, même si le véhicule a changé depuis le dernier rendu. */
 function changementNecessaire(rdv: RendezVous): boolean {
-  const requis = familleRequise(rdv);
-  return requis !== null && resolveVehicle(useBuilds.getState().current).kind !== requis;
+  return !vehiculePermis(rdv, resolveVehicle(useBuilds.getState().current));
 }
 
 /**
@@ -58,7 +57,7 @@ export function rentrerALaCarriere(): void {
 export function enchainerRendezVous(rdv: RendezVous, numero: number, total: number): void {
   const drive = useDrive.getState();
   if (drive.map === null) return;
-  // Une course dans la mauvaise famille ne validerait rien. Ouvrir la fiche du prochain
+  // Une course avec le mauvais véhicule ne validerait rien. Ouvrir la fiche du prochain
   // rendez-vous pour laisser le joueur choisir son modèle avant de prendre le départ.
   if (changementNecessaire(rdv)) {
     rentrerALaCarriere();

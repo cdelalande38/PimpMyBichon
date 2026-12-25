@@ -21,7 +21,7 @@ import { dollars } from '../jeu/libelles.ts';
 import { FicheRendezVous } from './FicheRendezVous.tsx';
 import './carriere.css';
 
-const ECARTS: Readonly<Record<string, string>> = { carte: 'la carte', depart: 'le départ', format: 'le format', meteo: 'la météo', moment: 'le moment', vehicule: 'le véhicule' };
+const ECARTS: Readonly<Record<string, string>> = { carte: 'la carte', depart: 'le départ', format: 'le format', meteo: 'la météo', moment: 'le moment', vehicule: 'le véhicule', partants: 'le nombre au départ ou la difficulté' };
 
 /** « le bronze », « l’argent », « l’or » */
 const VISEE: Readonly<Record<string, string>> = { bronze: 'le bronze', argent: 'l’argent', or: 'l’or' };
@@ -32,7 +32,7 @@ function secondes(s: number): string {
 }
 
 /** Titre et phrase du verdict. */
-export function texteVerdict(v: VerdictRendezVous, { temps, duel }: Pick<ResultatCourse, 'temps' | 'duel'>): { titre: string; phrase: string } {
+export function texteVerdict(v: VerdictRendezVous, { temps, duel, peloton }: Pick<ResultatCourse, 'temps' | 'duel' | 'peloton'>): { titre: string; phrase: string } {
   const n = v.saisonNumero > 1 ? `${v.numero} (saison ${v.saisonNumero})` : `${v.numero}`;
   if (v.bouclee) return { titre: 'Carrière bouclée', phrase: `Tu as terminé la saison ${v.saisonNumero}, « ${v.saison.titre} ». Une suite viendra. D’ici là, tu peux améliorer tes chronos.` };
   if (v.saisonBouclee) {
@@ -46,6 +46,7 @@ export function texteVerdict(v: VerdictRendezVous, { temps, duel }: Pick<Resulta
     case 'fini':
     case 'medaille':
     case 'devant':
+    case 'place':
       if (v.dejaReussi) return { titre: `Rendez-vous ${n} : encore réussi`, phrase: 'Déjà réussi avant : pas de nouvelle prime, mais ta meilleure marque est gardée.' };
       return { titre: `Rendez-vous ${n} réussi`, phrase: v.prime > 0 ? `${OBJECTIF_LABEL[v.rendezVous.objectif]} : c’est fait. La prime de ${dollars(v.prime)} est dans tes gains.` : `${OBJECTIF_LABEL[v.rendezVous.objectif]} : c’est fait.` };
     case 'trop-lent':
@@ -63,6 +64,11 @@ export function texteVerdict(v: VerdictRendezVous, { temps, duel }: Pick<Resulta
       };
     case 'derriere':
       return { titre: `Rendez-vous ${n} manqué`, phrase: duel ? `Il fallait finir devant : ${duel.adversaire} a passé la ligne ${v.rendezVous.format === 'rodeo' ? secondesRodeo(duel.ecart) : secondes(duel.ecart)} avant toi.` : 'Il fallait finir devant ton adversaire.' };
+    case 'trop-loin':
+      return {
+        titre: `Rendez-vous ${n} manqué`,
+        phrase: `Il fallait ${v.rendezVous.objectif === 'premier' ? 'finir premier' : 'monter sur le podium'} : tu finis ${peloton?.place ?? '?'}e sur ${peloton?.partants ?? '?'}${v.ecart === 1 ? ', à une place près' : ''}.`,
+      };
     case 'contrainte':
       return { titre: `Rendez-vous ${n} manqué`, phrase: `${v.manquees.map((c) => CONTRAINTE_LABEL[c].court).join(', ')} : ${v.manquees.map((c) => CONTRAINTE_LABEL[c].manque).join(', ')}. ${v.rendezVous.format === 'drift' ? 'Le score' : 'Le temps'} ne compte pas pour ce rendez-vous.` };
     case 'non-conforme':

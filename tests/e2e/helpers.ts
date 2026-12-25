@@ -509,7 +509,7 @@ export async function etapePrecedente(page: Page): Promise<void> {
 }
 
 /** Les modes de l'écran « Jouer » (carte `data-mode`, src/data/modes.ts) que les parcours touchent. */
-export type ModeJeu = 'course' | 'duel' | 'drift' | 'balade' | 'rodeo';
+export type ModeJeu = 'chrono' | 'course' | 'duel' | 'drift' | 'balade' | 'rodeo';
 
 /** Écran « Jouer » ouvert, à n'importe quelle étape : remonte aux modes et touche la carte du mode donné. */
 export async function choisirMode(page: Page, mode: ModeJeu): Promise<void> {
@@ -523,11 +523,11 @@ export async function choisirMode(page: Page, mode: ModeJeu): Promise<void> {
 
 /**
  * Écran « Jouer » ouvert, à n'importe quelle étape : mène aux réglages de la carte donnée par les étapes
- * (le mode `mode`, « course » par défaut, puis le lieu, le circuit du lieu s'il en a plusieurs), en touchant le
+ * (le mode `mode`, « contre la montre » par défaut, puis le lieu, le circuit du lieu s'il en a plusieurs), en touchant le
  * départ `depart` s'il est donné (la route en a plusieurs), sinon celui déjà choisi (le premier par défaut).
  * Sans dépendre de l'ordre des étapes à l'écran.
  */
-export async function allerALaCarte(page: Page, carte: CarteDuMenu, { depart, mode = 'course' }: { depart?: string | RegExp; mode?: ModeJeu } = {}): Promise<void> {
+export async function allerALaCarte(page: Page, carte: CarteDuMenu, { depart, mode = 'chrono' }: { depart?: string | RegExp; mode?: ModeJeu } = {}): Promise<void> {
   const dock = page.locator('footer.dock');
   const entree = entreeSortie(page);
   await choisirMode(page, mode);
@@ -541,17 +541,17 @@ export async function allerALaCarte(page: Page, carte: CarteDuMenu, { depart, mo
 
 /**
  * Écran « Jouer » : choisit une carte (la première du catalogue par défaut ; `index` : son rang dans
- * l'ordre du catalogue) par les étapes, dans le mode `mode` (« course » par défaut), et arrive à ses réglages :
+ * l'ordre du catalogue) par les étapes, dans le mode `mode` (« contre la montre » par défaut), et arrive à ses réglages :
  * « Jouer » est à l'écran. Le départ est celui déjà choisi, le premier par défaut (voir choisirDepart).
  */
-export async function pickMap(page: Page, index = 0, mode: ModeJeu = 'course'): Promise<void> {
+export async function pickMap(page: Page, index = 0, mode: ModeJeu = 'chrono'): Promise<void> {
   const carte = cartesDuMenu()[index];
   if (!carte) throw new Error(`pas de carte au rang ${index}`);
   await allerALaCarte(page, carte, { mode });
 }
 
 /** Écran « Jouer » : choisit la carte dont le nom (« Monaco, le circuit ») répond à `nom`, jusqu'à ses réglages. */
-export async function choisirCarte(page: Page, nom: string | RegExp, mode: ModeJeu = 'course'): Promise<void> {
+export async function choisirCarte(page: Page, nom: string | RegExp, mode: ModeJeu = 'chrono'): Promise<void> {
   const carte = cartesDuMenu().find((item) => (typeof nom === 'string' ? item.name.includes(nom) : nom.test(item.name)));
   if (!carte) throw new Error(`pas de carte nommée ${String(nom)}`);
   await allerALaCarte(page, carte, { mode });

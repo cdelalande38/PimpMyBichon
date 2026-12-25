@@ -22,17 +22,17 @@
 
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Group, Vector3, type MeshStandardMaterial, type Scene, type WebGLRenderer } from 'three';
+import { BufferAttribute, Group, Vector3, type MeshStandardMaterial, type Scene, type WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { BASIS_TRANSCODER_DIR } from '../../data/bench.ts';
-import { modelUrl } from '../../data/vehicles.ts';
+import { manifesteLeger, modelUrl } from '../../data/vehicles.ts';
 import type { Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { NOS_RENDU, NOS_SEUIL } from '../../data/nos.ts';
 import { ATMOSPHERE_LAYER } from '../../render/layers.ts';
 import { shadowSize, VehicleShadowRig } from '../../render/vehicleShadow.ts';
 import { PILOTE_ADVERSAIRE } from '../../data/adversaires.ts';
-import { measureSeating, mountDriver, seatDriver, unmountDriver, useDriverRig } from '../../scene/vehicle/conducteur.ts';
+import { measureSeating, mountDriver, seatDriver, unmountDriver, useDriverRig, type DriverRig } from '../../scene/vehicle/conducteur.ts';
 import { compileHidden } from '../../scene/vehicle/flammes.ts';
 import { useMoteurPose } from '../../scene/vehicle/moteur.ts';
 import { disposePrepared, paintZones, useVehicleWheels, type Prepared } from '../../scene/vehicle/VehicleModel.tsx';
@@ -81,9 +81,9 @@ export function poserAdversaire(rig: DriveRig, duel: DuelEnCourse, pose: RailPos
   const tx = pose.tangent[0];
   const tz = pose.tangent[2];
   const hl = Math.hypot(tx, tz) || 1;
-  const assise = asseoir(rig.assise, rig.wheels, pose, duel.offset, motion.yaw ?? 0, motion.roll, motion.dive, dt);
+  const assise = asseoir(rig.assise, rig.wheels, pose, duel.offset, (motion.yaw ?? 0) + duel.cap, motion.roll, motion.dive, dt);
   rig.group.position.set(pose.position[0] + (tz / hl) * duel.offset, pose.position[1] + assise.y, pose.position[2] - (tx / hl) * duel.offset);
-  rig.group.rotation.set(assise.roulis, pose.heading + (motion.yaw ?? 0), assise.tangage);
+  rig.group.rotation.set(assise.roulis, pose.heading + (motion.yaw ?? 0) + duel.cap, assise.tangage);
   rig.body.rotation.set(motion.roll, 0, motion.dive);
   const vitesse = duel.pilote.vitesse;
   rollWheels(rig, vitesse * dt, wheelSteer(motion.steer ?? 0, vitesse, duel.vehicule.kind));
@@ -93,8 +93,32 @@ export function poserAdversaire(rig: DriveRig, duel: DuelEnCourse, pose: RailPos
   rig.group.updateMatrixWorld();
 }
 
+/** Part des triangles du pilote gardée chez un rival de la course à plusieurs : ils sont cinq. */
+const PILOTE_LEGER = 0.28;
+
+/** Simplifie sur place le pilote d'un rival (meshoptimizer, livré avec three) ; en échec, il garde ses triangles. */
+async function allegerPilote(rig: DriverRig): Promise<void> {
+  // @ts-expect-error -- module livré avec three, sans types
+  const { MeshoptSimplifier } = (await import('three/examples/jsm/libs/meshopt_simplifier.module.js')) as { MeshoptSimplifier: Simplificateur };
+  await MeshoptSimplifier.ready;
+  for (const mesh of rig.meshes) {
+    const { geometry } = mesh;
+    // Boucles et rivets : un appel de dessin pour rien, de dos et à cette distance.
+    if (mesh.name === 'conducteur_metal') mesh.visible = false;
+    const index = geometry.getIndex();
+    if (!index || geometry.userData.allege) continue;
+    geometry.userData.allege = true;
+    const [allege] = MeshoptSimplifier.simplify(Uint32Array.from(index.array), geometry.getAttribute('position').array as Float32Array, 3, 3 * Math.round((index.count * PILOTE_LEGER) / 3), 0.05, ['Prune']);
+    geometry.setIndex(new BufferAttribute(Uint16Array.from(allege), 1));
+  }
+}
+interface Simplificateur {
+  ready: Promise<void>;
+  simplify(index: Uint32Array, positions: Float32Array, pas: number, cible: number, erreur: number, options: string[]): [Uint32Array, number];
+}
+
 /** Le pilote de l'adversaire (voir l'en-tête), assis dès que son véhicule est mesuré ; `tenue` : sa couleur. */
-function usePiloteAdversaire(prepared: Prepared, vehicle: VehicleManifest, tenue: string): void {
+function usePiloteAdversaire(prepared: Prepared, vehicle: VehicleManifest, tenue: string, leger: boolean): void {
   const rig = useDriverRig(vehicle, true);
   const essais = useRef(0);
   useLayoutEffect(() => {
@@ -102,8 +126,9 @@ function usePiloteAdversaire(prepared: Prepared, vehicle: VehicleManifest, tenue
     essais.current = 0;
     const passe = rig.meshes.find((m) => m.name === `conducteur_${PILOTE_ADVERSAIRE.passe}`);
     if (passe) (passe.material as MeshStandardMaterial).color.set(tenue);
+    if (leger) allegerPilote(rig).catch(() => undefined);
     return () => unmountDriver(rig);
-  }, [rig, prepared, tenue]);
+  }, [rig, prepared, tenue, leger]);
   useFrame(() => {
     // Assis (ou renoncé après six essais espacés) : plus rien à faire.
     if (!rig || rig.root.parent || essais.current > 60) return;
@@ -144,15 +169,17 @@ interface Props {
   rig: DriveRig;
   bodyEnv: number;
   onModel: (model: ModeleAdversaire | null) => void;
+  /** Le modèle allégé (tools/vehicles/leger.mjs), pour une course à plusieurs ; sinon le complet. */
+  leger?: boolean;
 }
 
 /** Le véhicule de l'adversaire, posé dans `rig.body`. À monter sous Suspense et un garde-fou (SceneBoundary). */
-export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
+export function DriveAdversaire({ duel, rig, bodyEnv, onModel, leger = false }: Props) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene) as Scene;
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
-  const vehicle = duel.vehicule;
+  const vehicle = useMemo(() => (leger ? manifesteLeger(duel.vehicule) : duel.vehicule), [leger, duel.vehicule]);
   const gltf = useLoader(AdversaireGLTFLoader, modelUrl(vehicle), (loader) => {
     loader.setKTX2Loader(ktx2Loader(gl));
   });
@@ -175,7 +202,7 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel }: Props) {
   );
   useLiberationModele(gltf.scene, AdversaireGLTFLoader, modelUrl(vehicle));
   const peintures = useMemo(() => peinturesAdversaire(vehicle, duel.adversaire.couleur), [vehicle, duel.adversaire.couleur]);
-  usePiloteAdversaire(drive.prepared, vehicle, duel.adversaire.couleur);
+  usePiloteAdversaire(drive.prepared, vehicle, duel.adversaire.couleur, leger);
   useLayoutEffect(() => paintZones(drive.prepared.zones, peintures, bodyEnv), [drive, peintures, bodyEnv]);
   const { stamp, spins } = useVehicleWheels(drive.prepared, vehicle, invalidate, { merge: false, origine: true });
   const moteur = useMoteurPose(drive.prepared.wheels.body, vehicle, vehicle.engine?.pose?.apparent === true, bodyEnv, invalidate, true);

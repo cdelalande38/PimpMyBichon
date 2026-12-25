@@ -26,6 +26,8 @@ export const CHAMPS = [
   'course.record',
   /** Rodéo : 1 si le départ et tous les passages étaient parfaits, sans faux départ ; 0 sinon. */
   'course.sansFaute',
+  /** Course à six gagnée : rang du palier de gains du niveau couru (1 bronze : Facile, 2 argent : Normal, 3 or : Difficile) ; 0 sinon. */
+  'course.victoireASix',
   // Les cumuls.
   'cumul.courses',
   'cumul.coursesTrois',
@@ -119,6 +121,10 @@ export const HAUTS_FAITS: readonly HautFaitDef[] = [
   { id: 'rodeo-argent', label: 'Ça part fort', description: 'Gagne un rodéo en Normal.', recompense: { articles: ['sticker-sponsor-patin-fumant'] }, quand: [egal('rodeo.niveau', 2)] },
   { id: 'rodeo-or', label: 'Personne devant', description: 'Gagne un rodéo en Difficile.', recompense: { articles: ['sticker-bande-diagonales'] }, quand: [egal('rodeo.niveau', 3)] },
   { id: 'rodeo-parfait', label: 'Tout dans le vert', description: 'Finis un rodéo avec un départ et des passages tous parfaits.', recompense: { articles: ['sticker-eclair-zigzag-long'] }, quand: [egal('course.sansFaute', 1)] },
+  // La course à plusieurs : la première victoire à six, à chaque difficulté.
+  { id: 'peloton-bronze', label: 'Seul devant', description: 'Gagne une course à six en Facile.', recompense: { dollars: 40 }, quand: [egal('course.victoireASix', 1)] },
+  { id: 'peloton-argent', label: 'Patron du peloton', description: 'Gagne une course à six en Normal.', recompense: { dollars: 80 }, quand: [egal('course.victoireASix', 2)] },
+  { id: 'peloton-or', label: 'Cinq derrière toi', description: 'Gagne une course à six en Difficile.', recompense: { dollars: 150 }, quand: [egal('course.victoireASix', 3)] },
   { id: 'carriere-bouclee', label: 'L’échauffement terminé', description: 'Réussis tous les rendez-vous de la première saison.', recompense: { dollars: 100, articles: ['sticker-drapeaux-croises'] }, quand: [egal('carriere.bouclee', 1)] },
   // Les saisons (vague V) : accordés par la carrière, d'après la saison qui les déclare (public/assets/carriere/carriere.json,
   // `hautFait`, `hautFaitOr`). Des stickers plutôt que des dollars (le total des dollars des hauts faits est plafonné).
@@ -130,4 +136,6 @@ export const HAUTS_FAITS: readonly HautFaitDef[] = [
   { id: 'saison-4-en-or', label: 'Carré d’or', description: 'Décroche l’or sur les douze épreuves de la quatrième saison.', recompense: { articles: ['sticker-cartes-enseignes'] }, quand: [egal('carriere.bouclee', 1)] },
   { id: 'saison-5-bouclee', label: 'Dolce vita et grand large', description: 'Boucle la cinquième saison de la carrière.', recompense: { articles: ['sticker-damier-onde'] }, quand: [egal('carriere.bouclee', 1)] },
   { id: 'saison-5-en-or', label: 'Le volant d’or', description: 'Décroche l’or sur les douze épreuves de la cinquième saison.', recompense: { articles: ['sticker-volant'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'saison-6-bouclee', label: 'La bande au complet', description: 'Boucle la sixième saison de la carrière.', recompense: { articles: ['sticker-aile-chauve-souris'] }, quand: [egal('carriere.bouclee', 1)] },
+  { id: 'saison-6-en-or', label: 'Nuit blanche, nuit d’or', description: 'Décroche l’or sur les douze épreuves de la sixième saison.', recompense: { articles: ['sticker-tete-de-mort-pistons'] }, quand: [egal('carriere.bouclee', 1)] },
 ];

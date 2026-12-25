@@ -41,8 +41,8 @@ import { MEDAILLES_RODEO } from './rodeo.ts';
 
 export const FORMATS: readonly FormatSpec[] = [
   { id: 'balade', label: 'Balade', tours: null, boucleSeulement: false },
-  { id: 'tour1', label: 'Course 1 tour', tours: 1, boucleSeulement: false },
-  { id: 'tours3', label: 'Course 3 tours', tours: 3, boucleSeulement: true },
+  { id: 'tour1', label: 'Contre la montre, 1 tour', tours: 1, boucleSeulement: false },
+  { id: 'tours3', label: 'Contre la montre, 3 tours', tours: 3, boucleSeulement: true },
   { id: 'drift', label: 'Drift', tours: 1, boucleSeulement: false },
   { id: 'rodeo', label: 'Rodéo', tours: 1, boucleSeulement: false },
 ];

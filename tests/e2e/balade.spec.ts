@@ -34,7 +34,7 @@ async function partir(page: Page, nomFormat: string): Promise<void> {
   await waitForScene(page);
   await openEntry(page, ENTREE_SORTIE);
   // Le format est le mode choisi sur l'écran « Jouer » (vague X) : la balade, ou la course d'un tour.
-  await pickMap(page, 0, nomFormat === 'Balade' ? 'balade' : 'course');
+  await pickMap(page, 0, nomFormat === 'Balade' ? 'balade' : 'chrono');
   await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toContainText(nomFormat);
   await auSec(page);
   await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
@@ -47,7 +47,7 @@ test.describe('la course devient une balade quand le pilote automatique prend le
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await partir(page, 'Course 1 tour');
+    await partir(page, 'Contre la montre, 1 tour');
     await commencerCourse(page, { parti: true });
     const chrono = page.locator('.drive-chrono');
     await expect(chrono).toHaveAttribute('data-tour', 'Tour 1/1', { timeout: DELAI_ROUTE });

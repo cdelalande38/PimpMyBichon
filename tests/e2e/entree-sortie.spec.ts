@@ -138,8 +138,8 @@ test.describe('écran Jouer', () => {
     // 1. Les modes, seuls : une carte chacun, pas de « Continuer » sur une sauvegarde neuve.
     await expect(entree).toHaveAttribute('data-etape', 'mode');
     await expect(ici(page)).toHaveText('Jouer');
-    await expect(dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode]')).toHaveCount(6);
-    for (const id of ['carriere', 'course', 'duel', 'drift', 'rodeo', 'balade']) await expect(mode(page, id)).toBeVisible();
+    await expect(dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode]')).toHaveCount(7);
+    for (const id of ['carriere', 'course', 'chrono', 'duel', 'drift', 'rodeo', 'balade']) await expect(mode(page, id)).toBeVisible();
     await expect(mode(page, 'continuer')).toHaveCount(0);
     await expect(dock(page).getByRole('group', { name: 'Lieu' })).toHaveCount(0);
     await expect(sortir(page)).toHaveCount(0);
@@ -156,13 +156,13 @@ test.describe('écran Jouer', () => {
     await expect(entree).toHaveAttribute('data-etape', 'mode');
 
     // 2. Le lieu : les lieux seulement.
-    await mode(page, 'course').tap();
+    await mode(page, 'chrono').tap();
     await expect(entree).toHaveAttribute('data-etape', 'zone');
     await expect(ici(page)).toHaveText('Choisis ton lieu');
     await expect(dock(page).getByRole('group', { name: 'Mode' })).toHaveCount(0);
     const lieuxDuMenu = dock(page).getByRole('group', { name: 'Lieu' });
     await expect(lieuxDuMenu.getByRole('button')).toHaveCount(new Set(cartesDuMenu().map((carte) => carte.zone)).size);
-    await expect(entree.locator('.entree-rappel')).toContainText('Course');
+    await expect(entree.locator('.entree-rappel')).toContainText('Contre la montre');
     await lieuxEntiers(page, 'portrait');
     await expect.poll(() => page.locator('.stage').evaluate((el) => Number(el.getAttribute('data-decalage')))).toBeGreaterThan(0);
     await commandesA48(page, 'lieu');
@@ -204,7 +204,7 @@ test.describe('écran Jouer', () => {
     await expect(entree.locator('.entree-rappel')).toContainText(`${multi.lieu} › ${multi.circuit} › ${nomDepart}`);
     const formats = dock(page).getByRole('group', { name: 'Format' });
     await expect(formats.getByRole('button')).toHaveCount(2);
-    await expect(formats.getByRole('button', { name: /^Course 1 tour/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(formats.getByRole('button', { name: /^1 tour/ })).toHaveAttribute('aria-pressed', 'true');
     // Moment et météo : une ligne (« Nuit · Pluie »), qui s'ouvre d'un appui.
     const resume = entree.locator('.entree-ciel-resume');
     await expect(resume).toContainText(/(Nuit|Jour) · (Sec|Pluie|Neige)/);
@@ -215,7 +215,7 @@ test.describe('écran Jouer', () => {
     await expect(dock(page).getByRole('group', { name: 'Météo' })).toBeHidden();
     await expect(dock(page).locator(`.drive-credits[data-credits="${multi.id}"]`)).toContainText('Licence');
     // « Jouer » redit le mode et ce qu'il rapporte.
-    await expect(sortir(page)).toContainText('Course 1 tour');
+    await expect(sortir(page)).toContainText('Contre la montre, 1 tour');
     await expect(sortir(page)).toContainText('dollars');
     await sortirEntier(page, 'portrait');
     await commandesA48(page, 'réglages');
@@ -313,7 +313,7 @@ test.describe('écran Jouer', () => {
     let appuis = 0;
     await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
     appuis += 1;
-    await mode(page, 'course').tap();
+    await mode(page, 'chrono').tap();
     appuis += 1;
     await dock(page).getByRole('group', { name: 'Lieu' }).locator(`[data-zone="${carte.zone}"]`).tap();
     appuis += 1;
@@ -479,7 +479,7 @@ test.describe('écran Jouer', () => {
         await expect(entree).toHaveAttribute('data-etape', 'mode');
         await commandesA48(page, `${nom} modes`);
         if (vue.width === 844) await shot(page, `${nom}-1-modes`);
-        await mode(page, 'course').tap();
+        await mode(page, 'chrono').tap();
         await expect(entree).toHaveAttribute('data-etape', 'zone');
         await commandesA48(page, `${nom} lieu`);
         await lieuxEntiers(page, nom);
@@ -498,7 +498,7 @@ test.describe('écran Jouer', () => {
           await setTextSize(page, size);
           await expect(entree).toHaveAttribute('data-etape', 'reglages');
           await sortirEntier(page, `${nom} texte ${size}`);
-          await expect(sortir(page)).toContainText('Course 1 tour');
+          await expect(sortir(page)).toContainText('Contre la montre, 1 tour');
           if (size === 'Très grand') await shot(page, `${nom}-5-reglages-tres-grand`);
         }
       });

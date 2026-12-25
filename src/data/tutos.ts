@@ -14,13 +14,13 @@ import type { EntryId } from './dockMenu.ts';
  * - `panneau:<nom>` : un panneau bas ouvert par l'adresse (src/app/router.ts) ;
  * - `photo` : le mode photo ; `vue:interieur` : la vue intérieure (src/state/view.ts) ;
  * - `sortie` : l'écran de la sortie de nuit, sur la route (§ 5.5) ; `sortie:rodeo` : le même en mode Rodéo ;
- * - `jouer:<étape>` : dans « Jouer », la carrière (fiche du rendez-vous), les réglages d'un duel ou d'un drift.
+ * - `jouer:<étape>` : dans « Jouer », la carrière (fiche du rendez-vous), les réglages d'une course, d'un duel ou d'un drift.
  */
 export type EcranKey =
   | 'accueil'
   | 'photo'
   | 'sortie'
-  | `jouer:${'carriere' | 'duel' | 'drift'}`
+  | `jouer:${'carriere' | 'course' | 'duel' | 'drift'}`
   | 'sortie:rodeo'
   | 'vue:interieur'
   | `entree:${EntryId}`
@@ -289,11 +289,11 @@ export const TUTOS: readonly Tuto[] = [
     id: 'sortie-menu',
     ecrans: ['entree:sortie'],
     titre: 'Jouer',
-    but: 'Ici, tu choisis comment rouler : une course, un duel, un rodéo, du drift, une balade, la carrière, sur une vraie route.',
+    but: 'Ici, tu choisis comment rouler : course, contre la montre, duel, rodéo, drift, balade ou carrière, sur une vraie route.',
     etapes: [
       { texte: 'Une carte par mode. « Carrière » : des épreuves par saisons, avec des primes. « Continuer » reprend là où tu t’es arrêté.', cible: 'footer.dock [aria-label="Mode"][role="group"]' },
       { texte: 'Les autres modes : le lieu, puis le circuit. « Retour » ou Échap remonte d’une étape.', cible: 'footer.dock .dock-back' },
-      { texte: 'Dernière étape : le départ, le format, et le moment et la météo d’une touche. La balade ne rapporte rien ; la course, oui.' },
+      { texte: 'Dernière étape : le départ, 1 ou 3 tours sur un circuit, et le moment et la météo d’une touche. La balade ne rapporte rien ; le reste, oui.' },
       { texte: '« Drift » : braque à l’entrée du virage et tiens DRIFT, ça glisse et ça marque. « Duel » : un adversaire part avec toi aux feux.', cible: 'footer.dock [data-mode="drift"]' },
       { texte: 'Touche « Jouer » : tu pars droit sur la grille, feux au rouge. En balade, la route défile d’abord : touche l’écran pour commencer.' },
     ],
@@ -308,6 +308,18 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Remplis l’objectif pour passer au suivant : finir, décrocher la médaille ou passer la ligne devant ton rival. La prime tombe une seule fois.', cible: '.carriere-fiche-enjeu' },
       { texte: '« À préparer » te souffle quoi régler au garage. Une contrainte ratée, comme toucher le bord, s’affiche tout de suite.', cible: '.carriere-fiche-conseil' },
       { texte: 'Le gros bouton du bas t’envoie sur la grille. « Les saisons » : revois une épreuve et rejoue-la pour faire mieux.', cible: '.carriere-go, .carriere-saisons-bouton' },
+    ],
+  },
+  {
+    id: 'course',
+    ecrans: ['jouer:course'],
+    titre: 'La course',
+    but: 'Trois ou six au départ, une seule ligne d’arrivée : la place compte, pas le chrono.',
+    etapes: [
+      { texte: 'Trois ou six au départ, toi compris. Tu pars au milieu de la grille : il y a du monde à doubler.', cible: '.peloton-partants' },
+      { texte: 'Tes rivaux ont un moteur à la mesure du tien, d’origine. En Difficile, prépare ton véhicule ou garde du NOS pour gagner.', cible: '.duel-niveaux' },
+      { texte: 'Pour doubler, passe du côté libre : pousser devant toi te ralentit. Ta place et l’écart s’affichent sous le chrono.' },
+      { texte: 'Finir bien placé rapporte des dollars. « Revanche » relance les mêmes rivaux ; revenir au menu en tire d’autres.', cible: 'footer.dock .drive-go' },
     ],
   },
   {
@@ -340,7 +352,7 @@ export const TUTOS: readonly Tuto[] = [
     titre: 'Sur la route',
     but: 'Ici, tu conduis. En balade, un aperçu d’abord : ton véhicule roule tout seul, puis tu prends le volant quand tu veux.',
     etapes: [
-      { texte: 'Course, duel, drift : tu pars aux feux. En balade, touche la route pour commencer : retour sur la ligne, puis les feux.', cible: '.drive-invite' },
+      { texte: 'Course, contre la montre, duel, drift : tu pars aux feux. En balade, touche la route pour commencer : retour sur la ligne, puis les feux.', cible: '.drive-invite' },
       { texte: 'En portrait, monte le pouce pour accélérer et baisse-le pour freiner. En paysage, dirige à gauche. Garde le frein à l’arrêt pour reculer.', cible: '.drive-mid' },
       { texte: 'Au vert, chrono ! Cadran orange : passe la vitesse. « NOS » pousse. En drift, braque à l’entrée du virage et tiens DRIFT jusqu’à la sortie.' },
       { texte: 'C’est toi qui tournes le volant. Trop dur ? La petite icône du coin range « Conduite assistée », la météo, le son et « Rentrer au garage ».', cible: '.drive-reglages-btn' },

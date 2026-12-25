@@ -37,6 +37,9 @@ interface Rdv {
   objectif: string;
   prime: number;
   contraintes?: string[];
+  partants?: number;
+  vehicule?: string;
+  rivaux?: string[];
 }
 
 // Vague V : la carrière est une liste de saisons ; ces parcours éprouvent la première (ses numéros, son total).
@@ -171,7 +174,7 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
     await expect(fiche.locator('.carriere-fiche-depart')).not.toHaveText(/…|indisponible/);
     await expect(fiche).toContainText(premier.meteo === 'sec' ? 'Au sec' : premier.meteo === 'pluie' ? 'Sous la pluie' : 'Sous la neige');
     await expect(fiche).toContainText(premier.moment === 'jour' ? 'De jour' : 'De nuit');
-    await expect(fiche).toContainText(premier.format === 'tour1' ? 'Course 1 tour' : 'Course 3 tours');
+    await expect(fiche).toContainText(premier.format === 'tour1' ? 'Contre la montre, 1 tour' : 'Contre la montre, 3 tours');
     await expect(fiche).toContainText(premier.objectif === 'finir' ? 'Finir la course' : 'Le bronze au moins');
     await expect(fiche).toContainText(`${premier.prime} $`);
     await expect(fiche.locator('.carriere-fiche-conseil')).not.toBeEmpty();
@@ -445,6 +448,39 @@ test.describe('carrière : les saisons', () => {
     await expect(page.locator('.drive-rendez-vous')).toContainText(cible);
     await expect(page.locator('.drive-rendez-vous')).toContainText('à moto');
     await expect(stage(page)).toHaveAttribute('data-meteo', rdv.meteo);
+  });
+
+  test('une course à véhicule imposé ne propose que lui, et sa grille porte le rival nommé en tête', async ({ page }) => {
+    test.setTimeout(300_000);
+    const liste = SAISONS.flatMap((saison) => saison.rendezVous);
+    const index = liste.findIndex((r) => r.vehicule && r.rivaux && r.partants);
+    const rdv = liste[index];
+    if (!rdv?.vehicule || !rdv.rivaux) throw new Error('Course à véhicule imposé absente');
+    const { adversaires } = JSON.parse(readFileSync(resolve('public/assets/adversaires/adversaires.json'), 'utf8')) as { adversaires: { id: string; nom: string }[] };
+    await openApp(page);
+    await waitForScene(page);
+    const resultats = Object.fromEntries(liste.slice(0, index).map((r) => [r.id, { reussi: true, essais: 1, meilleurTemps: 120, medaille: 'argent' }]));
+    await poserJeu(page, { solde: 900, articles: {}, hautsFaits: {}, cumuls: {}, carriere: { resultats } });
+    await (await carteCarriere(page)).tap();
+    const panneau = menuCarriere(page);
+    const choix = panneau.getByRole('group', { name: /^Prends .+ pour cette épreuve/ });
+    await expect(choix.getByRole('button')).toHaveCount(1);
+    await expect(panneau.locator('[data-contrainte="vehicule"]')).toHaveText(/^Avec l/);
+    await photo(page, 'vehicule-impose');
+    await choix.locator(`[data-vehicle="${rdv.vehicule}"]`).tap();
+    await expect(choix).toHaveCount(0);
+    await photo(page, 'vehicule-pris');
+    await panneau.getByRole('button', { name: 'Jouer', exact: true }).tap();
+    await attendreRoute(page);
+    const grille = page.locator('.peloton-grille li');
+    await expect(grille).toHaveCount(rdv.partants ?? 0);
+    await expect(grille.first()).toContainText(adversaires.find((a) => a.id === rdv.rivaux?.[0])?.nom ?? 'rival absent');
+    await photo(page, 'grille-imposee');
+    await page.setViewportSize(PAYSAGE);
+    // Couché, la liste reste dans le haut de l'écran : le pouce gauche a tout le bas.
+    const box = await page.locator('.peloton-grille').boundingBox();
+    expect((box?.y ?? 390) + (box?.height ?? 0)).toBeLessThan(PAYSAGE.height / 2);
+    await photo(page, 'grille-imposee-paysage');
   });
 
   test('saison 1 bouclée : la saison 2 s’ouvre, sa fiche dit l’objectif et la contrainte, la saison 1 se revoit, la sortie impose tout', async ({ page }) => {

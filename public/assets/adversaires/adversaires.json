@@ -88,6 +88,22 @@
   "pilote": {
     "passe": "tissu"
   },
+  "course": {
+    "ecart": 0.055,
+    "irregularite": 0.02,
+    "niveaux": {
+      "3": {
+        "facile": { "allure": 0.84, "freinage": 0.6, "audace": 0.7 },
+        "normal": { "allure": 0.92, "freinage": 0.68, "audace": 1.05 },
+        "difficile": { "allure": 0.98, "freinage": 0.74, "audace": 1.1 }
+      },
+      "6": {
+        "facile": { "allure": 0.8, "freinage": 0.55, "audace": 0.5 },
+        "normal": { "allure": 0.86, "freinage": 0.58, "audace": 0.85 },
+        "difficile": { "allure": 0.93, "freinage": 0.66, "audace": 0.95 }
+      }
+    }
+  },
   "son": {
     "niveau": 1,
     "proche": 6,

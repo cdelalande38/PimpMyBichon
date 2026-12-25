@@ -1,6 +1,7 @@
 // Dernière étape de l'écran « Jouer » : le rappel des choix (mode, lieu › circuit › départ) et « Changer »,
-// puis, selon le mode, ce qui sert à ce mode et rien de plus : le format (la course : 1 ou 3 tours ; 3 tours
-// dit sur la case pourquoi il est grisé sur une route ouverte ou un départ qui a sa propre arrivée), l'adversaire et la difficulté (le duel), le
+// puis, selon le mode, ce qui sert à ce mode et rien de plus : 1 ou 3 tours (la course et le contre la montre ; 3 tours
+// dit sur la case pourquoi il est grisé sur une route ouverte ou un départ qui a sa propre arrivée), l'adversaire et la difficulté (le duel), le nombre
+// au départ et la difficulté (la course), le
 // départ (quand la route en a plusieurs), « Nuit · Pluie » (le moment et la météo, repliés, un appui les
 // ouvre) et les crédits des données de la carte (obligation de licence, repliés). « Jouer » n'est jamais dans
 // ce qui défile : il est sous le corps de l'étape, entier, sur toute la largeur du menu, sous le pouce, et
@@ -28,6 +29,7 @@ import { PlanDepart } from './PlanDepart.tsx';
 import { useDeparts } from './useDeparts.ts';
 import { useDuel } from '../../../drive/adversaire/choix.ts';
 import { ChoixAdversaire, reditDuel, reditRodeo, useDuelChoisi } from '../Duel.tsx';
+import { ChoixPeloton, usePelotonChoisi, useReditPeloton } from '../Peloton.tsx';
 
 /** Phrase de la case « 3 tours » grisée : la raison est sur la case, pas en petit plus bas. */
 const RAISON_SANS_BOUCLE = 'Sur un circuit fermé seulement';
@@ -66,7 +68,8 @@ export function EtapeReglages() {
   const duel = useDuelChoisi();
   useDuel((state) => state.adversaire);
   useDuel((state) => state.niveau);
-  const mode = modeDe(couru, duel);
+  const mode = modeDe(couru, duel, usePelotonChoisi());
+  const reditPeloton = useReditPeloton(couru);
   const nomMode = MODES_JEU.find((item) => item.id === mode)?.label ?? '';
   const libelle = starts?.status === 'erreur' ? LIBELLE_DEBUT : start?.label;
 
@@ -77,9 +80,9 @@ export function EtapeReglages() {
     chooseStart(start?.id ?? null);
     openSheet({ name: 'sortie' });
   };
-  // « Jouer » redit le mode et ce qu'il rapporte : « Course 1 tour : chrono, dollars et hauts faits ».
+  // « Jouer » redit le mode et ce qu'il rapporte : « Contre la montre, 1 tour : chrono, dollars et hauts faits ».
   const aide = AIDES_FORMAT[couru];
-  const redit = (rodeo && start ? reditRodeo(map.id, start, weather) : duel ? reditDuel() : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
+  const redit = (rodeo && start ? reditRodeo(map.id, start, weather) : duel ? reditDuel() : mode === 'course' ? reditPeloton : null) ?? `${formatSpec(couru).label} : ${aide.charAt(0).toLowerCase()}${aide.slice(1)}`;
   const departs = starts?.status === 'pret' && starts.list.length > 1 ? starts.list : [];
   const choix = [...glisse, ...departs.filter((d) => !glisse.includes(d))];
   // Tant que la route se lit, les choix attendent : ils arrivent ensemble, rien ne bouge sous le doigt.
@@ -98,19 +101,20 @@ export function EtapeReglages() {
             Changer
           </button>
         </div>
-        {starts?.route && start && <PlanDepart route={starts.route} start={start} format={couru} meteo={weather} duel={duel} />}
+        {starts?.route && start && <PlanDepart route={starts.route} start={start} format={couru} meteo={weather} duel={duel || mode === 'course'} />}
         {attente && (
           <div className="plan-depart plan-attente" role="status">
             Le circuit arrive…
           </div>
         )}
-        {mode === 'course' && (
+        {mode === 'course' && <ChoixPeloton />}
+        {(mode === 'course' || mode === 'chrono') && (
           <div ref={formatRow} className="chips drive-formats" role="group" aria-label="Format" data-boucle={boucle ? 'oui' : 'non'}>
             {FORMATS.filter((item) => item.tours !== null && item.id !== 'drift' && item.id !== 'rodeo').map((item) => {
               const possible = formatPossible(item.id, boucle);
               return (
                 <button key={item.id} type="button" className="chip" data-format={item.id} aria-pressed={item.id === couru} disabled={!possible} onClick={() => setFormat(item.id)}>
-                  <b>{item.label}</b>
+                  <b>{item.tours === 1 ? '1 tour' : `${item.tours} tours`}</b>
                   {!possible && <small>{starts?.loop ? RAISON_ARRIVEE_PROPRE : RAISON_SANS_BOUCLE}</small>}
                 </button>
               );
@@ -168,7 +172,7 @@ export function EtapeReglages() {
           </details>
         </div>
       </div>
-      <button type="button" className="btn cta drive-go" aria-label="Jouer" aria-describedby="sortie-go-format" data-format={duel ? 'duel' : couru} onClick={go}>
+      <button type="button" className="btn cta drive-go" aria-label="Jouer" aria-describedby="sortie-go-format" data-format={duel ? 'duel' : couru} data-mode={mode} onClick={go}>
         <span>Jouer</span>
         <small id="sortie-go-format" className="drive-go-format">
           {redit}

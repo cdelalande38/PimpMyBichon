@@ -20,19 +20,32 @@
 //
 // Saison 3 : un rendez-vous peut aussi se courir au drift (la médaille se prend au score, src/data/drift.ts),
 // ou contre un adversaire (`objectif: "devant"` et sa difficulté, `niveau`) : en duel, sur un tour, ou en
-// rodéo, sur une ligne droite de la carte (src/data/rodeo.ts). L'adversaire est toujours celui à la mesure du
-// véhicule du joueur : aucun nom dans les données.
+// rodéo, sur une ligne droite de la carte (src/data/rodeo.ts). L'adversaire est celui à la mesure du véhicule du
+// joueur, sauf si `rivaux` le nomme.
+//
+// Course à plusieurs : `partants` (3 ou 6, joueur compris), `niveau`, et l'objectif « podium » (`placesPodium`) ou
+// « premier ». Le plateau se tire à chaque course, comme au menu.
+//
+// Saison 6 (25 décembre 2026 : « Tenir compte de tout ces nouveaux véhicules, modes et cartes ») : un rendez-vous peut
+// imposer un véhicule du catalogue (`vehicule`) et nommer ses adversaires (`rivaux`), pour que la course colle à l'histoire.
 
 import type { MeteoCourse, MomentCourse } from '../jeu/contrat.ts';
-import { NIVEAUX_DUEL, type NiveauDuel } from './adversaires.ts';
+import { ADVERSAIRES, NIVEAUX_DUEL, PARTANTS, type Adversaire, type NiveauDuel, type Partants } from './adversaires.ts';
 import { formatSpec, REFERENCES, type FichierCourses } from './courses.ts';
 import { REFERENCES_DRIFT, type FichierDrift } from './drift.ts';
 import { MAPS } from './maps.ts';
 import type { MapManifest } from './mapTypes.ts';
 import { departsRodeo } from './rodeo.ts';
+import type { VehicleManifest } from './vehicleTypes.ts';
+import { VEHICLES } from './vehicles.ts';
 
-/** Ce qu'il faut pour passer au rendez-vous suivant : finir la course, finir avec cette médaille au moins, ou finir devant l'adversaire. */
-export type ObjectifRendezVous = 'finir' | 'bronze' | 'argent' | 'or' | 'devant';
+/** Ce qu'il faut pour passer au rendez-vous suivant : finir la course, finir avec cette médaille au moins, finir devant l'adversaire, ou, dans une course à plusieurs, monter sur le podium ou gagner. */
+export type ObjectifRendezVous = 'finir' | 'bronze' | 'argent' | 'or' | 'devant' | 'podium' | 'premier';
+
+/** Les places qui valent le podium : trois à six au départ, deux à trois. */
+export const placesPodium = (partants: number): number => (partants >= 6 ? 3 : 2);
+/** La dernière place qui remplit l'objectif d'une course à plusieurs ; 0 : pas une affaire de place. */
+export const placeVisee = (rdv: Pick<RendezVous, 'objectif' | 'partants'>): number => (rdv.objectif === 'premier' ? 1 : rdv.objectif === 'podium' ? placesPodium(rdv.partants ?? 6) : 0);
 
 /**
  * Contraintes d'un rendez-vous, vérifiées à l'arrivée sur ce que la course a mesuré (src/jeu/contrat.ts,
@@ -55,8 +68,14 @@ export interface RendezVous {
   meteo: MeteoCourse;
   moment: MomentCourse;
   objectif: ObjectifRendezVous;
-  /** Objectif « devant » : la difficulté de l'adversaire (`NiveauDuel.id`) ; absent sinon. */
+  /** Objectif « devant » ou course à plusieurs : la difficulté des adversaires (`NiveauDuel.id`) ; absent sinon. */
   niveau?: string;
+  /** Course à plusieurs : véhicules au départ, joueur compris ; absent sinon. */
+  partants?: Partants;
+  /** Véhicule imposé (`VehicleManifest.id`) ; absent : au choix. */
+  vehicule?: string;
+  /** Adversaires nommés (`Adversaire.id`) : en tête de la grille, le plus fort d'abord, les autres places tirées au sort ; un seul en duel. */
+  rivaux?: readonly string[];
   /** Prime du rendez-vous réussi, en dollars, payée une seule fois. */
   prime: number;
   /** Contraintes (deux au plus) ; vide : aucune. */
@@ -77,19 +96,19 @@ export interface Saison {
   hautFaitOr?: string;
 }
 
-/** Bornes de la prime d'un rendez-vous (consigne du 18 novembre 2026 : de 40 $ à 150 $ ; vague V, saison 2 plus dure : jusqu'à 250 $ ; saison 3 : jusqu'à 350 $ ; saison 4 : jusqu'à 400 $ ; saison 5 : jusqu'à 450 $). */
+/** Bornes de la prime d'un rendez-vous (consigne du 18 novembre 2026 : de 40 $ à 150 $ ; vague V, saison 2 plus dure : jusqu'à 250 $ ; saison 3 : jusqu'à 350 $ ; saison 4 : jusqu'à 400 $ ; saison 5 : jusqu'à 450 $ ; saison 6 : jusqu'à 600 $). */
 export const PRIME_MIN = 40;
-export const PRIME_MAX = 450;
+export const PRIME_MAX = 600;
 /** Rendez-vous au plus, toutes saisons comprises (taille de la sauvegarde). */
-export const RENDEZ_VOUS_MAX = 60;
+export const RENDEZ_VOUS_MAX = 72;
 /** Saisons au plus. */
-export const SAISONS_MAX = 5;
+export const SAISONS_MAX = 6;
 
 const ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const FORMATS: readonly RendezVous['format'][] = ['tour1', 'tours3', 'drift', 'rodeo'];
 const METEOS: readonly MeteoCourse[] = ['sec', 'pluie', 'neige'];
 const MOMENTS_COURSE: readonly MomentCourse[] = ['jour', 'nuit'];
-const OBJECTIFS: readonly ObjectifRendezVous[] = ['finir', 'bronze', 'argent', 'or', 'devant'];
+const OBJECTIFS: readonly ObjectifRendezVous[] = ['finir', 'bronze', 'argent', 'or', 'devant', 'podium', 'premier'];
 export const CONTRAINTES: readonly ContrainteRendezVous[] = ['sans-nos', 'sans-choc', 'moto', 'voiture'];
 
 export interface ContexteCarriere {
@@ -100,6 +119,9 @@ export interface ContexteCarriere {
   drift: Readonly<Record<string, FichierDrift>>;
   /** Difficultés de l'adversaire. */
   niveaux: readonly Pick<NiveauDuel, 'id'>[];
+  /** Véhicules et adversaires qu'un rendez-vous peut nommer. */
+  vehicules: readonly Pick<VehicleManifest, 'id'>[];
+  adversaires: readonly Pick<Adversaire, 'id'>[];
 }
 
 export interface LectureCarriere {
@@ -117,7 +139,7 @@ const texte = (value: unknown, max: number): value is string => typeof value ===
  * référence ne connaissent pas, un format qui ne s'y court pas (trois tours : sur une boucle seulement),
  * une météo, un moment, un objectif ou une contrainte inconnus, une prime hors bornes, un identifiant de
  * rendez-vous ou de saison en double, une saison vide ; un drift sans palier, une ligne droite que la carte
- * n'a pas, un adversaire sans difficulté connue. Un fichier d'un autre format ou d'une autre version est refusé en entier.
+ * n'a pas, un adversaire sans difficulté connue, un véhicule ou un rival inconnus. Un fichier d'un autre format ou d'une autre version est refusé en entier.
  */
 export function lireCarriere(raw: unknown, contexte: ContexteCarriere): LectureCarriere {
   const problemes: string[] = [];
@@ -206,7 +228,10 @@ function lireRendezVous(item: unknown, ici: string, contexte: ContexteCarriere, 
   if (!OBJECTIFS.includes(r.objectif as ObjectifRendezVous)) problemes.push(`${ici} : objectif « ${String(r.objectif)} » inconnu (${OBJECTIFS.join(', ')})`);
   // Un adversaire en duel (un tour) et en rodéo ; le rodéo ne se court que pour finir devant.
   else if (r.format === 'rodeo' ? r.objectif !== 'devant' : r.objectif === 'devant' && r.format !== 'tour1') problemes.push(`${ici} : l’objectif « ${String(r.objectif)} » ne va pas avec le format « ${String(r.format)} »`);
-  if (r.objectif === 'devant' ? !contexte.niveaux.some((n) => n.id === r.niveau) : r.niveau !== undefined) problemes.push(`${ici} : niveau « ${String(r.niveau)} » inconnu, ou sans adversaire à battre`);
+  const peloton = r.objectif === 'podium' || r.objectif === 'premier';
+  if (peloton ? !PARTANTS.includes(r.partants as Partants) : r.partants !== undefined) problemes.push(`${ici} : partants ${PARTANTS.join(' ou ')}, avec l’objectif « podium » ou « premier » (et eux seuls)`);
+  if (peloton && r.format !== 'tour1' && r.format !== 'tours3') problemes.push(`${ici} : une course à plusieurs se court en un ou trois tours, pas au format « ${String(r.format)} »`);
+  if (r.objectif === 'devant' || peloton ? !contexte.niveaux.some((n) => n.id === r.niveau) : r.niveau !== undefined) problemes.push(`${ici} : niveau « ${String(r.niveau)} » inconnu, ou sans adversaire à battre`);
   if (typeof r.prime !== 'number' || !Number.isInteger(r.prime) || r.prime < PRIME_MIN || r.prime > PRIME_MAX) problemes.push(`${ici} : prime entre ${PRIME_MIN} et ${PRIME_MAX} $ attendue`);
   const contraintes = r.contraintes === undefined ? [] : Array.isArray(r.contraintes) ? (r.contraintes as unknown[]) : null;
   if (!contraintes || contraintes.length > 2) problemes.push(`${ici} : contraintes : une liste de deux au plus`);
@@ -214,6 +239,10 @@ function lireRendezVous(item: unknown, ici: string, contexte: ContexteCarriere, 
     for (const c of contraintes) if (!CONTRAINTES.includes(c as ContrainteRendezVous)) problemes.push(`${ici} : contrainte « ${String(c)} » inconnue (${CONTRAINTES.join(', ')})`);
     if (new Set(contraintes).size !== contraintes.length || (contraintes.includes('moto') && contraintes.includes('voiture'))) problemes.push(`${ici} : contraintes en double ou contradictoires`);
   }
+  if (r.vehicule !== undefined && (!contexte.vehicules.some((v) => v.id === r.vehicule) || contraintes?.includes('moto') || contraintes?.includes('voiture'))) problemes.push(`${ici} : véhicule « ${String(r.vehicule)} » absent du catalogue, ou famille imposée en plus`);
+  const places = peloton ? Number(r.partants) - 1 : r.objectif === 'devant' && r.format === 'tour1' ? 1 : 0;
+  const rivaux = r.rivaux === undefined ? null : Array.isArray(r.rivaux) ? (r.rivaux as unknown[]) : [];
+  if (rivaux && (rivaux.length === 0 || rivaux.length > places || new Set(rivaux).size !== rivaux.length || !rivaux.every((id) => contexte.adversaires.some((a) => a.id === id)))) problemes.push(`${ici} : rivaux : de un à ${places} adversaires connus, tous différents`);
   if (problemes.length !== avant) return null;
   return {
     id: r.id as string,
@@ -224,14 +253,17 @@ function lireRendezVous(item: unknown, ici: string, contexte: ContexteCarriere, 
     meteo: r.meteo as MeteoCourse,
     moment: r.moment as MomentCourse,
     objectif: r.objectif as ObjectifRendezVous,
-    ...(r.objectif === 'devant' ? { niveau: r.niveau as string } : {}),
+    ...(r.objectif === 'devant' || peloton ? { niveau: r.niveau as string } : {}),
+    ...(peloton ? { partants: r.partants as Partants } : {}),
+    ...(r.vehicule !== undefined ? { vehicule: r.vehicule as string } : {}),
+    ...(rivaux ? { rivaux: rivaux as string[] } : {}),
     prime: r.prime as number,
     contraintes: (contraintes ?? []) as ContrainteRendezVous[],
   };
 }
 
 const FICHIERS = import.meta.glob<unknown>('../../public/assets/carriere/carriere.json', { eager: true, import: 'default' });
-const LECTURE = lireCarriere(Object.values(FICHIERS)[0] ?? null, { cartes: MAPS, references: REFERENCES, drift: REFERENCES_DRIFT, niveaux: NIVEAUX_DUEL });
+const LECTURE = lireCarriere(Object.values(FICHIERS)[0] ?? null, { cartes: MAPS, references: REFERENCES, drift: REFERENCES_DRIFT, niveaux: NIVEAUX_DUEL, vehicules: VEHICLES, adversaires: ADVERSAIRES });
 
 /** Les saisons, dans l'ordre ; vide si le fichier manque ou s'il est refusé. */
 export const SAISONS: readonly Saison[] = LECTURE.saisons;
@@ -268,10 +300,13 @@ export const OBJECTIF_LABEL: Readonly<Record<ObjectifRendezVous, string>> = {
   argent: 'L’argent au moins',
   or: 'L’or',
   devant: 'Finir devant',
+  podium: 'Finir sur le podium',
+  premier: 'Finir premier',
 };
 
-/** Ce qu'on y court, en clair : un tour contre un adversaire est un duel. */
-export function epreuveDe(rdv: Pick<RendezVous, 'format' | 'objectif'>): string {
+/** Ce qu'on y court, en clair : un tour contre un adversaire est un duel ; à plusieurs, le nombre au départ compte. */
+export function epreuveDe(rdv: Pick<RendezVous, 'format' | 'objectif' | 'partants'>): string {
+  if (rdv.partants) return `Course à ${rdv.partants}${rdv.format === 'tours3' ? ', 3 tours' : ''}`;
   return rdv.format === 'tour1' && rdv.objectif === 'devant' ? 'Duel' : formatSpec(rdv.format).label;
 }
 
@@ -302,18 +337,21 @@ export const CONSEILS = {
   drift: 'Au drift, freine avant le virage, puis tiens DRIFT jusqu’à la sortie.',
   rodeo: 'Au rodéo, passe tes rapports dans le vert et le NOS dans le bleu.',
   devant: 'En duel, garde du NOS pour repasser devant.',
-} as const satisfies { meteo: Readonly<Record<MeteoCourse, string>> } & Record<'nuit' | 'tours3' | 'drift' | 'rodeo' | 'devant', string>;
+  peloton: 'Dans le peloton, double du côté libre et garde du NOS pour la fin.',
+} as const satisfies { meteo: Readonly<Record<MeteoCourse, string>> } & Record<'nuit' | 'tours3' | 'drift' | 'rodeo' | 'devant' | 'peloton', string>;
 
 /** Ce qui s'ajoute au conseil de la météo : la nuit, puis l'épreuve. */
-export function conseilsEpreuve(rdv: Pick<RendezVous, 'moment' | 'format' | 'objectif' | 'contraintes'>): string[] {
+export function conseilsEpreuve(rdv: Pick<RendezVous, 'moment' | 'format' | 'objectif' | 'contraintes' | 'partants'>): string[] {
   const parts: string[] = [];
   if (rdv.moment === 'nuit') parts.push(CONSEILS.nuit);
-  if (rdv.format !== 'tour1') parts.push(CONSEILS[rdv.format]);
+  if (rdv.partants) {
+    if (!rdv.contraintes.includes('sans-nos')) parts.push(CONSEILS.peloton);
+  } else if (rdv.format !== 'tour1') parts.push(CONSEILS[rdv.format]);
   else if (rdv.objectif === 'devant' && !rdv.contraintes.includes('sans-nos')) parts.push(CONSEILS.devant);
   return parts;
 }
 
 /** La ligne de conseil d'un rendez-vous. */
-export function conseilDe(rdv: Pick<RendezVous, 'meteo' | 'moment' | 'format' | 'objectif' | 'contraintes'>): string {
+export function conseilDe(rdv: Pick<RendezVous, 'meteo' | 'moment' | 'format' | 'objectif' | 'contraintes' | 'partants'>): string {
   return [CONSEILS.meteo[rdv.meteo], ...conseilsEpreuve(rdv)].join(' ');
 }

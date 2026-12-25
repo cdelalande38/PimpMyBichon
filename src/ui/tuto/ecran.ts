@@ -14,8 +14,8 @@ export interface EcranFaits {
   dock: { closed: boolean; section: SectionId; entry: EntryId; menu?: MenuLevel };
   /** Vrai dès qu'on a quitté la section « Véhicule » depuis l'ouverture : on n'est plus à l'accueil. */
   sortiAccueil: boolean;
-  /** Étape de « Jouer » qui a son tutoriel à elle (la carrière, les réglages d'un duel ou d'un drift). */
-  jouer?: 'carriere' | 'duel' | 'drift';
+  /** Étape de « Jouer » qui a son tutoriel à elle (la carrière, les réglages d'une course, d'un duel ou d'un drift). */
+  jouer?: 'carriere' | 'course' | 'duel' | 'drift';
   /** La sortie se court en rodéo : ses commandes ont leur tutoriel. */
   rodeo?: boolean;
 }

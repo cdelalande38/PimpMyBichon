@@ -228,7 +228,7 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
     await choisirCarte(page, /Miami/, 'rodeo');
     await expect(dock(page).locator('.plan-record')).toContainText(/Ton record\d+,\d\d s/);
     // Dans un autre mode, ni ligne droite ni sec : ses départs et sa pluie à lui.
-    await choisirCarte(page, /Miami/, 'course');
+    await choisirCarte(page, /Miami/, 'chrono');
     await expect(entreeSortie(page).getByRole('group', { name: 'Départ' })).not.toContainText('400 m');
     await expect(dock(page).locator('.entree-ciel-resume')).toContainText('Pluie');
   });

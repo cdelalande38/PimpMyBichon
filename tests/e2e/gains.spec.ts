@@ -43,13 +43,13 @@ async function raccourcirLaRoute(page: Page): Promise<void> {
 }
 
 /** Sort sur Miami Beach, départ « Vers la 41e rue », au sec, dans le format voulu ; attend la route prête. */
-async function sortir(page: Page, format: 'Balade' | 'Course 1 tour'): Promise<void> {
+async function sortir(page: Page, format: 'Balade' | 'Contre la montre, 1 tour'): Promise<void> {
   await openApp(page);
   await waitForScene(page);
   await openEntry(page, ENTREE_SORTIE);
   // Le menu de la sortie va par étapes (lieu, circuit, départ, réglages) : tests/e2e/helpers.ts les passe.
   // Le format est le mode de l'écran « Jouer » (vague X) : la balade, ou la course d'un tour.
-  await choisirCarte(page, 'Miami Beach', format === 'Balade' ? 'balade' : 'course');
+  await choisirCarte(page, 'Miami Beach', format === 'Balade' ? 'balade' : 'chrono');
   await choisirDepart(page, /Vers la 41e rue/);
   await auSec(page);
   await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
@@ -142,7 +142,7 @@ test.describe('gains de fin de course', () => {
       page.on('pageerror', (error) => errors.push(error.message));
       await noterLesCartes(page);
       await raccourcirLaRoute(page);
-      await sortir(page, 'Course 1 tour');
+      await sortir(page, 'Contre la montre, 1 tour');
       await rouler(page, 'écran de fin', () => fin(page).isVisible());
       await expect(stage(page)).toHaveAttribute('data-depart', 'arrive');
       await expect(fin(page).getByRole('heading', { name: 'Arrivée' })).toBeVisible();
@@ -232,7 +232,7 @@ test.describe('gains de fin de course', () => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await raccourcirLaRoute(page);
-      await sortir(page, 'Course 1 tour');
+      await sortir(page, 'Contre la montre, 1 tour');
       await rouler(page, 'écran de fin', () => fin(page).isVisible());
       // Pas de défilé : l'écran complet d'emblée, la liste animée n'existe pas.
       await expect(fin(page).locator('.fin-course-gains')).toBeVisible();
@@ -278,7 +278,7 @@ test.describe('gains de fin de course', () => {
       await expect(fin(page)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Rentrer au garage' })).toHaveCount(1);
       await expect(voile(page)).toHaveCount(0);
-      for (const nom of ['Course d’un tour ici', 'Rentrer au garage']) {
+      for (const nom of ['Contre la montre ici', 'Rentrer au garage']) {
         const b = await arrivee.getByRole('button', { name: nom }).boundingBox();
         expect(b?.height ?? 0, nom).toBeGreaterThanOrEqual(48);
       }
@@ -286,8 +286,8 @@ test.describe('gains de fin de course', () => {
       await page.setViewportSize(PAYSAGE);
       await expect(arrivee.getByRole('button', { name: 'Rentrer au garage' })).toBeVisible();
       await photo(page, '06-paysage-fin-de-balade');
-      // « Course d'un tour ici » : même route, feux, à la main, « Tour 1/1 » (le format choisi devient 1 tour).
-      await arrivee.getByRole('button', { name: 'Course d’un tour ici' }).tap();
+      // « Contre la montre ici » : même route, feux, à la main, « Tour 1/1 » (le format choisi devient 1 tour).
+      await arrivee.getByRole('button', { name: 'Contre la montre ici' }).tap();
       await expect(arrivee).toHaveCount(0);
       await expect(stage(page)).toHaveAttribute('data-depart', /^(attente|feux)$/, { timeout: DELAI_ROUTE });
       await expect(page.locator('.drive-mid')).toHaveAttribute('data-conduite', 'main');

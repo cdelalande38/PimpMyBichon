@@ -1,4 +1,4 @@
-import { Scene, Vector3, WebGLCoordinateSystem, type Camera, type WebGLRenderer } from 'three';
+import { Object3D, Scene, Vector3, WebGLCoordinateSystem, type Camera, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MovingProbe } from '../../src/drive/scene/sonde.ts';
 
@@ -21,11 +21,21 @@ function banc() {
       expect(camera.getWorldPosition(new Vector3())).toEqual(origine);
     },
   } as unknown as WebGLRenderer;
-  const pas = (periode = 1, complet = false) => sonde.step(gl, scene, origine, [], periode, complet);
+  const pas = (periode = 1, complet = false, masques: Object3D[] = []) => sonde.step(gl, scene, origine, masques, periode, complet);
   return { sonde, pas, faces };
 }
 
 describe('Répartition du travail de réflexion', () => {
+  it('masque le temps du rendu, puis rend à chacun la visibilité qu’il avait', () => {
+    const { pas } = banc();
+    const vu = new Object3D();
+    const masque = new Object3D();
+    masque.visible = false;
+    for (const complet of [false, true]) {
+      pas(1, complet, [vu, masque]);
+      expect([vu.visible, masque.visible]).toEqual([true, false]);
+    }
+  });
   it.each([2, 3] as const)('conserve un miroir toutes les %i images en dehors du filtrage de la sonde', (periode) => {
     const { sonde, pas, faces } = banc();
     // L’amorçage peut survenir à n’importe quel point du premier cycle.

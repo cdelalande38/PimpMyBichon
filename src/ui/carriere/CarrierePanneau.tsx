@@ -21,7 +21,7 @@ import { formatChrono } from '../../drive/depart.ts';
 import { modelPresent, resolveVehicle, VEHICLES } from '../../data/vehicles.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { Apercu } from '../catalogue/Apercu.tsx';
-import { familleRequise, indexCourant, saisonBouclee, saisonOuverte, type ProgressionCarriere, type ResultatRendezVous } from '../../jeu/carriere.ts';
+import { familleRequise, indexCourant, saisonBouclee, saisonOuverte, vehiculePermis, type ProgressionCarriere, type ResultatRendezVous } from '../../jeu/carriere.ts';
 import type { Medaille } from '../../jeu/contrat.ts';
 import { lettreDe, sceneAJouer, type Scene } from '../../jeu/histoire.ts';
 import { useDock } from '../../state/dock.ts';
@@ -30,7 +30,7 @@ import { useJeu } from '../../state/jeu.ts';
 import { LettreNeon } from '../histoire/Enseigne.tsx';
 import { sortirSurRendezVous } from './actions.ts';
 import { Padlock } from '../paint/Padlock.tsx';
-import { epreuveSpeciale, FicheRendezVous } from './FicheRendezVous.tsx';
+import { avertissementFamille, epreuveSpeciale, FicheRendezVous } from './FicheRendezVous.tsx';
 import { useCarriere } from './useCarriere.ts';
 import './carriere.css';
 
@@ -81,10 +81,10 @@ function Action({ rdv, numero, total, label, aide }: { rdv: RendezVous; numero: 
   const famille = familleRequise(rdv);
   const actuel = resolveVehicle(useBuilds((state) => state.current));
   const select = useBuilds((state) => state.select);
-  if (famille && actuel.kind !== famille) {
-    const choix = VEHICLES.filter((v) => v.kind === famille && modelPresent(v) !== false);
+  if (!vehiculePermis(rdv, actuel)) {
+    const choix = VEHICLES.filter((v) => vehiculePermis(rdv, v) && modelPresent(v) !== false);
     return (
-      <div className="carriere-go carriere-choix" role="group" aria-label={famille === 'bike' ? 'Choisis une moto' : 'Choisis une voiture'}>
+      <div className="carriere-go carriere-choix" role="group" aria-label={avertissementFamille(rdv, actuel.id) ?? undefined}>
         {choix.length === 0 && (
           <p className="carriere-note" role="status">
             Aucun véhicule compatible installé.
@@ -109,7 +109,7 @@ function Action({ rdv, numero, total, label, aide }: { rdv: RendezVous; numero: 
         onClick={() => sortirSurRendezVous(rdv, numero, total)}
       >
         <span>{label}</span>
-        <small id="carriere-sortir-aide">{famille ? `${actuel.name} · ${rdv.titre}` : aide}</small>
+        <small id="carriere-sortir-aide">{famille || rdv.vehicule ? `${actuel.name} · ${rdv.titre}` : aide}</small>
       </button>
     </div>
   );

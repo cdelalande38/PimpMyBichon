@@ -128,19 +128,21 @@ describe('étapes de l’écran Jouer', () => {
 describe('modes de l’écran Jouer', () => {
   it('une carte par mode livré, chaque mode dit ce qu’on y gagne', () => {
     const livres = MODES_JEU.filter((mode) => mode.disponible).map((mode) => mode.id);
-    expect(livres).toEqual(['carriere', 'course', 'duel', 'drift', 'rodeo', 'balade']);
+    expect(livres).toEqual(['carriere', 'course', 'chrono', 'duel', 'drift', 'rodeo', 'balade']);
     for (const mode of MODES_JEU) expect(mode.aide.trim().length, mode.id).toBeGreaterThan(0);
   });
 
-  it('un mode règle le format, le format dit le mode (la course garde 1 ou 3 tours)', () => {
+  it('un mode règle le format, le format dit le mode (la course et le contre la montre gardent 1 ou 3 tours)', () => {
     expect(formatDuMode('balade', 'tour1')).toBe('balade');
     expect(formatDuMode('drift', 'tour1')).toBe('drift');
     expect(formatDuMode('duel', 'tours3')).toBe('tour1');
     expect(formatDuMode('course', 'tours3')).toBe('tours3');
+    expect(formatDuMode('chrono', 'tours3')).toBe('tours3');
     expect(formatDuMode('course', 'drift')).toBe('tour1');
     expect(modeDe('tour1', true)).toBe('duel');
-    expect(modeDe('tours3', false)).toBe('course');
-    expect(modeDe('drift', false)).toBe('drift');
+    expect(modeDe('tours3', false)).toBe('chrono');
+    expect(modeDe('tours3', false, true)).toBe('course');
+    expect(modeDe('drift', false, true)).toBe('drift');
     expect(modeDe('balade', false)).toBe('balade');
   });
 

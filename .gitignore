@@ -36,6 +36,8 @@ coverage/
 # Le concept (modèle de banc d'essai sous licence) reste versionné.
 public/assets/vehicles/*/body.glb
 !public/assets/vehicles/concept/body.glb
+# Modèles allégés (rivaux d'une course à plusieurs) : produits par la même commande depuis body.glb (tools/vehicles/leger.mjs).
+public/assets/vehicles/*/leger.glb
 # Roues partagées (jantes et pneus) : produites par la même commande depuis tools/vehicles/roues.mjs ;
 # le catalogue public/assets/shared/wheels/catalogue.json reste versionné.
 public/assets/shared/wheels/*.glb

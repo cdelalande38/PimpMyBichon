@@ -415,6 +415,8 @@ export function resultatDe(course: CourseFinie, meilleurs: Readonly<Record<strin
       medaille: medailleDrift(course.drift?.score ?? 0, scoreReference(course.carte, course.depart, course.meteo, course.vehicule)),
     };
   }
+  // Course à plusieurs : une place, ni record ni médaille au temps (ceux du contre la montre).
+  if (course.peloton) return { ...course, ancienRecord: null, medaille: null };
   const old = meilleurs[cleRecord(course.carte, course.depart, course.format, course.vehicule)];
   const ancienRecord = typeof old === 'number' && old > 0 ? old / 1000 : null;
   const medaille = medailleDe(course.temps, seuilsDe(course.carte, course.depart, course.format, course.vehicule, course.meteo));
@@ -586,7 +588,9 @@ export const useDrive = create<DriveState>()(
         // Carrière : le rendez-vous est jugé, sa prime (une fois) s'ajoute au bilan.
         if (state.rendezVous) fin = conclureRendezVous(state.rendezVous.id, fin);
         const drift = course.format === 'drift';
-        const cles = drift
+        const cles = course.peloton
+          ? []
+          : drift
           ? [cleScore(course.carte, course.depart, course.meteo), cleScore(course.carte, course.depart, course.meteo, course.vehicule)]
           : [cleRecord(course.carte, course.depart, course.format, course.vehicule)];
         const marque = drift ? (course.drift?.score ?? 0) : Math.round(course.temps * 1000);

@@ -18,13 +18,14 @@
 // côté. Toujours dans les limites de chacun (garde au bord comprise), à `garde` m de flanc à flanc au moins.
 
 import { ADVERSAIRES, adversaireParId, CONTACT_ADVERSAIRE, niveauDuel, PILOTAGE_ADVERSAIRE, type Adversaire, type NiveauDuel, type ReglageContact, type ReglagePilotage } from '../../data/adversaires.ts';
+import { PREPARATION_ORIGINE } from '../../data/adherence.ts';
 import { REFERENCES, type FichierCourses } from '../../data/courses.ts';
 import type { FormatCourse } from '../../jeu/contrat.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import { vehicleById } from '../../data/vehicles.ts';
 import type { Pilot, Rail, RailPose } from '../contrat.ts';
 import { tenuSurLaLigne, type EtatDepart } from '../depart.ts';
-import { createPilot, laneLimits, performanceRoute, PILOT, sampleLine } from '../pilote.ts';
+import { createPilot, laneLimits, performanceRoute, PILOT, sampleLine, type PerformanceRoute } from '../pilote.ts';
 import { createPose } from '../rail.ts';
 import { createContact, devant, laneDuCote, pasContact, reculer, remettreContact, type CorpsRoute, type Retenue } from './contact.ts';
 import { armerDuel, createDuel, pasDuel, type EtatDuel } from './duel.ts';
@@ -161,6 +162,8 @@ export class DuelEnCourse {
   private readonly corpsA: CorpsRoute = { s: 0, offset: 0, demiLargeur: 0.95, demiLongueur: 2.2 };
   /** Écart à l'axe montré (son pilote, plus le décalage d'évitement), m. */
   offset = 0;
+  /** Cap montré en plus de celui de son pilote (rad, positif à gauche) : un rival du peloton qui change de couloir. */
+  cap = 0;
   /** En course (feux armés) : l'adversaire est montré ; dans l'aperçu, il n'est pas là. */
   enPiste = false;
   /** Modèle posé (ou tombé : la course se court quand même, l'adversaire invisible). */
@@ -188,7 +191,7 @@ export class DuelEnCourse {
     this.rail = rail;
     this.reglage = contact;
     // Le véhicule tel qu'il sort du catalogue (pas de build, pas de pièces) : celui des temps de référence.
-    const pilot = createPilot(rail, performance);
+    const pilot = createPilot(rail, moinsDeMordant(performance, niveau.allure));
     this.pilote = createPiloteAdversaire(pilot, niveau, pilotage, graineDe(adversaire.id));
     const kind = vehicule.kind;
     this.corpsA.demiLargeur = PILOT.halfWidth[kind];
@@ -361,16 +364,31 @@ export function duelChoisi(choix: { adversaire: string | null; niveau: string | 
 }
 
 /**
+ * Sous son allure, un adversaire accélère moins fort. Le gaz réduit (./pilotage.ts) n'y suffit pas sur route glissante :
+ * les roues d'un véhicule puissant y patinent de toute façon, et « Facile » y accélérait autant que le joueur à fond.
+ * Ses pneus poussent donc moins, à la mesure de son allure.
+ */
+export function moinsDeMordant(performance: PerformanceRoute, allure: number): PerformanceRoute {
+  const preparation = performance.preparation ?? PREPARATION_ORIGINE;
+  const { sec, pluie, neige } = preparation.motricite;
+  return allure < 1 ? { ...performance, preparation: { ...preparation, motricite: { sec: sec * allure, pluie: pluie * allure, neige: neige * allure } } } : performance;
+}
+
+/** Les performances du joueur dans la caisse d'un autre : un rival du peloton, un adversaire nommé par un rendez-vous. */
+export const performanceDansSaCaisse = (performance: PerformanceRoute, kind: 'car' | 'bike'): PerformanceRoute => ({ ...performance, kind, halfWidth: PILOT.halfWidth[kind], halfLength: PILOT.halfLength[kind] });
+
+/**
  * Le duel de la sortie qui s'ouvre, d'après le choix du menu, ou celui qu'un rendez-vous de carrière impose
  * (src/jeu/carriere.ts, `duelImpose`) : `null` sans duel choisi, en balade, ou si l'adversaire ou son véhicule
- * manquent au catalogue.
+ * manquent au catalogue. `performance` : celles d'origine du véhicule du joueur, pour un adversaire nommé par un
+ * rendez-vous, afin que le duel se joue avec n'importe quel véhicule.
  */
-export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, rail: Rail, vehiculeJoueur: string): DuelEnCourse | null {
+export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, rail: Rail, vehiculeJoueur: string, performance?: PerformanceRoute): DuelEnCourse | null {
   if (!choix.actif || format === 'balade' || format === 'rodeo') return null;
   const c = duelChoisi(choix, adversaireAMesure(vehiculeJoueur));
   const vehicule = c ? vehicleById(c.adversaire.vehicule) : undefined;
   if (!c || !vehicule) return null;
-  return new DuelEnCourse(c.adversaire, vehicule, rail, c.niveau);
+  return new DuelEnCourse(c.adversaire, vehicule, rail, c.niveau, undefined, undefined, performance && performanceDansSaCaisse(performance, vehicule.kind));
 }
 
 /** Le duel en cours, pour l'interface (position, écart, mini-carte) ; `null` hors duel. */

@@ -20,7 +20,7 @@ import { createPose, createRail } from '../../src/drive/rail.ts';
 import { piloteDeSimulation, SIMULATION, simulerCourse } from '../../src/drive/simulationCourse.ts';
 import { hautFaitDuel } from '../../src/drive/adversaire/cloture.ts';
 import { coteLibre, createContact, devant, pasContact, recouvrement, type CorpsRoute } from '../../src/drive/adversaire/contact.ts';
-import { adversaireAMesure, DuelEnCourse, grilleDepart, trempe, type CorpsGrille, type Grille } from '../../src/drive/adversaire/course.ts';
+import { adversaireAMesure, DuelEnCourse, grilleDepart, moinsDeMordant, trempe, type CorpsGrille, type Grille } from '../../src/drive/adversaire/course.ts';
 import { armerDuel, chronoA, createDuel, pasDuel, PAS_RELEVES } from '../../src/drive/adversaire/duel.ts';
 import { bruitSection, createPiloteAdversaire, graineDe, pasAdversaire, remettreAdversaire, variationAllure } from '../../src/drive/adversaire/pilotage.ts';
 import { simulerAdversaire } from '../../src/drive/adversaire/simulation.ts';
@@ -120,7 +120,7 @@ function plusCourt(id: string) {
 }
 
 function adversaireSimule(mapId: string, vehicule: string, niveau: NiveauDuel, id = 'test') {
-  const pilot = createPilot(createRail(route(mapId)), performanceRoute(vehicleById(vehicule)!));
+  const pilot = createPilot(createRail(route(mapId)), moinsDeMordant(performanceRoute(vehicleById(vehicule)!), niveau.allure));
   return createPiloteAdversaire(pilot, niveau, PILOTAGE_ADVERSAIRE, graineDe(id));
 }
 
