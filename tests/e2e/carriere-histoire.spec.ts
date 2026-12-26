@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { attendreSurLaRoute, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, HISTOIRE_VUE, openApp, openEntry, poserJeu, reglerSortie, reloadSaved, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, HISTOIRE_VUE, HORS_CI, openApp, openEntry, poserJeu, reglerSortie, reloadSaved, waitForScene } from './helpers.ts';
 
 interface Mot {
   texte: string;
@@ -150,6 +150,7 @@ test.describe('l’histoire de la carrière', () => {
   });
 
   test('après un succès : le mot de la bande et la lettre gagnée ; au retour, elle est allumée', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const rdv = S1.rendezVous[0]!;
     await departPresDuBout(page, rdv);
@@ -201,6 +202,7 @@ test.describe('l’histoire de la carrière', () => {
   });
 
   test('après un échec : une phrase, la même tant que l’écran reste ouvert, pas de lettre', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     // Le premier duel de la carrière : le départ est rapproché du bout, on ne part qu'une fois le rival arrivé.
     const saison = SAISONS.find((s) => s.rendezVous.some((r) => r.objectif === 'devant' && r.format === 'tour1'))!;

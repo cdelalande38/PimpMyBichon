@@ -150,7 +150,7 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
     page.on('pageerror', (error) => errors.push(error.message));
     const [premier, second] = SUITE;
     if (!premier || !second) throw new Error('carrière vide');
-    await departPresDuBout(page, premier);
+    await departPresDuBout(page, premier, 60);
     await openApp(page);
     await waitForScene(page);
     await poserJeu(page);
