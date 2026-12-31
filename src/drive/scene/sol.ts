@@ -186,6 +186,17 @@ vec3 pmbDayGrass( vec2 q ) {
   float m4 = pmbNoise( q * 0.7 + 3.3 );
   return tint * ( 0.54 + 0.46 * m2 + 0.32 * m3 + 0.22 * m4 );
 }
+#if defined( PMB_SOL_TERRAIN ) || defined( PMB_SOL_BORD )
+// De près, l'herbe a des brins et des touffes, plus clairs et plus jaunes au bout, sombres au pied. Chaque échelle
+// s'efface avant de scintiller, et la teinte moyenne ne change pas.
+vec3 pmbBrins( vec2 q, float px ) {
+  if ( px > 0.5 ) return vec3( 1.0 );
+  float fins = texture( pmbSolTerrain, mat2( 0.8, 0.6, -0.6, 0.8 ) * q / ( pmbSolTuiles.z * 0.37 ) ).b - 0.5;
+  float touffes = ( pmbNoise( q * 2.1 + 1.9 ) - 0.5 ) * ( 1.0 - smoothstep( 0.16, 0.5, px ) ) + ( pmbNoise( q * 5.7 ) - 0.5 ) * ( 1.0 - smoothstep( 0.06, 0.2, px ) );
+  float h = clamp( 2.4 * fins * ( 1.0 - smoothstep( 0.2, 0.5, px ) ) + 0.95 * touffes, -0.6, 0.8 );
+  return ( 1.0 + h ) * mix( vec3( 1.0 ), vec3( 1.25, 1.03, 0.66 ), clamp( 1.4 * h, 0.0, 1.0 ) );
+}
+#endif
 #ifdef PMB_GRES
 // Herbe rase du bord de mer : paille, olive et touffes sombres couchées par le vent.
 vec3 pmbRase( vec2 q ) {
@@ -416,6 +427,7 @@ ${PISTE_BORD}
       grassC *= pmbPre( q );
       #endif
       if ( pmbJour > 0.0 ) grassC = mix( grassC, grassC * pmbDayGrass( q ), pmbJour );
+      grassC *= pmbBrins( q, px );
       #endif
       diffuseColor.rgb = mix( grassC, gravelC, gravel );
       vec2 n = ( mix( t.xy, g.xy, gravel ) - 0.5 ) * 2.0;
@@ -476,6 +488,7 @@ ${PISTE_BORD}
     grass *= mix( pmbPre( q ), vec3( 0.86, 0.86, 0.72 ), 1.0 - smoothstep( 0.9, 0.96, up ) );
     #endif
     if ( pmbJour > 0.0 ) grass = mix( grass, grass * pmbDayGrass( q ), pmbJour );
+    grass *= pmbBrins( q, px );
     vec3 dirt = vec3( lum ) * vec3( 1.45, 1.1, 0.78 ) * ( 0.4 + 1.2 * t.a );
     vec3 rock = vec3( lum ) * vec3( 1.5, 1.48, 1.45 ) * ( 0.4 + 1.2 * t.a );
     rock *= (0.68+0.58*strate)*mix(vec3(1.06,0.97,0.84),vec3(0.84,0.95,1.09),macro);

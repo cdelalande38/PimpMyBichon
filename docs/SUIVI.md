@@ -2,7 +2,7 @@
 
 Document de passation, tenu à jour à chaque étape. Il dit, pour quelqu'un qui arrive à froid : ce que le commanditaire a demandé (avec ses mots), ce qui est en ligne, ce qui reste faux dans ce qui est livré, et ce qui vient. Le détail technique de chaque lot est dans le message de son commit ; les règles de travail sont dans `CLAUDE.md` ; le périmètre est dans `CAHIER_DES_CHARGES.md` (§ 5.5 pour la sortie, § 11 pour ce que la publication attend) ; les substituts et ce qui manque sont dans `TODO_ASSETS.md`.
 
-Dernière mise à jour le 31 décembre 2026.
+Dernière mise à jour le 1er janvier 2027.
 
 ## 1. Où on en est
 
@@ -28,6 +28,17 @@ Dernière mise à jour le 31 décembre 2026.
 - Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 124 chapitres, 164 vues et six films. La touche **T** ouvre la trajectoire, **R** le revêtement, **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 
 ## 2. Journal des demandes
+
+### 1er janvier 2027
+
+- « Je viens de faire un test continue les améliorations graphique. Notamment les effets de flamme pour le nos » (31 décembre, 23 h 54). **Prêt en local, pas publié.**
+  - **Flammes du NOS** : un vrai volume de feu, plus une image plate. Boule de feu orange et braises à l'envoi, puis jet de gaz bleu à cœur blanc et pointes violettes, retour à l'orange en s'éteignant. Sa lumière éclaire le bitume. La même flamme sert au retour de flammes au lever de pied, au garage et aux adversaires.
+  - **Effet de vitesse du NOS** : les barres dessinées par-dessus l'écran sont retirées. Le flou, les couleurs qui se séparent vers les bords et les traits de lumière sont dans l'image, et le véhicule reste net. Rien de tout cela en « moins de mouvement », en vue embarquée ni au niveau économie.
+  - **Herbe** : brins et touffes de près, sur les pelouses, les bas-côtés et les abords de circuit (c'était un aplat vert de jour, à Miami et à Spa surtout).
+  - **Feu arrière** : le halo rouge sur la route n'a plus de bord net.
+  - **Mesuré sur le poste seulement** (puce Intel, 390 × 844, densité 2) : pas d'écart avec et sans NOS ; herbe, 3 % de plus au pire, dans le bruit de mesure, sans scintillement ajouté. À vérifier sur téléphone.
+  - **Contrôles** : 3 392 tests unitaires et 41 parcours du navigateur réussis (essentiels, NOS, échappement, duels, deux courses de carrière) ; la passe complète des parcours n'a pas été rejouée.
+  - **Chez GitHub, version du 31 décembre** : dix tranches de parcours sur onze réussies, la première coupée à sa limite de 60 min par deux courses de la carrière jouées jusqu'à l'arrivée. Elles réussissent sur le poste ; comme les autres courses longues, elles ne se jouent plus chez GitHub (`HORS_CI`).
 
 ### 31 décembre
 
@@ -452,7 +463,7 @@ Les contrôles visuels de décembre ont été faits dans Chromium en rendu logic
 - **Paris de près** (24 décembre) : 227 enseignes au lieu de 331, en remettre côté ville ; un grand mur aveugle au km 5,89 ; des buttes de terrain pavées aux km 8,4 et 10,02 ; dossier à 11,9 Mo sur 12. Les traînées de lumière se voient surtout depuis les ponts.
 - **Courses à arrivée propre** (23 décembre) : la force de l'adversaire sur 1 à 2 km n'est mesurée nulle part (`simulerAdversaire` court jusqu'au bout de la route). En paysage, le départ choisi peut être hors de vue à l'ouverture du menu.
 - **Paris** (23 décembre) : jamais jouée de bout en bout ni essayée sur téléphone ; temps d'image non comparé à Monaco. Les pelouses au bord des quais devraient être pavées, les façades de l'Institut et d'Orsay font encore un peu maquette, la tour domine peu les vues lointaines. La carte n'est pas encore dans la carrière.
-- **NOS** : les deux embouts du concept et du van sont ajoutés en local. Vu de dos en paysage, le dard reste petit ; de jour contre le ciel, les traits restent discrets ; la poussée plus forte rend un record au NOS plus facile, et sous NOS les roues patinent un peu plus au départ par temps de pluie ou de neige.
+- **NOS** : les deux embouts du concept et du van sont ajoutés en local. La poussée plus forte rend un record au NOS plus facile, et sous NOS les roues patinent un peu plus au départ par temps de pluie ou de neige.
 - **Néons** : les arcs des roues sont un liseré fin, presque caché quand le pneu remplit l'arche ; celui du van se voit à peine (sa voûte modelée est plus basse que le jeu déclaré : réglage `wheels.gap` à décider) ; la lueur reste à plat et n'a pas été vue contre un trottoir de ville ; LED d'habitacle invisibles en caméra embarquée ; ciel étoilé du concept jamais vu à l'image ; pulsation sur la musique (§ 5.4) pas faite.
 - **Carrière** — Le NOS est coupé dans les épreuves concernées en ligne. Les deux bilans de saison sont couverts en local sur résultats simulés. Reste à conduire la finale complète sur téléphone, environ neuf minutes.
 - **Capot** : la Cox, le 4x4 et le van (le pivot du capot du concept n'est pas à la charnière, les motos ont leur moteur dans leur carrosserie) ; de dos, la vitre montre peu le moteur ; sur le 4x4 et le van, moteur à l'avant, il se regarde en sortie à la caméra Orbite ; pas d'ouverture en pause pendant une sortie.

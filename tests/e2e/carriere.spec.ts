@@ -145,6 +145,7 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
   test.use({ serviceWorkers: 'block' });
 
   test('premier rendez-vous : panneau, sortie imposée, course finie, annonce du suivant, rappel au garage gardé au rechargement', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -320,6 +321,7 @@ test.describe('carrière : des rendez-vous imposés, annoncés à l’avance', (
     expect(errors).toEqual([]);
   });
   test('« Course suivante » : la sortie se recharge sur le rendez-vous suivant, tout imposé ; Précédent ramène au garage', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

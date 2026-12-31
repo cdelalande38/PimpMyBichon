@@ -31,6 +31,7 @@ export const PISTE_BORD = /* glsl */ `
       float clair = mix( 0.26, 1.0, pmbJour );
       vec3 herbe = pmbPrairie * ( 0.5 + 1.0 * t.b ) * ( 0.93 + 0.14 * step( 0.5, fract( s / 9.0 ) ) );
       if ( pmbJour > 0.0 ) herbe = mix( herbe, herbe * pmbDayGrass( q ), pmbJour );
+      herbe *= pmbBrins( q, px );
       // Graviers ratissés le long de la piste, grain fin de près.
       float rateau = 0.9 + 0.1 * sin( d * 21.0 + 2.0 * pmbNoise( q * 0.5 ) ) * ( 1.0 - smoothstep( 0.05, 0.2, px ) );
       vec3 graviers = vec3( 0.47, 0.41, 0.33 ) * clair * ( 0.45 + 1.1 * g.b ) * rateau * ( 0.86 + 0.28 * pmbNoise( q * 0.27 ) );
