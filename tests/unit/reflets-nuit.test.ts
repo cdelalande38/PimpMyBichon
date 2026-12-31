@@ -4,6 +4,7 @@
 // mesure dans l'image (luminance de la caisse, contour, halo) se relève par la page src/dev/sortie
 // (pmbSortie.caisse()) ; ici, ce qui se borne sans image.
 import { readFileSync } from 'node:fs';
+import { MathUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cleanProbePass } from '../../src/render/probePass.ts';
 
@@ -74,9 +75,10 @@ describe('lumière des feux arrière', () => {
   });
 
   it('éclaire la chaussée derrière le véhicule comme avant', () => {
-    // Points de la route à 1, 2 et 4 m derrière la caisse : dans le cône, hors de la pénombre.
-    const inner = TAIL_LIGHT.angle * (1 - TAIL_LIGHT.penumbra);
-    for (const back of [1, 2, 4]) expect(offAxis(-back, 0, 0)).toBeLessThan(inner);
+    // Points de la route à 1, 2 et 4 m derrière la caisse : malgré le bord adouci, au moins 95 % de la lumière
+    // (l'atténuation du projecteur de three : smoothstep entre le bord du cône et celui de la pénombre).
+    const [bord, plein] = [Math.cos(TAIL_LIGHT.angle), Math.cos(TAIL_LIGHT.angle * (1 - TAIL_LIGHT.penumbra))];
+    for (const back of [1, 2, 4]) expect(MathUtils.smoothstep(Math.cos(offAxis(-back, 0, 0)), bord, plein)).toBeGreaterThan(0.95);
     // Même place et mêmes candelas que la lumière ponctuelle d'avant (5 cd à 0,35 m, 0,6 m de haut).
     expect(TAIL_LIGHT.back).toBeCloseTo(0.35);
     expect(TAIL_LIGHT.candela.rest).toBe(5);

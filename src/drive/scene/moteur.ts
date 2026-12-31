@@ -94,8 +94,8 @@ const LAMP_CANDELA = 380;
 /** Feux arrière : intensité au repos et au freinage, en candelas (lueur rouge sur la chaussée ; src/drive/scene/vehicule.tsx). */
 const TAIL_CANDELA = TAIL_LIGHT.candela;
 
-/** NOS : lueur bleue à l'échappement (le feu arrière vire au bleu), en candelas au plus fort. */
-const NOS_GLOW = { candela: TAIL_LIGHT.candela.nos, color: new Color('#3b7bff') } as const;
+/** NOS : la flamme éclaire la route derrière la caisse (le feu arrière prend sa teinte), en candelas au plus fort. */
+const NOS_GLOW = { candela: TAIL_LIGHT.candela.nos, color: new Color('#3b7bff'), feu: new Color('#ff8a2c') } as const;
 
 /**
  * Météo du ciel, par temps : part mouillée de la chaussée, pluie, neige (la neige laisse la chaussée
@@ -345,6 +345,8 @@ export class DriveEngine {
   /** Vitesse rapportée à 130 km/h (0 à 1) : vignettage et traînées. */
   speedFactor = 0;
   defilement = 0;
+  /** Force de l'effet du NOS sur l'image (0 à 1) : jamais dans l'habitacle, qui resterait flou devant l'œil. */
+  traitsNos = 0;
   private lastPub = -Infinity;
   private frames = 0;
   /** Début de la chauffe (performance.now(), -1 : pas encore posée) et image où elle a commencé. */
@@ -791,11 +793,11 @@ export class DriveEngine {
     rig.tailGain.value = (motion.braking ? 1.35 : 0.46) * this.moment.etat.phares * Math.min(1, rig.tailBase / 0.65);
     for (let i = 0; i < rig.tails.length; i += 1) (rig.tails[i] as { emissiveIntensity: number }).emissiveIntensity = rig.tailBase * brake;
     if (rig.tailLight) {
-      const boost = motion.boost ?? 0;
+      const boost = liveNos.force;
       if (boost > 0.01 && !this.tailColor) this.tailColor = rig.tailLight.color.clone();
-      if (this.tailColor) rig.tailLight.color.copy(this.tailColor).lerp(NOS_GLOW.color, boost);
+      if (this.tailColor) rig.tailLight.color.copy(this.tailColor).lerp(NOS_GLOW.color, boost).lerp(NOS_GLOW.feu, boost * liveNos.feu ** 2);
       // Lueur rouge sur la chaussée : la nuit seulement (comme les phares) ; les feux eux-mêmes restent allumés de jour.
-      rig.tailLight.intensity = ((motion.braking ? TAIL_CANDELA.brake : TAIL_CANDELA.rest) + boost * NOS_GLOW.candela) * this.moment.etat.phares;
+      rig.tailLight.intensity = ((motion.braking ? TAIL_CANDELA.brake : TAIL_CANDELA.rest) + boost * (1 + liveNos.coup) * NOS_GLOW.candela) * this.moment.etat.phares;
     }
     rig.group.updateMatrixWorld();
     if (this.duel && this.duelRig) poserAdversaire(this.duelRig, this.duel, this.duelPose, dt, this.moment.etat.phares);
@@ -825,7 +827,7 @@ export class DriveEngine {
     }
     const contact = this.pilot.contact;
     this.etincelles.suivre(dt, bordDur(this.route, pose, contact) ? contact : 0, motion, frame);
-    // Effet du NOS à l'image (src/data/nos.ts), lu par la caméra, les dards et l'écran.
+    // Effet du NOS à l'image (src/data/nos.ts), lu par la caméra, les flammes et l'écran.
     suivreNos(liveNos, this.pilot.train?.nos === true, motion.boost ?? 0, dt, this.reducedMotion);
     const cameraId = drive.director ? this.director.pick(this.time, motion, pose) : drive.camera;
     const shot = cameraShot(cameraId, frame, motion, this.rail, this.time, drive.orbit, this.shot);
@@ -903,6 +905,7 @@ export class DriveEngine {
     this.defilement = cameraId === 'poursuite' && !this.reducedMotion && !this.degraded
       && !drive.paused && !drive.slow && !motion.reversing && !cut
       ? intensiteDefilement(lue, chase.manque) : 0;
+    this.traitsNos = cameraId === 'embarquee' || this.degraded || drive.paused ? 0 : liveNos.traits;
     uniforms.pmbTime.value = elapsed;
     uniforms.pmbVent.value = this.reducedMotion || this.level === 'eco' ? 0 : this.time;
     uniforms.pmbWet.value = off?.mouille ? 0 : sky0.wet;

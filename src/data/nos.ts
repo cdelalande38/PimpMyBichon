@@ -1,39 +1,25 @@
-// Ce que le NOS montre pendant sa poussée (§ 5.5) : dard bleu à chaque sortie d'échappement, lueur bleue
-// sur la chaussée, champ de la caméra qui s'ouvre d'un coup doux, caméra qui recule, léger tremblement au
-// début, traits de vitesse et bords teintés à l'écran. La poussée elle-même (force, durée, réserve) est au
+// Ce que le NOS montre pendant sa poussée (§ 5.5) : une boule de feu orange à l'envoi, puis une flamme bleue à
+// chaque sortie d'échappement et sa lumière sur la chaussée, champ de la caméra qui s'ouvre d'un coup doux,
+// caméra qui recule, léger tremblement au début, flou et traits de vitesse dans l'image, bords teintés. La
+// poussée elle-même (force, durée, réserve) est au
 // pilote (src/drive/pilote.ts, `PILOT.nos`) : rien ici ne la change. Tout part de `motion.boost` (0 à 1,
 // monté et descendu par le pilote en 0,25 s) et du temps depuis l'envoi.
 // Le moteur de la scène avance `liveNos` une fois par image (src/drive/scene/moteur.ts) ; la caméra
-// (src/drive/cameras.ts), les dards (src/drive/scene/nos.ts) et l'écran (src/ui/drive/NosEffet.tsx) le
-// lisent. « Moins de mouvement » : ni champ, ni recul, ni tremblement, ni traits ; dards, lueur et une
-// teinte discrète seulement. Sans allocation.
-
-import type { Moment } from './moments.ts';
+// (src/drive/cameras.ts), les flammes (src/drive/scene/nos.ts), l'image (src/drive/scene/defilement.ts) et
+// l'écran (src/ui/drive/NosEffet.tsx) le lisent. « Moins de mouvement » : ni champ, ni recul,
+// ni tremblement, ni flou, ni traits ; flammes, lumière et une teinte discrète seulement. Sans allocation.
 
 export const NOS_RENDU = {
-  /**
-   * Dard à chaque sortie : longueur et demi-largeur au plus fort (m, serré à la bouche), longueur apparente
-   * gardée vu dans l'axe (en largeurs ; le dard s'allonge le long de son axe, trois fois au plus), éclat du corps bleu, éclat du cœur blanc, voile sur le fond.
-   */
-  dard: { longueur: 2.2, largeur: 0.12, etire: 6, eclat: 2.4, coeur: 2, voile: 1.4 },
-  /** Lueur sur la chaussée derrière les sorties : longueur et largeur (m), recul de son centre (m), force. */
-  lueur: { longueur: 3.2, largeur: 2, recul: 1.1, force: 0.6 },
+  /** Flamme à chaque sortie, au plus fort : longueur et rayon (m), éclat du corps, du cœur blanc, voile sur le fond. */
+  flamme: { longueur: 3, largeur: 0.24, eclat: 2.3, coeur: 3.4, voile: 0.9 },
+  /** Allumage : la boule de feu orange de l'envoi retombe en `coupTau` s ; `braise` : part orange des pointes en régime ; `extinction` : part orange de la flamme qui s'éteint. */
+  allumage: { coupTau: 0.2, extinction: 0.8, braise: 0.2 },
+  /** Lumière sur la chaussée sous la flamme : longueur et largeur (m), recul de son centre (m), force. */
+  lueur: { longueur: 6, largeur: 3.6, recul: 1.7, force: 3.2 },
   /** Caméra : champ ajouté à l'envoi (°) et sa retombée (s), recul (m), tremblement (m) et sa retombée (s). */
   camera: { coup: 6, coupTau: 0.45, recul: 0.9, tremble: 0.009, trembleTau: 0.35 },
-  /**
-   * Écran : teinte des bords au plus fort (0 à 1), la même en « moins de mouvement » ; traits de vitesse
-   * selon le moment (couleur du trait, liseré qui le détache du fond, épaisseur en px) : clairs de nuit,
-   * bleu soutenu cerné de sombre de jour, sur un ciel et une route clairs.
-   */
-  ecran: {
-    teinte: 0.85,
-    teinteReduite: 0.35,
-    traits: {
-      nuit: { couleur: 'rgba(225, 238, 255, 0.9)', ombre: 'rgba(10, 20, 60, 0.35)', epaisseur: 3 },
-      aurore: { couleur: 'rgba(255, 215, 164, 0.94)', ombre: 'rgba(35, 18, 68, 0.65)', epaisseur: 4 },
-      jour: { couleur: 'rgba(28, 72, 240, 0.95)', ombre: 'rgba(4, 10, 48, 0.6)', epaisseur: 5 },
-    } satisfies Record<Moment, { couleur: string; ombre: string; epaisseur: number }>,
-  },
+  /** Écran : teinte des bords au plus fort (0 à 1), et en « moins de mouvement ». */
+  ecran: { teinte: 0.85, teinteReduite: 0.35 },
 } as const;
 
 /** Sous cette poussée, rien n'est dessiné ni calculé. */
@@ -44,19 +30,22 @@ export interface EffetNos {
   actif: boolean;
   /** Temps depuis l'envoi (s ; Infinity sans poussée). */
   depuis: number;
-  /** Force des dards et de la lueur (0 à 1). */
+  /** Force des flammes et de leur lumière (0 à 1). */
   force: number;
+  /** Coup d'allumage (1 à l'envoi, puis il retombe) et part de feu orange de la flamme (0 : gaz bleu), de 0 à 1. */
+  coup: number;
+  feu: number;
   /** Champ ajouté à la caméra (°), recul (m) et tremblement (m). */
   fov: number;
   recul: number;
   tremble: number;
-  /** Teinte des bords et traits de vitesse à l'écran (0 à 1). */
+  /** Teinte des bords à l'écran (NosEffet.tsx), flou et traits de vitesse de l'image (src/drive/scene/defilement.ts), de 0 à 1. */
   teinte: number;
   traits: number;
 }
 
 export function effetNosRepos(): EffetNos {
-  return { actif: false, depuis: Infinity, force: 0, fov: 0, recul: 0, tremble: 0, teinte: 0, traits: 0 };
+  return { actif: false, depuis: Infinity, force: 0, coup: 0, feu: 0, fov: 0, recul: 0, tremble: 0, teinte: 0, traits: 0 };
 }
 
 /** L'effet de la sortie en cours, avancé par le moteur de la scène, lu par la caméra, la scène et l'écran. */
@@ -74,18 +63,22 @@ export function suivreNos(e: EffetNos, pousse: boolean, boost: number, dt: numbe
   const b = Number.isFinite(boost) ? Math.min(1, Math.max(0, boost)) : 0;
   if (b < NOS_SEUIL) {
     if (!pousse) e.depuis = Infinity;
-    e.force = e.fov = e.recul = e.tremble = e.teinte = e.traits = 0;
+    e.force = e.coup = e.feu = e.fov = e.recul = e.tremble = e.teinte = e.traits = 0;
     return e;
   }
   const C = NOS_RENDU.camera;
-  e.force = b;
+  const depuis = Number.isFinite(e.depuis) ? e.depuis : Infinity;
+  const A = NOS_RENDU.allumage;
+  e.coup = pousse ? Math.exp(-depuis / A.coupTau) : 0;
+  // La flamme claque à l'envoi, avant que la poussée ne soit montée.
+  e.force = Math.max(b, e.coup);
+  e.feu = Math.max(A.braise, pousse ? e.coup : A.extinction * (1 - b));
   e.teinte = b * (reduit ? NOS_RENDU.ecran.teinteReduite : NOS_RENDU.ecran.teinte);
   if (reduit) {
     e.fov = e.recul = e.tremble = e.traits = 0;
     return e;
   }
   // Le coup de champ et le tremblement retombent après l'envoi ; le recul tient toute la poussée.
-  const depuis = Number.isFinite(e.depuis) ? e.depuis : Infinity;
   e.fov = C.coup * b * Math.exp(-depuis / C.coupTau);
   e.tremble = C.tremble * b * Math.exp(-depuis / C.trembleTau);
   e.recul = C.recul * b;

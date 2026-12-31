@@ -162,7 +162,7 @@ export interface DriveRig {
  * lui, hors du cône : elle n'en reçoit plus rien. La lumière ponctuelle l'éclairait de face à 0,35 m
  * (caisse claire « brûlée » de dos, rose : 63 % de pixels saturés pour une Cox blanche en poursuite).
  */
-export const TAIL_LIGHT = { back: 0.35, height: 0.7, heightShare: 0.4, aim: 1.5, angle: Math.PI / 3, penumbra: 0.5, candela: { rest: 5, brake: 18, nos: 40 }, glow: { substitut: 0.65, modele: 0.85 } } as const;
+export const TAIL_LIGHT = { back: 0.35, height: 0.7, heightShare: 0.4, aim: 1.5, angle: Math.PI / 3, penumbra: 0.9, candela: { rest: 5, brake: 18, nos: 22 }, glow: { substitut: 0.65, modele: 0.85 } } as const;
 
 /**
  * Feu arrière d'un modèle : la matière du rôle « tail » des substituts, ou, sur un vrai modèle, toute

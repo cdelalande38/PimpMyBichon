@@ -22,9 +22,7 @@ import { useBuilds } from '../../state/builds.ts';
 import { livePilot, useDrive } from '../../state/drive.ts';
 import '../../ui/echappement/suivi.ts';
 import { DRIVE_STAGE_CLASS } from '../contrat.ts';
-import { useNosSortie } from './nos.ts';
-
-export { creerFlammes, forceFlamme, geometrieFlammes, RAYON_SORTIE, type FlammesRig } from '../../scene/vehicle/flammes.ts';
+import { useNosSortie, VENT } from './nos.ts';
 
 /** Lever de pied : charge tenue avant (au moins), charge après (au plus), et fenêtre entre les deux (s). */
 export const LEVER = { armee: 0.5, levee: 0.15, fenetre: 0.6 } as const;
@@ -78,7 +76,7 @@ export function suivreFlammes(s: SuiviFlammes, charge: number, regime: number, p
  */
 export function useEchappementSortie(root: Object3D, vehicle: VehicleManifest, invalidate: () => void): void {
   useFinitionEchappement(root, vehicle, invalidate);
-  // Dards bleus et lueur du NOS aux mêmes sorties (./nos.ts).
+  // Flammes et lueur du NOS aux mêmes sorties (./nos.ts).
   useNosSortie(root, vehicle);
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
@@ -146,7 +144,7 @@ export function useEchappementSortie(root: Object3D, vehicle: VehicleManifest, i
       }
     }
     const force = v.regle ? forceFlamme(v.suivi.vie, v.regle) : 0;
-    v.rig?.poser(force, state.clock.elapsedTime);
+    v.rig?.poser(force, state.clock.elapsedTime, 1, 0, VENT);
     const allume = force > SEUIL_VISIBLE;
     if (allume !== v.brule) {
       v.brule = allume;

@@ -9,11 +9,25 @@ import { createRail } from '../../src/drive/rail.ts';
 describe('effet du NOS à l’image', () => {
   it('rien hors poussée : tout à zéro, aucun temps compté', () => {
     const e = suivreNos(effetNosRepos(), false, 0, 1 / 60, false);
-    expect([e.force, e.fov, e.recul, e.tremble, e.teinte, e.traits]).toEqual([0, 0, 0, 0, 0, 0]);
+    expect([e.force, e.coup, e.feu, e.fov, e.recul, e.tremble, e.teinte, e.traits]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     expect(e.depuis).toBe(Infinity);
   });
 
-  it('à l’envoi : coup de champ et tremblement qui retombent, recul et dards tenus toute la poussée', () => {
+  it('flamme : boule de feu orange à l’envoi, gaz bleu en régime, retour de l’orange en s’éteignant', () => {
+    const e = effetNosRepos();
+    // Dès la première image, plein feu, alors que la poussée monte encore.
+    suivreNos(e, true, 0.05, 1 / 60, false);
+    expect([e.force, e.coup, e.feu]).toEqual([1, 1, 1]);
+    for (let i = 0; i < 60; i += 1) suivreNos(e, true, 1, 1 / 60, false);
+    expect(e.coup).toBeLessThan(0.01);
+    expect(e.feu).toBe(NOS_RENDU.allumage.braise);
+    suivreNos(e, false, 0.3, 1 / 60, false);
+    expect(e.coup).toBe(0);
+    expect(e.feu).toBeGreaterThan(NOS_RENDU.allumage.braise);
+    expect(e.force).toBeCloseTo(0.3, 6);
+  });
+
+  it('à l’envoi : coup de champ et tremblement qui retombent, recul et flammes tenus toute la poussée', () => {
     const e = effetNosRepos();
     suivreNos(e, true, 0.7, 1 / 60, false);
     expect(e.depuis).toBe(0);
@@ -43,7 +57,7 @@ describe('effet du NOS à l’image', () => {
     expect(e.depuis).toBe(0);
   });
 
-  it('moins de mouvement : ni champ, ni recul, ni tremblement, ni traits ; dards et teinte discrète', () => {
+  it('moins de mouvement : ni champ, ni recul, ni tremblement, ni traits ; flammes et teinte discrète', () => {
     const e = suivreNos(effetNosRepos(), true, 1, 1 / 60, true);
     expect([e.fov, e.recul, e.tremble, e.traits]).toEqual([0, 0, 0, 0]);
     expect(e.force).toBe(1);
@@ -65,12 +79,6 @@ describe('tous les véhicules crachent', () => {
       expect(vehicle.exhaust?.outlets.length ?? 0, vehicle.id).toBeGreaterThan(0);
       for (const outlet of vehicle.exhaust!.outlets) expect(outlet.direction[0], vehicle.id).toBeLessThan(0);
     }
-  });
-
-  it('les traits de vitesse ont un réglage pour chaque moment, plus épais et plus soutenus de jour', () => {
-    const { nuit, jour } = NOS_RENDU.ecran.traits;
-    expect(jour.epaisseur).toBeGreaterThan(nuit.epaisseur);
-    expect(jour.couleur).not.toBe(nuit.couleur);
   });
 });
 

@@ -12,6 +12,7 @@ import type { PerspectiveCamera, Scene as ThreeScene } from 'three';
 import { SceneBoundary } from '../../app/SceneBoundary.tsx';
 import { loadRoute, mapFileUrl } from '../../data/maps.ts';
 import type { MapManifest, MapRoute } from '../../data/mapTypes.ts';
+import { liveNos } from '../../data/nos.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
 import { AccumulatePass } from '../../render/photo/AccumulatePass.ts';
 import { PostChain } from '../../render/PostChain.tsx';
@@ -171,7 +172,7 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage, onDpr }: 
   // Impression de vitesse : les bords de l'image s'assombrissent un peu avec la vitesse (un uniforme
   // de la passe déjà là, aucun coût).
   useFrame(() => {
-    defilement?.regler(engine?.defilement ?? 0);
+    defilement?.regler(engine?.defilement ?? 0, engine?.traitsNos ?? 0, liveNos.coup);
     const v = vignette.current;
     if (!v || !engine) return;
     const f = engine.speedFactor;

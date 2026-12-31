@@ -18,7 +18,7 @@
 //
 // NOS : quand il pousse (src/drive/adversaire/pilotage.ts), ses flammes bleues sortent de ses échappements et une
 // lueur bleue passe sur la chaussée derrière lui, par le rendu du NOS du joueur (src/drive/scene/nos.ts,
-// `creerDard`, `creerLueur`) : deux maillages de plus, cachés hors poussée (aucun appel de dessin), compilés à la pose.
+// `creerFlammesNos`, `creerLueur`) : deux maillages de plus, cachés hors poussée (aucun appel de dessin), compilés à la pose.
 
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -28,7 +28,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { BASIS_TRANSCODER_DIR } from '../../data/bench.ts';
 import { manifesteLeger, modelUrl } from '../../data/vehicles.ts';
 import type { Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
-import { NOS_RENDU, NOS_SEUIL } from '../../data/nos.ts';
+import { effetNosRepos, NOS_RENDU, NOS_SEUIL, suivreNos } from '../../data/nos.ts';
 import { ATMOSPHERE_LAYER } from '../../render/layers.ts';
 import { shadowSize, VehicleShadowRig } from '../../render/vehicleShadow.ts';
 import { PILOTE_ADVERSAIRE } from '../../data/adversaires.ts';
@@ -39,7 +39,7 @@ import { disposePrepared, paintZones, useVehicleWheels, type Prepared } from '..
 import type { DuelEnCourse } from '../adversaire/course.ts';
 import type { RailPose } from '../contrat.ts';
 import { createGlare } from './ciel.ts';
-import { AU_DESSUS_DU_RAIL, creerDard, creerLueur } from './nos.ts';
+import { AU_DESSUS_DU_RAIL, creerFlammesNos, creerLueur, poserLueur, VENT } from './nos.ts';
 import { creerRefletVoiture } from './refletVoiture.ts';
 import { asseoir, rollingWheels, wheelSteer, type Wheel } from './roues.ts';
 import { montrerNoeuds } from '../../scene/vehicle/pieces.ts';
@@ -250,16 +250,15 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel, leger = false }: 
     shadow.render(gl, drive.prepared.root, scene);
   });
 
-  // NOS : le dard dans sa caisse, la lueur dans son groupe posé sur la route, derrière ses sorties.
+  // NOS : les flammes dans sa caisse, la lueur dans son groupe posé sur la route, derrière ses sorties.
   const outlets = vehicle.exhaust?.outlets;
-  const nos = useMemo(() => (outlets && outlets.length > 0 ? { dard: creerDard(outlets), lueur: creerLueur() } : null), [outlets]);
+  const nos = useMemo(() => (outlets && outlets.length > 0 ? { jets: creerFlammesNos(outlets), lueur: creerLueur(), effet: effetNosRepos() } : null), [outlets]);
   useEffect(
     () => () => {
       if (!nos) return;
-      for (const m of [nos.dard.mesh, nos.lueur.mesh]) {
-        m.geometry.dispose();
-        m.material.dispose();
-      }
+      nos.jets.dispose();
+      nos.lueur.mesh.geometry.dispose();
+      nos.lueur.mesh.material.dispose();
     },
     [nos],
   );
@@ -268,7 +267,7 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel, leger = false }: 
   useLayoutEffect(() => {
     if (!nos || !outlets) return undefined;
     const caisse = drive.prepared.root.getObjectByName('caisse') ?? drive.prepared.root;
-    caisse.add(nos.dard.mesh);
+    caisse.add(nos.jets.mesh);
     rig.group.updateWorldMatrix(true, true);
     const p = new Vector3();
     const centre = new Vector3();
@@ -276,26 +275,24 @@ export function DriveAdversaire({ duel, rig, bodyEnv, onModel, leger = false }: 
     centre.divideScalar(outlets.length);
     nos.lueur.mesh.position.set(centre.x - NOS_RENDU.lueur.recul, AU_DESSUS_DU_RAIL, centre.z);
     rig.group.add(nos.lueur.mesh);
-    compileHidden(nos.dard.mesh, gl, camera, scene);
+    compileHidden(nos.jets.mesh, gl, camera, scene);
     compileHidden(nos.lueur.mesh, gl, camera, scene);
     nosVivant.current = nos;
     return () => {
       nosVivant.current = null;
-      nos.dard.mesh.removeFromParent();
+      nos.jets.mesh.removeFromParent();
       nos.lueur.mesh.removeFromParent();
     };
   }, [nos, outlets, drive, rig, gl, camera, scene]);
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const nos = nosVivant.current;
     if (!nos) return;
-    const force = duel.pilote.pilot.motion.boost ?? 0;
-    const allume = rig.group.visible && force > NOS_SEUIL;
-    nos.dard.mesh.visible = allume;
+    const { pilot } = duel.pilote;
+    const effet = suivreNos(nos.effet, pilot.train.nos, pilot.motion.boost ?? 0, delta, true);
+    const allume = rig.group.visible && effet.force > NOS_SEUIL;
+    nos.jets.poser(allume ? effet.force : 0, state.clock.elapsedTime, effet.feu, effet.coup, VENT);
     nos.lueur.mesh.visible = allume;
-    if (!allume) return;
-    nos.dard.uniforms.uForce.value = force;
-    nos.dard.uniforms.uTemps.value = state.clock.elapsedTime;
-    nos.lueur.uniforms.uForce.value = force * NOS_RENDU.lueur.force;
+    if (allume) poserLueur(nos.lueur, effet, state.clock.elapsedTime);
   }, 0.5);
 
   useLayoutEffect(() => {

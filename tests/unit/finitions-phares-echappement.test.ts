@@ -247,8 +247,6 @@ describe('retour de flammes', () => {
         expect(value, `${ligne.id}.${cle}`).toBeGreaterThanOrEqual(borne.min);
         expect(value, `${ligne.id}.${cle}`).toBeLessThanOrEqual(borne.max);
       }
-      // Vue dans l'axe, la gerbe n'est pas plus large qu'un demi-mètre.
-      expect(2 * regle.disque * regle.longueur).toBeLessThanOrEqual(0.5);
     }
   });
 
@@ -259,12 +257,14 @@ describe('retour de flammes', () => {
     expect(material.blendDst).toBe(OneMinusSrcAlphaFactor);
     const regle = avecFlammes[0]!.flammes!;
     rig.regler(regle);
-    expect(material.uniforms.uDisque!.value).toBe(regle.disque);
+    expect(material.uniforms.uLargeur!.value).toBe(regle.largeur);
     expect(material.uniforms.uVoile!.value).toBe(regle.voile);
     rig.poser(0, 1);
     expect(rig.mesh.visible).toBe(false);
     rig.poser(0.5, 1);
     expect(rig.mesh.visible).toBe(true);
+    // Sans autre précision, un retour de flammes : du feu orange, sans coup d'allumage ni vent (le garage).
+    expect(['uFeu', 'uCoup', 'uVent'].map((k) => material.uniforms[k]!.value)).toEqual([1, 0, 0]);
     rig.dispose();
   });
 

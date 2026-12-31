@@ -33,7 +33,8 @@ import {
 import { validateManifest, VEHICLES } from '../../src/data/vehicles.ts';
 import { VOIX_ORIGINE } from '../../src/data/voixMoteur.ts';
 import type { VehicleManifest } from '../../src/data/vehicleTypes.ts';
-import { forceFlamme, geometrieFlammes, LEVER, suiviFlammesRepos, suivreFlammes } from '../../src/drive/scene/flammes.ts';
+import { LEVER, suiviFlammesRepos, suivreFlammes } from '../../src/drive/scene/flammes.ts';
+import { BRAISES, forceFlamme, geometrieFlammes } from '../../src/scene/vehicle/flammes.ts';
 import { matieresSortie, MATIERE_SORTIE, poserFinition } from '../../src/scene/vehicle/echappement.ts';
 import { findSynthesis } from '../../tools/lib/audio.mjs';
 
@@ -305,17 +306,21 @@ describe('retour de flammes : déclencheur', () => {
     expect(max).toBeGreaterThan(0.5);
   });
 
-  it('géométrie : un quad par sortie, un seul maillage', () => {
+  it('géométrie : par sortie, un quad pour la flamme et un par braise, un seul maillage', () => {
     const g = geometrieFlammes([
       { position: [-1, 0.3, 0.2], direction: [-2, 0, 0] },
       { position: [-1, 0.3, -0.2], direction: [-1, 0.1, 0], radius: 0.02 },
     ]);
-    expect(g.getAttribute('position').count).toBe(8);
-    expect(g.getIndex()?.count).toBe(12);
+    const parSortie = 1 + BRAISES;
+    expect(g.getAttribute('position').count).toBe(2 * 4 * parSortie);
+    expect(g.getIndex()?.count).toBe(2 * 6 * parSortie);
+    // Le premier quad de chaque sortie est la flamme (rang 0), les suivants ses braises.
+    const rang = (sortie: number, quad: number) => g.getAttribute('aBraise').getX((sortie * parSortie + quad) * 4);
+    expect([rang(0, 0), rang(0, 1), rang(0, BRAISES), rang(1, 0)]).toEqual([0, 1, BRAISES, 0]);
     // Sens direct à l'écran pour le quad bâti face à la caméra (sinon il serait éliminé comme face arrière).
     expect(Array.from(g.getIndex()!.array).slice(0, 6)).toEqual([0, 2, 1, 1, 2, 3]);
     expect(g.getAttribute('aDir').getX(0)).toBeCloseTo(-1, 6);
-    expect(g.getAttribute('aRayon').getX(4)).toBeCloseTo(0.02, 6);
+    expect(g.getAttribute('aRayon').getX(4 * parSortie)).toBeCloseTo(0.02, 6);
     g.dispose();
   });
 });

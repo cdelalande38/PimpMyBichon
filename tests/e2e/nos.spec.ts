@@ -1,5 +1,5 @@
 // NOS en course (src/data/nos.ts, src/drive/scene/nos.ts, src/ui/drive/NosEffet.tsx) : envoyé au bouton ou
-// à la touche Espace, les dards bleus brûlent aux sorties d'échappement (data-nos-flamme sur la scène) et
+// à la touche Espace, les flammes brûlent aux sorties d'échappement (data-nos-flamme sur la scène) et
 // l'effet d'écran est posé (data-nos-effet), puis tout est retiré à la fin de la poussée. « Moins de
 // mouvement » : l'effet d'écran se réduit à la teinte (aucun trait affiché).
 // Captures de revue à la demande (844 × 390, poursuite ; avant, ~0,3 s, ~1,5 s, après la fin) :
@@ -88,7 +88,7 @@ async function lancer(page: Page, vehicule: string, moment: 'Nuit' | 'Jour', { p
 }
 
 /** Envoie le NOS (bouton ou Espace), vérifie l'effet posé puis retiré ; captures en chemin. */
-async function envoyer(page: Page, par: 'bouton' | 'espace', nom: string, { traits }: { traits: boolean }): Promise<void> {
+async function envoyer(page: Page, par: 'bouton' | 'espace', nom: string): Promise<void> {
   const effet = page.locator('.drive-nos-effet');
   await expect(stage(page)).toHaveAttribute('data-nos-flamme', 'non');
   await expect(effet).toBeHidden();
@@ -99,7 +99,6 @@ async function envoyer(page: Page, par: 'bouton' | 'espace', nom: string, { trai
   await expect(effet).toHaveAttribute('data-nos-effet', 'oui');
   const t0 = await tempsDeRoute(page);
   await capture(page, `${nom}-2-envoi`);
-  await expect(effet.locator('.drive-nos-traits i').first()).toBeVisible({ visible: traits });
   await attendreSurLaRoute(page, 'NOS à 1,5 s', () => tempsDeRoute(page), (t) => t >= t0 + 1.4, { secondes: 10 });
   await capture(page, `${nom}-3-milieu`);
   await expect(page.locator('.drive-nos:visible').first()).toHaveAttribute('data-nos', 'envoye');
@@ -108,25 +107,25 @@ async function envoyer(page: Page, par: 'bouton' | 'espace', nom: string, { trai
   await expect(effet).toBeHidden();
 }
 
-test.describe('NOS : dards bleus et effet d’accélération', () => {
+test.describe('NOS : flammes et effet d’accélération', () => {
   // Près de 5 minutes par parcours en rendu logiciel sur une machine chargée : la marge de la CI.
   test.setTimeout(900_000);
 
   test.describe('mouvement normal', () => {
     test.use({ reducedMotion: 'no-preference' });
 
-    test('au bouton, de nuit : dards, effet posé puis retiré @nos', async ({ page }) => {
+    test('au bouton, de nuit : flammes, effet posé puis retiré @nos', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await lancer(page, 'cox', 'Nuit');
-      await envoyer(page, 'bouton', 'nuit-cox', { traits: true });
+      await envoyer(page, 'bouton', 'nuit-cox');
       expect(errors).toEqual([]);
     });
 
     test('à la touche Espace, de jour, à moto @nos', async ({ page }) => {
       test.skip(!CAPTURES, 'captures de revue : PMB_CAPTURES_NOS=<dossier>');
       await lancer(page, 'bobber', 'Jour');
-      await envoyer(page, 'espace', 'jour-bobber', { traits: true });
+      await envoyer(page, 'espace', 'jour-bobber');
     });
   });
 
@@ -137,13 +136,13 @@ test.describe('NOS : dards bleus et effet d’accélération', () => {
     test('le concept, de nuit, en paysage @nos', async ({ page }) => {
       await lancer(page, 'concept', 'Nuit');
       await expect(stage(page)).not.toHaveAttribute('data-sorties', '0');
-      await envoyer(page, 'espace', 'nuit-concept', { traits: true });
+      await envoyer(page, 'espace', 'nuit-concept');
     });
 
     test('le van, de nuit, en portrait @nos', async ({ page }) => {
       await lancer(page, 'van', 'Nuit', { portrait: true });
       await expect(stage(page)).not.toHaveAttribute('data-sorties', '0');
-      await envoyer(page, 'bouton', 'nuit-van-portrait', { traits: true });
+      await envoyer(page, 'bouton', 'nuit-van-portrait');
     });
   });
 
@@ -185,8 +184,8 @@ test.describe('NOS : dards bleus et effet d’accélération', () => {
     });
   });
 
-  test('moins de mouvement : la teinte seulement, sans traits @nos', async ({ page }) => {
+  test('moins de mouvement : flammes et teinte, posées puis retirées @nos', async ({ page }) => {
     await lancer(page, 'cox', 'Nuit');
-    await envoyer(page, 'espace', 'reduit-cox', { traits: false });
+    await envoyer(page, 'espace', 'reduit-cox');
   });
 });
