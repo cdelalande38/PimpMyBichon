@@ -8,7 +8,7 @@ import { LOOKS } from '../../src/data/moments.ts';
 import { MomentMelange } from '../../src/drive/scene/moment.ts';
 import { DecorKit, SIGN_BOX } from '../../src/drive/scene/decor.ts';
 import { SIGN_ATLAS, SIGN_ITEMS, SIGN_SIZE } from '../../src/drive/scene/enseignes.ts';
-import { createNightUniforms, createRoleMaterials } from '../../src/drive/scene/materiaux.ts';
+import { createNightUniforms, createRoleMaterials, OMBRE_SOLEIL } from '../../src/drive/scene/materiaux.ts';
 import { SOL_FACADE, SOL_HEAD, SOL_SURFACE } from '../../src/drive/scene/sol.ts';
 import { SUN_SHADOW, aimSunShadow, heightMapLayout, shadowReach, shadowSun, SunShadow } from '../../src/render/sunShadow.ts';
 import { WEATHERS } from '../../src/state/drive.ts';
@@ -18,7 +18,7 @@ const VAN = { halfLength: 2.6, halfWidth: 1.0, height: 2.6 };
 const MOTO = { halfLength: 1.1, halfWidth: 0.42, height: 1.2 };
 
 describe('ombre portée par le soleil : cartes de hauteur', () => {
-  it('couvrent l’empreinte, 128 texels sur la longueur, la largeur au prorata (puissance de deux)', () => {
+  it('couvrent l’empreinte, 256 texels sur la longueur, la largeur au prorata (puissance de deux)', () => {
     for (const m of [VOITURE, VAN, MOTO]) {
       const l = heightMapLayout(m);
       expect(l.x0).toBeLessThan(-m.halfLength);
@@ -28,11 +28,11 @@ describe('ombre portée par le soleil : cartes de hauteur', () => {
       expect(l.height).toBeGreaterThan(m.height);
       expect(l.width).toBe(SUN_SHADOW.texels);
       expect(Math.log2(l.depth) % 1).toBe(0);
-      expect(l.depth).toBeGreaterThanOrEqual(32);
+      expect(l.depth).toBeGreaterThanOrEqual(64);
       expect(l.depth).toBeLessThanOrEqual(l.width);
-      // Un texel fait moins de 5 cm dans les deux sens.
-      expect((l.x1 - l.x0) / l.width).toBeLessThan(0.05);
-      expect((l.z1 - l.z0) / l.depth).toBeLessThan(0.07);
+      // Un texel fait moins de 2,5 cm sur la longueur, 3,5 cm sur la largeur.
+      expect((l.x1 - l.x0) / l.width).toBeLessThan(0.025);
+      expect((l.z1 - l.z0) / l.depth).toBeLessThan(0.035);
     }
   });
 
@@ -40,6 +40,17 @@ describe('ombre portée par le soleil : cartes de hauteur', () => {
     const [x, y, z] = LOOKS[moment].sec.astre.direction;
     const sun = shadowSun(x, y, z, 1, new Vector3());
     expect(shadowReach(VAN.height, sun)).toBeLessThan(SUN_SHADOW.reach);
+  });
+});
+
+describe('ombre portée par le soleil : à l’ombre du décor', () => {
+  it('lit la part du soleil laissée par le décor quand la sortie la donne, et partage ses uniformes', () => {
+    const nuit = createNightUniforms();
+    const shadow = new SunShadow(VOITURE, { glsl: OMBRE_SOLEIL, uniforms: { ...nuit } });
+    expect(shadow.material.fragmentShader).toContain('occ *= pmbSunLight( vMonde )');
+    expect(shadow.material.fragmentShader).toContain('float pmbSunLight(');
+    expect(shadow.material.uniforms.pmbSunMap).toBe(nuit.pmbSunMap);
+    shadow.dispose();
   });
 });
 

@@ -46,7 +46,7 @@ import { shadowSize, VehicleShadowRig } from '../../render/vehicleShadow.ts';
 import { disposePrepared, paintZones, prepare, useVehicleWheels, WHEEL_NODE, type Prepared } from '../../scene/vehicle/VehicleModel.tsx';
 import { resolvePaints, useBuilds } from '../../state/builds.ts';
 import { createBeam, createGlare } from './ciel.ts';
-import { HEADLIGHT } from './materiaux.ts';
+import { HEADLIGHT, OMBRE_SOLEIL } from './materiaux.ts';
 import { lightsOf, lightNamed, routeLight } from '../../data/phares.ts';
 import { isVoyant, porteFaisceau, tintAdditive, useVehicleLights } from '../../scene/vehicle/phares.ts';
 import { useEchappementSortie } from './flammes.ts';
@@ -673,7 +673,10 @@ export function DriveVehicle({ vehicle, rig, bodyEnv, beams, onModel }: DriveVeh
   // Ombre portée par le soleil, le jour (src/render/sunShadow.ts ; moteur.ts, castShadow) : la
   // silhouette du véhicule étirée à l'opposé du soleil, cachée la nuit ; cartes de hauteur rendues
   // avec l'ombre de contact.
-  const cast = useMemo(() => new SunShadow({ halfLength, halfWidth, height }), [halfLength, halfWidth, height]);
+  const cast = useMemo(
+    () => new SunShadow({ halfLength, halfWidth, height }, rig.eclairage && { glsl: OMBRE_SOLEIL, uniforms: { ...rig.eclairage } }),
+    [halfLength, halfWidth, height, rig],
+  );
   useEffect(() => () => cast.dispose(), [cast]);
   const pending = useRef(true);
   useLayoutEffect(() => {

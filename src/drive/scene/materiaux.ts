@@ -560,7 +560,8 @@ const HEADLIGHT_PATCH = /* glsl */ `
 reflectedLight.indirectDiffuse += ( 1.0 - pmbMoonKeep ) * diffuseColor.rgb * vec3( 1.0, 0.72, 0.45 ) * 0.09;
 #endif
 #ifdef PMB_DIRECT_SPEC
-reflectedLight.directSpecular = min( reflectedLight.directSpecular * PMB_DIRECT_SPEC, vec3( 0.05 ) );
+// Plafond pesé par l'ombre du décor (1 la nuit) : un filet de soleil n'y fait pas un éclat sur l'enrobé lustré.
+reflectedLight.directSpecular = min( reflectedLight.directSpecular * PMB_DIRECT_SPEC, vec3( 0.05 * pmbSunVis ) );
 #endif
 `;
 
@@ -588,6 +589,7 @@ float pmbWetL = pmbWet * ( 1.0 - pmbDryL );
 float pmbRainL = pmbRain * ( 1.0 - pmbDryL );
 float pmbSnowL = pmbSnow * ( 1.0 - pmbDryL );
 float pmbWetA = 0.0;
+float pmbHumide = 0.0;
 ${SOL_SURFACE}
 ${HOULE_SURFACE}
 #ifdef PMB_OUVRAGE
@@ -674,6 +676,12 @@ float pmbPolish;
   vec2 q = vPmbWorld.xz;
   float dryPatch = smoothstep( 0.32, 0.72, pmbNoise( q * 0.09 + 2.1 ) * 0.7 + pmbNoise( q * 0.37 ) * 0.3 );
   pmbWetA = pmbWetL * ( 1.0 - 0.6 * dryPatch );
+  #if defined( PMB_ROAD ) && defined( PMB_REFLECT )
+  // Au sec : l'enrobé garde des plaques à peine humides ou lustrées, qui accrochent lampes, enseignes et
+  // ciel ; le soleil les sèche en partie.
+  pmbHumide = ( 1.0 - pmbWetL ) * ( 1.0 - pmbSnow ) * ( 1.0 - pmbDryL ) * smoothstep( 0.5, 0.95, 1.0 - dryPatch ) * ( 0.6 - 0.25 * pmbJour );
+  pmbWetA = max( pmbWetA, pmbHumide );
+  #endif
   pmbPuddle = pmbRainL * smoothstep( 0.6, 0.82, pmbNoise( q * 0.055 ) * 0.75 + pmbNoise( q * 0.16 + 7.3 ) * 0.25 + 0.12 * ( pmbSolLow - 0.5 ) );
   #if defined(PMB_GRAIN) && defined(PMB_ROAD)
   pmbWetA *= 1.0 - 0.36 * pmbPolish;
@@ -1566,6 +1574,14 @@ const OUTPUT_PATCH = /* glsl */ `
     pmbExtra += mix( blurR, sharpR, 0.29 + 0.56 * pmbPuddle ) * pmbF * pmbReflectionStrength * pmbWetA * broken * ( 0.25 + 0.75 * pmbGloss ) * fade;
   }
   #endif
+  #if defined( PMB_ROAD ) && defined( PMB_REFLECT )
+  if ( pmbHumide > 0.0 ) {
+    // Plaques humides ou lustrées : le ciel, à l'angle rasant (sans reflet planaire, réservé à la pluie).
+    vec3 R = reflect( -pmbV, pmbNw );
+    R.y = abs( R.y );
+    pmbExtra += pmbSky( R ) * pmbF * pmbHumide * ( 0.5 + 0.5 * pmbGrain ) * pmbMoonKeep * 0.8;
+  }
+  #endif
   #ifdef PMB_SKY
   {
     // Ciel réfléchi calculé (le décor ne prend pas la sonde) : vitres, métal des glissières.
@@ -1941,7 +1957,7 @@ interface RoleLook {
 }
 
 export const ROLE_LOOKS: Readonly<Record<MapMaterialRole, RoleLook>> = {
-  // Enrobé mat et granuleux au sec : il ne renvoie presque rien ; l'eau le rend brillant par plaques.
+  // Enrobé granuleux au sec, lustré ou à peine humide par plaques (pmbHumide) ; l'eau le rend brillant.
   chaussee: { color: '#2c2d31', roughness: 0.8, envMapIntensity: 0, patch: { lamps: { diffuse: 1.9, spec: 6 }, wet: { rough: 0.1 }, reflect: true, grain: true, road: true, head: { diffuse: 1, spec: 0.3 } }, noMirror: true },
   voie: { color: '#28292d', roughness: 0.82, envMapIntensity: 0, patch: { lamps: { diffuse: 1.9, spec: 2.4 }, wet: { rough: 0.2 }, reflect: true, grain: true, road: true, head: { diffuse: 1, spec: 0.3 } }, noMirror: true },
   marquage: { color: '#bdbbb3', roughness: 0.6, envMapIntensity: 0, patch: { lamps: { diffuse: 1.6, spec: 1.6 }, wet: { rough: 0.25 }, reflect: true, retro: 10, road: true, mark: 0.13 }, noMirror: true, decal: true },

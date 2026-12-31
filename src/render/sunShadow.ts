@@ -3,7 +3,7 @@
 //
 // Une fois par modèle posé (comme l'ombre de contact, src/render/vehicleShadow.ts), deux petites
 // cartes de hauteur du véhicule sont rendues dans son repère : le dessus (vu d'en haut) et le dessous
-// (vu d'en bas), 128 texels sur la longueur. Au sol, un plan autour de l'empreinte remonte, pour
+// (vu d'en bas), 256 texels sur la longueur. Au sol, un plan autour de l'empreinte remonte, pour
 // chacun de ses pixels, le rayon vers le soleil : le pixel est à l'ombre si le rayon passe entre le
 // dessous et le dessus du véhicule. Le jour passe ainsi sous la caisse entre les roues, et le profil
 // (pare-brise, toit, rétroviseurs, aileron) se dessine au sol, étiré à l'opposé du soleil.
@@ -33,8 +33,8 @@ import {
 } from 'three';
 
 export const SUN_SHADOW = {
-  /** Texels des cartes de hauteur sur la longueur du véhicule (la largeur suit, de 32 à 128). */
-  texels: 128,
+  /** Texels des cartes de hauteur sur la longueur du véhicule (la largeur suit, de 64 à 256). */
+  texels: 256,
   /** Marge autour de l'empreinte dans les cartes de hauteur (m). */
   pad: 0.08,
   /** Pas de la marche vers le soleil. */
@@ -77,7 +77,7 @@ export function heightMapLayout(m: SunShadowMeasure): HeightMapLayout {
   const { pad, texels } = SUN_SHADOW;
   const x1 = m.halfLength + pad;
   const z1 = m.halfWidth + pad;
-  return { x0: -x1, z0: -z1, x1, z1, height: m.height + pad, width: texels, depth: pow2((texels * z1) / x1, 32, texels) };
+  return { x0: -x1, z0: -z1, x1, z1, height: m.height + pad, width: texels, depth: pow2((texels * z1) / x1, 64, texels) };
 }
 
 /**
@@ -138,6 +138,7 @@ uniform vec2 uPlane;
 uniform vec3 uSun;
 uniform float uHeight;
 varying vec2 vPos;
+varying vec3 vMonde;
 void main() {
   // L'enveloppe sert au test de visibilité. Ne couvrir à l'écran que l'union
   // de l'empreinte au sol et de sa projection depuis le toit, côté ombre.
@@ -147,12 +148,14 @@ void main() {
   vPos = coin * ( uRectMax + marge );
   // La chaussée passe un peu au-dessus du rail (bombé, dévers) : le plan est tiré de 0,25 m vers la
   // caméra le long de la vue (même place à l'écran), pour ne jamais passer sous l'enrobé.
+  vMonde = ( modelMatrix * vec4( vPos.x, position.y, vPos.y, 1.0 ) ).xyz;
   vec4 mv = modelViewMatrix * vec4( vPos.x, position.y, vPos.y, 1.0 );
   mv.xyz *= max( 0.0, 1.0 - 0.25 / max( length( mv.xyz ), 0.5 ) );
   gl_Position = projectionMatrix * mv;
 }`;
 
 const SHADOW_FRAGMENT = /* glsl */ `
+varying vec3 vMonde;
 uniform sampler2D uTop;
 uniform sampler2D uBottom;
 uniform vec4 uRect;
@@ -190,7 +193,7 @@ void main() {
   // Le disque solaire couvre plusieurs texels à mesure que l’ombre s’allonge.
   // Les mipmaps filtrent aussi le bord latéral de la silhouette, pas seulement la hauteur.
   float lowSun = 1.0 - smoothstep(0.18, 0.46, slope);
-  float bias = uSoft * 2.5 + lowSun * smoothstep(0.0, 4.0, t0) * 2.1;
+  float bias = uSoft * 3.5 + lowSun * smoothstep(0.0, 4.0, t0) * 3.1;
   float occ = 0.0;
   for ( int i = 0; i < ${SUN_SHADOW.steps}; i ++ ) {
     float t = t0 + ( float( i ) + 0.5 ) * dt;
@@ -205,6 +208,10 @@ void main() {
   vec2 edge = abs( vPos ) / uPlane;
   occ *= 1.0 - smoothstep( 0.95, 1.0, max( edge.x, edge.y ) );
   if ( occ < 0.004 ) discard;
+  #ifdef PMB_DECOR_SOLEIL
+  // À l'ombre du décor, plus de soleil à cacher : l'ombre portée s'efface avec lui.
+  occ *= pmbSunLight( vMonde );
+  #endif
   gl_FragColor = vec4( 0.0, 0.0, 0.0, occ * opacity );
 }`;
 
@@ -248,7 +255,8 @@ export class SunShadow {
   private readonly clearColor = new Color();
   private readonly toFrame = new Matrix4();
 
-  constructor(measure: SunShadowMeasure) {
+  /** `decor` : part du soleil laissée par le décor (OMBRE_SOLEIL de la sortie, fonction `pmbSunLight`) et ses uniformes. */
+  constructor(measure: SunShadowMeasure, decor?: { glsl: string; uniforms: ShaderMaterial['uniforms'] }) {
     const layout = heightMapLayout(measure);
     this.layout = layout;
     this.top = heightTarget(layout);
@@ -266,6 +274,7 @@ export class SunShadow {
     const geometry = new PlaneGeometry(2 * half.x, 2 * half.y).rotateX(-Math.PI / 2);
     this.material = new ShaderMaterial({
       uniforms: {
+        ...decor?.uniforms,
         uTop: { value: this.top.texture },
         uBottom: { value: this.bottom.texture },
         uRect: { value: rect },
@@ -278,7 +287,7 @@ export class SunShadow {
         opacity: { value: 0 },
       },
       vertexShader: SHADOW_VERTEX,
-      fragmentShader: SHADOW_FRAGMENT,
+      fragmentShader: decor ? `#define PMB_DECOR_SOLEIL\n${decor.glsl}${SHADOW_FRAGMENT}` : SHADOW_FRAGMENT,
       transparent: true,
       depthWrite: false,
     });

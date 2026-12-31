@@ -461,7 +461,7 @@ Les ingrédients exigés, tous présents au niveau de qualité standard sauf men
 3. **Sol réfléchissant** : réflexion planaire floutée, modulée par une carte de rugosité (flaques, carrelage, béton). Version allégée (demi-résolution) en standard, pleine en max, faux reflets en économie.
 4. **Sources lumineuses lisibles** : tubes LED et enseignes en géométrie émissive, **bloom sélectif** sur les émissifs, halos additifs sur le sol et les murs. Jusqu'à 4 lumières surfaciques en max ; le reste précalculé.
 5. **Atmosphère** : brume volumétrique simulée (brouillard + cônes et nappes en billboards additifs), particules de pluie et éclaboussures instanciées en sortie.
-6. **Ombres et occlusion** : lightmaps et occlusion précalculées pour les décors, ombre de contact sous le véhicule, occlusion ambiante en espace écran en max.
+6. **Ombres et occlusion** : lightmaps et occlusion précalculées pour les décors, ombre de contact sous le véhicule, occlusion ambiante en espace écran en max, au garage seulement (sur la route, elle coûte trop à chaque image).
 7. **Étalonnage** : tone mapping filmique, table de correspondance des couleurs par ambiance (bleu-magenta par défaut), vignettage léger, grain discret. Anticrénelage MSAA + SMAA.
 8. **Détails qui font vrai** : optiques de phares avec lentille et réflecteur, feux arrière allumés, disques et étriers visibles derrière les jantes, sculptures de pneus en normal map, joints de carrosserie, habitacle visible à travers les vitres teintées.
 
@@ -506,7 +506,7 @@ Construit d'après le § 4, textures créées (OSB, carrelage, lambris, béton),
 | Textures | 2048 px caisse et atlas, 1024 px ailleurs, KTX2 | idem |
 | Poids par véhicule | 8 à 15 Mo, toutes variantes | idem |
 | Poids des décors | garage 6 à 10 Mo, route 8 à 12 Mo | idem |
-| Cadence | 60 i/s au garage, **30 i/s plancher en sortie** | 30 i/s partout |
+| Cadence | 60 i/s au garage, **60 i/s visées en sortie** (demande du 31 décembre 2026 ; en qualité automatique, la netteté baisse cran par cran sous 54 i/s, `src/drive/scene/resolution.ts`), 30 i/s plancher | 30 i/s partout |
 | Pixel ratio | plafonné à 2 ; rendu à la demande quand rien ne bouge | idem |
 
 Premier lancement : 25 à 40 Mo (app, garage, un véhicule). Chaque véhicule ajouté : 8 à 15 Mo. Musique à part.

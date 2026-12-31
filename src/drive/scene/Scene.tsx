@@ -33,6 +33,11 @@ export interface DriveSceneProps {
   floatTargets: boolean;
   /** Élément racine (classe drive-stage) : attributs data- pour les parcours. */
   stage: RefObject<HTMLDivElement | null>;
+  /**
+   * Plafond du pixel ratio demandé par le moteur, `allegee` : scène allégée faute de cadence ; `null` : le plein rendu.
+   * Tenu par le canvas (DriveCanvas.tsx) : posé ici par setDpr, chaque pause ou changement de météo l'effaçait.
+   */
+  onDpr: (dpr: number | null, allegee: boolean) => void;
 }
 
 /**
@@ -57,12 +62,13 @@ function useRoute(map: MapManifest): { route: MapRoute | null; failed: boolean }
   return state;
 }
 
-export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSceneProps) {
+export function DriveScene({ map, vehicle, level, floatTargets, stage, onDpr }: DriveSceneProps) {
   const scene = useThree((state) => state.scene) as ThreeScene;
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const quality = QUALITY_PROFILES[level];
+  // Pas d'occlusion en espace écran sur la route : trop chère à chaque image, elle reste au garage (niveau max).
+  const quality = { ...QUALITY_PROFILES[level], ao: false };
   const base = mapFileUrl(map, '');
   const { route, failed } = useRoute(map);
   const engine = useMemo(() => (route ? new DriveEngine(base, route, level, vehicle) : null), [base, route, level, vehicle]);
@@ -73,16 +79,18 @@ export function DriveScene({ map, vehicle, level, floatTargets, stage }: DriveSc
   const ambiance = sortieAmbiance(moment, weather);
   const bodyEnv = bodyEnvOf(moment, weather);
 
-  const setDpr = useThree((state) => state.setDpr);
   useLayoutEffect(() => {
     if (!engine) return undefined;
     engine.attach(scene, camera);
-    engine.whenDegraded(() => {
-      setDpr(1);
-      stage.current?.setAttribute('data-allegee', 'oui');
+    engine.whenDpr((dpr, allegee) => {
+      onDpr(dpr, allegee);
+      if (allegee) stage.current?.setAttribute('data-allegee', 'oui');
     });
-    return () => engine.dispose();
-  }, [engine, scene, camera, setDpr, stage]);
+    return () => {
+      engine.dispose();
+      onDpr(null, false);
+    };
+  }, [engine, scene, camera, onDpr, stage]);
 
   // Départ : celui choisi (MapStart.id), sinon le premier ; repris si l'interface en change. Posé avant la première
   // image : sinon elle demande d'abord les tronçons du début de la route, un demi-mégaoctet pour rien.

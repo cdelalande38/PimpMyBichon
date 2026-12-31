@@ -76,6 +76,7 @@ import { DRIVE_PROFILES, due, fogDensity, lampWeights, nearestLamps, stepOf, typ
 import { MovingProbe } from './sonde.ts';
 import { cleanProbePass } from '../../render/probePass.ts';
 import { aimSunShadow } from '../../render/sunShadow.ts';
+import { ResolutionAuto } from './resolution.ts';
 import { asseoir, localBox, roueEnPlus, rouesMotrices, wheelSteer } from './roues.ts';
 import { liveNos, suivreNos } from '../../data/nos.ts';
 import { createRig, rollWheels, TAIL_LIGHT, type DriveModel, type DriveRig } from './vehicule.tsx';
@@ -367,7 +368,9 @@ export class DriveEngine {
   private degraded = false;
   /** Profondeur sous la route où se couche la brume (m). */
   private readonly creuxBrume: number;
-  private onDegrade: (() => void) | null = null;
+  /** Pixel ratio à prendre (resolution.ts, watchCadence) ; `null` : laisser la scène telle quelle. */
+  private onDpr: ((dpr: number, allegee: boolean) => void) | null = null;
+  private readonly resolution = new ResolutionAuto();
   /** Duel (src/drive/adversaire/) : l'adversaire et son véhicule ; `null` sans duel (rien de plus n'est calculé). */
   readonly duel: DuelEnCourse | null;
   /** Le même, en rodéo. */
@@ -1073,7 +1076,7 @@ export class DriveEngine {
       uniforms.pmbMiroirEau.value = fleuve === undefined ? 0 : this.reflectFade;
     } else uniforms.pmbReflectionStrength.value = uniforms.pmbMiroirEau.value = 0;
     this.frames += 1;
-    this.watchCadence(delta);
+    this.watchCadence(delta, gl.getPixelRatio());
     if (!off?.garde) this.guardWeather(delta, motion.speed, wet, stage);
 
     // Télémétrie et attributs, quatre fois par seconde au plus.
@@ -1233,10 +1236,16 @@ export class DriveEngine {
    * Plancher de cadence (§ 8 : 30 i/s en sortie) : une fois la scène prête et après 60 images de
    * mise en route (compilations, premiers tronçons), la durée médiane de 60 images est mesurée (un
    * à-coup isolé n'y compte pas) ; sous 24 i/s, la scène s'allège pour toute la sortie (plus de reflet
-   * planaire, sonde quatre fois plus lente, pixel ratio ramené à 1 par la scène React).
+   * planaire, sonde quatre fois plus lente, pixel ratio ramené à 1 par la scène React). Au-dessus,
+   * la netteté suit la cadence toute la sortie (resolution.ts).
    */
-  private watchCadence(delta: number): void {
+  private watchCadence(delta: number, dpr: number): void {
     if (this.degraded || !this.primed || !this.vehicleReady || delta <= 0) return;
+    if (this.slowFrames === Number.MAX_SAFE_INTEGER) {
+      const suite = this.resolution.suivre(delta, dpr);
+      if (suite !== null) this.onDpr?.(suite, false);
+      return;
+    }
     this.slowFrames += 1;
     if (this.slowFrames <= 60) return;
     const n = this.slowDeltas.length;
@@ -1249,7 +1258,7 @@ export class DriveEngine {
     if (median > Math.fround(1 / 24)) {
       this.degraded = true;
       this.uniforms.pmbReflectionStrength.value = this.uniforms.pmbMiroirEau.value = 0;
-      this.onDegrade?.();
+      this.onDpr?.(1, true);
     } else this.slowFrames = Number.MAX_SAFE_INTEGER;
   }
 
@@ -1281,8 +1290,8 @@ export class DriveEngine {
   }
 
   /** Appelé une fois si la scène s'allège (la scène React baisse alors le pixel ratio). */
-  whenDegraded(callback: () => void): void {
-    this.onDegrade = callback;
+  whenDpr(callback: (dpr: number, allegee: boolean) => void): void {
+    this.onDpr = callback;
   }
 
   /** Sol et bâti des tronçons chargés (garde des caméras). */

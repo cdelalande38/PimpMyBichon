@@ -5,7 +5,7 @@
 // (src/drive/contrat.ts, DRIVE_STAGE_CLASS), posés par la boucle de la scène.
 
 import { Canvas } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MapManifest } from '../data/mapTypes.ts';
 import type { VehicleManifest } from '../data/vehicleTypes.ts';
 import { QUALITY_PROFILES, resolveQuality } from '../render/quality.ts';
@@ -43,6 +43,14 @@ export default function DriveCanvas({ map, vehicle }: DriveCanvasProps) {
   const paused = useDrive((state) => state.paused);
   const weather = useDrive((state) => state.weather);
   const stage = useRef<HTMLDivElement>(null);
+  // Plafond posé par la cadence (resolution.ts). Un niveau choisi à la main garde sa netteté, sauf sous le plancher de 24 i/s.
+  const [plafond, setPlafond] = useState<number | null>(null);
+  const onDpr = useCallback(
+    (dpr: number | null, allegee: boolean) => {
+      if (dpr === null || allegee || useSettings.getState().quality === 'auto') setPlafond(dpr);
+    },
+    [],
+  );
 
   // État de départ, avant la première image de la scène.
   useLayoutEffect(() => {
@@ -71,7 +79,7 @@ export default function DriveCanvas({ map, vehicle }: DriveCanvasProps) {
     >
       <Canvas
         frameloop={paused ? 'demand' : 'always'}
-        dpr={[1, profile.dprMax]}
+        dpr={[1, Math.min(profile.dprMax, plafond ?? profile.dprMax)]}
         // Tout passe par le composeur et ses cibles : ni MSAA, ni profondeur, ni stencil sur le canvas.
         gl={{ antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }}
         camera={{ fov: 55, near: 0.15, far: 24000, position: [0, 2, 6] }}
@@ -80,7 +88,7 @@ export default function DriveCanvas({ map, vehicle }: DriveCanvasProps) {
           setSoftware(isSoftware(gl.getContext()));
         }}
       >
-        {floatKnown !== null && software !== null && <DriveScene key={`${map.id}:${level}`} map={map} vehicle={vehicle} level={level} floatTargets={floatTargets} stage={stage} />}
+        {floatKnown !== null && software !== null && <DriveScene key={`${map.id}:${level}`} map={map} vehicle={vehicle} level={level} floatTargets={floatTargets} stage={stage} onDpr={onDpr} />}
       </Canvas>
     </div>
   );
