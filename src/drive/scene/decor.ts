@@ -56,7 +56,7 @@ import { barqueGeometry, borneGeometry, botteGeometry, bouleauGeometry, futBoule
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, formSignCells, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
-import { createLandmarkMaterial, BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
+import { createLandmarkMaterial, BRUIT_DECOR, BRUME, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { blocGeometry, eucalyptusGeometry, fougereGeometry, jeteeGeometry, kangourouGeometry, panneauLosangeGeometry, parasolGeometry, planchesGeometry, portiqueGeometry } from './cotier.ts';
 import { bouleauFeuilluGeometry, chargerFeuillage, epiceaGeometry, hetreGeometry, pinParasolGeometry, plataneFeuilluGeometry, type PlancheId } from './feuillage.ts';
@@ -680,6 +680,8 @@ export class DecorKit {
       shader.uniforms.uHaze = { value: haze };
       shader.uniforms.uHazeMin = this.farHazeMin;
       shader.uniforms.uDay = uniforms.pmbJour;
+      // La brume au sol monte au pied des versants : la même que celle du décor.
+      for (const nom of ['pmbMistBase', 'pmbMistDensity', 'pmbMistColor', 'pmbBancs', 'pmbMoonDir', 'pmbSkyHorizon', 'pmbSkyZenith', 'pmbTime'] as const) shader.uniforms[nom] = uniforms[nom];
       shader.vertexShader = `varying float vVille;\nvarying float vMur;\n${shader.vertexShader}`.replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -688,7 +690,7 @@ export class DecorKit {
         vMur = uv.y / 64.0;
         gl_Position.z = ( 0.99985 + 0.00014 * clamp( log2( max( gl_Position.w, 150.0 ) / 150.0 ) / 7.4, 0.0, 1.0 ) ) * gl_Position.w;`,
       );
-      shader.fragmentShader = `varying float vVille;\nvarying float vMur;\nuniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\n${BRUIT_DECOR}\n${shader.fragmentShader}`.replace(
+      shader.fragmentShader = `varying float vVille;\nvarying float vMur;\nuniform vec3 uHaze;\nuniform float uHazeMin;\nuniform float uDay;\nuniform vec3 pmbMoonDir;\nuniform vec3 pmbSkyHorizon;\nuniform vec3 pmbSkyZenith;\nuniform float pmbTime;\n${BRUIT_DECOR}\n${BRUME}\n${shader.fragmentShader}`.replace(
         '#include <opaque_fragment>',
         `float portee = length( vViewPosition );
         float voile = max( smoothstep( 1200.0, 11000.0, portee ) * 0.8, uHazeMin );
@@ -762,6 +764,8 @@ export class DecorKit {
         }
         ${montagne ? `if ( vVille < 0.5 ) ${MONTAGNE_LOINTAIN}` : ''}
         outgoingLight = mix( outgoingLight, uHaze, voile );
+        vec4 nappe = pmbBrume( cameraPosition - vViewPosition * mat3( viewMatrix ), pmbMoonDir, pmbSkyHorizon, pmbSkyZenith, pmbTime );
+        outgoingLight = mix( outgoingLight, nappe.rgb, nappe.a );
         #include <opaque_fragment>`,
       );
     };

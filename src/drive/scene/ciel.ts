@@ -24,7 +24,7 @@ import {
   Vector4,
 } from 'three';
 import { linearOf, RAIN_TINT } from '../../data/phares.ts';
-import { HEADLIGHT, MAX_LAMPS, MOON, type NightUniforms } from './materiaux.ts';
+import { BRUIT_DECOR, HEADLIGHT, MAX_LAMPS, MOON, type NightUniforms } from './materiaux.ts';
 
 /** Palette du ciel (sRGB) : la brume prend la couleur de l'horizon. */
 export const SKY = {
@@ -62,13 +62,8 @@ uniform float uDisk;
 uniform vec3 uCloudTint;
 varying vec3 vDir;
 float h3( vec3 p ) { return fract( sin( dot( p, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ); }
-float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-float n2( vec2 p ) {
-  vec2 i = floor( p );
-  vec2 f = fract( p );
-  f = f * f * ( 3.0 - 2.0 * f );
-  return mix( mix( h2( i ), h2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h2( i + vec2( 0.0, 1.0 ) ), h2( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
-}
+// Le bruit du décor, sans sinus : celui d'un grand nombre découpe les nuages en grands triangles sur certains téléphones.
+${BRUIT_DECOR}
 void main() {
   vec3 d = normalize( vDir );
   float y = max( d.y, -0.2 );
@@ -82,7 +77,7 @@ void main() {
   float m = max( dot( d, uMoonDir ), 0.0 );
   float disk = smoothstep( 0.99988, 0.99993, m );
   vec3 tangent = d - uMoonDir * m;
-  float mare = n2( tangent.xy * 900.0 + 3.0 ) * 0.5 + n2( tangent.yz * 2300.0 ) * 0.5;
+  float mare = pmbNoise( tangent.xy * 900.0 + 3.0 ) * 0.5 + pmbNoise( tangent.yz * 2300.0 ) * 0.5;
   vec3 moonLight = uMoon * ( disk * ( 4.5 - 1.6 * mare ) + pow( m, 2200.0 ) * 0.9 + pow( m, 160.0 ) * 0.14 + pow( m, 8.0 ) * 0.06 );
   // Soleil : disque éblouissant, auréole serrée et large lueur autour de lui.
   float sun = smoothstep( 0.99986, 0.99992, m );
@@ -97,9 +92,9 @@ void main() {
   vec2 p1 = octave*cp + 3.14;
   vec2 p2 = octave*p1 - 4.93;
   vec2 p3 = octave*p2;
-  float bank0 = n2(cp);
-  float detail = n2(p2)*0.54 + n2(p3)*0.31 + n2(octave*p3)*0.15;
-  float mass = bank0*0.43 + n2(p1)*0.28 + detail*0.29;
+  float bank0 = pmbNoise(cp);
+  float detail = pmbNoise(p2)*0.54 + pmbNoise(p3)*0.31 + pmbNoise(octave*p3)*0.15;
+  float mass = bank0*0.43 + pmbNoise(p1)*0.28 + detail*0.29;
   float density = mass + 0.08*(uClouds-1.0);
   float cl = smoothstep(0.42,0.74,density) * smoothstep(0.01,0.16,y);
   float rim = (1.0-smoothstep(0.43,0.64,density)) * pow(m,5.0);
@@ -126,7 +121,7 @@ void main() {
   // trouées plus claires, plus lumineuse vers le zénith, au lieu d'un aplat gris (rien la nuit).
   float overcast = smoothstep( 1.0, 2.0, uClouds ) * uDay;
   if ( overcast > 0.0 ) {
-    float bank = n2( cp * 0.42 + 3.7 ) * 0.65 + n2( cp * 1.3 + 9.2 ) * 0.35;
+    float bank = pmbNoise( cp * 0.42 + 3.7 ) * 0.65 + pmbNoise( cp * 1.3 + 9.2 ) * 0.35;
     cloudLit *= mix( 1.0, 0.6 + 0.66 * bank + 0.14 * smoothstep( 0.05, 0.7, y ), overcast );
   }
   c = mix( c, cloudLit, min( cl * mix( 0.75 - 0.55 * disk, 0.93, uDay ), 1.0 ) );

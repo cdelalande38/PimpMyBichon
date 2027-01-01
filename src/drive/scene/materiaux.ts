@@ -29,10 +29,13 @@ import {
   Color,
   DataTexture,
   DoubleSide,
+  LinearFilter,
   type Material,
   Matrix4,
   MeshStandardMaterial,
   type Object3D,
+  RedFormat,
+  RepeatWrapping,
   ShaderChunk,
   type Texture,
   Vector2,
@@ -103,6 +106,8 @@ export interface NightUniforms {
   pmbRive: { value: number };
   pmbMistDensity: { value: number };
   pmbMistColor: { value: Color };
+  /** Bancs de la brume, communs au décor et au relief lointain. */
+  pmbBancs: { value: Texture };
   /** Têtes des lampadaires proches (3 nombres chacun) et leur nombre. */
   pmbLamps: { value: Float32Array };
   /** Par lampadaire : fondu d'entrée (0 à 1) et part du diffus calculé (le reste vient des vraies lumières). */
@@ -187,6 +192,32 @@ export const MIST = { density: 0.014, thickness: 3.2, color: '#3a4870' } as cons
 const BLACK = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 BLACK.needsUpdate = true;
 
+/** Bancs de brume : trois octaves de bruit lissé, raccordables bord à bord. Une lecture coûte bien moins qu'un bruit calculé à chaque pixel. */
+function bancs(cote = 256): DataTexture {
+  const image = new Uint8Array(cote * cote);
+  let r = 20270101;
+  const couches = [8, 16, 32].map((n, k) => ({ n, part: [0.55, 0.3, 0.15][k]!, grille: Float32Array.from({ length: n * n }, () => (r = (r * 16807) % 2147483647) / 2147483647) }));
+  const lisse = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < cote; y += 1) {
+    for (let x = 0; x < cote; x += 1) {
+      let somme = 0;
+      for (const { n, part, grille } of couches) {
+        const [u, v] = [(x / cote) * n, (y / cote) * n];
+        const [i, j, a, b] = [Math.floor(u), Math.floor(v), lisse(u % 1), lisse(v % 1)];
+        const en = (di: number, dj: number) => grille[((j + dj) % n) * n + ((i + di) % n)]!;
+        somme += part * ((en(0, 0) * (1 - a) + en(1, 0) * a) * (1 - b) + (en(0, 1) * (1 - a) + en(1, 1) * a) * b);
+      }
+      image[y * cote + x] = Math.round(somme * 255);
+    }
+  }
+  const t = new DataTexture(image, cote, cote, RedFormat);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.magFilter = t.minFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+const BANCS = bancs();
+
 export function createNightUniforms(): NightUniforms {
   return {
     pmbTime: { value: 0 },
@@ -211,6 +242,7 @@ export function createNightUniforms(): NightUniforms {
     pmbRive: { value: -1e4 },
     pmbMistDensity: { value: MIST.density },
     pmbMistColor: { value: new Color(MIST.color) },
+    pmbBancs: { value: BANCS },
     pmbLamps: { value: new Float32Array(MAX_LAMPS * 3) },
     pmbLampW: { value: new Float32Array(MAX_LAMPS * 2) },
     pmbLampCount: { value: 0 },
@@ -454,6 +486,53 @@ float pmbNoise( vec2 p ) {
 }
 `;
 
+/**
+ * Brume au sol, la même pour le décor et pour le relief lointain (decor.ts) : sans cela, elle s'arrêtait net devant la
+ * montagne. Sa densité décroît avec la hauteur au-dessus de sa base (plan d'eau proche ou creux sous la route) et
+ * s'intègre le long du rayon de vue (formule fermée). Des bancs qui dérivent lui donnent du volume et un bord haut
+ * irrégulier ; elle est dorée vers l'astre, prend le ciel à l'opposé, et s'assombrit au fond. Rend sa teinte et son opacité.
+ */
+export const BRUME = /* glsl */ `
+uniform float pmbMistBase;
+uniform float pmbMistDensity;
+uniform vec3 pmbMistColor;
+uniform sampler2D pmbBancs;
+vec4 pmbBrume( vec3 monde, vec3 astre, vec3 horizon, vec3 zenith, float temps ) {
+  vec3 ray = monde - cameraPosition;
+  float L = length( ray );
+  const float b = 1.0 / ${MIST.thickness.toFixed(2)};
+  float y0 = max( cameraPosition.y - pmbMistBase, 0.0 );
+  float y1 = max( monde.y - pmbMistBase, 0.0 );
+  // Sans brume : rien à calculer.
+  float epaisse = pmbMistDensity * L * exp( -b * min( y0, y1 ) );
+  if ( epaisse < 0.01 ) return vec4( 0.0 );
+  vec2 p = monde.xz + temps * vec2( 1.1, 0.5 );
+  // Bancs : ni sur la route proche, où la brume est trop mince pour les montrer, ni au loin (mer, plus bas).
+  float visible = smoothstep( 0.1, 0.3, epaisse ) * ( 1.0 - smoothstep( 600.0, 1400.0, L ) );
+  float banc = 0.5;
+  if ( visible > 0.0 ) banc = mix( 0.5, textureLod( pmbBancs, p * 0.0017, 0.0 ).r, visible );
+  y1 = max( y1 + ( 0.5 - banc ) * 2.4 * ${MIST.thickness.toFixed(2)}, 0.0 );
+  float dy = y1 - y0;
+  float col = abs( dy ) > 0.01 ? ( exp( -b * y0 ) - exp( -b * y1 ) ) / ( b * dy ) : exp( -b * y0 );
+  float opacite = 1.0 - exp( -pmbMistDensity * L * col * ( 0.45 + 1.1 * banc ) );
+  // Au loin, la nappe déborde et s'effiloche sur les versants ; une vallée sous la route est une mer de brume trouée.
+  float loin = smoothstep( 300.0, 1400.0, L );
+  float mer = 0.5;
+  if ( loin > 0.0 ) {
+    mer = textureLod( pmbBancs, p * 0.0004 + 0.3, 0.0 ).r;
+    float h = monde.y - pmbMistBase + ( 0.5 - mer ) * 0.09 * L;
+    float nappe = ( 1.0 - exp( -60.0 * pmbMistDensity ) ) * ( 1.0 - smoothstep( -0.01 * L, 0.06 * L, h ) );
+    nappe *= mix( 1.0, smoothstep( 0.26, 0.66, mer ), smoothstep( 0.0, 40.0, pmbMistBase - monde.y ) );
+    opacite = mix( opacite, nappe, loin );
+  }
+  float face = dot( ray, astre ) / L;
+  vec3 froid = mix( horizon, zenith, 0.45 );
+  vec3 teinte = mix( froid, pmbMistColor, 0.3 + 0.7 * smoothstep( -0.7, 0.75, face ) );
+  teinte *= ( 0.8 + 0.28 * smoothstep( 0.0, 2.5, b * y1 ) ) * ( 0.9 + 0.2 * banc ) * ( 0.75 + 0.5 * mer ) * ( 1.0 + 0.45 * pow( max( face, 0.0 ), 6.0 ) );
+  return vec4( teinte, opacite );
+}
+`;
+
 export const OMBRE_SOLEIL = /* glsl */ `
 uniform float pmbJour;
 uniform sampler2DShadow pmbSunMap;
@@ -543,9 +622,6 @@ uniform vec3 pmbMoonDir;
 uniform vec3 pmbMoonColor;
 uniform vec3 pmbSkyHorizon;
 uniform vec3 pmbSkyZenith;
-uniform float pmbMistBase;
-uniform float pmbMistDensity;
-uniform vec3 pmbMistColor;
 uniform vec3 pmbLamps[ ${MAX_LAMPS} ];
 uniform vec2 pmbLampW[ ${MAX_LAMPS} ];
 uniform int pmbLampCount;
@@ -563,6 +639,7 @@ uniform float pmbGlow;
 uniform float pmbLampOn;
 ${OMBRE_SOLEIL}
 ${BRUIT_DECOR}
+${BRUME}
 ${MONTAGNE_FRAGMENT_HEAD}
 ${NEON_FRAGMENT_HEAD}
 ${PISTE_FRAGMENT_HEAD}
@@ -867,7 +944,9 @@ float pmbSeed = pmbHash( floor( vPmbTree.xy ) );
 float pmbLeaf = 1.0;
 // Platane (0,75) : écorce claire qui s'écaille par plaques. Pin (0,85) : écailles rousses, tout en hauteur.
 float pmbEcorce = vPmbTrunk > 0.5 && vPmbTrunk < 0.9 ? 1.0 : 0.0;
-${BOUQUET}if ( vPmbBranch.x >= 6.0 ) {
+${BOUQUET}if ( vPmbBranch.x > 7.5 ) {
+  // Fût de bouleau (alpage.ts) : du bois plein. Lu comme un massif, il était découpé en entier.
+} else if ( vPmbBranch.x >= 6.0 ) {
   // Feuillage des massifs. Découpe en bouquets et petits éclats de fleurs
   // sur le dessus, filtrés à distance pour éviter le fourmillement.
   vec2 q = vec2( vPmbBranch.x - 6.0, vPmbBranch.y ) * 2.0 - 1.0;
@@ -1718,9 +1797,7 @@ const OUTPUT_PATCH = /* glsl */ `
 #include <opaque_fragment>
 `;
 
-// Brume : celle de three (FogExp2, l'horizon), puis la brume au sol, dense à sa base (plan d'eau
-// proche ou creux sous la route) et qui s'efface en quelques mètres de hauteur ; sa densité est
-// intégrée le long du rayon de vue (formule fermée d'une densité exponentielle en hauteur).
+// Brume : celle de three (FogExp2, l'horizon), puis la brume au sol (BRUME).
 const FOG_PATCH = /* glsl */ `
 #ifdef USE_FOG
 {
@@ -1749,19 +1826,12 @@ const FOG_PATCH = /* glsl */ `
     #endif
   #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, horizon, fogFactor );
-  vec3 ray = vPmbWorld - cameraPosition;
-  float L = length( ray );
-  float b = 1.0 / ${MIST.thickness.toFixed(2)};
-  float y0 = max( cameraPosition.y - pmbMistBase, 0.0 );
-  float y1 = max( vPmbWorld.y - pmbMistBase, 0.0 );
-  float dy = y1 - y0;
-  float col = abs( dy ) > 0.01 ? ( exp( -b * y0 ) - exp( -b * y1 ) ) / ( b * dy ) : exp( -b * y0 );
-  float mist = 1.0 - exp( -pmbMistDensity * L * col );
+  vec4 mist = pmbBrume( vPmbWorld, pmbMoonDir, pmbSkyHorizon, pmbSkyZenith, pmbTime );
   #ifdef PMB_HOULE
   // Horizon net : la mer garde sa ligne sous le ciel.
-  mist *= 0.3;
+  mist.a *= 0.3;
   #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, pmbMistColor, mist * ( 1.0 - fogFactor ) );
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, mist.rgb, mist.a * ( 1.0 - fogFactor ) );
 }
 #endif
 `;
