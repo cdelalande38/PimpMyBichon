@@ -59,6 +59,7 @@ import { DECOR_SIGN_CELLS, formSignCells, placeSigns, shopSignCell, SIGN_ATLAS, 
 import { createLandmarkMaterial, BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { blocGeometry, eucalyptusGeometry, fougereGeometry, jeteeGeometry, kangourouGeometry, panneauLosangeGeometry, parasolGeometry, planchesGeometry, portiqueGeometry } from './cotier.ts';
+import { chargerFeuillage, plataneFeuilluGeometry } from './feuillage.ts';
 import { etalGeometry, globesGeometry, LANTERNE, lanterneGeometry, plataneGeometry } from './quais.ts';
 import { chargerAtlasNeon } from './villeNeon.ts';
 import { cactusGeometry, cedreGeometry, distributeurGeometry, fouleGeometry, LANTERNE_PAPIER, lampionGeometry, lanterneDePierreGeometry, lanternePapierGeometry, LUEURS, miroirGeometry, parapluiesGeometry, poteauGeometry, rocherGeometry, yuccaGeometry } from './mobilier.ts';
@@ -616,16 +617,18 @@ export class DecorKit {
     const automne = climat !== undefined && CLIMATS[climat].automne === true;
     const gres = climat !== undefined && CLIMATS[climat].gres === true;
     const montagne = climat !== undefined && CLIMATS[climat].montagne === true;
-    this.tree = modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : modeles.arbre === 'feuillu' ? feuilluGeometry() : modeles.arbre === 'eucalyptus' ? eucalyptusGeometry() : treeGeometry();
+    const hiver = climat !== undefined && CLIMATS[climat].hiver === true;
+    const bouquets = modeles.arbre === 'platane' && !hiver;
+    if (bouquets) chargerFeuillage();
+    this.tree = bouquets ? plataneFeuilluGeometry(fogFar >= 600) : modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : modeles.arbre === 'feuillu' ? feuilluGeometry() : modeles.arbre === 'eucalyptus' ? eucalyptusGeometry() : treeGeometry();
     this.lamp = modeles.lampadaire === 'lanterne' ? lanterneGeometry() : modeles.lampadaire === 'papier' ? lanternePapierGeometry() : modeles.lampadaire === 'globes' ? globesGeometry() : lampGeometry();
     this.papier = modeles.lampadaire === 'papier';
-    const hiver = climat !== undefined && CLIMATS[climat].hiver === true;
     this.maritime = treeGeometry(true, fogFar >= 600);
     this.palm = palmGeometry(fogFar >= 600);
     this.uniforms = uniforms;
     this.fogFar = fogFar;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
-    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, aride, automne, hiver, gres: gres ? 0 : undefined, palmes: modeles.bati === 'deco', montagne });
+    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, bouquets, aride, automne, hiver, gres: gres ? 0 : undefined, palmes: modeles.bati === 'deco', montagne });
     this.treeMaterial.name = 'nuit_arbre';
     this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, quai, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 }, head: gres ? { diffuse: 0.35, spec: 1 } : undefined });
     // Les lampadaires peuvent disparaître au premier plan. Les feux
