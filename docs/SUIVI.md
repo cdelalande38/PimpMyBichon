@@ -33,6 +33,7 @@ Dernière mise à jour le 1er janvier 2027.
 
 ### 1er janvier 2027
 
+- **Taches blanches sur route sèche** (défaut de la version du 31 décembre, trouvé en photographiant les cartes). Les plaques humides réfléchissaient le disque de la lune ou du soleil (`pmbSky`, renforcé 40 fois), même à l'ombre : une grosse tache ronde, à Paris au km 3 de nuit, à Monaco au km 0,6 de jour. Elles ne prennent plus que la voûte du ciel. Contrôles : 3 394 tests unitaires et 36 parcours réussis. **Prêt en local, pas publié.**
 - **Phares : une zone éclairée, plus un trait** (demande du commanditaire, mot pour mot : « Un élément à ajuster c'est la sueface éclairé par les phares. Surtout en Moto où on penche ça éclair en forme de trait au lieu d'une zone »). **En ligne le 1er janvier à 12 h 40 (`cb8ab88`), validé par lui le jour même : « Les phares sont ok ».**
   - Le faisceau suivait l'inclinaison de la caisse : haut de 2° environ, il se couchait avec la moto et traçait une ligne en travers de la route. Il suit maintenant la route et la plongée, pas le roulis (`orienterPhares`, `materiaux.ts`).
   - Une nappe large éclaire le sol devant tous les véhicules (`PMB_NAPPE`), la même pour un phare bas ou haut ; panneaux et glissières ne la reçoivent pas ; elle est réduite sur la neige.

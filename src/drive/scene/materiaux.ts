@@ -1601,9 +1601,9 @@ const OUTPUT_PATCH = /* glsl */ `
   #if defined( PMB_ROAD ) && defined( PMB_REFLECT )
   if ( pmbHumide > 0.0 ) {
     // Plaques humides ou lustrées : le ciel, à l'angle rasant (sans reflet planaire, réservé à la pluie).
-    vec3 R = reflect( -pmbV, pmbNw );
-    R.y = abs( R.y );
-    pmbExtra += pmbSky( R ) * pmbF * pmbHumide * ( 0.5 + 0.5 * pmbGrain ) * pmbMoonKeep * 0.8;
+    // La voûte seule : la lune ou le soleil de pmbSky y ferait une tache blanche ronde, même à l'ombre.
+    vec3 voute = mix( pmbSkyHorizon, pmbSkyZenith, smoothstep( 0.0, 0.45, abs( reflect( -pmbV, pmbNw ).y ) ) );
+    pmbExtra += voute * pmbF * pmbHumide * ( 0.5 + 0.5 * pmbGrain ) * pmbMoonKeep * 0.8;
   }
   #endif
   #ifdef PMB_SKY
