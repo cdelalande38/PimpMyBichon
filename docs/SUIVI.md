@@ -33,7 +33,7 @@ Dernière mise à jour le 1er janvier 2027.
 
 ### 1er janvier 2027
 
-- **Phares : une zone éclairée, plus un trait** (demande du commanditaire, mot pour mot : « Un élément à ajuster c'est la sueface éclairé par les phares. Surtout en Moto où on penche ça éclair en forme de trait au lieu d'une zone »). **En ligne le 1er janvier à 12 h 40 (`cb8ab88`).**
+- **Phares : une zone éclairée, plus un trait** (demande du commanditaire, mot pour mot : « Un élément à ajuster c'est la sueface éclairé par les phares. Surtout en Moto où on penche ça éclair en forme de trait au lieu d'une zone »). **En ligne le 1er janvier à 12 h 40 (`cb8ab88`), validé par lui le jour même : « Les phares sont ok ».**
   - Le faisceau suivait l'inclinaison de la caisse : haut de 2° environ, il se couchait avec la moto et traçait une ligne en travers de la route. Il suit maintenant la route et la plongée, pas le roulis (`orienterPhares`, `materiaux.ts`).
   - Une nappe large éclaire le sol devant tous les véhicules (`PMB_NAPPE`), la même pour un phare bas ou haut ; panneaux et glissières ne la reçoivent pas ; elle est réduite sur la neige.
   - Vu en image : motos droites, à 20° et à 40°, des deux côtés ; Cox, camion ; sec, pluie, neige ; ville et campagne ; portrait, vue conducteur, niveau éco. Coût sur la puce : 2 % au pire, dans la marge de mesure. Pas d'essai sur téléphone.
