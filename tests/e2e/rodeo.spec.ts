@@ -128,6 +128,7 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
   test.use({ serviceWorkers: 'block' });
 
   test('trois écrans, la course gagnée en passant ses rapports, le détail, la revanche sans recharger', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

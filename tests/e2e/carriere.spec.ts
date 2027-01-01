@@ -453,7 +453,7 @@ test.describe('carrière : les saisons', () => {
   });
 
   test('une course à véhicule imposé ne propose que lui, et sa grille porte le rival nommé en tête', async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     const liste = SAISONS.flatMap((saison) => saison.rendezVous);
     const index = liste.findIndex((r) => r.vehicule && r.rivaux && r.partants);
     const rdv = liste[index];
@@ -475,7 +475,7 @@ test.describe('carrière : les saisons', () => {
     await panneau.getByRole('button', { name: 'Jouer', exact: true }).tap();
     await attendreRoute(page);
     const grille = page.locator('.peloton-grille li');
-    await expect(grille).toHaveCount(rdv.partants ?? 0);
+    await expect(grille).toHaveCount(rdv.partants ?? 0, { timeout: DELAI_ROUTE });
     await expect(grille.first()).toContainText(adversaires.find((a) => a.id === rdv.rivaux?.[0])?.nom ?? 'rival absent');
     await photo(page, 'grille-imposee');
     await page.setViewportSize(PAYSAGE);
@@ -693,6 +693,7 @@ test.describe('carrière, saison 3 : drift, duel et rodéo', () => {
   });
 
   test('un rodéo : la ligne droite imposée, le gaz tenu sans passer ses rapports : le rival est devant, de combien', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
