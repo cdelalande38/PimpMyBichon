@@ -6,6 +6,7 @@ Dernière mise à jour le 1er janvier 2027.
 
 ## 1. Où on en est
 
+- **En ligne depuis le 1er janvier, 12 h 40** (`cb8ab88`, publié avec son accord du jour : « Oui ») : les phares éclairent une zone devant le véhicule, qui ne se couche plus avec la moto (détail au § 2). Aucun essai sur téléphone.
 - **En ligne depuis le 1er janvier, 1 h 26** (`08b4e23`, publié avec son accord de la même nuit : « Oui ») : flammes du NOS, effet de vitesse, herbe, feux arrière (détail au § 2). Aucun essai sur téléphone.
 - **Version du 31 décembre, 23 h 52** (`e713cc0`, publié avec son accord du même soir : « Oui ») : rendu et cadence de la sortie (détail au § 2). Contrôles avant l'envoi : 3 392 tests unitaires et 306 parcours du navigateur réussis, 76 facultatifs non joués, un échec sous forte charge (la grille du peloton) rejoué seul trois fois sans échec. Aucun essai sur téléphone.
 - **En pause, jusqu'à son feu vert** : les places de Rome, Moscou, Pise et Milan ; les défauts restants de Paris (murs aveugles, talus pavés) et de Tokyo (rez-de-chaussée répétés, ville grise de jour) ; le reste du § 4.
@@ -32,7 +33,7 @@ Dernière mise à jour le 1er janvier 2027.
 
 ### 1er janvier 2027
 
-- **Phares : une zone éclairée, plus un trait** (demande du commanditaire, mot pour mot : « Un élément à ajuster c'est la sueface éclairé par les phares. Surtout en Moto où on penche ça éclair en forme de trait au lieu d'une zone »). **Prêt en local, pas publié.**
+- **Phares : une zone éclairée, plus un trait** (demande du commanditaire, mot pour mot : « Un élément à ajuster c'est la sueface éclairé par les phares. Surtout en Moto où on penche ça éclair en forme de trait au lieu d'une zone »). **En ligne le 1er janvier à 12 h 40 (`cb8ab88`).**
   - Le faisceau suivait l'inclinaison de la caisse : haut de 2° environ, il se couchait avec la moto et traçait une ligne en travers de la route. Il suit maintenant la route et la plongée, pas le roulis (`orienterPhares`, `materiaux.ts`).
   - Une nappe large éclaire le sol devant tous les véhicules (`PMB_NAPPE`), la même pour un phare bas ou haut ; panneaux et glissières ne la reçoivent pas ; elle est réduite sur la neige.
   - Vu en image : motos droites, à 20° et à 40°, des deux côtés ; Cox, camion ; sec, pluie, neige ; ville et campagne ; portrait, vue conducteur, niveau éco. Coût sur la puce : 2 % au pire, dans la marge de mesure. Pas d'essai sur téléphone.
