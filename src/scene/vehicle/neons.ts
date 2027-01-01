@@ -1,4 +1,4 @@
-// Néons du véhicule (Custom › Néons, src/data/neons.ts), au garage comme en sortie. Aucune vraie lumière :
+// Néons du véhicule (Néons, src/data/neons.ts), au garage comme en sortie. Aucune vraie lumière :
 // - les tubes (et les rubans de LED de l'habitacle) sont un seul maillage émissif, dans la caisse : il
 //   suit l'assiette, passe dans le reflet du sol et fait briller le halo (bloom) ;
 // - la lueur au sol est un seul maillage de nappes additives, une par tube, posé à plat sous le véhicule

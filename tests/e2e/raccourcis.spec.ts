@@ -1,11 +1,11 @@
 // Séparation de l'écran principal : en haut à droite, une colonne de boutons ronds à icône (Radio,
 // Photo, Atelier) pour ce qui n'est pas de la personnalisation ; en bas, le dock ne porte plus que
-// la personnalisation, en quatre onglets (Véhicule, Peinture, Moteur, Ambiance). Le panneau Atelier
+// la personnalisation, en une grille de tuiles (menu.spec.ts). Le panneau Atelier
 // réunit « Réglages » et « Sous le capot ». Captures : captures/raccourcis/.
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { ARTICLES_PREPARATION, backToSections, openApp, openAtelier, openEntry, poserArticles, quick, VIEWPORT, waitForScene } from './helpers.ts';
+import { ARTICLES_PREPARATION, openApp, openAtelier, poserArticles, quick, VIEWPORT, waitForScene, openBooster } from './helpers.ts';
 
 const dock = (page: Page) => page.locator('footer.dock');
 const tabs = (page: Page) => dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' });
@@ -17,7 +17,7 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 test.describe('raccourcis et dock de personnalisation', () => {
-  test('colonne de boutons ronds en haut à droite, dock à quatre onglets sans rangée d’actions', { tag: '@essentiel' }, async ({ page }) => {
+  test('colonne de boutons ronds en haut à droite, dock sans rangée d’actions', { tag: '@essentiel' }, async ({ page }) => {
     await openApp(page);
     await waitForScene(page);
 
@@ -36,54 +36,12 @@ test.describe('raccourcis et dock de personnalisation', () => {
       expect(box.y, `${name} dans le haut de l’écran`).toBeLessThan(VIEWPORT.height / 3);
     }
 
-    // Le dock : quatre sections (le véhicule de départ déclare un moteur), plus d'actions ; pas de
-    // poignée aux sections, où agrandir ne montrerait rien de plus (src/ui/Dock.tsx).
-    await expect(tabs(page).getByRole('button')).toHaveText(['Véhicule', 'Custom', 'Mécanique', 'Garage']);
-    await expect(dock(page).getByRole('button', { name: /^(Agrandir|Réduire) le menu$/ })).toHaveCount(0);
+    // Le dock ne porte que la personnalisation.
+    await expect(tabs(page)).toBeVisible();
     for (const name of ['Radio', 'Photo', 'Sous le capot', 'Réglages']) {
       await expect(dock(page).getByRole('button', { name, exact: true })).toHaveCount(0);
     }
-    // Les quatre sections tiennent sans défiler à 390 px.
-    const overflow = await tabs(page).evaluate((element) => element.scrollWidth - element.clientWidth);
-    expect(overflow, 'sections sans défilement').toBeLessThanOrEqual(1);
     await shot(page, '01-accueil');
-
-    // « Custom » : seulement ses entrées, les sections masquées ; les entrées à venir, estompées, en
-    // fin de rangée. « Peinture » ouvre ses choix, et masque à son tour les entrées.
-    await tabs(page).getByRole('button', { name: 'Custom', exact: true }).tap();
-    const entries = dock(page).getByRole('navigation', { name: 'Entrées · Custom' }).getByRole('button');
-    await expect(entries).toHaveText([/^Peinture$/, /^Stickers$/, /^Néons$/, /^Roues$/, /^Carrosserie$/, /^Ailerons$/, /^Phares$/, /^Intérieur$/, /^Suspension$/]);
-    await expect(entries.first()).toHaveAttribute('aria-current', 'true');
-    await expect(entries.nth(1)).toBeEnabled();
-    await expect(entries.nth(2)).toBeEnabled();
-    await expect(entries.nth(3)).toBeEnabled();
-    await expect(entries.nth(4)).toBeEnabled();
-    await expect(entries.nth(5)).toBeEnabled();
-    await expect(entries.nth(6)).toBeEnabled();
-    await expect(entries.nth(7)).toBeEnabled();
-    await expect(entries.nth(8)).toBeEnabled();
-    await expect(tabs(page)).toHaveCount(0);
-    await expect(dock(page).getByRole('group', { name: 'Zones' })).toHaveCount(0);
-    await expect(dock(page).locator('.dock-crumb')).toHaveText(['Custom']);
-    await shot(page, '01b-custom');
-    await entries.first().tap();
-    await expect(dock(page).getByRole('group', { name: 'Zones' })).toBeVisible();
-    await expect(dock(page).getByRole('navigation', { name: /^Entrées/ })).toHaveCount(0);
-    await expect(dock(page).locator('.dock-crumb')).toHaveText(['Custom', 'Peinture']);
-    await shot(page, '01c-custom-peinture');
-    // « Garage » : l'ambiance seule (la sortie est l'écran « Jouer », vague X) ; le fil dit « Garage · Ambiance ».
-    await backToSections(page);
-    await tabs(page).getByRole('button', { name: 'Garage', exact: true }).tap();
-    await expect(dock(page).getByRole('navigation', { name: 'Entrées · Garage' })).toHaveCount(0);
-    await expect(dock(page).getByRole('group', { name: 'Ambiance' })).toBeVisible();
-    await expect(dock(page).locator('.dock-crumb')).toHaveText(['Garage', 'Ambiance']);
-    await backToSections(page);
-
-    // À 360 px aussi.
-    await page.setViewportSize({ width: 360, height: 780 });
-    await expect
-      .poll(() => tabs(page).evaluate((element) => element.scrollWidth - element.clientWidth))
-      .toBeLessThanOrEqual(1);
   });
 
   test('« Atelier » ouvre un panneau à trois rubriques ; un seul « Retour » le ferme', { tag: '@essentiel' }, async ({ page }) => {
@@ -120,36 +78,19 @@ test.describe('raccourcis et dock de personnalisation', () => {
     await expect(quick(page).getByRole('button', { name: /^Radio/ })).toBeVisible();
   });
 
-  test('« Mécanique · Préparation » : la fiche dans le dock, l’essentiel en compact, tout en agrandi', async ({ page }) => {
+  test('« Booster · Réglages » : une option se choisit, le chiffre suit', async ({ page }) => {
     test.setTimeout(120_000);
     await openApp(page);
     await poserArticles(page, ARTICLES_PREPARATION);
     await waitForScene(page);
-    await openEntry(page, 'Préparation');
-    await expect(dock(page).locator('.dock-crumb')).toHaveText(['Mécanique', 'Préparation']);
+    await openBooster(page, 'Réglages');
     const tab = dock(page).locator('.dock-tab');
     await expect(tab.getByTestId('moteur-origine')).toBeVisible();
     await expect(tab.getByTestId('moteur-prepare')).toBeInViewport();
-    // Compact : le dock reste dans le tiers bas, la fiche défile en hauteur dans sa zone.
-    const top = await dock(page).evaluate((footer) => footer.getBoundingClientRect().top);
-    expect(top, 'dock compact dans le tiers bas').toBeGreaterThanOrEqual((VIEWPORT.height * 2) / 3);
-    const scrolls = await tab.evaluate((element) => element.scrollHeight > element.clientHeight + 1);
-    expect(scrolls, 'la fiche défile dans sa zone').toBe(true);
-    await shot(page, '04-moteur-compact');
-
-    // Une option se choisit dans le dock, le chiffre suit.
     const first = tab.locator('.engine-slot').first().getByRole('button').nth(1);
-    await first.scrollIntoViewIfNeeded();
     await first.tap();
     await expect(first).toHaveAttribute('aria-pressed', 'true');
     await expect(tab.getByTestId('moteur-gain')).not.toHaveText(/^\+\s*0\s*ch$/);
-
-    await dock(page).getByRole('button', { name: 'Agrandir le menu' }).tap();
-    await expect(dock(page)).toHaveAttribute('data-taille', 'agrandi');
-    await expect(tab.getByText(/pas un passage au banc/)).toBeAttached();
-    await tab.evaluate((element) => element.scrollTo({ top: 0 }));
-    await shot(page, '05-moteur-agrandi');
-    // On replie pour les parcours suivants (préférence retenue).
-    await dock(page).getByRole('button', { name: 'Réduire le menu' }).tap();
+    await shot(page, '04-moteur');
   });
 });

@@ -1,4 +1,4 @@
-// Mécanique · Moteur (vague U) : l'établi, en deux étapes (retour du 18 novembre 2026 : « séparer la
+// Moteur (vague U) : l'établi, en deux étapes (retour du 18 novembre 2026 : « séparer la
 // sélection des éléments des actions à mener dessus »). Ouvrir l'entrée sort le moteur de la Cox sur son
 // support (le fichier ne se charge qu'à ce moment-là), cadré au-dessus du panneau ; l'étape « Pièce »
 // donne la vue éclatée, la liste et le total du moteur ; toucher une pièce l'allume, la cadre de près et
@@ -10,7 +10,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { backToSections, openApp, openEntry, quick, readBuilds, reloadSaved, waitForBench, waitForScene, waitForStill } from './helpers.ts';
+import { backToSections, openApp, openEntry, quick, readBuilds, reloadSaved, waitForBench, waitForScene, waitForStill, openBooster } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_MOTEUR;
 
@@ -49,23 +49,22 @@ const piece = (page: Page, id: string) => panneau(page).locator(`.moteur-piece[d
 const traitement = (page: Page, id: string) => panneau(page).locator(`.moteur-traitement[data-traitement="${id}"]`);
 const niveau = (page: Page, id: string) => panneau(page).locator(`.moteur-niveau[data-niveau="${id}"]`);
 const volet = (page: Page, id: string) => panneau(page).locator(`.moteur-volet[data-volet="${id}"]`);
-const ici = (page: Page) => page.locator('footer.dock .dock-crumb-here');
-const retour = (page: Page) => page.locator('footer.dock').getByRole('button', { name: 'Retour', exact: true });
 
-/** Ouvre une pièce de la liste : ses actions remplacent la liste, le fil la nomme, la scène l'allume. */
+/** Ouvre une pièce : ses actions s'affichent sous la rangée, qui reste ; la scène l'allume. */
 async function ouvrirPiece(page: Page, id: string, nom: string): Promise<void> {
+  await expect(piece(page, id)).toHaveAccessibleName(new RegExp(`^${nom}`));
   await piece(page, id).tap();
   await expect(panneau(page)).toHaveAttribute('data-etape', 'actions');
   await expect(panneau(page)).toHaveAttribute('data-piece', id);
-  await expect(ici(page)).toHaveText(nom);
+  await expect(piece(page, id)).toHaveAttribute('aria-pressed', 'true');
   await expect(stage(page)).toHaveAttribute('data-etabli-piece', id);
 }
 
-/** « Retour » : la liste revient, la pièce encore allumée, la caméra rend le moteur entier. */
+/** La pièce retouchée se referme : la caméra rend le moteur entier, la pièce encore allumée. */
 async function revenirALaListe(page: Page, id: string): Promise<void> {
-  await retour(page).tap();
+  await piece(page, id).tap();
   await expect(panneau(page)).toHaveAttribute('data-etape', 'piece');
-  await expect(piece(page, id)).toHaveAttribute('aria-pressed', 'true');
+  await expect(piece(page, id)).toHaveAttribute('aria-pressed', 'false');
   await expect(stage(page)).toHaveAttribute('data-etabli-piece', id);
   await expect(stage(page)).not.toHaveAttribute('data-cadrage', /^moteur-/);
 }
@@ -149,7 +148,7 @@ async function tailleDuTexte(page: Page, taille: 'Normal' | 'Grand' | 'Très gra
 
 const JEU = (solde: number, articles: Record<string, boolean> = {}) => ({ solde, articles, hautsFaits: { 'premier-achat': true }, cumuls: {} });
 
-test.describe('Mécanique · Moteur', () => {
+test.describe('Moteur', () => {
   test('établi : la pièce, puis ses actions ; traitement et niveau achetés sur place ; retour à la liste ; gardé ; compté dans la Préparation', async ({ page }) => {
     test.setTimeout(480_000);
     await openApp(page);
@@ -172,11 +171,10 @@ test.describe('Mécanique · Moteur', () => {
     expect(moteurs.some((url) => url.endsWith('/assets/shared/engines/quatre-a-plat/moteur.glb'))).toBe(true);
     await expect(panneau(page)).toHaveAttribute('data-etape', 'piece');
     await expect(panneau(page)).toHaveAttribute('data-famille', 'quatre-a-plat');
-    await expect(panneau(page).locator('.moteur-note')).toContainText('4 cylindres à plat refroidi par air · modèle provisoire');
+    await expect(panneau(page).locator('.moteur-head .moteur-note')).toContainText('4 cylindres à plat refroidi par air · modèle provisoire');
     await expect(panneau(page).getByTestId('moteur-total')).toHaveText(/^Optimisé : \+\s0\s% sur \+\s21\s%$/);
     await expect(panneau(page).locator('.moteur-traitement, .moteur-niveau, .moteur-volet')).toHaveCount(0);
-    await expect(piece(page, 'culasses').locator('.moteur-piece-niveau')).toHaveText('Booster · + 4 %');
-    await expect(piece(page, 'carters').locator('.moteur-piece-niveau')).toHaveText('Booster · − 5 kg');
+    await expect(panneau(page).locator('.moteur-piece-niveau')).toHaveCount(0);
     await expect(panneau(page).locator('.perf-ligne dt')).toHaveText(['Puissance', '0–100 km/h', 'Pointe', 'Adhérence']);
     await etabliAuDessusDuDock(page);
     await expect(stage(page)).toHaveAttribute('data-eclate', '0');
@@ -190,9 +188,7 @@ test.describe('Mécanique · Moteur', () => {
 
     // Les cache-culbuteurs : allègement et finition sont indépendants.
     await ouvrirPiece(page, 'cache_culbuteurs', 'Cache-culbuteurs');
-    await expect(page.locator('footer.dock .dock-crumbs-path')).toContainText('Mécanique');
     await expect(panneau(page).getByTestId('moteur-eclate')).toHaveCount(0);
-    await expect(panneau(page).locator('.moteur-piece')).toHaveCount(0);
     await expect(volet(page, 'optimisation')).toHaveAttribute('aria-pressed', 'true');
     await niveau(page, 'leger').tap();
     await expect(panneau(page).locator('.perf-entete')).toContainText('839 kg');
@@ -219,7 +215,7 @@ test.describe('Mécanique · Moteur', () => {
 
     // Retour : la liste, les cache-culbuteurs encore allumés, et chromés.
     await revenirALaListe(page, 'cache_culbuteurs');
-    await expect(piece(page, 'cache_culbuteurs')).toContainText('Chrome');
+    await expect(piece(page, 'cache_culbuteurs')).toHaveAccessibleName(/Chrome/);
     await expect(panneau(page).getByTestId('moteur-eclate')).toHaveValue('80');
 
     // Les culasses : finition, optimisation ; on choisit l'optimisation. Le gain se lit avant l'achat.
@@ -262,7 +258,7 @@ test.describe('Mécanique · Moteur', () => {
 
     // Retour : la liste rappelle le niveau, le total du moteur a monté.
     await revenirALaListe(page, 'culasses');
-    await expect(piece(page, 'culasses').locator('.moteur-piece-niveau')).toHaveText('Sièges repris · + 2 %');
+    await expect(piece(page, 'culasses').locator('.moteur-piece-niveau')).toHaveText('+ 2 %');
     await expect(panneau(page).getByTestId('moteur-total')).toHaveText(/^Optimisé : \+\s2\s% · \+\s1\sch sur \+\s21\s%$/);
 
     // La peinture haute température est libre : les tôles en rouge, puis une teinte de la palette.
@@ -296,7 +292,7 @@ test.describe('Mécanique · Moteur', () => {
       .toEqual(['chrome', 'brillant', 'sport']);
 
     // La fiche de Préparation compte le niveau : 50 ch + 2 % = 51 ch.
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Réglages');
     const fiche = page.locator('footer.dock .engine');
     await expect(fiche.getByTestId('moteur-prepare')).toHaveText(/^51\s*ch$/);
     await expect(fiche.getByTestId('moteur-pieces')).toContainText('+ 2 %');
@@ -308,9 +304,9 @@ test.describe('Mécanique · Moteur', () => {
     await openEntry(page, 'Moteur');
     await expect(stage(page)).toHaveAttribute('data-etabli', 'quatre-a-plat', { timeout: 120_000 });
     await expect(panneau(page)).toHaveAttribute('data-etape', 'piece');
-    await expect(piece(page, 'cache_culbuteurs')).toContainText('Chrome');
-    await expect(piece(page, 'toles')).toContainText('Peinture haute température');
-    await expect(piece(page, 'culasses')).toContainText('Sièges repris');
+    await expect(piece(page, 'cache_culbuteurs')).toHaveAccessibleName(/Chrome/);
+    await expect(piece(page, 'toles')).toHaveAccessibleName(/Peinture haute température/);
+    await expect(piece(page, 'culasses')).toHaveAccessibleName(/Sièges repris/);
     await ouvrirPiece(page, 'cache_culbuteurs', 'Cache-culbuteurs');
     await expect(panneau(page)).toHaveAttribute('data-traitement', 'chrome');
     await volet(page, 'finition').tap();

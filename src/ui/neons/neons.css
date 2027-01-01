@@ -26,7 +26,7 @@
 
 .neons .neons-bouton {
   display: inline-flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
@@ -127,16 +127,10 @@
 /* « Tout en » : une rangée de teintes qui défile, sur toute la largeur ; « Tout éteindre » dessous, à droite. */
 .neons .neons-tout {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.375rem;
-}
-
-.neons .neons-tout-label {
-  flex: none;
-  color: var(--mute);
-  font-size: 0.8125rem;
-  font-weight: 700;
 }
 
 .neons .neons-eteindre {
@@ -189,7 +183,21 @@
   font-size: 0.875rem;
 }
 
-/* Dock compact : les indices des zones se taisent, l'état et le prix restent. */
-footer.dock[data-taille='compact'] .neons .neons-zone small:not(.neons-prix) {
+/* Les cinq zones sur une ligne au téléphone. */
+.neons .neons-zones {
+  --colonne: 4rem;
+}
+
+.neons .neons-zone small {
   font-size: 0.6875rem;
+}
+
+.neons .neons-tout > .btn {
+  flex: 1 1 0;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
 }

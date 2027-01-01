@@ -1,7 +1,7 @@
 // Capot moteur (vague U, demande du 18 novembre 2026) : voir son moteur personnalisé dans le véhicule.
 // Au garage, la pastille de la scène ouvre le capot de la Cox (la caméra cadre le compartiment, le
 // moteur de l'établi y est posé avec le traitement du build), puis le referme. Le capot vitré et le
-// capot déposé s'achètent dans Custom · Carrosserie (poste « Capot moteur »), se voient au garage et en
+// capot déposé s'achètent dans Carrosserie (poste « Capot moteur »), se voient au garage et en
 // sortie, et sont gardés au rechargement. Un véhicule sans capot déclaré (le concept) n'a ni pastille ni
 // poste. Les captures de revue (portrait et paysage, garage, sortie de jour et de nuit) ne tournent
 // qu'à la demande : PMB_CAPTURES_CAPOT=<dossier>.
@@ -109,7 +109,7 @@ test.describe('Capot moteur', () => {
     await expect(scene(page)).toHaveAttribute('data-moteur-pose', 'aucun');
     await expect(scene(page)).not.toHaveAttribute('data-cadrage', 'capot');
 
-    // Custom · Carrosserie : le poste du capot, le vitré verrouillé, acheté, posé.
+    // Carrosserie : le poste du capot, le vitré verrouillé, acheté, posé.
     await openEntry(page, 'Carrosserie');
     await poste(page, 'capot').tap();
     await expect(panneau(page)).toHaveAttribute('data-poste', 'capot');

@@ -29,6 +29,7 @@ import {
   sceneBand,
   waitForBench,
   waitForScene,
+  openBooster,
 } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_FINITIONS;
@@ -142,7 +143,7 @@ async function tailleTexte(page: Page, taille: string): Promise<void> {
 async function filEntier(page: Page, attendu: string, quoi: string): Promise<void> {
   const ici = dock(page).locator('.dock-crumb-here');
   await expect(ici).toHaveText(attendu);
-  // Entier deux fois de suite, à une seconde d'écart : le menu a fini de se poser (poignée comprise).
+  // Entier deux fois de suite, à une seconde d'écart : le menu a fini de se poser.
   let entiers = 0;
   await expect
     .poll(
@@ -188,7 +189,7 @@ test.describe('finitions au garage', () => {
 
     // L'orbite au doigt reste libre : la vue tourne, le cadrage reste demandé.
     const avant = await azimut(page);
-    await glisser(page, 120, 250);
+    await glisser(page, 120, 320); // sous la pastille du capot, qui prendrait le doigt
     expect(Math.abs(ecart(await azimut(page), avant)), 'la vue a tourné au doigt').toBeGreaterThan(5);
     await expect(garage(page)).toHaveAttribute('data-cadrage', 'phares-arriere');
 
@@ -235,8 +236,8 @@ test.describe('finitions au garage', () => {
     await openEntry(page, 'Échappement');
     await filEntier(page, 'Échappement', 'très grand, portrait');
     await photo(page, '06-fil-tres-grand-portrait');
-    await openEntry(page, 'Préparation');
-    await filEntier(page, 'Préparation', 'très grand, portrait');
+    await openBooster(page, 'Réglages');
+    await filEntier(page, 'Booster', 'très grand, portrait');
     await page.setViewportSize({ width: 844, height: 390 });
     await openEntry(page, 'Échappement');
     await filEntier(page, 'Échappement', 'très grand, paysage');
@@ -273,7 +274,7 @@ test.describe('finitions au garage', () => {
     await expect(ech.locator('button[data-ligne="libre"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(ech.locator('[data-non-acquis]')).toContainText('« Libre »');
 
-    await openEntry(page, 'Ailerons');
+    await openEntry(page, 'Carrosserie');
     const ail = dock(page).getByTestId('pieces');
     await expect(ail).toHaveAttribute('data-option', 'haut');
     await expect(ail.locator('[data-non-acquis]')).toHaveCount(1);
@@ -292,7 +293,7 @@ test.describe('finitions au garage', () => {
     const trace = () => page.evaluate(() => (window as unknown as { __pmbOmbreContact?: { rendus: number; pieces: string } }).__pmbOmbreContact as Trace);
     await expect.poll(async () => (await trace())?.rendus ?? 0, { timeout: 60_000 }).toBeGreaterThan(0);
     const avant = (await trace())?.rendus ?? 0;
-    await openEntry(page, 'Ailerons');
+    await openEntry(page, 'Carrosserie');
     await dock(page).getByTestId('pieces').locator('button[data-option="haut"]').tap();
     await expect.poll(async () => (await trace())?.pieces ?? '', { message: 'ombre refaite avec l’aileron posé', timeout: 90_000 }).toContain('aileron:haut');
     expect((await trace())?.rendus ?? 0).toBeGreaterThan(avant);

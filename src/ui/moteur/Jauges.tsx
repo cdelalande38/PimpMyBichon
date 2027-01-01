@@ -3,7 +3,7 @@ import type { Build, VehicleManifest } from '../../data/vehicleTypes.ts';
 import { essaiDepart } from '../../drive/banc.ts';
 import { adherenceDe, performanceDe } from '../../drive/pilote.ts';
 
-function mesures(vehicle: VehicleManifest, build?: Partial<Build>) {
+export function mesures(vehicle: VehicleManifest, build?: Partial<Build>) {
   const perf = performanceDe(vehicle, build);
   return {
     puissance: perf.power,
@@ -18,7 +18,7 @@ function chiffre(valeur: number, precision: number) {
   return valeur.toFixed(precision).replace('.', ',');
 }
 
-function Jauge({ nom, valeur, avant, unite, plafond, precision = 0, inverse = false }: {
+export function Jauge({ nom, valeur, avant, unite, plafond, precision = 0, inverse = false }: {
   nom: string;
   valeur: number;
   avant: number;

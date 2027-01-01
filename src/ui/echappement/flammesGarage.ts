@@ -1,4 +1,4 @@
-// Retour de flammes au garage (Mécanique · Échappement, bloc « Écouter ») : un coup de gaz tenu puis
+// Retour de flammes au garage (Échappement, bloc « Écouter ») : un coup de gaz tenu puis
 // lâché d'un coup fait cracher la ligne libre par les sorties, comme en sortie de nuit. Le panneau compte
 // les tirs ici ; la scène du garage les montre (src/scene/vehicle/flammes.ts, useFlammesGarage) ; le
 // claquement enregistré du moteur part avec (./claquement.ts). Pas de three ici : le menu le charge sans la 3D.

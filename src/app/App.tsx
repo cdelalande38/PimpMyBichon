@@ -12,7 +12,6 @@ import { useBuilds } from '../state/builds.ts';
 import { useDrive } from '../state/drive.ts';
 import { useSettings } from '../state/store.ts';
 import { Dock, useMenuNommeLeVehicule } from '../ui/Dock.tsx';
-import { brancherRangees } from '../ui/rangees.ts';
 import { DriveScreen } from '../ui/drive/DriveScreen.tsx';
 import { QuitterSortie } from '../ui/drive/QuitterSortie.tsx';
 import { Hud } from '../ui/Hud.tsx';
@@ -65,9 +64,6 @@ export function App() {
     if (sortie) useDrive.getState().enter();
     else useDrive.getState().leave();
   }, [sortie, driveHydrated]);
-
-  // Molette et flèches à la souris sur les rangées qui défilent de côté (audit des menus, B2).
-  useEffect(() => brancherRangees(), []);
 
   // La taille du texte s'applique à la racine : toute l'interface est dimensionnée en rem.
   useEffect(() => {

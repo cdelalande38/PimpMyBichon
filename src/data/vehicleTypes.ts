@@ -75,7 +75,7 @@ export interface VehicleAdapt {
 }
 
 /**
- * Optiques d'un modèle (Custom › Phares, src/data/phares.ts) : matériaux des optiques avant (leur lueur
+ * Optiques d'un modèle (Phares, src/data/phares.ts) : matériaux des optiques avant (leur lueur
  * prend la couleur choisie, leur glace la teinte) et des feux arrière (rouges ou fumés). Absent : les
  * rôles des conventions, `lamp` et `tail`.
  */
@@ -263,7 +263,7 @@ export interface StarrySky {
    * pour rester collés à un ciel de toit cintré. Absent : un plafond plat.
    */
   crown?: number;
-  /** Allumé d'origine ; absent : vrai. L'utilisateur l'allume ou l'éteint (Custom · Intérieur). */
+  /** Allumé d'origine ; absent : vrai. L'utilisateur l'allume ou l'éteint (Intérieur). */
   on?: boolean;
 }
 
@@ -575,7 +575,7 @@ export interface PieceNodesMount extends PieceChoices {
 export type PieceMount = PieceSurfaceMount | PieceRailMount | PieceLidMount | PieceNodesMount;
 
 /**
- * Une zone de néons (Custom › Néons, src/data/neons.ts) : où passent ses tubes ou ses rubans, des lignes
+ * Une zone de néons (Néons, src/data/neons.ts) : où passent ses tubes ou ses rubans, des lignes
  * brisées dans le repère du véhicule (caisse au repos), et, pour la zone `roues`, des arceaux tirés des
  * ancres de roue par l'app. L'habitacle porte aussi ses nappes de lueur sur le plancher (`pools`).
  */
@@ -640,7 +640,7 @@ export interface VehicleManifest {
    */
   presentSide?: 'gauche' | 'droite';
   adapt?: VehicleAdapt;
-  /** Optiques avant et feux arrière (Custom › Phares) ; absent : les rôles `lamp` et `tail`. */
+  /** Optiques avant et feux arrière (Phares) ; absent : les rôles `lamp` et `tail`. */
   lights?: VehicleLights;
   /** Roues (jantes, pneus, cotes) et assiette ; absent : ni l'un ni l'autre ne se règle. */
   wheels?: VehicleWheels;
@@ -654,7 +654,7 @@ export interface VehicleManifest {
   pieces?: Readonly<Record<string /* id de poste */, PieceMount>>;
   /** Sorties d'échappement (flammes, finition) ; absent : ni flammes ni finition. */
   exhaust?: ExhaustSpec;
-  /** Néons, zone par zone (Custom › Néons) ; absent : pas de néons. */
+  /** Néons, zone par zone (Néons) ; absent : pas de néons. */
   neons?: VehicleNeons;
 }
 

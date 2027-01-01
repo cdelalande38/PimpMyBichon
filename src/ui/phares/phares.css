@@ -120,6 +120,6 @@
 }
 
 /* Dock compact : les indices des puces se taisent, le prix reste. */
-footer.dock[data-taille='compact'] .phares .chip small:not(.phares-prix) {
+footer.dock .phares .chip small:not(.phares-prix) {
   display: none;
 }

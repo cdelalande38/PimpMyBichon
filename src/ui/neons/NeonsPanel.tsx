@@ -8,7 +8,7 @@
 // place (cadenas et prix, bloc d'achat partagé), et une zone posée sans être acquise reste allumée (règle
 // de src/ui/nonAcquis.tsx). Pendant les réglages de l'avant ou de l'arrière, la caméra cadre ce bout ;
 // ceux de l'habitacle se font assis dedans (vue intérieure). Les mêmes réglages servent aux LED de
-// l'habitacle dans Custom › Intérieur (NeonZoneReglages).
+// l'habitacle dans Intérieur (NeonZoneReglages).
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { articleParId, type ArticleBoutique } from '../../data/boutique.ts';
@@ -270,34 +270,26 @@ export function NeonsPanel() {
   const vehicle = resolveVehicle(useBuilds((state) => state.current));
   const build = useBuilds((state) => state.builds[vehicle.id]);
   const levels = useDock((state) => state.levels);
-  const push = useDock((state) => state.push);
+  const setLevels = useDock((state) => state.setLevels);
   const gestes = useGestes(vehicle);
   const acquisDe = useAcquis();
   const zones = neonZonesOf(vehicle);
   const level = levels[0]?.kind === 'element' ? levels[0] : null;
-  const zone = (level && zones.find((item) => item.id === level.element)) ?? null;
+  const zone = zones.find((item) => item.id === level?.element) ?? zones[0] ?? null;
   const root = useRef<HTMLDivElement>(null);
   useCadrageZone(root, vehicle, zone);
 
-  if (zones.length === 0) {
+  if (!zone) {
     return (
       <div className="neons" data-testid="neons">
         <p className="neons-vide">{`${vehicle.name} n’a pas encore de néons : leurs tubes ne sont pas tracés dans son manifeste.`}</p>
       </div>
     );
   }
-  if (zone) {
-    return (
-      <div ref={root} className="neons-cadre">
-        <NeonZoneReglages vehicle={vehicle} zone={zone} build={build} />
-      </div>
-    );
-  }
-
   const etats = zones.map((item) => ({ zone: item, etat: etatNeon(item, build), ...acquisDe(item) }));
   const allumees = etats.filter((item) => item.etat.on);
   const reglables = allumees.filter((item) => item.owned);
-  const sansAchat = allumees.find((item) => !item.owned);
+  const ici = etatNeon(zone, build);
   return (
     <div ref={root} className="neons" data-testid="neons" data-allumees={allumees.length}>
       <div className="chips neons-zones" role="group" aria-label="Zones des néons">
@@ -310,10 +302,11 @@ export function NeonsPanel() {
               type="button"
               className="chip chip-swatch neons-zone"
               data-neon-zone={item.id}
+              aria-pressed={item.id === zone.id}
               data-allume={etat.on ? 'oui' : 'non'}
               data-verrou={locked ? 'ferme' : undefined}
               aria-label={locked ? (etat.on ? nomNonAcquis(item.label, article?.prix) : `${item.label}, à débloquer pour ${dollars(article?.prix ?? 0)}`) : `${item.label}, ${state.toLowerCase()}`}
-              onClick={() => push({ kind: 'element', element: item.id, libelle: item.label })}
+              onClick={() => setLevels([{ kind: 'element', element: item.id, libelle: item.label }])}
             >
               <Pastille color={etat.color} on={etat.on} />
               <span className="chip-text">
@@ -324,34 +317,26 @@ export function NeonsPanel() {
                     {dollars(article?.prix ?? 0)}
                   </small>
                 ) : (
-                  <small>{etat.on ? `${state} · ${Math.round(etat.intensity * 100)}${NNBSP}%` : item.hint}</small>
+                  <small>{etat.on ? `${state} · ${Math.round(etat.intensity * 100)}${NNBSP}%` : state}</small>
                 )}
               </span>
             </button>
           );
         })}
       </div>
-      {sansAchat && <NoteNonAcquise label={`Néon · ${sansAchat.zone.label}`} prix={sansAchat.article?.prix} />}
+      <NeonZoneReglages key={zone.id} vehicle={vehicle} zone={zone} build={build} />
       <div className="neons-tout">
-        <div className="chips neons-teintes" role="group" aria-label="Même couleur partout">
-          <span className="neons-tout-label" aria-hidden="true">
-            Tout en
-          </span>
-          {NEON_TEINTES.map((teinte) => (
-            <button
-              key={teinte.color}
-              type="button"
-              className="neons-teinte"
-              style={{ background: teinte.color }}
-              aria-label={`Tout en ${teinte.label.toLowerCase()}`}
-              disabled={reglables.length === 0}
-              onClick={() => {
-                for (const item of reglables) gestes.couleur(item.zone, teinte.color);
-                gestes.retenir(teinte.color);
-              }}
-            />
-          ))}
-        </div>
+        <button
+          type="button"
+          className="btn neons-partout"
+          disabled={!ici.on || reglables.length < 2}
+          onClick={() => {
+            for (const item of reglables) gestes.couleur(item.zone, ici.color);
+          }}
+        >
+          <Pastille color={ici.color} on={ici.on} />
+          <span>Cette couleur partout</span>
+        </button>
         <button type="button" className="btn neons-eteindre" disabled={allumees.length === 0} onClick={gestes.toutEteindre}>
           <Icon name="origine" />
           <span>Tout éteindre</span>

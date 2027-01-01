@@ -470,7 +470,7 @@ export interface DriveModel {
   headSpread: number;
   /** Ombre portée par l'astre (le jour). */
   cast: NonNullable<DriveRig['cast']>;
-  /** Couleur de la lumière des phares sur la route (linéaire), d'après le build (Custom › Phares). */
+  /** Couleur de la lumière des phares sur la route (linéaire), d'après le build (Phares). */
   headColor: Color;
 }
 

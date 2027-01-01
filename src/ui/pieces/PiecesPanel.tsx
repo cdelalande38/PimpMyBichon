@@ -1,4 +1,4 @@
-// Panneau d'un poste de pièce montée (Custom · Ailerons ; lame avant, jupes et diffuseur sous Custom ·
+// Panneau d'un poste de pièce montée (Ailerons ; lame avant, jupes et diffuseur sous Custom ·
 // Carrosserie, src/ui/pieces/PiecesGroupe.tsx), tiré des données : les options du catalogue que le manifeste du véhicule permet
 // (src/data/pieces.ts), chacune avec sa silhouette, l'option posée cochée. Ce qui n'est pas acquis porte
 // un cadenas et son prix : un appui ouvre le bloc d'achat partagé (src/ui/jeu/Achat.tsx), et l'option se

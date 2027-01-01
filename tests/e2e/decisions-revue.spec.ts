@@ -16,7 +16,7 @@ for (const ecran of ECRANS) {
   test.describe(`revue ${ecran.nom}`, () => {
     test.use({ viewport: { width: ecran.width, height: ecran.height } });
 
-    test('garage, Custom regroupé, Ton compte', async ({ page }) => {
+    test('garage, grille du menu, Ton compte', async ({ page }) => {
       test.setTimeout(300_000);
       await openApp(page);
       await waitForScene(page);
@@ -29,14 +29,7 @@ for (const ecran of ECRANS) {
       } else {
         await page.screenshot({ path: `${DOSSIER}/${ecran.nom}-garage-sections.png` });
       }
-      await dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button', { name: 'Custom', exact: true }).tap();
-      await expect(dock(page).getByRole('navigation', { name: 'Entrées · Custom' })).toBeVisible();
-      await page.screenshot({ path: `${DOSSIER}/${ecran.nom}-custom-regroupe.png` });
-      if (!paysage) {
-        // La rangée défile : la fin, avec Habitacle.
-        await dock(page).getByRole('navigation', { name: 'Entrées · Custom' }).evaluate((nav) => nav.scrollTo({ left: nav.scrollWidth }));
-        await page.screenshot({ path: `${DOSSIER}/${ecran.nom}-custom-regroupe-fin.png` });
-      }
+      await page.screenshot({ path: `${DOSSIER}/${ecran.nom}-grille.png` });
       await quick(page).getByRole('button', { name: 'Atelier', exact: true }).tap();
       await page.getByRole('navigation', { name: 'Rubriques de l’atelier' }).getByRole('button', { name: 'Ton compte', exact: true }).tap();
       await expect(page.getByRole('dialog', { name: 'Ton compte' })).toBeVisible();

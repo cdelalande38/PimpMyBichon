@@ -161,7 +161,8 @@ describe('articles de la boutique', () => {
         }
       }
     }
-    for (const article of ARTICLES_MOTEUR) {
+    // Les niveaux de boost ont leur propre échelle de prix (tests/unit/boost.test.ts).
+    for (const article of ARTICLES_MOTEUR.filter((item) => !item.id.startsWith('piece-boost-'))) {
       expect(article.famille).toBe('piece');
       expect(article.prix).toBeGreaterThanOrEqual(60);
       expect(article.prix).toBeLessThanOrEqual(400);

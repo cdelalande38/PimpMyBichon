@@ -2,7 +2,7 @@
 // accéder », d'où un bouton rond dans la colonne de droite ; retour du 18 novembre 2026 : ce raccourci
 // devient « Jouer », « au même niveau que le bouton configuration », parce que c'est désormais un des
 // deux gestes de l'app. Menu replié : « Personnaliser » et « Jouer » côte à côte, en bas ; menu ouvert sur
-// ses sections : « Jouer » dans sa barre. Il ouvre Garage › Sortie, à l'étape du mode.
+// sa grille : « Jouer » dans sa barre. Il ouvre « Jouer », à l'étape du mode.
 
 import { expect, test } from '@playwright/test';
 import { ENTREE_SORTIE, openApp, pickMap, quick, VIEWPORT, waitForScene } from './helpers.ts';
@@ -14,7 +14,7 @@ test('« Jouer », à côté de « Personnaliser », ouvre le menu de la sortie,
   // Le raccourci rond « Sortie » a quitté la colonne de droite.
   await expect(quick(page).getByRole('button', { name: ENTREE_SORTIE, exact: true })).toHaveCount(0);
 
-  // Menu ouvert sur ses sections : « Jouer » dans sa barre, 48 px au doigt.
+  // Menu ouvert sur sa grille : « Jouer » dans sa barre, 48 px au doigt.
   const enTete = dock.locator('.dock-head').getByRole('button', { name: 'Jouer', exact: true });
   await expect(enTete).toBeVisible();
   const tete = await enTete.boundingBox();

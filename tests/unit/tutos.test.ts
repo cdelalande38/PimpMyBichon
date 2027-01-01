@@ -41,11 +41,7 @@ describe('données des tutos', () => {
       expect(owners.length, ecran).toBe(1);
     }
     // Toute entrée disponible du dock a le sien : une entrée qui s'ouvre demain réclame son tuto.
-    for (const section of DOCK_MENU) {
-      for (const entry of section.entries.filter((item) => item.available)) {
-        expect(tutoForEcran(`entree:${entry.id}`), entry.id).toBeDefined();
-      }
-    }
+    for (const entry of DOCK_MENU.filter((item) => item.id !== 'sortie')) expect(tutoForEcran(`entree:${entry.id}`), entry.id).toBeDefined();
     expect(tutoForEcran('accueil')?.id).toBe(TUTO_ACCUEIL);
   });
 
@@ -82,22 +78,15 @@ describe('écran courant', () => {
   const base: EcranFaits = {
     route: { name: 'garage' },
     vue: 'atelier',
-    dock: { closed: false, section: 'vehicule', entry: 'vehicule' },
-    sortiAccueil: false,
+    dock: { closed: false, menu: 'accueil', entry: 'vehicule' },
   };
 
-  it('l’ouverture est l’accueil ; « Véhicule » ne l’est plus une fois qu’on en est sorti', () => {
+  it('la grille, ou le menu fermé, est l’accueil ; chaque entrée a son écran', () => {
     expect(ecranCourant(base)).toBe('accueil');
-    expect(ecranCourant({ ...base, sortiAccueil: true })).toBe('entree:vehicule');
-    expect(ecranCourant({ ...base, dock: { closed: true, section: 'custom', entry: 'peinture' }, sortiAccueil: true })).toBe('accueil');
-    expect(ecranCourant({ ...base, dock: { closed: false, section: 'custom', entry: 'peinture' }, sortiAccueil: true })).toBe('entree:peinture');
-  });
-
-  it('un seul niveau du menu : les sections sont l’accueil, les entrées n’ont pas de tutoriel, le contenu a le sien', () => {
-    const custom = { closed: false, section: 'custom' as const, entry: 'peinture' as const };
-    expect(ecranCourant({ ...base, dock: { ...custom, menu: 'sections' }, sortiAccueil: true })).toBe('accueil');
-    expect(ecranCourant({ ...base, dock: { ...custom, menu: 'entrees' }, sortiAccueil: true })).toBeNull();
-    expect(ecranCourant({ ...base, dock: { ...custom, menu: 'contenu' }, sortiAccueil: true })).toBe('entree:peinture');
+    expect(ecranCourant({ ...base, dock: { closed: true, menu: 'contenu', entry: 'peinture' } })).toBe('accueil');
+    expect(ecranCourant({ ...base, dock: { closed: false, menu: 'accueil', entry: 'peinture' } })).toBe('accueil');
+    expect(ecranCourant({ ...base, dock: { closed: false, menu: 'contenu', entry: 'vehicule' } })).toBe('entree:vehicule');
+    expect(ecranCourant({ ...base, dock: { closed: false, menu: 'contenu', entry: 'peinture' } })).toBe('entree:peinture');
   });
 
   it('panneaux, photo, sortie de nuit et vue intérieure passent devant le dock', () => {
@@ -211,9 +200,9 @@ describe('textes qui dépendent du véhicule ou du menu', () => {
     }
   });
 
-  it('l’accueil vise la croix seule : la poignée n’est pas aux sections', () => {
+  it('l’accueil montre la grille et la tuile « Booster »', () => {
     const cibles = TUTOS.find((tuto) => tuto.id === TUTO_ACCUEIL)?.etapes.map((etape) => etape.cible ?? '') ?? [];
-    expect(cibles.some((cible) => cible.includes('.dock-close'))).toBe(true);
-    expect(cibles.some((cible) => cible.includes('.dock-handle'))).toBe(false);
+    expect(cibles).toContain('footer.dock .dock-tuiles');
+    expect(cibles).toContain('footer.dock .dock-tuiles [data-vedette]');
   });
 });

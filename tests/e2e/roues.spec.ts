@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { capture, changedRatio, openApp, openEntry, reloadSaved, sceneBand, waitForBench, waitForStill } from './helpers.ts';
+import { menuSousLeVehicule, capture, changedRatio, openApp, openEntry, reloadSaved, sceneBand, waitForBench, waitForStill, openHauteur } from './helpers.ts';
 
 // Roues et assiette (§ 5.4) : Custom · Roues (jantes, pneus, cotes) et Custom · Suspension. Les
 // choix entrent dans le build du véhicule, se voient tout de suite, survivent au rechargement et à
@@ -62,7 +62,7 @@ test.describe('roues et assiette', () => {
     await waitForBench(page);
     await openEntry(page, 'Roues');
     const body = dock(page).locator('.dock-tab[data-onglet="roues"]');
-    await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
+    await expect(dock(page)).toHaveAttribute('data-taille', 'agrandi');
 
     // Jantes : la jante d'origine est cochée ; une autre se monte aussitôt.
     const rims = body.getByRole('group', { name: 'Dessin des jantes' });
@@ -75,8 +75,8 @@ test.describe('roues et assiette', () => {
     await waitForStill(page);
     expect(await changedRatio(before, await sceneBand(page)), 'la jante change à l’image').toBeGreaterThan(0.002);
     expect((await dock(page).boundingBox())!.y, 'le menu ne bouge pas').toBeCloseTo(dockTop, 0);
-    // Le menu reste dans le tiers bas, chaque commande à 48 px au doigt.
-    expect(dockTop).toBeGreaterThanOrEqual((844 * 2) / 3);
+    // Le véhicule reste visible au-dessus, chaque commande à 48 px au doigt.
+    await menuSousLeVehicule(page);
     for (const button of await body.locator('button').all()) if (await button.isVisible()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 
     // Pneus : flanc blanc et sa couleur.
@@ -87,13 +87,13 @@ test.describe('roues et assiette', () => {
     await capture(page, 'roues-cox-flanc-rouge');
 
     // Cotes : 18 pouces.
-    await body.getByRole('button', { name: 'Cotes', exact: true }).tap();
+    await body.getByRole('button', { name: 'Tailles', exact: true }).tap();
     await body.getByTestId('roues-diametre').fill('18');
     await expect(body.getByTestId('roues-cote')).toContainText('R18');
 
     // Suspension : posée au sol.
-    await openEntry(page, 'Suspension');
-    const ride = dock(page).locator('.dock-tab[data-onglet="suspension"]');
+    await openHauteur(page);
+    const ride = dock(page).getByTestId('suspension');
     await ride.locator('[data-assiette="au_sol"]').tap();
     await expect(ride.locator('[data-assiette="au_sol"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(ride.getByTestId('suspension-descente')).toContainText('cm');
@@ -109,9 +109,9 @@ test.describe('roues et assiette', () => {
     await waitForBench(page);
     await openEntry(page, 'Roues');
     await expect(body.locator('[data-jante="deport_profond"]')).toHaveAttribute('aria-pressed', 'true');
-    await body.getByRole('button', { name: 'Cotes', exact: true }).tap();
+    await body.getByRole('button', { name: 'Tailles', exact: true }).tap();
     await expect(body.getByTestId('roues-diametre')).toHaveValue('18');
-    await openEntry(page, 'Suspension');
+    await openHauteur(page);
     await expect(ride.locator('[data-assiette="au_sol"]')).toHaveAttribute('aria-pressed', 'true');
 
     // « Origine » : la hauteur d'usine revient.
@@ -147,7 +147,7 @@ test.describe('roues et assiette', () => {
     await expect(body.locator('[data-jante="moto_rayons"]')).toHaveAttribute('aria-pressed', 'true');
     await body.getByRole('button', { name: 'Pneus', exact: true }).tap();
     await expect(body.locator('[data-pneu="route"]')).toHaveAttribute('aria-pressed', 'true');
-    await body.getByRole('button', { name: 'Cotes', exact: true }).tap();
+    await body.getByRole('button', { name: 'Tailles', exact: true }).tap();
     await expect(body.getByTestId('roues-diametre')).toHaveValue('19');
     // Moto : largeur du pneu arrière, une cote parmi d'autres (un seul curseur à l'écran).
     await body.locator('[data-cote="pneu_arriere"]').tap();
@@ -168,7 +168,7 @@ test.describe('roues et assiette', () => {
     // Revenir à l'origine n'écrit rien : la sauvegarde redevient celle d'avant.
     await body.locator('[data-pneu="origine"]').tap();
     await expect.poll(async () => (await readBuilds(page))?.builds?.concept?.parts).toEqual({ jantes: 'cinq_batons' });
-    await openEntry(page, 'Suspension');
+    await openHauteur(page);
     await expect(dock(page).locator('[data-assiette="au_sol"]')).toHaveAttribute('aria-pressed', 'true');
     await capture(page, 'roues-concept-au-sol');
   });
@@ -186,7 +186,7 @@ test.describe('roues et assiette', () => {
     await expect.poll(async () => (await readBuilds(a))?.builds.van?.parts?.jantes).toBe('rayons_fils');
 
     await b.bringToFront();
-    await openEntry(b, 'Suspension');
+    await openHauteur(b);
     await dock(b).locator('[data-assiette="rabaissee"]').tap();
     await expect.poll(async () => (await readBuilds(b))?.builds.van?.tune?.assiette).toBe(0.5);
 
@@ -196,7 +196,7 @@ test.describe('roues et assiette', () => {
     await openEntry(b, 'Roues');
     await expect(dock(b).locator('[data-jante="rayons_fils"]')).toHaveAttribute('aria-pressed', 'true');
     await a.bringToFront();
-    await openEntry(a, 'Suspension');
+    await openHauteur(a);
     await expect(dock(a).locator('[data-assiette="rabaissee"]')).toHaveAttribute('aria-pressed', 'true');
   });
 });

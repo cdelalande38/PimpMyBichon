@@ -1,6 +1,6 @@
 // Le capot moteur ouvert ou fermé (vague U, demande du 18 novembre 2026) : un petit état partagé entre
 // la pastille de la scène (src/ui/overlay/CapotPastille.tsx), la scène du garage (./capot.ts) et, plus
-// tard, le panneau Mécanique · Moteur, qui n'a qu'à appeler `ouvrirCapot` ou `fermerCapot`. Rien n'est
+// tard, le panneau Moteur, qui n'a qu'à appeler `ouvrirCapot` ou `fermerCapot`. Rien n'est
 // sauvegardé : un capot ouvert se referme au changement de véhicule et au rechargement. Ce qui est
 // posé sur le capot (vitré, déposé) est une pièce du build (src/data/pieces.ts, poste du capot).
 

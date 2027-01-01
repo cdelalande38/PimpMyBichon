@@ -1,4 +1,4 @@
-// Cadrage de la zone de livrée choisie dans Custom › Stickers (ou du poste choisi dans Custom ›
+// Cadrage de la zone de livrée choisie dans Stickers (ou du poste choisi dans Custom ›
 // Carrosserie, cadre donné tel quel), côté scène du garage (src/scene/GarageCanvas.tsx). Tant que le
 // panneau des stickers le demande (src/scene/cadrageZone.ts), la caméra
 // quitte la vue d'atelier pour la zone (fitZone, src/scene/fit.ts, d'après src/data/framings.ts), la

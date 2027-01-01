@@ -1,4 +1,4 @@
-// Claquement du retour de flammes au garage (Mécanique · Échappement, ./flammesGarage.ts) : une prise du
+// Claquement du retour de flammes au garage (Échappement, ./flammesGarage.ts) : une prise du
 // moteur (emplacement `backfire` de son manifeste, celui que joue la sortie, src/audio/sfx/route.ts),
 // jouée sur le contexte et la sortie du moteur qui tourne, au niveau des bruitages et du curseur
 // « Route ». Rien n'est fabriqué : un moteur sans prise de claquement reste muet, sans erreur.

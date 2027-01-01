@@ -507,6 +507,9 @@ const MANIFESTS = import.meta.glob<unknown>('../../public/assets/vehicles/*/vehi
 /** Tous les véhicules du catalogue, triés par `order`. */
 export const VEHICLES: readonly VehicleManifest[] = buildCatalog(MANIFESTS);
 
+/** Le plus rapide du catalogue : la référence que les autres rattrapent en se boostant (src/data/boost.ts). */
+export const PLUS_RAPIDE = VEHICLES.reduce((a, b) => ((b.performance?.topKmh ?? 0) > (a.performance?.topKmh ?? 0) ? b : a));
+
 export function vehicleById(id: VehicleId | null | undefined): VehicleManifest | undefined {
   return id ? VEHICLES.find((vehicle) => vehicle.id === id) : undefined;
 }

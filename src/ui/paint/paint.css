@@ -44,39 +44,6 @@
   stroke-linejoin: round;
 }
 
-/* Liste des zones : le cadenas colle à la puce de sa zone, zone tactile de 48 px. Fermé, il se fond
-   dans la puce ; ouvert (peinture à part), il passe en ambre. */
-.paint-zone-pair {
-  display: inline-flex;
-  flex: none;
-  align-items: stretch;
-}
-
-.paint-zone-pair > .paint-zone {
-  padding-right: 0.5rem;
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
-  border-right: 0;
-}
-
-.paint-lock {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  min-height: 48px;
-  padding: 0 6px 0 0;
-  border: 1px solid var(--edge);
-  border-left: 1px dashed var(--line);
-  background: var(--panel);
-  color: var(--mute);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-
-.paint-lock[data-cadenas='ouvert'] {
-  color: var(--ambre);
-}
-
 /* Zone choisie (dock compact) : la ligne des étapes et du cadenas, les choix sur toute la largeur,
    puis la ligne du bas (paillette, rappel du cadenas). Trois lignes de hauteur fixe : le menu ne
    bouge pas quand on change d'étape ou de finition. */
@@ -234,43 +201,6 @@
 .paint-reminder .paint-padlock {
   width: 0.875rem;
   height: 0.875rem;
-}
-
-/* Dock agrandi : la ligne du cadenas reste collée en haut pendant qu'on fait défiler les peintures. */
-.paint-lockline {
-  position: sticky;
-  top: -0.125rem;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.25rem 0;
-  border-bottom: 1px solid var(--line);
-  background: rgba(10, 9, 17, 0.97);
-  color: var(--mute);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.paint-lockline[data-cadenas='ferme'] {
-  color: var(--ambre);
-}
-
-.paint-lockline-text {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
-.paint-lockline .paint-lockline-btn {
-  flex: none;
-  min-height: 48px;
-  color: var(--chrome);
-}
-
-.paint-lockline[data-cadenas='ferme'] .paint-lockline-btn {
-  border-color: var(--ambre);
 }
 
 /* Cadenas fermé : les choix sont grisés et ne changent rien. La peinture que la zone porte (celle
@@ -555,20 +485,6 @@
   }
 }
 
-/* Rangées du contenu de la peinture : zones (et cadenas), étapes (et cadenas). Le dock entier doit
-   tenir dans le tiers bas, même en 360 × 780 et en texte très grand. */
-.paint-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.paint-bar > .chips {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .paint-bar-steps > .chips {
   margin-left: 0;
   padding-left: 0;
@@ -584,64 +500,16 @@
   margin-right: 0.375rem;
 }
 
-/* Hauteur des deux rangées : 48 px à toutes les tailles de texte (le minimum tactile), sans marge
-   verticale, pour laisser les onglets du dock dans le tiers bas en texte très grand. */
-.paint-bar > .chips {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.paint-bar button,
-.paint-bar .chip {
-  min-height: 48px;
-}
-
-.paint:has(> .paint-bar),
 .paint:has(> .paint-frame) {
   gap: 0.375rem;
 }
 
-/* Faute de place à côté des étapes, « Autre couleur » n'affiche que son disque arc-en-ciel ; le
-   libellé reste lu par les lecteurs d'écran. */
-.paint-bar .paint-other {
-  position: relative;
-  padding: 0;
+
+/* Zones et finitions : quatre de front, le nom sous la pastille. */
+.paint :is(.paint-zones, .paint-finishes) {
+  --colonne: 4.875rem;
 }
 
-.paint-bar .paint-dot-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Dock agrandi : zones, couleurs et finitions ensemble, chacune sous son titre. */
-.paint-wide .paint-bar {
-  align-items: flex-start;
-}
-
-.paint-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.paint-head {
-  margin: 0.25rem 0 0;
-  color: var(--mute);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.paint-wide .paint-colors {
-  row-gap: 0.25rem;
-}
-
-.paint-wide .paint-sep {
-  align-self: center;
+.dock[data-taille='agrandi'] .dock-tab .paint .chips > .chip b {
+  font-size: 0.75rem;
 }

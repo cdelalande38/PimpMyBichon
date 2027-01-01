@@ -1,6 +1,5 @@
-// Entrée « Roues » du dock (Custom) : la jante, le pneu et ses cotes, pour le véhicule à l'écran.
-// Trois volets dans le même cadre (Jantes, Pneus, Cotes), un seul à la fois : le menu garde sa
-// hauteur, chaque choix se voit tout de suite sur le véhicule. Dessins, pneus et bornes viennent des
+// Entrée « Roues » du menu : la jante, le pneu, ses tailles et la hauteur de caisse (SuspensionPanel.tsx).
+// Quatre volets dans le même cadre, un seul à la fois : chaque choix se voit tout de suite sur le véhicule. Dessins, pneus et bornes viennent des
 // données (src/data/wheels.ts, manifeste) : ajouter une jante ne touche pas à ce fichier. La couleur
 // et la finition des jantes restent dans Peinture (zone des jantes) : un bouton y mène. Chaque volet
 // porte son icône, chaque jante et chaque pneu son petit dessin, tiré de ses paramètres (src/ui/pictos/).
@@ -39,17 +38,19 @@ import { nomNonAcquis, NoteNonAcquise } from '../nonAcquis.tsx';
 import { Padlock } from '../paint/Padlock.tsx';
 import { PictoJante, PictoPneu } from '../pictos/Pictos.tsx';
 import { useRevealPressed } from '../scroll.ts';
+import { SuspensionPanel } from './SuspensionPanel.tsx';
 import './wheels.css';
 
 /** Espace fine insécable, entre un nombre et son unité. */
 const NNBSP = '\u202f';
 
-type Volet = 'jantes' | 'pneus' | 'cotes';
+type Volet = 'jantes' | 'pneus' | 'cotes' | 'hauteur';
 
 const VOLETS: ReadonlyArray<{ id: Volet; label: string; icon: IconName }> = [
   { id: 'jantes', label: 'Jantes', icon: 'jante' },
   { id: 'pneus', label: 'Pneus', icon: 'pneu' },
-  { id: 'cotes', label: 'Cotes', icon: 'cote' },
+  { id: 'cotes', label: 'Tailles', icon: 'cote' },
+  { id: 'hauteur', label: 'Hauteur', icon: 'ressort' },
 ];
 
 /** Teintes proposées pour la marque du pneu ; « Autre » ouvre le nuancier du téléphone. */
@@ -293,7 +294,6 @@ export function WheelsPanel() {
   const setPart = useBuilds((state) => state.setPart);
   const setTune = useBuilds((state) => state.setTune);
   const setPartPaint = useBuilds((state) => state.setPartPaint);
-  const openEntry = useDock((state) => state.openEntry);
   const [volet, setVolet] = useState<Volet>('jantes');
   const vehicle = resolveVehicle(current);
   const build = builds[vehicle.id];
@@ -307,13 +307,8 @@ export function WheelsPanel() {
       <div className="wheels">
         <p className="wheels-empty">
           {vehicle.name} garde ses roues d’origine&nbsp;: ses jantes ne se démontent pas encore.
-          {wheels ? ' Son assiette, elle, se règle dans Suspension.' : ''}
         </p>
-        {wheels && (
-          <button type="button" className="btn" onClick={() => openEntry('suspension')}>
-            Régler l’assiette
-          </button>
-        )}
+        {wheels && <SuspensionPanel />}
       </div>
     );
   }
@@ -344,6 +339,7 @@ export function WheelsPanel() {
       {volet === 'jantes' && <RimChoices vehicle={vehicle} wheels={wheels} />}
       {volet === 'pneus' && <TireChoices vehicle={vehicle} wheels={wheels} />}
       {volet === 'cotes' && <SizeSliders vehicle={vehicle} wheels={wheels} />}
+      {volet === 'hauteur' && <SuspensionPanel />}
     </div>
   );
 }

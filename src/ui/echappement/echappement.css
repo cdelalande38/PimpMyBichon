@@ -1,4 +1,4 @@
-/* Mécanique · Échappement (src/ui/echappement/). Les rangées de puces reprennent .chips et .chip de
+/* Échappement (src/ui/echappement/). Les rangées de puces reprennent .chips et .chip de
    src/app/styles.css, les commandes du son celles de src/ui/engine/engine.css ; ici, la mise en page. */
 
 .echappement {
@@ -62,6 +62,11 @@
   stroke: currentColor;
   stroke-width: 2.2;
   stroke-linecap: round;
+}
+
+/* Les quatre lignes de front au téléphone : la finition des sorties reste à l'écran. */
+.ech-lignes {
+  --colonne: 5rem;
 }
 
 .ech-chips .chip[data-verrou='ferme'] b {

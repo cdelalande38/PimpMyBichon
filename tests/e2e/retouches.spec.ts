@@ -1,50 +1,37 @@
 // Retouches rapides de l'audit des menus (vague X, 21 novembre 2026) : docs/AUDIT_MENUS.md, § 7.1.
-// A1 pastille d'état, A4 étiquette en double, B1 et B2 rangées (fondu, molette, flèches à la souris), B8 « Vue
+// A1 pastille d'état, A4 étiquette en double, rangées à la ligne, B8 « Vue
 // atelier », D1 rubrique « Ton compte » en paysage, E2 Échap et P en course, E3 pas de « ? » en course, P1 clavier au
 // garage. Les captures de revue (trois formats) : PMB_REVUE_RETOUCHES=1, voir retouches-revue.spec.ts.
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { attendreApercu, commencerCourse, DELAI_ROUTE, openApp, preferBalade, quick, waitForBench } from './helpers.ts';
 
 const dock = (page: Page) => page.locator('footer.dock');
 const sections = (page: Page) => dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' });
-const fil = (page: Page) => dock(page).locator('.dock-crumbs');
-const variable = (rangee: Locator, nom: string) => rangee.evaluate((element, propriete) => getComputedStyle(element).getPropertyValue(propriete).trim(), nom);
-
-// Le catalogue des véhicules est désormais une grille. Les pièces du moteur
-// restent une rangée horizontale en mode compact, sur ordinateur et au toucher.
-async function ouvrirRangee(page: Page) {
-  await page.keyboard.press('Digit3');
-  await dock(page).getByRole('button', { name: 'Moteur', exact: true }).click();
-  const rangee = dock(page).getByRole('group', { name: 'Pièces du moteur' });
-  await expect(rangee).toBeVisible();
-  return rangee;
-}
+const ici = (page: Page) => dock(page).locator('.dock-crumb-here');
 
 test.describe('retouches : PC, clavier et souris', () => {
   test.use({ viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false });
 
-  test('P1 : Entrée = Jouer, Échap = retour puis ferme, 1 à 4 = sections', { tag: '@essentiel' }, async ({ page }) => {
+  test('P1 : Entrée = Jouer, Échap = retour puis ferme, 1 à 9 = tuiles', { tag: '@essentiel' }, async ({ page }) => {
     await openApp(page);
     await expect(sections(page)).toBeVisible();
 
     // Entrée, depuis la page : « Jouer », le menu de la sortie.
     await page.keyboard.press('Enter');
     await expect(dock(page).locator('.dock-tab[data-onglet="sortie"]')).toBeVisible();
-    // Échap remonte d'un niveau à la fois (contenu, entrées, sections), puis ferme le menu.
+    // Échap rend la grille, puis ferme le menu.
     for (let i = 0; i < 6 && !(await sections(page).isVisible()); i += 1) await page.keyboard.press('Escape');
     await expect(sections(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dock(page).getByRole('button', { name: 'Personnaliser' })).toBeVisible();
 
-    // Un chiffre rouvre le menu sur sa section : 3 Mécanique, 2 Custom, 4 Garage, 1 Véhicule (ouvre direct le choix).
-    await page.keyboard.press('Digit3');
-    await expect(fil(page)).toContainText('Mécanique');
+    // Un chiffre rouvre le menu sur sa tuile : 2 Booster, 3 Peinture, 1 Véhicule.
     await page.keyboard.press('Digit2');
-    await expect(fil(page)).toContainText('Custom');
-    await page.keyboard.press('Digit4');
-    await expect(fil(page)).toContainText('Garage');
+    await expect(ici(page)).toHaveText('Booster');
+    await page.keyboard.press('Digit3');
+    await expect(ici(page)).toHaveText('Peinture');
     await page.keyboard.press('Digit1');
     const catalogue = dock(page).getByRole('group', { name: 'Véhicule' });
     await expect(catalogue).toBeVisible();
@@ -58,54 +45,20 @@ test.describe('retouches : PC, clavier et souris', () => {
     await expect(dock(page).locator(':focus')).toHaveCount(1);
     await expect(quick(page).locator(':focus')).toHaveCount(0);
   });
-
-  test('B2 : la molette fait défiler la rangée, des flèches paraissent à la souris, le fondu suit le défilement', { tag: '@essentiel' }, async ({ page }) => {
-    await openApp(page);
-    const rangee = await ouvrirRangee(page);
-    expect(await rangee.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(40);
-
-    // Au départ : rien à gauche, du contenu à droite, donc un fondu à droite seulement.
-    await rangee.hover();
-    const gauche = page.locator('.rangee-fleche[data-sens="gauche"]');
-    const droite = page.locator('.rangee-fleche[data-sens="droite"]');
-    await expect(droite).toBeVisible();
-    await expect(gauche).toBeHidden();
-    expect(await variable(rangee, '--fondu-g')).toBe('0px');
-    expect(await variable(rangee, '--fondu-d')).toBe('32px');
-
-    // Un coup de molette : la rangée défile de côté, la flèche de gauche paraît, le fondu de gauche aussi.
-    await page.mouse.wheel(0, 240);
-    await expect.poll(() => rangee.evaluate((element) => element.scrollLeft)).toBeGreaterThan(100);
-    await expect(gauche).toBeVisible();
-    expect(await variable(rangee, '--fondu-g')).toBe('32px');
-
-    // La flèche de droite fait défiler ; ces boutons tiennent 48 px.
-    const avant = await rangee.evaluate((element) => element.scrollLeft);
-    const boite = await droite.boundingBox();
-    expect(boite?.width).toBeGreaterThanOrEqual(48);
-    expect(boite?.height).toBeGreaterThanOrEqual(48);
-    await droite.click();
-    await expect.poll(() => rangee.evaluate((element) => element.scrollLeft)).toBeGreaterThan(avant + 100);
-
-    // Au bout : plus de flèche de droite, plus de fondu de droite.
-    await rangee.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
-    await expect(droite).toBeHidden();
-    await expect.poll(() => variable(rangee, '--fondu-d')).toBe('0px');
-    expect(await variable(rangee, '--fondu-g')).toBe('32px');
-
-    // Souris ailleurs : les flèches s'effacent.
-    await page.mouse.move(600, 300);
-    await expect(gauche).toBeHidden();
-  });
 });
 
 test.describe('retouches : téléphone', () => {
-  test('B2 : au toucher, pas de flèches ; B1 : la rangée garde son fondu', { tag: '@essentiel' }, async ({ page }) => {
-    await openApp(page);
-    const rangee = await ouvrirRangee(page);
-    await rangee.hover();
-    await expect(page.locator('.rangee-fleche:visible')).toHaveCount(0);
-    expect(await variable(rangee, '--fondu-d')).toBe('32px');
+  test('les onglets et les choix des Réglages passent à la ligne : rien de caché au bord', async ({ page }) => {
+    await openApp(page, '#/reglages');
+    const panneau = page.getByRole('dialog', { name: 'Réglages' });
+    for (const onglet of await panneau.getByRole('navigation', { name: 'Réglages', exact: true }).getByRole('button').all()) {
+      await onglet.tap();
+      for (const bouton of await panneau.getByRole('button').all()) {
+        const { x, width } = (await bouton.boundingBox())!;
+        expect(x, await bouton.innerText()).toBeGreaterThanOrEqual(0);
+        expect(x + width, await bouton.innerText()).toBeLessThanOrEqual(page.viewportSize()!.width);
+      }
+    }
   });
 
   test('A4 : « Garage · <véhicule> » n’est plus écrit deux fois ; B8 : « Atelier »', async ({ page }) => {

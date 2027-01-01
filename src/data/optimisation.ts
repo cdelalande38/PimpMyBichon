@@ -1,11 +1,11 @@
-// Optimisation des pièces du moteur (Mécanique · Moteur, vague U, retour du 18 novembre 2026 : « il
+// Optimisation des pièces du moteur (Moteur, vague U, retour du 18 novembre 2026 : « il
 // faudra pouvoir optimiser les pièces moteur aussi »). Le catalogue des moteurs dit ce que chaque pièce
 // optimise (`optimisation`). Ce
 // fichier donne, par genre, les niveaux au-dessus de l'origine : un nom d'atelier inventé, une ligne qui
 // dit ce que ça fait, un prix, un gain de puissance ou de masse.
 //
 // Les gains de puissance s’additionnent sur le moteur et le total
-// multiplie la puissance préparée de Mécanique · Préparation (src/data/enginePrep.ts, computePrep) :
+// multiplie la puissance préparée de Booster (src/data/enginePrep.ts, computePrep) :
 // la conduite le lit là (src/drive/pilote.ts, performanceDe). Des chiffres d'atelier pour le plaisir,
 // pas une simulation. Les temps de référence des médailles restent ceux du véhicule d'origine.
 //

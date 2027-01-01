@@ -87,8 +87,6 @@ export interface LigneEchappement {
   id: LigneId;
   /** Nom court, sur la puce. */
   label: string;
-  /** Sous le nom, en quelques mots. */
-  hint: string;
   /** Une phrase tutoyée : ce qu'on entend. */
   description: string;
   son: SonLigne;
@@ -104,21 +102,18 @@ export const LIGNES_ECHAPPEMENT: readonly LigneEchappement[] = [
   {
     id: 'origine',
     label: 'Origine',
-    hint: 'Comme sortie d’usine',
     description: 'Le son du moteur tel qu’il a été enregistré.',
     son: { ...PLAT, saturation: 0, niveau: 0 },
   },
   {
     id: 'feutree',
     label: 'Feutrée',
-    hint: 'Discrète et sourde',
     description: 'Un gros silencieux : le haut est étouffé, le moteur ronronne plus bas.',
     son: { graves: { frequence: 110, gain: 1.5 }, medium: { frequence: 900, q: 0.8, gain: -1 }, aigus: { frequence: 2500, gain: -4 }, coupure: 2000, saturation: 0, niveau: -3.5 },
   },
   {
     id: 'sport',
     label: 'Sport',
-    hint: 'Plus grave, plus ouverte',
     description: 'Plus de graves, un médium adouci ; du grain.',
     // Retour du 22 novembre 2026 (« ça fait jouet ») : plus de bas, plus de grain, plus fort.
     // Retour du 25 décembre 2026 (« encore un peu métallique ») : creux à 1 kHz, là où une boîte en fer résonne.
@@ -127,7 +122,6 @@ export const LIGNES_ECHAPPEMENT: readonly LigneEchappement[] = [
   {
     id: 'libre',
     label: 'Libre',
-    hint: 'Rauque, crache des flammes',
     description: 'Sans silencieux : rauque, agressive, plus forte, et ça crache au lever de pied.',
     // La plus course, la plus agressive : un gros plateau grave, la saturation la plus forte des lignes.
     // Le rauque vient des graves poussés dans la saturation, pas d'une bosse du médium (elle sonnait métallique).

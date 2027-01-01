@@ -2,13 +2,13 @@
 // garage (src/scene/moteur/Etabli.tsx, GarageCanvas.tsx) : l'écart de la vue éclatée, la pièce choisie
 // (surlignée), celle dont le panneau montre les actions (cadrée de près) et le haut du panneau à
 // l'écran (le moteur se cadre au-dessus, comme une zone de stickers). Rien n'est
-// sauvegardé : la séance seulement. L'établi est ouvert tant que l'entrée Mécanique · Moteur est à
+// sauvegardé : la séance seulement. L'établi est ouvert tant que l'entrée Moteur est à
 // l'écran et que le moteur du véhicule a un modèle (src/data/moteurs.ts, engine.model).
 
 import { create } from 'zustand';
 import { familleOf, type MoteurFamille } from '../../data/moteurs.ts';
 import type { VehicleManifest } from '../../data/vehicleTypes.ts';
-import { entryOf, useDock } from '../../state/dock.ts';
+import { useDock } from '../../state/dock.ts';
 
 export interface EtabliState {
   /** Vue éclatée : 0, le moteur assemblé ; 1, les pièces écartées de tout leur vecteur. */
@@ -44,9 +44,9 @@ export const useEtabli = create<EtabliState>()((set) => ({
     }),
 }));
 
-/** Vrai tant que le contenu de l'entrée Mécanique · Moteur est à l'écran. */
+/** Vrai tant que le contenu de l'entrée Moteur est à l'écran. */
 export function useEntreeMoteur(): boolean {
-  return useDock((state) => state.section === 'mecanique' && state.menu === 'contenu' && entryOf('mecanique', state.entries) === 'moteur');
+  return useDock((state) => state.menu === 'contenu' && state.entry === 'moteur');
 }
 
 /** La famille du moteur sorti sur l'établi ; `null` : l'établi est fermé (entrée fermée, ou moteur sans modèle). */

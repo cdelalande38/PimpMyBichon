@@ -10,15 +10,6 @@
   overflow: hidden;
 }
 
-/* Dock compact : l'entrée garde la hauteur du tiers bas ; rien ne déborde en dessous. L'onglet va
-   d'un bord de l'écran à l'autre (comme en dock agrandi) : ses rangées y débordent sans qu'il puisse
-   défiler en largeur. */
-.dock[data-taille='compact'] .dock-tab[data-onglet='sortie'] {
-  max-height: var(--dock-body);
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
-  padding: 0 var(--pad-r) 0 var(--pad-l);
-}
-
 .drive-entry {
   display: flex;
   flex: 1 1 auto;

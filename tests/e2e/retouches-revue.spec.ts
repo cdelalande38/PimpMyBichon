@@ -5,7 +5,6 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { DOCK_MENU } from '../../src/data/dockMenu.ts';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { attendreApercu, DELAI_ROUTE, openApp, quick, waitForBench } from './helpers.ts';
 
@@ -21,21 +20,13 @@ const dock = (page: Page) => page.locator('footer.dock');
 
 /** Comme openEntry (helpers.ts), au clic : le format PC n'a pas d'écran tactile. */
 async function entree(page: Page, label: string): Promise<void> {
-  const section = DOCK_MENU.find((item) => item.entries.some((candidate) => candidate.label === label));
-  const entry = section?.entries.find((item) => item.label === label);
-  if (!section || !entry) throw new Error(`entrée inconnue : ${label}`);
-  const sections = dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' });
+  const tuiles = dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' });
+  const ouvrir = dock(page).getByRole('button', { name: 'Personnaliser', exact: true });
+  if (await ouvrir.isVisible()) await ouvrir.click();
   const back = dock(page).getByRole('button', { name: 'Retour', exact: true });
-  for (let i = 0; i < 10 && !(await sections.isVisible()); i += 1) {
-    if (!(await back.isVisible())) break;
-    await back.click();
-  }
-  await sections.getByRole('button', { name: section.label, exact: true }).click();
-  const entries = dock(page).getByRole('navigation', { name: `Entrées · ${section.label}` });
-  const body = dock(page).locator(`.dock-tab[data-onglet="${entry.id}"]`);
-  await expect(entries.or(body)).toBeVisible();
-  if (await entries.isVisible()) await entries.getByRole('button', { name: label, exact: true }).click();
-  await expect(body).toBeVisible();
+  if (await back.isVisible()) await back.click();
+  await tuiles.getByRole('button', { name: label, exact: true }).click();
+  await expect(tuiles).toHaveCount(0);
 }
 
 async function photo(page: Page, format: string, nom: string): Promise<void> {
@@ -63,8 +54,8 @@ for (const format of FORMATS) {
       await dock(page).getByRole('group', { name: 'Zones' }).hover();
       await photo(page, format.nom, '03-peinture-rangee');
 
-      await entree(page, 'Préparation');
-      await photo(page, format.nom, '04-preparation');
+      await entree(page, 'Booster');
+      await photo(page, format.nom, '04-booster');
 
       await entree(page, 'Échappement');
       await dock(page).locator('.dock-tab').evaluate((element) => element.scrollTo({ top: element.scrollHeight }));

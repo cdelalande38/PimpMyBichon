@@ -1,4 +1,4 @@
-// Néons du véhicule (Custom › Néons, § 5.4 « néons : une couleur par zone ») : tubes sous la caisse, dans
+// Néons du véhicule (Néons, § 5.4 « néons : une couleur par zone ») : tubes sous la caisse, dans
 // les passages de roue, sous le cadre d'une moto, et LED d'ambiance de l'habitacle. Données pures :
 // l'interface (src/ui/neons/, src/ui/habitacle/), le garage (src/scene/vehicle/neons.ts) et la sortie
 // (src/drive/scene/neons.ts) les lisent ; les prix sont dans src/data/articles/neons.ts.

@@ -1,4 +1,4 @@
-// Phares (Custom › Phares, § 5.4 « Phares et feux ») : couleur de l'éclairage avant, teinte des
+// Phares (Phares, § 5.4 « Phares et feux ») : couleur de l'éclairage avant, teinte des
 // optiques, feux arrière. Données pures : l'interface (src/ui/phares/), le garage et la sortie
 // (src/scene/vehicle/phares.ts) les lisent ; les prix sont dans src/data/articles/phares.ts.
 //

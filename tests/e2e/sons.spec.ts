@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { capture, openApp, openEntry, reloadSaved, waitOfflineReady } from './helpers.ts';
+import { capture, openApp, openEntry, reloadSaved, waitOfflineReady, openBooster, menuSousLeVehicule } from './helpers.ts';
 
 // Son du moteur au garage (§ 9) : démarrer, ralenti, coup de gaz, couper ; changer de véhicule
-// coupe le moteur. L'état se lit dans data-moteur des commandes (Mécanique · Préparation).
+// coupe le moteur. L'état se lit dans data-moteur des commandes (Booster · Essai).
 
 /** Met un véhicule à l'écran par la sauvegarde des builds (idb-keyval), sans passer par le catalogue. */
 async function putOnScreen(page: Page, id: string): Promise<void> {
@@ -54,7 +54,7 @@ test.describe('son du moteur', () => {
     await openApp(page);
     await putOnScreen(page, 'sportive');
     await reloadSaved(page);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
 
     const panel = controls(page);
     await expect(panel).toHaveAttribute('data-sons', 'oui');
@@ -73,9 +73,8 @@ test.describe('son du moteur', () => {
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(48);
     }
-    await expect(page.locator('footer.dock')).toHaveAttribute('data-taille', 'compact');
     const before = await dockBox(page);
-    expect(before.top).toBeGreaterThanOrEqual((844 * 2) / 3);
+    await menuSousLeVehicule(page);
 
     await start.tap();
     await expect(panel).toHaveAttribute('data-moteur', /demarrage|ralenti/);
@@ -117,7 +116,7 @@ test.describe('son du moteur', () => {
     const chip = page.locator('footer.dock').getByRole('group', { name: 'Véhicule' }).locator('[data-vehicle="van"]');
     await chip.tap();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
     await expect(controls(page)).toHaveAttribute('data-moteur', 'coupe');
     await expect(controls(page).getByRole('button', { name: 'Démarrer' })).toBeEnabled();
   });
@@ -127,7 +126,7 @@ test.describe('son du moteur', () => {
     await openApp(page);
     await putOnScreen(page, 'cox');
     await reloadSaved(page);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
     const panel = controls(page);
     await panel.getByRole('button', { name: 'Démarrer' }).tap();
     await expect(panel).toHaveAttribute('data-moteur', 'ralenti', { timeout: 30_000 });
@@ -166,7 +165,7 @@ test.describe('son du moteur', () => {
       return missing;
     });
     expect(missing).toEqual([]);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
     const panel = controls(page);
     await panel.getByRole('button', { name: 'Démarrer' }).tap();
     await expect(panel).toHaveAttribute('data-moteur', 'ralenti', { timeout: 30_000 });
@@ -213,7 +212,7 @@ test.describe('chargement depuis le réseau avant installation', () => {
       else await route.continue();
     });
     await openApp(page);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
     const panel = controls(page);
     for (const attempt of [1, 2]) {
       await panel.getByRole('button', { name: 'Démarrer' }).tap();

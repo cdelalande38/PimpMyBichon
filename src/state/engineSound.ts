@@ -1,5 +1,5 @@
 // État du son du moteur (§ 5.8, § 9) : un seul lecteur pour l'app, jamais sauvegardé. Les
-// commandes de Mécanique · Préparation (src/ui/engine/EngineSoundControls.tsx) démarrent, font
+// commandes de Booster · Essai (src/ui/engine/EngineSoundControls.tsx) démarrent, font
 // monter et coupent le moteur du véhicule à l'écran ; une autre scène (la sortie de nuit) le pilote
 // en régime et en charge par `piloter`, règle son volume par `niveau` et le remet en marche sans
 // le démarreur par `reprendre` (src/drive/son.ts). Le moteur se coupe sans bruit si l'on change de

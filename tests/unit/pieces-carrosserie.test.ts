@@ -74,11 +74,11 @@ const STRAIGHT: PieceRailMount = {
 };
 
 describe('kit carrosserie : catalogue et boutique', () => {
-  it('le groupe « carrosserie » réunit lame avant, jupes et diffuseur, chacun avec son origine et deux ou trois options sur rail', () => {
-    expect(groupeById('carrosserie')?.label).toBe('Kit carrosserie');
+  it('le groupe « carrosserie » réunit l’aileron et le kit (lame avant, jupes, diffuseur), chacun avec son origine et deux ou trois options sur rail', () => {
+    expect(groupeById('carrosserie')?.label).toBe('Carrosserie');
     // Le capot moteur (vague U, « capot ») rejoint le groupe : ses options ne sont pas sur rail (tests/unit/capot.test.ts).
     // Les trois derniers sont propres au camion (tests/unit/vehicule-camion.test.ts).
-    expect(postesDuGroupe('carrosserie').map((item) => item.id)).toEqual([...KIT, 'capot', 'pare_soleil', 'rampe_toit', 'pare_buffle']);
+    expect(postesDuGroupe('carrosserie').map((item) => item.id)).toEqual(['aileron', ...KIT, 'capot', 'pare_soleil', 'rampe_toit', 'pare_buffle']);
     const counts = KIT.map((id) => poste(id).options.length);
     expect(counts).toEqual([3, 3, 2]);
     for (const id of KIT) {
@@ -88,7 +88,6 @@ describe('kit carrosserie : catalogue et boutique', () => {
     }
     expect(poste('jupes').mirror).toBe(true);
     expect(poste('lame').mirror).toBeUndefined();
-    expect(postesDuGroupe('carrosserie').some((item) => item.id === 'aileron')).toBe(false);
   });
 
   it('chaque option est un article piece-<poste>-<option>, de 60 à 400 $ ; l’absence de pièce est libre', () => {

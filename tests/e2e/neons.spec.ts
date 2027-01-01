@@ -142,11 +142,11 @@ test.describe('néons', () => {
     await expect(liste.getByRole('button', { name: 'Tout éteindre' })).toBeDisabled();
     await commandesA48(page, 'neons');
 
-    // L'avant : ses réglages remplacent la liste ; le fil dit la zone.
+    // L'avant : ses réglages sous la rangée des zones.
     await zones.locator('[data-neon-zone="avant"]').tap();
     const reglages = dock(page).getByTestId('neons-zone');
     await expect(reglages).toHaveAttribute('data-zone', 'avant');
-    await expect(dock(page).locator('.dock-crumb')).toHaveText(['Custom', 'Néons', 'Avant']);
+    await expect(zones.locator('[data-neon-zone="avant"]')).toHaveAttribute('aria-pressed', 'true');
     await reglages.getByRole('button', { name: 'Allumé', exact: true }).tap();
     await expect(garage(page)).toHaveAttribute('data-neons', 'avant:fixe:#18e4ff:0.80');
     await expect(garage(page)).not.toHaveAttribute('data-neons-tubes', '0');
@@ -157,8 +157,7 @@ test.describe('néons', () => {
     await commandesA48(page, 'neons-zone');
     await photo(page, '20-reglages-avant');
 
-    // Retour : la liste ; les flancs, verrouillés : l'achat sur place les allume.
-    await dock(page).getByRole('button', { name: 'Retour', exact: true }).tap();
+    // Les flancs, verrouillés : l'achat sur place les allume.
     await expect(zones.locator('[data-neon-zone="avant"]')).toHaveAttribute('data-allume', 'oui');
     await zones.locator('[data-neon-zone="flancs"]').tap();
     await reglages.getByRole('button', { name: /^Allumer · Flancs, à débloquer pour 180/ }).tap();
@@ -169,8 +168,8 @@ test.describe('néons', () => {
     await expect(garage(page)).toHaveAttribute('data-neons', /flancs:fixe:#ff2bd6:0\.80/);
 
     // Même couleur partout, puis rechargement : tout est gardé.
-    await dock(page).getByRole('button', { name: 'Retour', exact: true }).tap();
-    await liste.getByRole('button', { name: 'Tout en cyan' }).tap();
+    await reglages.getByRole('button', { name: 'Cyan', exact: true }).tap();
+    await liste.getByRole('button', { name: 'Cette couleur partout' }).tap();
     await expect(garage(page)).toHaveAttribute('data-neons', 'avant:respiration:#18e4ff:0.50|flancs:fixe:#18e4ff:0.80');
     await reloadSaved(page);
     await waitForBench(page);

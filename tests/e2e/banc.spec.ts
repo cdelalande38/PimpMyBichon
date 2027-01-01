@@ -57,7 +57,7 @@ test.describe('atelier', () => {
     expect((await readBuilds(page))?.builds[vehicle]?.paints.carrosserie).toEqual({ color: '#5b1a8e', finish: 'candy' });
   });
 
-  test('sur un écran plus petit (360 × 780), le dock reste sous le pouce à toutes les tailles de texte', async ({
+  test('sur un écran plus petit (360 × 780), chaque bouton du menu se touche à toutes les tailles de texte', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 780 });
@@ -69,14 +69,12 @@ test.describe('atelier', () => {
       await dialog.getByRole('button', { name: 'Retour à l’atelier' }).click();
       await expect(dialog).toBeHidden();
 
-      for (const tab of ['Véhicule', 'Custom', 'Mécanique', 'Garage']) {
-        // Un seul niveau du menu à la fois : on remonte aux sections avant chaque section.
+      for (const tab of ['Véhicule', 'Booster', 'Peinture', 'Ambiance']) {
         await backToSections(page);
         await tabs(page).getByRole('button', { name: tab, exact: true }).click();
         const buttons = dock(page).locator('button:visible');
         const count = await buttons.count();
-        // Au moins « Retour », la croix et une commande : la poignée ne s'affiche plus que là où
-        // agrandir montre quelque chose de plus, et une section peut n'avoir que deux entrées.
+        // Au moins « Retour », la croix et une commande.
         expect(count).toBeGreaterThanOrEqual(3);
         for (let i = 0; i < count; i += 1) {
           const button = buttons.nth(i);
@@ -85,7 +83,6 @@ test.describe('atelier', () => {
           if (!box) continue;
           expect(box.height, `hauteur de « ${label} » (${size})`).toBeGreaterThanOrEqual(48);
           expect(box.width, `largeur de « ${label} » (${size})`).toBeGreaterThanOrEqual(48);
-          expect(box.y, `« ${label} » dans le tiers bas (${size})`).toBeGreaterThanOrEqual((780 * 2) / 3);
         }
       }
     }

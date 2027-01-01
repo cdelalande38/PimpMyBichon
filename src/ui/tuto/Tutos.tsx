@@ -6,8 +6,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { usePaysage } from '../../app/paysage.ts';
 import { useRoute } from '../../app/useRoute.ts';
-import { activeEntry, visibleSections } from '../../data/dockMenu.ts';
-import { resolveVehicle } from '../../data/vehicles.ts';
+import { entreeDe } from '../../data/dockMenu.ts';
+import { PLUS_RAPIDE, resolveVehicle } from '../../data/vehicles.ts';
 import { TUTO_ACCUEIL, TUTOS, tutoById, tutoForEcran, type EcranKey } from '../../data/tutos.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useDock } from '../../state/dock.ts';
@@ -24,12 +24,6 @@ import './tuto.css';
 /** L'écran doit rester le même ce temps-là avant que son tutoriel se propose (et qu'un panneau soit posé). */
 const DELAI_MS = 700;
 
-// L'app s'ouvre sur « Véhicule » (l'accueil) : on retient, pour la séance, qu'on en est sorti une fois.
-let sortiAccueil = useDock.getState().section !== 'vehicule';
-useDock.subscribe((state) => {
-  if (state.section !== 'vehicule') sortiAccueil = true;
-});
-
 /** Écran courant, tenu à jour avec la route, la vue et le dock. */
 function useEcran(): EcranKey | null {
   const route = useRoute();
@@ -37,22 +31,19 @@ function useEcran(): EcranKey | null {
   const rodeo = useDrive((state) => state.format === 'rodeo');
   const closed = useDock((state) => state.closed);
   const menu = useDock((state) => state.menu);
-  const chosen = useDock((state) => state.section);
-  const remembered = useDock((state) => state.entries);
+  const entry = useDock((state) => state.entry);
   const etape = etapeDe(useDock((state) => state.levels));
   const duel = useDuelChoisi();
   const course = usePelotonChoisi();
   const drift = useDrive((state) => state.format === 'drift');
   const jouer = etape === 'carriere' ? 'carriere' : etape !== 'reglages' ? undefined : duel ? 'duel' : drift ? 'drift' : course ? 'course' : undefined;
-  const hasEngine = resolveVehicle(useBuilds((state) => state.current)).engine !== undefined;
+  const vehicule = resolveVehicle(useBuilds((state) => state.current));
+  const hasEngine = vehicule.engine !== undefined;
 
-  // Comme le dock : une section absente pour ce véhicule (Mécanique sans moteur) retombe sur la première.
-  const sections = visibleSections(hasEngine);
-  const section = sections.find((item) => item.id === chosen) ?? sections[0];
-  const entry = section ? activeEntry(section, remembered[section.id]) : undefined;
-
-  if (!section || !entry) return null;
-  return ecranCourant({ route, vue, dock: { closed, section: section.id, entry: entry.id, menu }, sortiAccueil, jouer, rodeo });
+  // Le plus rapide du garage n'a pas de niveau à monter : le tutoriel attend un véhicule à booster.
+  if (route.name === 'garage' && !closed && menu === 'contenu' && entry === 'preparation' && vehicule.id === PLUS_RAPIDE.id) return null;
+  // Comme le dock : une entrée que ce véhicule n'a pas rend l'accueil du menu.
+  return ecranCourant({ route, vue, dock: { closed, entry, menu: entreeDe(entry, hasEngine) ? menu : 'accueil' }, jouer, rodeo });
 }
 
 /** Rectangle qui englobe les éléments visés (visibles) ; `null` s'il n'y en a aucun à l'écran. */

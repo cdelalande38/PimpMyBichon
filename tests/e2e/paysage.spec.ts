@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { tuiles } from '../../src/data/dockMenu.ts';
 import { backToSections, openApp, openEntry, quick, waitForBench, waitForScene } from './helpers.ts';
 
 // Le garage en paysage (844 × 390 et 780 × 360, téléphone tenu à deux mains) : le menu est une colonne
@@ -39,7 +40,7 @@ const stage = (page: Page) => page.locator('.stage');
 /** Lancé en paysage, le menu est fermé (décision du 22 novembre 2026) : « Personnaliser » le rouvre. */
 async function ouvrirLeMenu(page: Page): Promise<void> {
   await dock(page).getByRole('button', { name: 'Personnaliser', exact: true }).tap();
-  await expect(dock(page)).toHaveAttribute('data-taille', 'agrandi');
+  await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
 }
 const sectionsNav = (page: Page) => dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' });
 
@@ -190,7 +191,7 @@ for (const screen of SCREENS) {
       await expect(sectionsNav(page)).toBeVisible();
     });
 
-    test('le menu est une colonne à droite sur toute la hauteur, avec ses sections, ses entrées et un contenu', async ({ page }) => {
+    test('le menu est une colonne à droite sur toute la hauteur, avec ses tuiles et un contenu', async ({ page }) => {
       test.setTimeout(240_000);
       await openApp(page);
       await waitForScene(page);
@@ -205,42 +206,26 @@ for (const screen of SCREENS) {
       expect(column.right - column.left).toBeLessThan(screen.width * 0.5);
       expect(column.right - column.left).toBeGreaterThan(250);
 
-      // Sections : les quatre, l'une sous l'autre.
+      // Toutes les tuiles, sans défiler.
       await expect(sectionsNav(page)).toBeVisible();
-      const names = ['Véhicule', 'Custom', 'Mécanique', 'Garage'];
-      const tops: number[] = [];
-      for (const name of names) {
-        const box = await sectionsNav(page).getByRole('button', { name, exact: true }).boundingBox();
-        expect(box, `section ${name}`).not.toBeNull();
-        tops.push(box?.y ?? 0);
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(47.5);
+      for (const entry of tuiles(true)) {
+        const tuile = sectionsNav(page).getByRole('button', { name: entry.label, exact: true });
+        await expect(tuile, entry.label).toBeInViewport({ ratio: 1 });
+        expect((await tuile.boundingBox())?.height ?? 0, entry.label).toBeGreaterThanOrEqual(47.5);
       }
-      expect(tops).toEqual([...tops].sort((a, b) => a - b));
-      expect(new Set(tops).size).toBe(names.length);
-      // Pas de poignée « Agrandir le menu » : la colonne montre déjà tout en pleine page.
-      await expect(dock(page).getByRole('button', { name: /^(Agrandir|Réduire) le menu$/ })).toHaveCount(0);
-      expect(await smallTargets(page, 'footer.dock'), 'sections : cibles de 48 px').toEqual([]);
+      expect(await smallTargets(page, 'footer.dock'), 'tuiles : cibles de 48 px').toEqual([]);
       expect(await smallTargets(page, 'nav.quick'), 'boutons ronds : 48 px').toEqual([]);
       expect(await outsideTheColumn(page)).toEqual([]);
       await expectNoOverlap(page, 'sections');
 
-      // Entrées d'une section.
-      await sectionsNav(page).getByRole('button', { name: 'Custom', exact: true }).tap();
-      const entries = dock(page).getByRole('navigation', { name: 'Entrées · Custom' });
-      await expect(entries).toBeVisible();
-      await expect(entries.getByRole('button', { name: 'Peinture', exact: true })).toBeVisible();
-      expect(await smallTargets(page, 'footer.dock'), 'entrées : cibles de 48 px').toEqual([]);
-      expect(await outsideTheColumn(page)).toEqual([]);
-
-      // Un contenu : la peinture, ses zones, puis une zone (couleurs et finitions ensemble).
+      // Un contenu : la peinture, ses zones et ses couleurs.
       await openEntry(page, 'Peinture');
       const zones = dock(page).getByRole('group', { name: 'Zones' });
       await expect(zones).toBeVisible();
-      await zones.getByRole('button').first().tap();
       await expect(dock(page).getByRole('group', { name: 'Couleurs' })).toBeVisible();
       expect(await smallTargets(page, 'footer.dock'), 'peinture : cibles de 48 px').toEqual([]);
       expect(await outsideTheColumn(page)).toEqual([]);
-      // Retour : remonte d'un niveau, puis aux sections, comme au portrait.
+      // Retour : la grille, comme au portrait.
       await backToSections(page);
       await expect(sectionsNav(page)).toBeVisible();
 
@@ -271,8 +256,9 @@ for (const screen of SCREENS) {
       for (const size of ['Normal', 'Grand', 'Très grand'] as const) {
         await setTextSize(page, size);
         await backToSections(page);
-        for (const section of ['Véhicule', 'Custom', 'Mécanique', 'Garage']) {
+        for (const { label: section } of tuiles(true).filter((entry) => !['interieur', 'moteur'].includes(entry.id))) {
           await backToSections(page);
+          // Intérieur et Moteur : habitacle.spec.ts et etabli.spec.ts.
           await sectionsNav(page).getByRole('button', { name: section, exact: true }).tap();
           expect(await outsideTheColumn(page), `${section} (${size})`).toEqual([]);
           expect(await smallTargets(page, 'footer.dock'), `${section} (${size}) : 48 px`).toEqual([]);
@@ -376,7 +362,6 @@ test.describe('garage en paysage, tourner le téléphone', () => {
     // Niveau du menu : la peinture, une zone.
     await openEntry(page, 'Peinture');
     const body = dock(page).locator('.dock-tab[data-onglet="peinture"]');
-    await dock(page).getByRole('group', { name: 'Zones' }).getByRole('button').first().tap();
     await expect(dock(page).getByRole('group', { name: 'Couleurs' })).toBeVisible();
     const crumbs = (await dock(page).locator('.dock-crumbs').innerText()).replace(/\s+/g, ' ').trim();
 
@@ -389,7 +374,6 @@ test.describe('garage en paysage, tourner le téléphone', () => {
     await expect(stage(page)).toHaveAttribute('data-vehicle', /.+/);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
     await expect(body).toBeVisible();
     await expect(dock(page).getByRole('group', { name: 'Couleurs' })).toBeVisible();
     expect((await dock(page).locator('.dock-crumbs').innerText()).replace(/\s+/g, ' ').trim()).toBe(crumbs);
@@ -526,7 +510,7 @@ test.describe('garage, tourner le téléphone garde la vue choisie au doigt', ()
     expect(gap(chosen.azimuth, start.azimuth), 'le glissé a tourné la vue').toBeGreaterThan(20);
 
     await page.setViewportSize({ width: 844, height: 390 });
-    await expect(page.locator('.app > footer.dock')).toHaveAttribute('data-taille', 'agrandi');
+    await expect(page.locator('.app > footer.dock')).toHaveAttribute('data-taille', 'compact');
     const sideways = await settledOrbit(page);
     expectSameView(sideways, chosen, 'paysage 844 × 390');
     // Le véhicule reste entier entre les boutons ronds et le menu.
@@ -542,7 +526,6 @@ test.describe('garage, tourner le téléphone garde la vue choisie au doigt', ()
     await page.setViewportSize({ width: 780, height: 360 });
     expectSameView(await settledOrbit(page), chosen, 'paysage 780 × 360');
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(dock(page)).toHaveAttribute('data-taille', /compact|agrandi/);
     expectSameView(await settledOrbit(page), chosen, 'retour au portrait');
     const back = await settledFrame(page);
     expect(back.left).toBeGreaterThanOrEqual(-2);
@@ -668,7 +651,7 @@ for (const screen of SCREENS) {
         const paint = dock(page).locator('.paint');
         await expect(paint.locator('.paint-zone').first()).toBeVisible({ timeout: 120_000 });
         // La zone reste suivie (on n'ouvre son cadenas qu'à la fin) : le même appui montre le message aux deux tailles.
-        await paint.locator('.paint-zone-pair').first().locator('.paint-zone').tap();
+        await paint.locator('.paint-zone').nth(1).tap();
         await paint.getByRole('group', { name: 'Couleurs' }).getByRole('button', { name: 'Bleu nuit', exact: true }).tap({ force: true });
         const notice = page.locator('.paint-notice');
         await expect(notice).toContainText('Cette partie suit la carrosserie');

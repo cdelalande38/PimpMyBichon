@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToSections, changedRatio, openApp, openEntry, reloadSaved, waitForBench, waitForStill } from './helpers.ts';
+import { backToSections, changedRatio, openApp, openEntry, reloadSaved, waitForBench, waitForStill, menuSousLeVehicule } from './helpers.ts';
 
-// Habitacle (§ 5.4) : Custom · Intérieur. Ouvrir l'entrée fait entrer dans la vue intérieure ;
+// Habitacle (§ 5.4) : Intérieur. Ouvrir l'entrée fait entrer dans la vue intérieure ;
 // volant, pommeau, sièges et ciel étoilé se voient tout de suite, entrent dans le build, survivent
 // au rechargement ; « D'origine » remet tout ; quitter l'entrée ramène à l'atelier.
 
@@ -82,15 +82,14 @@ test.describe('habitacle', () => {
     const body = dock(page).locator('.dock-tab[data-onglet="interieur"]');
     // Ouvrir l'entrée fait entrer dans la vue intérieure.
     await expect(stage).toHaveAttribute('data-vue', 'interieur', { timeout: 15_000 });
-    await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
 
     // Volant : le sport à trois branches d'origine, puis le tulipé ; la jante passe au rouge.
     const wheels = body.getByRole('group', { name: 'Dessin du volant' });
     await expect(wheels.locator('[data-volant="sport"]')).toHaveAttribute('aria-pressed', 'true');
     for (const id of ['deux_branches', 'sport', 'tulipe', 'bois', 'moyeu_large']) await expect(wheels.locator(`[data-volant="${id}"]`)).toBeAttached();
     const dockTop = (await dock(page).boundingBox())!.y;
-    // Le haut du menu reste dans le tiers bas, chaque commande à 48 px au doigt.
-    expect(dockTop).toBeGreaterThanOrEqual((844 * 2) / 3);
+    // Le véhicule reste visible au-dessus, chaque commande à 48 px au doigt.
+    await menuSousLeVehicule(page);
     for (const button of await body.locator('button').all()) if (await button.isVisible()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await changes(page, () => wheels.locator('[data-volant="tulipe"]').tap(), 'le volant change à l’image');
     await expect(wheels.locator('[data-volant="tulipe"]')).toHaveAttribute('aria-pressed', 'true');

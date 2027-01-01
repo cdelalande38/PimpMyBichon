@@ -16,22 +16,10 @@ const ROOT = new URL('../../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), 'utf8');
 
 describe('icônes du menu', () => {
-  it('chaque section et chaque entrée nomme une icône dessinée dans src/ui/icons.tsx', () => {
+  it('chaque tuile a son icône à elle, dessinée dans src/ui/icons.tsx', () => {
     const icons = read('src/ui/icons.tsx');
-    const drawn = (name: string) => new RegExp(`^\\s+${name}: \\(?`, 'm').test(icons) || name === 'radio';
-    for (const section of DOCK_MENU) {
-      expect(section.icon, section.label).toBeDefined();
-      expect(drawn(section.icon as string), `${section.label} : ${section.icon}`).toBe(true);
-      for (const entry of section.entries) {
-        expect(entry.icon, entry.label).toBeDefined();
-        expect(drawn(entry.icon as string), `${entry.label} : ${entry.icon}`).toBe(true);
-      }
-    }
-  });
-
-  it('les quatre sections ont chacune une icône différente', () => {
-    const icons = DOCK_MENU.map((section) => section.icon);
-    expect(new Set(icons).size).toBe(icons.length);
+    for (const entry of DOCK_MENU) expect(icons, `${entry.label} : ${entry.icon}`).toMatch(new RegExp(`^\\s+${entry.icon}: \\(?`, 'm'));
+    expect(new Set(DOCK_MENU.map((entry) => entry.icon)).size).toBe(DOCK_MENU.length);
   });
 
   it('les icônes restent masquées aux lecteurs d’écran : le nom des boutons ne change pas', () => {

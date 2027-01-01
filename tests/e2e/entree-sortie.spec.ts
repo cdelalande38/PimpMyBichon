@@ -291,9 +291,9 @@ test.describe('écran Jouer', () => {
     await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'mode');
     await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toHaveCount(0);
     await shot(page, 'portrait-0-jouer-depuis-peinture');
-    // Garage : l'ambiance seule, droit à son contenu (la sortie n'y est plus).
+    // L'ambiance, droit à son contenu.
     await backToSections(page);
-    await dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button', { name: 'Garage', exact: true }).tap();
+    await dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button', { name: 'Ambiance', exact: true }).tap();
     await expect(dock(page).locator('.dock-tab[data-onglet="ambiance"]')).toBeVisible();
     await expect(dock(page).locator('.drive-entry')).toHaveCount(0);
     await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toBeVisible();

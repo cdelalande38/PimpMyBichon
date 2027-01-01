@@ -65,10 +65,10 @@ function conseilAssiette(vehicule: VehicleManifest, build: BuildPreparation | un
   if (gain < CONSEIL.assiette) return null;
   const aDebloquer = best.value < 0 && !possede(ARTICLE_REHAUSSE);
   if (meteo === 'neige' && wheels.ride > 0) {
-    return `Si basse, ta caisse va racler la neige : remonte-la dans Suspension${best.value < 0 ? `, rehaussée c’est encore mieux${aDebloquer ? ' (à débloquer)' : ''}` : ''}.`;
+    return `Si basse, ta caisse va racler la neige : remonte-la dans Roues, Hauteur${best.value < 0 ? `, rehaussée c’est encore mieux${aDebloquer ? ' (à débloquer)' : ''}` : ''}.`;
   }
-  if (best.value < 0) return `Sur la neige, une assiette rehaussée passe mieux${aDebloquer ? ' : elle est à débloquer dans Suspension' : ' : règle-la dans Suspension'}.`;
-  return `${majuscule(DANS[meteo])}, une assiette ${best.value >= 1 ? 'posée au sol' : 'plus basse'} vire plus à plat : règle-la dans Suspension.`;
+  if (best.value < 0) return `Sur la neige, une assiette rehaussée passe mieux${aDebloquer ? ' : elle est à débloquer dans Roues, Hauteur' : ' : règle-la dans Roues, Hauteur'}.`;
+  return `${majuscule(DANS[meteo])}, une assiette ${best.value >= 1 ? 'posée au sol' : 'plus basse'} vire plus à plat : règle-la dans Roues, Hauteur.`;
 }
 
 function conseilPuissance(vehicule: VehicleManifest, build: BuildPreparation | undefined, meteo: Weather): string | null {
@@ -82,7 +82,7 @@ function conseilPuissance(vehicule: VehicleManifest, build: BuildPreparation | u
     // La puissance d'origine (sans aucun poste du build), sur les pneus d'aujourd'hui : passerait-elle ?
     const origine = performanceDe(vehicule);
     const tenu = excesDe(Math.min(engineModel(origine).thrust(v, false), pousseeDepart(origine)), motriciteDe(perf, meteo)) < CONSEIL.excesPatinage;
-    return `${majuscule(DANS[meteo])}, les chevaux de ta préparation moteur vont faire patiner les roues : ${tenu ? 'reviens à l’origine dans Mécanique' : 'dose l’accélérateur en sortie de virage'}.`;
+    return `${majuscule(DANS[meteo])}, les chevaux de ta préparation moteur vont faire patiner les roues : ${tenu ? 'reviens à l’origine dans Booster' : 'dose l’accélérateur en sortie de virage'}.`;
   }
   return `${majuscule(DANS[meteo])}, ton moteur a plus de chevaux que tes roues n’en passent : dose l’accélérateur en sortie de virage.`;
 }

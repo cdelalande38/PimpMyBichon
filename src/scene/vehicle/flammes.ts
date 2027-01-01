@@ -1,5 +1,5 @@
 // Flammes d'échappement (§ 5.5 « le véhicule vit », § 9), partagées par le NOS (src/drive/scene/nos.ts), le retour
-// de flammes au lever de pied (src/drive/scene/flammes.ts) et le garage (Mécanique · Échappement : au lâcher d'un
+// de flammes au lever de pied (src/drive/scene/flammes.ts) et le garage (Échappement : au lâcher d'un
 // coup de gaz, plus bas). Une flamme par sortie déclarée par le manifeste (`exhaust.outlets`), toutes dans un seul
 // maillage (un appel de dessin), avec les braises qu'elles crachent. La flamme est un volume : le nuanceur suit le
 // regard à travers elle et additionne sa lumière (quatorze pas), dans un bruit qui file vers la pointe ; bouche serrée,

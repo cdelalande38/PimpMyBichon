@@ -118,12 +118,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.habitacle-swatches::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
 }
 
 .habitacle-swatch-label {
@@ -169,7 +164,7 @@
 }
 
 /* Dock compact : les indices des puces se taisent. */
-footer.dock[data-taille='compact'] .habitacle .chip small {
+footer.dock .habitacle .chip small {
   display: none;
 }
 
@@ -192,6 +187,11 @@ footer.dock[data-taille='compact'] .habitacle .chip small {
   flex: 1 0 auto;
   min-width: 48px;
   letter-spacing: 0;
+}
+
+/* Cinq ou six volets : trois par ligne, aucun qui reste seul. */
+.habitacle-volets:has(> :nth-child(5)) > .habitacle-volet {
+  flex-basis: 30%;
 }
 
 .habitacle-head > .habitacle-reset {

@@ -1,6 +1,7 @@
+import { tuiles } from '../../src/data/dockMenu.ts';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { backToSections, capture, changedRatio, openApp, openEntry, paintAndReload, quick, readBuilds, reloadSaved, sceneBand, waitForBench, waitForScene, waitForStill, waitOfflineReady } from './helpers.ts';
+import { backToSections, capture, changedRatio, openApp, openEntry, paintAndReload, quick, readBuilds, reloadSaved, sceneBand, waitForBench, waitForScene, waitForStill, waitOfflineReady, openBooster } from './helpers.ts';
 
 // Jalon 2 : le catalogue des véhicules. Changer de véhicule et revenir (chacun garde ses peintures),
 // retrouver le véhicule après rechargement, un modèle absent annoncé, le dock et ses actions,
@@ -67,14 +68,14 @@ test.describe('catalogue des véhicules', () => {
       if (!hasModel(entry)) await expect(chip.locator('small')).toContainText('modèle absent');
     }
 
-    // Quatre sections (src/data/dockMenu.ts) ; « Mécanique » n'apparaît que si le véhicule déclare un moteur.
+    // La grille du menu (src/data/dockMenu.ts) ; les tuiles du moteur n'apparaissent que si le véhicule en déclare un.
     await backToSections(page);
     const tabs = dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button');
-    await expect(tabs).toHaveText(START.engine ? ['Véhicule', 'Custom', 'Mécanique', 'Garage'] : ['Véhicule', 'Custom', 'Garage']);
+    await expect(tabs).toHaveText(tuiles(START.engine !== undefined).map((entry) => entry.label));
 
     // Le dock ne porte plus que la personnalisation : radio, photo et atelier sont les boutons ronds
-    // du haut de l'écran. Chaque bouton du dock fait 48 px, dans le tiers bas.
-    for (const name of ['Moteur', 'Sous le capot', 'Réglages', 'Photo']) {
+    // du haut de l'écran. Chaque bouton du dock fait 48 px.
+    for (const name of ['Sous le capot', 'Réglages', 'Photo']) {
       await expect(dock(page).getByRole('navigation', { name: 'Atelier', exact: true }).getByRole('button', { name })).toHaveCount(0);
     }
     for (const name of [/^Radio/, /^Photo$/, /^Atelier$/]) await expect(quick(page).getByRole('button', { name })).toHaveCount(1);
@@ -83,13 +84,12 @@ test.describe('catalogue des véhicules', () => {
       const box = await buttons.nth(i).boundingBox();
       if (!box) continue;
       expect(box.height).toBeGreaterThanOrEqual(48);
-      expect(box.y).toBeGreaterThanOrEqual((844 * 2) / 3);
     }
     await capture(page, '20-dock-vehicules');
 
-    // « Mécanique » montre la fiche de préparation dans le dock.
+    // « Booster » montre la fiche de préparation dans le dock.
     if (START.engine) {
-      await openEntry(page, 'Préparation');
+      await openBooster(page, 'Réglages');
       await expect(dock(page).getByTestId('moteur-origine')).toBeVisible();
       await capture(page, '21-dock-moteur');
     }

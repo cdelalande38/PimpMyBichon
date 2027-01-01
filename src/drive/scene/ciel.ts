@@ -177,7 +177,7 @@ export function createSky(): Mesh<SphereGeometry, ShaderMaterial> {
 // poussière (au sec, en roulant vite) : grains fins qui ne se voient que dans les phares. Sous un
 // tunnel (portée uSpan autour du rail local uShelterP, uShelterT), rien ne tombe : on voit le rideau
 // aux têtes. uDensity éclaircit la nuée en fondu (garde de cadence). Ce que les phares éclairent prend
-// la couleur de leur lumière (Custom › Phares : pmbHeadColor, l'uniforme de la route), au même calcul
+// la couleur de leur lumière (Phares : pmbHeadColor, l'uniforme de la route), au même calcul
 // que rainTint (src/data/phares.ts) : l'origine ne change rien, une teinte franche colore les gouttes.
 const HEAD_ORIGIN = linearOf(HEADLIGHT.color)
   .map((value) => value.toFixed(6))

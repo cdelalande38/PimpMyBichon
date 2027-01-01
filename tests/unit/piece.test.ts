@@ -63,7 +63,7 @@ describe('points d’intérêt : les données', () => {
     for (const point of POINTS_INTERET) {
       const { action } = point;
       if (action.kind === 'panneau') expect(parseHash(routeToHash({ name: action.sheet })).name).toBe(action.sheet);
-      else expect(DOCK_MENU.some((section) => section.entries.some((entry) => entry.id === action.entry && entry.available)), point.id).toBe(true);
+      else expect(DOCK_MENU.some((entry) => entry.id === action.entry), point.id).toBe(true);
       expect(point.label.length).toBeGreaterThan(0);
     }
   });

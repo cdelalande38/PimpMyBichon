@@ -1,4 +1,4 @@
-// Custom · Ailerons (vague T) : le premier poste des pièces montées. L'entrée s'ouvre sur les options du
+// Carrosserie · Aileron (vague T) : le premier poste des pièces montées. L'entrée s'ouvre sur les options du
 // catalogue que le véhicule permet ; ce qui n'est pas acquis porte un cadenas et son prix, un appui ouvre
 // le bloc d'achat (solde insuffisant, puis achat confirmé), l'aileron se pose une fois payé, prend une
 // couleur propre, et tout est gardé au rechargement. Une moto n'a pas le poste. Les captures de revue
@@ -121,7 +121,7 @@ async function debords(page: Page): Promise<string[]> {
   });
 }
 
-test.describe('Custom · Ailerons', () => {
+test.describe('Carrosserie · Aileron', () => {
   test('option verrouillée, solde insuffisant, achat, pose, couleur propre, gardé au rechargement ; pas de poste sur une moto', async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
@@ -131,7 +131,7 @@ test.describe('Custom · Ailerons', () => {
     await waitForBench(page);
 
     // Le concept, véhicule de départ : l'entrée n'est plus « bientôt ».
-    await openEntry(page, 'Ailerons');
+    await openEntry(page, 'Carrosserie');
     await expect(panneau(page)).toHaveAttribute('data-option', 'aucun');
     await expect(option(page, 'aucun')).toHaveAttribute('aria-pressed', 'true');
     // Le concept n'accepte pas la queue de canard ; les quatre autres options sont à acheter.
@@ -181,7 +181,7 @@ test.describe('Custom · Ailerons', () => {
     await reloadSaved(page);
     await waitForScene(page);
     await waitForBench(page);
-    await openEntry(page, 'Ailerons');
+    await openEntry(page, 'Carrosserie');
     await expect(panneau(page)).toHaveAttribute('data-option', 'haut');
     await expect(panneau(page).getByRole('group', { name: 'Couleur de l’aileron' }).getByRole('button', { name: 'Couleur propre' })).toHaveAttribute('aria-pressed', 'true');
     await expect(option(page, 'haut')).not.toHaveAttribute('data-verrou', 'ferme');
@@ -196,13 +196,13 @@ test.describe('Custom · Ailerons', () => {
     await openEntry(page, 'Véhicule');
     await page.locator('footer.dock').getByRole('group', { name: 'Véhicule' }).locator('[data-vehicle="bobber"]').tap();
     await expect(page.locator('.stage')).toHaveAttribute('data-vehicle', 'bobber');
-    await openEntry(page, 'Ailerons');
-    await expect(panneau(page)).toContainText('Le bobber n’a pas de place pour un aileron');
+    await openEntry(page, 'Carrosserie');
+    await expect(panneau(page)).toContainText('Le bobber n’a pas de pièce à poser');
     await expect(panneau(page).getByRole('button')).toHaveCount(0);
   });
 });
 
-test.describe('Custom · Ailerons, mise en page', () => {
+test.describe('Carrosserie · Aileron, mise en page', () => {
   test('tient en 390 × 844 et en paysage, en texte grand et très grand', async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
@@ -219,7 +219,7 @@ test.describe('Custom · Ailerons, mise en page', () => {
         { width: 844, height: 390 },
       ]) {
         await page.setViewportSize(ecran);
-        await openEntry(page, 'Ailerons');
+        await openEntry(page, 'Carrosserie');
         await expect(panneau(page)).toHaveAttribute('data-option', 'demesure');
         await expect(panneau(page).getByRole('group', { name: 'Couleur de l’aileron : teinte' })).toBeVisible();
         expect(await debords(page), `${taille}, ${ecran.width} × ${ecran.height}`).toEqual([]);
@@ -269,7 +269,7 @@ test.describe('Ailerons : captures de revue', () => {
       await poserSauvegarde(page, { jeu: { solde: 0, articles: tout, hautsFaits: {}, cumuls: {} }, builds: { current: id, builds: {}, recents: [] } });
       await expect(page.locator('.stage')).toHaveAttribute('data-vehicle', id);
       await waitForBench(page);
-      await openEntry(page, 'Ailerons');
+      await openEntry(page, 'Carrosserie');
       await vueArriere(page, id === 'van' ? 24 : 0);
       const ids = await panneau(page).locator('[data-option]').evaluateAll((items) => items.map((item) => item.getAttribute('data-option') ?? ''));
       for (const optionId of ids.filter((item) => item !== 'aucun')) {

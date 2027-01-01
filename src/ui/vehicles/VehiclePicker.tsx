@@ -23,7 +23,7 @@ export function VehiclePicker() {
   const status = useBench((state) => state.status);
 
   return (
-    <div data-agrandir="d-office" className="catalogue-vehicules">
+    <div className="catalogue-vehicules">
       <div className="chips-vehicles" role="group" aria-label="Véhicule">
         {VEHICLES.map((vehicle) => {
           const master = masterZone(vehicle) ?? vehicle.zones[0];

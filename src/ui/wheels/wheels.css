@@ -103,12 +103,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.wheels-swatches::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
 }
 
 .wheels-swatch-label {
@@ -171,7 +166,7 @@
 
 /* Dock compact : les indices des puces se taisent (la valeur des cotes, le terrain d'un pneu ou d'une
    assiette et le prix d'une nouveauté restent). */
-footer.dock[data-taille='compact'] .wheels .chip:not(.wheels-cote) small:not(.wheels-terrain, .wheels-prix) {
+footer.dock .wheels .chip:not(.wheels-cote) small:not(.wheels-terrain, .wheels-prix) {
   display: none;
 }
 

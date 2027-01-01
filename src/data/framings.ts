@@ -111,7 +111,7 @@ export function framingById(id: FramingId): Framing {
 }
 
 // ————————————————————————————————————————————————————————————————————————————————————————
-// Cadrages de pose d'un sticker (Custom › Stickers) : tant qu'une zone de livrée est choisie, la
+// Cadrages de pose d'un sticker (Stickers) : tant qu'une zone de livrée est choisie, la
 // caméra du garage la montre en grand dans la partie de l'écran que le panneau laisse libre. Le
 // cadrage se déduit de la face que la zone regarde (manifeste, `livery[].face`) : aucun cas par
 // véhicule. La caméra regarde la zone comme le plan à plat du panneau la dessine (vue de dehors) :
@@ -173,7 +173,7 @@ export function zoneFramingFor(face: ZoneFraming['faces'][number]): ZoneFraming 
 }
 
 // ————————————————————————————————————————————————————————————————————————————————————————
-// Cadrages d'un bout du véhicule (Custom › Phares, Mécanique › Échappement) : tant que le panneau est
+// Cadrages d'un bout du véhicule (Phares, Échappement) : tant que le panneau est
 // ouvert, la caméra du garage montre l'avant du véhicule (lumière, optiques) ou son arrière (feux,
 // sorties d'échappement), de face, au-dessus du menu, par le cadrage de pose d'une zone (`ZONE_FRAMINGS` :
 // faces « +x » et « -x », le cadrage « face »). Le cadre se déduit du gabarit du véhicule posé

@@ -195,7 +195,7 @@ describe('niveau « élément » du dock (Moteur, Carrosserie)', () => {
     expect(sanitizeLevels('moteur', [element])).toEqual([element]);
     expect(sanitizeLevels('carrosserie', [{ kind: 'element', element: 'jupes', libelle: 'Jupes' }, element])).toEqual([{ kind: 'element', element: 'jupes', libelle: 'Jupes' }]);
     expect(sanitizeLevels('peinture', [element])).toEqual([]);
-    expect(sanitizeLevels('ailerons', [element])).toEqual([]);
+    expect(sanitizeLevels('roues', [element])).toEqual([]);
     expect(sanitizeLevels('moteur', [{ kind: 'zone', zone: 'caisse', step: 'couleur' }])).toEqual([]);
   });
 

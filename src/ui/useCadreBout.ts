@@ -1,5 +1,5 @@
-// Cadrage d'un bout du véhicule pendant qu'un panneau est ouvert (Custom › Phares : l'avant ou l'arrière ;
-// Mécanique › Échappement : l'arrière, ses sorties) : la caméra du garage le montre de face, au-dessus du
+// Cadrage d'un bout du véhicule pendant qu'un panneau est ouvert (Phares : l'avant ou l'arrière ;
+// Échappement : l'arrière, ses sorties) : la caméra du garage le montre de face, au-dessus du
 // menu (src/data/framings.ts, cadreBout ; src/scene/cadrageZone.ts, comme le panneau des stickers), et
 // revient à la vue d'atelier quand le panneau se ferme. On le regarde de dehors : la vue intérieure se
 // referme. Le gabarit vient de la scène une fois le modèle posé (src/scene/vehicle/gabarit.ts). L'orbite

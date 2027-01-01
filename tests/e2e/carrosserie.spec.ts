@@ -1,4 +1,4 @@
-// Custom · Carrosserie (vague U) : le kit carrosserie (lame avant, jupes, diffuseur) sur le système de
+// Carrosserie (vague U) : le kit carrosserie (lame avant, jupes, diffuseur) sur le système de
 // pièces montées. L'entrée va en deux étapes (retour du 18 novembre 2026) : la liste des postes que le
 // véhicule déclare, le véhicule entier à l'écran ; puis le poste choisi, seul, ses options à la place de
 // la liste, la caméra du garage le cadre (data-cadrage de la scène), « Retour » rend la liste et la vue
@@ -48,25 +48,14 @@ const panneau = (page: Page) => page.locator('footer.dock [data-testid="pieces"]
 const poste = (page: Page, id: string) => groupe(page).locator(`.pieces-poste[data-poste="${id}"]`);
 const option = (page: Page, id: string) => panneau(page).locator(`[data-option="${id}"]`);
 const scene = (page: Page) => page.locator('.stage');
-const ici = (page: Page) => page.locator('footer.dock .dock-crumb-here');
 
-/** Ouvre un poste de la liste : ses options remplacent la liste, le fil le nomme, la caméra le cadre. */
+/** Ouvre un poste : ses options s'affichent sous la rangée des postes, qui reste ; la caméra le cadre. */
 async function ouvrirPoste(page: Page, id: string, nom: string): Promise<void> {
+  await expect(poste(page, id)).toContainText(nom);
   await poste(page, id).tap();
-  await expect(groupe(page)).toHaveAttribute('data-etape', 'element');
-  await expect(panneau(page)).toHaveAttribute('data-poste', id);
-  await expect(groupe(page).locator('.pieces-poste')).toHaveCount(0);
-  await expect(ici(page)).toHaveText(nom);
-  await expect(scene(page)).toHaveAttribute('data-cadrage', `piece-${id}`);
-}
-
-/** « Retour » : la liste des postes, le dernier ouvert marqué, la vue d'avant. */
-async function revenirALaListe(page: Page, id: string): Promise<void> {
-  await page.locator('footer.dock').getByRole('button', { name: 'Retour', exact: true }).tap();
-  await expect(groupe(page)).toHaveAttribute('data-etape', 'liste');
   await expect(poste(page, id)).toHaveAttribute('aria-pressed', 'true');
-  await expect(panneau(page)).toHaveCount(0);
-  await expect(scene(page)).not.toHaveAttribute('data-cadrage', /piece-/);
+  await expect(panneau(page)).toHaveAttribute('data-poste', id);
+  await expect(scene(page)).toHaveAttribute('data-cadrage', `piece-${id}`);
 }
 
 /** Toute commande de l'entrée offre 48 px au doigt. */
@@ -125,7 +114,7 @@ async function debords(page: Page): Promise<string[]> {
   });
 }
 
-test.describe('Custom · Carrosserie', () => {
+test.describe('Carrosserie', () => {
   test('postes cadrés, option verrouillée, solde insuffisant, achat, pose, couleur propre, gardé au rechargement ; pas de kit sur une moto', async ({ page }) => {
     test.setTimeout(360_000);
     await openApp(page);
@@ -138,12 +127,10 @@ test.describe('Custom · Carrosserie', () => {
     await expect(scene(page)).toHaveAttribute('data-vehicle', 'cox');
     await waitForBench(page);
 
-    // Étape « Élément » : les trois postes du kit de la Cox, puis son capot moteur (tests/e2e/capot.spec.ts), et rien d'autre ; le véhicule entier, rien de cadré.
+    // Tous les postes de la Cox d'un coup d'œil (son capot : tests/e2e/capot.spec.ts) ; le premier est ouvert, la voiture entière à l'écran.
     await openEntry(page, 'Carrosserie');
-    await expect(groupe(page)).toHaveAttribute('data-etape', 'liste');
-    await expect(groupe(page).locator('.pieces-poste')).toHaveText([/^Lame avant\s*Sans lame$/, /^Jupes\s*Sans jupes$/, /^Diffuseur\s*Sans diffuseur$/, /^Capot moteur\s*D’origine$/]);
-    await expect(groupe(page).locator('.pieces-poste[aria-pressed="true"]')).toHaveCount(0);
-    await expect(panneau(page)).toHaveCount(0);
+    await expect(groupe(page).locator('.pieces-poste')).toHaveText([/^Aileron\s*Sans aileron$/, /^Lame avant\s*Sans lame$/, /^Jupes\s*Sans jupes$/, /^Diffuseur\s*Sans diffuseur$/, /^Capot moteur\s*D’origine$/]);
+    await expect(poste(page, 'aileron')).toHaveAttribute('aria-pressed', 'true');
     await expect(scene(page)).not.toHaveAttribute('data-cadrage', /piece-/);
     await commandesA48(page, 3);
 
@@ -154,8 +141,7 @@ test.describe('Custom · Carrosserie', () => {
     await expect(option(page, 'course')).toHaveAccessibleName('Large de course, verrouillé : 280 dollars');
     await commandesA48(page, 5);
 
-    // Retour à la liste, puis les jupes : cadrées de profil ; les larges coûtent 260 $.
-    await revenirALaListe(page, 'lame');
+    // Les jupes : cadrées de profil ; les larges coûtent 260 $.
     await ouvrirPoste(page, 'jupes', 'Jupes');
     await option(page, 'larges').tap();
     const confirmation = panneau(page).locator('.jeu-achat[data-etat="confirmation"]');
@@ -183,8 +169,7 @@ test.describe('Custom · Carrosserie', () => {
       .poll(async () => ((await readBuilds(page))?.builds.cox as { partPaints?: Record<string, unknown> } | undefined)?.partPaints?.jupes)
       .toEqual({ color: '#ff6a00', finish: 'mat' });
 
-    // La liste dit ce qui est posé ; le diffuseur, cadré de l'arrière.
-    await revenirALaListe(page, 'jupes');
+    // La rangée dit ce qui est posé ; le diffuseur, cadré de l'arrière.
     await expect(poste(page, 'jupes')).toContainText('Larges');
     await ouvrirPoste(page, 'diffuseur', 'Diffuseur');
     await expect(option(page, 'ailettes')).toHaveAttribute('data-verrou', 'ferme');
@@ -194,7 +179,6 @@ test.describe('Custom · Carrosserie', () => {
     await waitForScene(page);
     await waitForBench(page);
     await openEntry(page, 'Carrosserie');
-    await expect(groupe(page)).toHaveAttribute('data-etape', 'liste');
     await expect(poste(page, 'jupes')).toContainText('Larges');
     await ouvrirPoste(page, 'jupes', 'Jupes');
     await expect(panneau(page)).toHaveAttribute('data-option', 'larges');
@@ -210,13 +194,13 @@ test.describe('Custom · Carrosserie', () => {
     await page.locator('footer.dock').getByRole('group', { name: 'Véhicule' }).locator('[data-vehicle="bobber"]').tap();
     await expect(scene(page)).toHaveAttribute('data-vehicle', 'bobber');
     await openEntry(page, 'Carrosserie');
-    await expect(panneau(page)).toContainText('Le bobber n’a pas de kit carrosserie');
+    await expect(panneau(page)).toContainText('Le bobber n’a pas de pièce à poser');
     await expect(panneau(page).getByRole('button')).toHaveCount(0);
   });
 });
 
-test.describe('Custom · Carrosserie, mise en page', () => {
-  test('tient en 390 × 844, 360 × 780 et en paysage, en texte grand et très grand, aux deux étapes', async ({ page }) => {
+test.describe('Carrosserie, mise en page', () => {
+  test('tient en 390 × 844, 360 × 780 et en paysage, en texte grand et très grand, liste et options', async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
     await waitForScene(page);
@@ -276,7 +260,7 @@ async function tourner(page: Page, dx: number, dy: number): Promise<void> {
 test.describe('Carrosserie : captures de revue', () => {
   test.skip(!CAPTURES, 'captures de revue : PMB_CAPTURES_CARROSSERIE=<dossier>');
 
-  test('les deux étapes, en portrait et en paysage', async ({ page }) => {
+  test('l’entrée, en portrait et en paysage', async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
     await waitForScene(page);
@@ -296,7 +280,6 @@ test.describe('Carrosserie : captures de revue', () => {
       await waitForStill(page);
       hauteurs.push(`${ecran.nom} poste ${Math.round((await page.locator('footer.dock').boundingBox())?.height ?? 0)}`);
       await photo(page, `etapes-${ecran.nom}-2-jupes`);
-      await revenirALaListe(page, 'jupes');
     }
     console.log(`Hauteur du menu (px) : ${hauteurs.join(' ; ')}`);
   });
@@ -314,7 +297,6 @@ test.describe('Carrosserie : captures de revue', () => {
       // (lame et jupe) et trois quarts arrière (diffuseur et jupe).
       await openEntry(page, 'Carrosserie');
       for (const id of ['lame', 'jupes', 'diffuseur']) {
-        if (id !== 'lame') await page.locator('footer.dock').getByRole('button', { name: 'Retour', exact: true }).tap();
         await poste(page, id).tap();
         await expect(scene(page)).toHaveAttribute('data-cadrage', `piece-${id}`);
         await waitForStill(page);

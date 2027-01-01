@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, auSec, commencerCourse, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, reglagesSortie, reloadSaved, rentrerAuGarage } from './helpers.ts';
+import { attendreSurLaRoute, auSec, commencerCourse, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, pickMap, reglagesSortie, reloadSaved, rentrerAuGarage, openBooster } from './helpers.ts';
 
 // Son du moteur en sortie de nuit (§ 5.5, § 9) : au départ le moteur démarre et tourne, le régime
 // publié monte avec la vitesse et passe des rapports, le bouton « Moteur » coupe et remet (choix
@@ -173,7 +173,7 @@ test.describe('son du moteur en sortie', () => {
     await expect(temoin).toHaveAttribute('data-moteur', 'muet');
     await rentrerAuGarage(page);
     await expect(stage(page)).toHaveCount(0);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
     await expect(page.locator('footer.dock .engine-sound')).toHaveAttribute('data-moteur', 'coupe');
 
     // Le choix est gardé d'une sortie à l'autre : on repart moteur coupé, on le remet.
@@ -185,7 +185,7 @@ test.describe('son du moteur en sortie', () => {
     await expect(engine(page)).toHaveAttribute('data-moteur', 'tourne', { timeout: 30_000 });
     await rentrerAuGarage(page);
     await expect(stage(page)).toHaveCount(0);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Essai');
     await expect(page.locator('footer.dock .engine-sound')).toHaveAttribute('data-moteur', 'coupe');
 
     expect(errors).toEqual([]);

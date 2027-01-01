@@ -1,4 +1,4 @@
-// Préparer son véhicule pour la météo (vague U) : dans Roues › Pneus et dans Suspension, chaque option dit
+// Préparer son véhicule pour la météo (vague U) : dans Roues › Pneus et Roues › Hauteur, chaque option dit
 // son terrain (« Sec : +, pluie : −, neige : − − ») ; les nouveautés (les slicks, l'assiette rehaussée) se
 // voient avec leur cadenas et leur prix, s'achètent sur place par le bloc d'achat partagé et se posent une
 // fois payées ; le curseur de hauteur descend alors sous l'origine. Captures de revue à la demande :
@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, openEntry, readBuilds, reloadSaved, waitForBench, waitForScene, waitForStill } from './helpers.ts';
+import { openApp, openEntry, readBuilds, reloadSaved, waitForBench, waitForScene, waitForStill, openHauteur } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_PREPARATION;
 
@@ -106,8 +106,8 @@ test.describe('préparation : pneus et assiette selon la météo', () => {
     await expect.poll(async () => (await coxSauve(page))?.parts?.pneus).toBe('piste');
 
     // Suspension : quatre assiettes, chacune son terrain ; la rehaussée est à débloquer.
-    await openEntry(page, 'Suspension');
-    const suspension = dock(page).locator('.dock-tab[data-onglet="suspension"]');
+    await openHauteur(page);
+    const suspension = dock(page).getByTestId('suspension');
     for (const id of ['rehaussee', 'origine', 'rabaissee', 'au_sol']) expect(await suspension.locator(`[data-terrain="${id}"]`).textContent(), id).toMatch(TERRAIN);
     await expect(suspension.locator('[data-terrain="au_sol"]')).toHaveText('Sec : + +, pluie : =, neige : − −');
     const haute = suspension.locator('[data-assiette="rehaussee"]');
@@ -133,7 +133,7 @@ test.describe('préparation : pneus et assiette selon la météo', () => {
     const jeu = await jeuSauve(page);
     expect(jeu?.articles).toMatchObject({ 'piece-pneus-piste': true, 'piece-assiette-rehaussee': true });
     expect(jeu?.solde).toBeLessThanOrEqual(320 - 300 + 100);
-    await openEntry(page, 'Suspension');
+    await openHauteur(page);
     await expect(dock(page).locator('[data-assiette="rehaussee"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(dock(page).locator('[data-assiette="rehaussee"]')).not.toHaveAttribute('data-verrou', 'ferme');
   });

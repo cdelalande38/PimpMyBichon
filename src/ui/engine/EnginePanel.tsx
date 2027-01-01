@@ -1,12 +1,13 @@
-// Corps du panneau « moteur » : la fiche de préparation du véhicule à l'écran. Le moteur d'origine
-// en clair, les trois chiffres en grand (origine, gain, préparé), une rangée de puces par poste.
-// Les postes et les gains sont des données (src/data/enginePrep.ts) ; les choix vont dans le build.
-// Chaque option au-dessus de l'origine est un article de la boutique, valable pour tous les véhicules :
-// non acquise, elle porte un cadenas et son prix, et un appui ouvre le bloc d'achat partagé
+// Entrée « Booster » : quatre volets, un seul à la fois. « Niveau » (Booster.tsx) : la montée en cinq paliers, ce qu'on voit
+// en premier ; « Réglages » : les postes de la fiche (reprogrammation, carburation) et les trois chiffres du moteur ;
+// « Nitro » ; « Essai » : le départ arrêté et le son. Les postes et les gains sont des données
+// (src/data/enginePrep.ts) ; les choix vont dans le build. Chaque option au-dessus de l'origine est un article de la boutique,
+// valable pour tous les véhicules : non acquise, elle porte un cadenas et son prix, et un appui ouvre le bloc d'achat partagé
 // (src/ui/jeu/Achat.tsx) ; payée, elle se monte. Une option déjà montée sans l'article (une sauvegarde
 // d'avant) reste montée et continue d'agir : rien n'est retiré (src/ui/nonAcquis.tsx).
 
 import { useId, useState } from 'react';
+import { NIVEAUX_BOOST } from '../../data/boost.ts';
 import {
   BOOST_LABEL,
   FEED_LABEL,
@@ -23,7 +24,7 @@ import {
 } from '../../data/enginePrep.ts';
 import { articleParId } from '../../data/boutique.ts';
 import type { Build, VehicleId } from '../../data/vehicleTypes.ts';
-import { resolveVehicle } from '../../data/vehicles.ts';
+import { PLUS_RAPIDE, resolveVehicle } from '../../data/vehicles.ts';
 import { possedeDans } from '../../jeu/achats.ts';
 import { useBuilds } from '../../state/builds.ts';
 import { useJeu } from '../../state/jeu.ts';
@@ -32,6 +33,7 @@ import { dollars } from '../jeu/libelles.ts';
 import { nomNonAcquis, NoteNonAcquise } from '../nonAcquis.tsx';
 import { Padlock } from '../paint/Padlock.tsx';
 import { Banc } from './Banc.tsx';
+import { Booster } from './Booster.tsx';
 import { EngineSoundControls } from './EngineSoundControls.tsx';
 import './engine.css';
 
@@ -40,6 +42,13 @@ const NBSP = ' ';
 function hp(value: number): string {
   return `${value}${NBSP}ch`;
 }
+
+const VOLETS = [
+  { id: 'niveau', label: 'Niveau' },
+  { id: 'reglages', label: 'Réglages' },
+  { id: 'nitro', label: 'Nitro' },
+  { id: 'essai', label: 'Essai' },
+] as const;
 
 /** Option dont le bloc d'achat est ouvert : poste et option. */
 interface EnAchat {
@@ -164,6 +173,10 @@ export function EnginePanel() {
   const engine = vehicle?.engine;
   const prep = vehicle ? computePrep(vehicle, builds[vehicle.id]) : null;
   const pieces = vehicle ? gainPieces(vehicle, builds[vehicle.id]) : null;
+  // La référence du garage n'a pas de niveau à monter : sa fiche s'ouvre sur les réglages.
+  const reference = vehicle?.id === PLUS_RAPIDE.id;
+  const [choisi, setVolet] = useState<(typeof VOLETS)[number]['id']>('niveau');
+  const volet = reference && choisi === 'niveau' ? 'reglages' : choisi;
   const [achat, setAchat] = useState<EnAchat | null>(null);
   const [message, setMessage] = useState<{ vehicle: VehicleId; text: string } | null>(null);
 
@@ -183,75 +196,103 @@ export function EnginePanel() {
   const slots = slotsFor(engine);
   const touched = slots.some((slot) => chosenOption(engine, build, slot.id) !== undefined);
 
+  const poste = (slot: PrepSlot) => (
+    <SlotRow key={slot.id} slot={slot} vehicle={vehicle.id} build={build} engine={engine} achat={achat} setAchat={setAchat} setMessage={(text) => setMessage(text === null ? null : { vehicle: vehicle.id, text })} />
+  );
+
   return (
-    <div className="engine" data-agrandir="toujours">
-      <p className="engine-spec">
-        <strong>{engine.label}</strong>
-        <span>
-          {[FUEL_LABEL[engine.fuel], FEED_LABEL[engine.feed], BOOST_LABEL[engine.boost]].join(' · ')}
-        </span>
-      </p>
+    <div className="engine" data-volet={volet}>
+      <nav className="tabs engine-volets" aria-label="Booster">
+        {VOLETS.filter((item) => !reference || item.id !== 'niveau').map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={volet === item.id ? 'true' : undefined}
+            onClick={() => {
+              setAchat(null);
+              setMessage(null);
+              setVolet(item.id);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
 
-      <dl className="engine-figures" aria-live="polite">
-        <div>
-          <dt>Origine</dt>
-          <dd data-testid="moteur-origine">{hp(prep.origin)}</dd>
-        </div>
-        <div className="engine-gain">
-          <dt>Gain</dt>
-          <dd data-testid="moteur-gain">{`+${NBSP}${hp(prep.gain)}`}</dd>
-        </div>
-        <div className="engine-result">
-          <dt>{resultLabelFor(engine)}</dt>
-          <dd data-testid="moteur-prepare">{hp(prep.prepared)}</dd>
-        </div>
-      </dl>
+      {volet === 'niveau' && <Booster key={vehicle.id} vehicle={vehicle} build={build} />}
 
-      {/* Pièces optimisées sur l'établi (Mécanique · Moteur) : comprises dans le gain et le total. */}
-      {pieces && pieces.pourcent > 0 && (
-        <p className="engine-note engine-pieces" data-testid="moteur-pieces">
-          Dont pièces du moteur&nbsp;: <strong>{`+${NBSP}${pieces.pourcent}${NBSP}%`}</strong>, soit {`+${NBSP}${hp(pieces.chevaux)}`}, réglées dans Moteur.
-        </p>
+      {volet === 'reglages' && (
+        <>
+          <dl className="engine-figures" aria-live="polite">
+            <div>
+              <dt>Origine</dt>
+              <dd data-testid="moteur-origine">{hp(prep.origin)}</dd>
+            </div>
+            <div className="engine-gain">
+              <dt>Gain</dt>
+              <dd data-testid="moteur-gain">{`+${NBSP}${hp(prep.gain)}`}</dd>
+            </div>
+            <div className="engine-result">
+              <dt>{resultLabelFor(engine)}</dt>
+              <dd data-testid="moteur-prepare">{hp(prep.prepared)}</dd>
+            </div>
+          </dl>
+          {slots.filter((slot) => slot.effect === 'ratio').map(poste)}
+          {reference && (
+            <p className="engine-note">
+              {vehicle.name} est la référence du garage&nbsp;: les autres le rattrapent au niveau {NIVEAUX_BOOST.length}. Ici, tu creuses l’écart.
+            </p>
+          )}
+          {/* Pièces optimisées sur l'établi (Moteur) : comprises dans le gain et le total. */}
+          {pieces && pieces.pourcent > 0 && (
+            <p className="engine-note engine-pieces" data-testid="moteur-pieces">
+              Dont pièces du moteur&nbsp;: <strong>{`+${NBSP}${pieces.pourcent}${NBSP}%`}</strong>, soit {`+${NBSP}${hp(pieces.chevaux)}`}, réglées dans Moteur.
+            </p>
+          )}
+          <p className="engine-spec">
+            <strong>{engine.label}</strong>
+            <span>{[FUEL_LABEL[engine.fuel], FEED_LABEL[engine.feed], BOOST_LABEL[engine.boost]].join(' · ')}</span>
+          </p>
+          <button
+            type="button"
+            className="btn engine-reset"
+            disabled={!touched}
+            onClick={() => {
+              setAchat(null);
+              setMessage(null);
+              for (const slot of slots) setPart(vehicle.id, slot.id, null);
+            }}
+          >
+            Tout remettre d’origine
+          </button>
+        </>
       )}
 
-      {prep.nitro > 0 && (
-        <p className="engine-nitro" data-testid="moteur-nitro">
-          Bouteille ouverte&nbsp;: <strong>{`+${NBSP}${hp(prep.nitro)}`}</strong>, soit {hp(prep.withNitro)}{' '}
-          le temps de la poussée.
-        </p>
+      {volet === 'nitro' && (
+        <>
+          {slots.filter((slot) => slot.effect === 'shot').map(poste)}
+          {prep.nitro > 0 && (
+            <p className="engine-nitro" data-testid="moteur-nitro">
+              Bouteille ouverte&nbsp;: <strong>{`+${NBSP}${hp(prep.nitro)}`}</strong>, soit {hp(prep.withNitro)}{' '}
+              le temps de la poussée.
+            </p>
+          )}
+        </>
       )}
 
-      <Banc vehicle={vehicle} build={build} />
-
-      {slots.map((slot) => (
-        <SlotRow key={slot.id} slot={slot} vehicle={vehicle.id} build={build} engine={engine} achat={achat} setAchat={setAchat} setMessage={(text) => setMessage(text === null ? null : { vehicle: vehicle.id, text })} />
-      ))}
-
-      {/* Les essais de son après les options à monter (audit des menus, B6) : en dock compact, on voit d'abord ce qui se règle. */}
-      <EngineSoundControls />
+      {volet === 'essai' && (
+        <>
+          <Banc vehicle={vehicle} build={build} />
+          <EngineSoundControls />
+          <p className="engine-note">Temps simulés avec la conduite du jeu sur piste sèche, pas un passage au banc réel.</p>
+        </>
+      )}
 
       {message?.vehicle === vehicle.id && (
         <p className="engine-message" role="status">
           {message.text}
         </p>
       )}
-
-      <button
-        type="button"
-        className="btn engine-reset"
-        disabled={!touched}
-        onClick={() => {
-          setAchat(null);
-          setMessage(null);
-          for (const slot of slots) setPart(vehicle.id, slot.id, null);
-        }}
-      >
-        Tout remettre d’origine
-      </button>
-
-      <p className="engine-note">
-        Temps simulés avec la conduite du jeu sur piste sèche, pas un passage au banc réel.
-      </p>
     </div>
   );
 }

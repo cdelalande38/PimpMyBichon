@@ -1,4 +1,4 @@
-// Phares du véhicule (Custom › Phares, src/data/phares.ts), au garage comme en sortie : la lueur des
+// Phares du véhicule (Phares, src/data/phares.ts), au garage comme en sortie : la lueur des
 // optiques avant prend la couleur choisie, leur glace la teinte (clair à fumé), les feux arrière
 // passent au fumé. Les optiques sont reconnues par le nom de leurs matériaux (section `lights` du
 // manifeste, sinon les rôles `lamp` et `tail`) ; aucun nom de véhicule ici. Les voyants de l'habitacle

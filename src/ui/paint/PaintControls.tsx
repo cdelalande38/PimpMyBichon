@@ -1,13 +1,11 @@
-// Onglet « Peinture » du dock (§ 5.2) : trois gestes d'un pouce. La zone (puces, zone maîtresse
-// d'abord, petit cadenas sur chaque autre zone de carrosserie), la couleur (palette « Bichon »,
-// dernières couleurs, nuancier) et la finition (avec la taille de paillette et la seconde teinte).
-// Cadenas fermé : la zone suit la carrosserie, ses choix sont grisés et ne changent rien ; un appui
-// dit pourquoi et propose de l'ouvrir. Tout part des données : zones du manifeste,
-// src/data/paintColors.ts, src/data/finishes.ts. Dock agrandi : couleurs et finitions ensemble.
+// Entrée « Peinture » du menu (§ 5.2), sur un seul écran : la zone (puces, toujours en haut), puis ses couleurs ou ses
+// finitions (deux onglets), et le cadenas au bout des onglets. Changer de zone garde l'onglet ouvert. Seul le nuancier
+// prend toute la place ; « Retour » le referme.
+// Cadenas fermé : la zone suit la carrosserie, ses choix sont grisés et ne changent rien ; un appui dit pourquoi et
+// propose de l'ouvrir. Tout part des données : zones du manifeste, src/data/paintColors.ts, src/data/finishes.ts.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { finish as findFinish, FINISHES } from '../../data/finishes.ts';
-import { usePaysage } from '../../app/paysage.ts';
 import { PAINT_COLORS } from '../../data/paintColors.ts';
 import { resolveVehicle } from '../../data/vehicles.ts';
 import type { Hex, Paint, VehicleManifest } from '../../data/vehicleTypes.ts';
@@ -17,7 +15,6 @@ import { useRevealPressed } from '../scroll.ts';
 import { ColorPicker } from './ColorPicker.tsx';
 import { Padlock } from './Padlock.tsx';
 import {
-  canLink,
   color2Value,
   flakeValue,
   formatMillimeters,
@@ -120,29 +117,21 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
   const setPaint = useBuilds((state) => state.setPaint);
   const setLinked = useBuilds((state) => state.setLinked);
   const rememberColor = useBuilds((state) => state.rememberColor);
-  // Dock agrandi : couleurs et finitions ensemble, sur plusieurs lignes, au lieu de l'alternance.
-  // Paysage : le menu est une colonne pleine hauteur, qui montre les options en pleine page.
-  const expanded = useDock((state) => state.expanded);
-  const paysage = usePaysage();
-  const wide = expanded || paysage;
-
   const zones = useMemo(() => orderedZones(manifest), [manifest]);
   // Zone maîtresse dans une phrase : « la carrosserie », « le réservoir » (manifeste).
   const phrase = masterPhrase(manifest);
-  // Niveaux dans la pile du dock (src/state/dock.ts) : liste des zones, puis une zone (couleur ou
-  // finition), puis le nuancier. « Retour » (fil du dock, ou Échap) remonte d'un niveau.
+  // La zone choisie est un niveau du dock (src/state/dock.ts) ; sans lui, la dernière peinte, sinon la première.
   const levels = useDock((state) => state.levels);
   const lastZone = useDock((state) => state.zone);
-  const push = useDock((state) => state.push);
-  const replace = useDock((state) => state.replace);
+  const setLevels = useDock((state) => state.setLevels);
   const back = useDock((state) => state.back);
   const first = levels[0];
-  // Changement de véhicule : la zone de la pile peut ne plus exister, on retombe sur la liste.
+  // Changement de véhicule : la zone de la pile peut ne plus exister.
   const zoneLevel = first?.kind === 'zone' && zones.some((zone) => zone.id === first.zone) ? first : null;
   const second = levels[1];
   const zoneId = zoneLevel?.zone ?? (zones.some((zone) => zone.id === lastZone) ? lastZone : null) ?? zones[0]?.id ?? '';
   const step: Step = zoneLevel?.step ?? 'couleur';
-  const setStep = (next: Step) => replace({ kind: 'zone', zone: zoneId, step: next });
+  const setZone = (id: string, next: Step) => setLevels([{ kind: 'zone', zone: id, step: next }]);
 
   const paints = useMemo(() => resolvePaints(manifest, build), [manifest, build]);
   const paint: Paint | undefined = paints[zoneId];
@@ -154,7 +143,7 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
   // Une zone verrouillée n'ouvre pas le nuancier (il n'y reste pas si elle se referme).
   const picker: PickerTarget | null = zoneLevel && second?.kind === 'nuancier' && !locked ? second.target : null;
   const setPicker = (target: PickerTarget | null) => {
-    if (target) push({ kind: 'nuancier', target });
+    if (target) setLevels([{ kind: 'zone', zone: zoneId, step }, { kind: 'nuancier', target }]);
     else if (picker) back();
   };
 
@@ -169,12 +158,12 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
   const hideNotice = useCallback(() => setNotice(0), []);
 
   const zoneRow = useRevealPressed<HTMLDivElement>(`${vehicle}-${zoneId}`);
-  const choiceRow = useRevealPressed<HTMLDivElement>(`${wide}-${step}-${paint?.color}-${paint?.finish}`);
+  const choiceRow = useRevealPressed<HTMLDivElement>(`${step}-${paint?.color}-${paint?.finish}`);
 
   // Dernières couleurs : l'ordre affiché est figé tant que la zone est ouverte. Le store range la
   // couleur choisie en tête ; la rangée, elle, ne bouge pas sous le doigt. Une couleur nouvelle
   // (nuancier, palette) s'ajoute au bout ; celles qui sortent du store restent jusqu'à la sortie.
-  const freezeKey = `${zoneLevel ? zoneId : ''}|${picker ?? ''}`;
+  const freezeKey = `${zoneId}|${picker ?? ''}`;
   const [frozen, setFrozen] = useState({ key: freezeKey, list: recents });
   if (frozen.key !== freezeKey) setFrozen({ key: freezeKey, list: recents });
   const shownRecents = frozen.key === freezeKey ? [...frozen.list, ...recents.filter((hex) => !frozen.list.includes(hex))] : recents;
@@ -212,17 +201,14 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
     });
   // Ouvrir garde l'image telle quelle : la peinture du moment (celle de la carrosserie) devient
   // celle de la zone. Refermer rend la zone à la carrosserie.
-  const toggleZoneLock = (id: string, seed: Paint | undefined, from: string) => {
-    if (!isLinked(manifest, build, id) && relockLoses(manifest, build, id)) {
-      relockFrom.current = from;
-      setRelock(id);
-      return;
-    }
-    setLinked(vehicle, id, !isLinked(manifest, build, id), seed);
-  };
   const toggleLock = () => {
     setNotice(0);
-    toggleZoneLock(zoneId, paint, 'footer.dock .paint-lockbtn, footer.dock .paint-lockline-btn');
+    if (!isLinked(manifest, build, zoneId) && relockLoses(manifest, build, zoneId)) {
+      relockFrom.current = 'footer.dock .paint-lockbtn';
+      setRelock(zoneId);
+      return;
+    }
+    setLinked(vehicle, zoneId, !isLinked(manifest, build, zoneId), paint);
   };
   const disabled = locked ? { 'aria-disabled': true as const } : {};
 
@@ -231,7 +217,7 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
 
   if (picker) {
     return (
-      <div className="paint" data-agrandir="toujours">
+      <div className="paint">
         <ColorPicker
           value={pickerValue}
           title={pickerTitle}
@@ -247,62 +233,21 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
     );
   }
 
-  // Liste des zones (haut de l'onglet) : une zone choisie fait descendre d'un niveau. Chaque zone
-  // de carrosserie autre que la maîtresse porte son cadenas, à droite de la puce.
   const zonesBar = (
-    <div className="paint-bar">
-      <div ref={zoneRow} className="chips paint-zones" role="group" aria-label="Zones">
-        {zones.map((item) => {
-          const itemPaint = paints[item.id];
-          const chip = (
-            <button
-              key={item.id}
-              type="button"
-              className="chip chip-swatch paint-zone"
-              aria-pressed={item.id === zoneId}
-              onClick={() => push({ kind: 'zone', zone: item.id, step: 'couleur' })}
-            >
-              {itemPaint && <span className="swatch" aria-hidden="true" style={{ background: itemPaint.color }} />}
-              <b>{item.label}</b>
-            </button>
-          );
-          if (!canLink(manifest, item.id)) return chip;
-          const state = isLinked(manifest, build, item.id) ? 'ferme' : 'ouvert';
-          return (
-            <span key={item.id} className="paint-zone-pair">
-              {chip}
-              <button
-                type="button"
-                className="paint-lock"
-                data-cadenas={state}
-                data-zone={item.id}
-                aria-label={lockLabel(item.label, state, phrase)}
-                title={lockReminder(state, phrase)}
-                onClick={() => toggleZoneLock(item.id, itemPaint, `footer.dock .paint-lock[data-zone="${item.id}"]`)}
-              >
-                <Padlock open={state === 'ouvert'} />
-              </button>
-            </span>
-          );
-        })}
-      </div>
+    <div ref={zoneRow} className="chips paint-zones" role="group" aria-label="Zones">
+      {zones.map((item) => {
+        const itemPaint = paints[item.id];
+        return (
+          <button key={item.id} type="button" className="chip chip-swatch paint-zone" aria-pressed={item.id === zoneId} onClick={() => setZone(item.id, step)}>
+            {itemPaint && <span className="swatch" aria-hidden="true" style={{ background: itemPaint.color }} />}
+            <b>{item.label}</b>
+          </button>
+        );
+      })}
     </div>
   );
 
-  // Ligne du cadenas d'une zone de carrosserie : fermé, le rappel « Suit la carrosserie » reste en
-  // vue pendant qu'on fait défiler les peintures (collé en haut du dock agrandi) ; ouvert, de quoi
-  // refermer. Pas de ligne pour la zone maîtresse ni pour l'accastillage.
-  const lockLine = lock !== 'aucun' && (
-    <div className="paint-lockline" data-cadenas={lock}>
-      <Padlock open={!locked} />
-      <span className="paint-lockline-text">{lockReminder(lock, phrase)}</span>
-      <button type="button" className="btn paint-lockline-btn" aria-label={lockLabel(zone.label, lock, phrase)} onClick={toggleLock}>
-        {locked ? 'Ouvrir le cadenas' : 'Refermer'}
-      </button>
-    </div>
-  );
-
-  // Dock compact : le cadenas au bout de la ligne des étapes. Fermé, « Ouvrir » ; ouvert, « Refermer ».
+  // Le cadenas au bout de la ligne des onglets. Fermé, « Ouvrir » ; ouvert, « Refermer ».
   const lockButton = lock !== 'aucun' && (
     <button type="button" className="paint-lockbtn" data-cadenas={lock} aria-label={lockLabel(zone.label, lock, phrase)} onClick={toggleLock}>
       <Padlock open={!locked} />
@@ -318,7 +263,7 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
   );
 
   const colorRow = (
-    <div ref={wide || step === 'couleur' ? choiceRow : undefined} className="chips paint-colors" role="group" aria-label="Couleurs">
+    <div ref={choiceRow} className="chips paint-colors" role="group" aria-label="Couleurs">
       <button type="button" className="paint-dot paint-other" {...disabled} onClick={choose(() => setPicker('color'))}>
         <span className="paint-dot-disc paint-rainbow" aria-hidden="true" />
         <span className="paint-dot-label">Autre couleur</span>
@@ -360,7 +305,7 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
   );
 
   const finishRow = (
-    <div ref={!wide && step === 'finition' ? choiceRow : undefined} className="chips paint-finishes" role="group" aria-label="Finitions">
+    <div ref={choiceRow} className="chips paint-finishes" role="group" aria-label="Finitions">
       {FINISHES.map((item) => (
         <button
           key={item.id}
@@ -415,14 +360,12 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
   );
 
   const noticeEl = <LockNotice token={locked ? notice : 0} message={lockMessage(phrase)} onOpen={toggleLock} onDone={hideNotice} />;
-  // data-agrandir : la peinture gagne toujours au dock agrandi (couleurs et finitions ensemble) ; la
-  // poignée du menu reste (src/ui/Dock.tsx).
-  const rootClass = ['paint', wide && 'paint-wide', locked && 'paint-locked'].filter(Boolean).join(' ');
+  const rootClass = ['paint', locked && 'paint-locked'].filter(Boolean).join(' ');
 
   const relockZone = relock !== null && lockState(manifest, build, relock) === 'ouvert' ? manifest.zones.find((item) => item.id === relock) : undefined;
   if (relockZone) {
     return (
-      <div className={wide ? 'paint paint-wide' : 'paint'} data-agrandir="toujours">
+      <div className="paint">
         <RelockConfirm
           question={relockQuestion(relockZone.label, phrase)}
           onKeep={keepPaint}
@@ -435,36 +378,8 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
     );
   }
 
-  if (!zoneLevel) {
-    return <div className={wide ? 'paint paint-wide' : 'paint'} data-agrandir="toujours">{zonesBar}</div>;
-  }
-  if (wide) {
-    // Dock agrandi : le cadenas (collé en haut), les couleurs, puis les finitions de la zone.
-    return (
-      <div className={rootClass} data-agrandir="toujours">
-        {lockLine}
-        <section className="paint-section" aria-labelledby={`${vehicle}-couleur`}>
-          <h3 id={`${vehicle}-couleur`} className="paint-head">
-            Couleur
-          </h3>
-          {colorRow}
-        </section>
-        <section className="paint-section" aria-labelledby={`${vehicle}-finition`}>
-          <h3 id={`${vehicle}-finition`} className="paint-head">
-            Finition
-          </h3>
-          {finishRow}
-          {extraRow}
-        </section>
-        {noticeEl}
-      </div>
-    );
-  }
-
-  // Dock compact, une zone : la ligne des étapes (et le cadenas au bout), les choix sur toute la
-  // largeur, puis une ligne de 48 px : la paillette et la seconde teinte à l'étape Finition quand la
-  // finition en a, sinon le rappel du cadenas ou la finition en cours. La hauteur ne change ni d'une
-  // étape à l'autre ni d'une finition à l'autre : le menu reste où il est.
+  // Sous les choix, une ligne : la paillette et la seconde teinte quand la finition en a, sinon le rappel du cadenas ou la
+  // finition en cours.
   const foot =
     step === 'finition' && extraRow ? (
       extraRow
@@ -476,7 +391,8 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
       </p>
     );
   return (
-    <div className={rootClass} data-agrandir="toujours">
+    <div className={rootClass}>
+      {zonesBar}
       <div className="paint-frame">
         <div className="paint-bar paint-bar-steps">
           <nav className="tabs paint-steps" aria-label="Peinture">
@@ -485,7 +401,7 @@ function PaintEditor({ manifest }: { manifest: VehicleManifest }) {
                 key={item.id}
                 type="button"
                 aria-current={step === item.id ? 'true' : undefined}
-                onClick={() => setStep(item.id)}
+                onClick={() => setZone(zoneId, item.id)}
               >
                 {item.label}
               </button>

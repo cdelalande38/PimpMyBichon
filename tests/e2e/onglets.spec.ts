@@ -88,7 +88,6 @@ async function setting(page: Page, tab: string, choice: string, expectPressed = 
 /** Couleurs de la première zone de peinture (la carrosserie) du véhicule à l'écran. */
 async function openColors(page: Page): Promise<void> {
   await openEntry(page, 'Peinture');
-  await dock(page).getByRole('group', { name: 'Zones' }).getByRole('button').first().tap();
   await expect(dock(page).getByRole('group', { name: 'Couleurs' })).toBeVisible();
 }
 
@@ -122,7 +121,7 @@ test('deux onglets : ce que l’un enregistre survit aux gestes de l’autre, qu
   const builds = { ...painted.builds, 'vieil-onglet': { paints: { caisse: { color: '#123456' } } } };
   const recents = ['#123456', ...painted.recents];
 
-  // B, ouvert avant tout ça : un autre véhicule, le texte agrandi, le menu agrandi.
+  // B, ouvert avant tout ça : un autre véhicule, le texte agrandi.
   await b.bringToFront();
   // Le menu ne montre qu'un niveau à la fois : on ouvre le catalogue avant d'y choisir.
   await openEntry(b, 'Véhicule');
@@ -134,14 +133,9 @@ test('deux onglets : ce que l’un enregistre survit aux gestes de l’autre, qu
   await expect.poll(async () => (await readKey<SavedBuilds>(b, 'pmb-builds'))?.current).toBe(otherVehicle);
   expect((await readKey<SavedBuilds>(b, 'pmb-builds'))?.builds, 'les peintures survivent au choix d’un véhicule dans B').toEqual(builds);
   await setting(b, 'Texte', 'Grand');
-  // Le catalogue s'agrandit d'office. La peinture, elle, laisse choisir et mémorise la taille.
-  await openColors(b);
-  await expect(dock(b)).toHaveAttribute('data-taille', 'compact');
-  await dock(b).getByRole('button', { name: 'Agrandir le menu' }).tap();
-  await expect(dock(b)).toHaveAttribute('data-taille', 'agrandi');
 
   // La sauvegarde garde tout : ce que A a posé et ce que B vient de faire.
-  await expect.poll(async () => (await readKey<{ expanded: boolean }>(b, 'pmb-dock'))?.expanded).toBe(true);
+  await expect.poll(async () => (await readKey<{ textSize: string }>(b, 'pmb-reglages'))?.textSize).toBe('grand');
   const saved = (await readKey<SavedBuilds>(b, 'pmb-builds')) as SavedBuilds;
   expect(saved.builds, 'peintures de A et du vieil onglet').toEqual(builds);
   expect(saved.recents, 'dernières couleurs de A et du vieil onglet').toEqual(recents);
@@ -157,9 +151,8 @@ test('deux onglets : ce que l’un enregistre survit aux gestes de l’autre, qu
   await openColors(b);
   await expect(dock(b).getByRole('group', { name: 'Couleurs' }).getByRole('button', { name: chipName, exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-  // A voit ce que B a fait : le menu agrandi, le texte grand.
+  // A voit ce que B a fait : le texte grand.
   await a.bringToFront();
-  await expect(dock(a)).toHaveAttribute('data-taille', 'agrandi');
   await setting(a, 'Texte', 'Grand', true);
   expect(await readKey<SavedBuilds>(a, 'pmb-builds'), 'rien d’effacé au bout du compte').toMatchObject({ builds, recents });
 

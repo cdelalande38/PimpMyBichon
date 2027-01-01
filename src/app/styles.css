@@ -734,110 +734,14 @@ button {
   font-size: 0.8125rem;
 }
 
-/* Onglets et choix : le motif du dock du prototype, défilement horizontal au pouce. */
+/* Onglets et choix : tout se voit d'un coup, une rangée trop longue passe à la ligne (retour du 1er janvier 2027). */
 .tabs,
 .chips {
   display: flex;
-  gap: 0.5rem;
   flex: none;
-  /* Débord jusqu'aux bords du panneau, pour montrer que la rangée défile. */
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
-  padding: 0.125rem var(--pad-r) 0.125rem var(--pad-l);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.tabs::-webkit-scrollbar,
-.chips::-webkit-scrollbar {
-  display: none;
-}
-
-/* Une rangée qui défile se voit : un fondu au bord où il reste du contenu, qui s'efface au bout (audit
-   des menus, B1). Piloté par le défilement lui-même (Chrome ; ailleurs, pas de fondu, la rangée se
-   comporte comme avant) : une rangée qui tient, ou qui passe à la ligne, n'en a pas. La règle est
-   triplée (:is) pour battre les « .dock .chips » et consorts, quel que soit l'ordre des feuilles. */
-@property --fondu-g {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --fondu-d {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@keyframes rangee-fondu-g {
-  from {
-    --fondu-g: 0px;
-  }
-  to {
-    --fondu-g: 2rem;
-  }
-}
-
-@keyframes rangee-fondu-d {
-  from {
-    --fondu-d: 2rem;
-  }
-  to {
-    --fondu-d: 0px;
-  }
-}
-
-:is(.chips, .tabs):is(.chips, .tabs):is(.chips, .tabs) {
-  animation: rangee-fondu-g linear both, rangee-fondu-d linear both;
-  animation-timeline: scroll(self inline), scroll(self inline);
-  animation-range: 0 1.5rem, calc(100% - 1.5rem) 100%;
-  mask-image: linear-gradient(to right, transparent, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent);
-}
-
-/* Molette et flèches à la souris (src/ui/rangees.ts) : les flèches sont posées par-dessus la rangée
-   survolée, jamais au toucher. */
-.rangee-fleches {
-  position: fixed;
-  z-index: 50;
-  inset: 0 auto auto 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.rangee-fleche {
-  position: fixed;
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  min-height: var(--tap);
-  padding: 0;
-  border: 0;
-  color: var(--chrome);
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.rangee-fleche[data-sens='gauche'] {
-  background: linear-gradient(to right, rgba(10, 9, 17, 0.95) 40%, rgba(10, 9, 17, 0));
-}
-
-.rangee-fleche[data-sens='droite'] {
-  background: linear-gradient(to left, rgba(10, 9, 17, 0.95) 40%, rgba(10, 9, 17, 0));
-}
-
-.rangee-fleche[hidden] {
-  display: none;
-}
-
-.rangee-fleche svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.125rem 0;
 }
 
 /* Pas de « ? » en pleine course : un appui par erreur ouvrait un tutoriel sous le pouce (audit des
@@ -1067,122 +971,10 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   pointer-events: auto;
 }
 
-/* Contenu d'une entrée en dock compact : seul sous la ligne de repère, il a toute la hauteur du
-   tiers bas moins cette ligne (48 px), l'écart (6 px) et les marges du dock. Au-delà, il défile en
-   hauteur ; le dock ne bouge pas quand on choisit une option. */
-.dock[data-taille='compact'] {
-  --dock-body: calc(100dvh / 3 - 58px - 1.5rem - var(--safe-b));
-}
-
-/* Sections, entrées et contenus d'une rangée (Véhicule, Ambiance, liste des zones) : la même hauteur,
-   rangée posée en bas, sous le pouce. Le dock compact ne bouge pas d'un de ces niveaux à l'autre, et
-   la scène, qui cadre le véhicule au-dessus de lui, garde le même cadrage. */
-.dock[data-taille='compact'] .dock-tabs-row,
-.dock[data-taille='compact'] .dock-entries,
-.dock[data-taille='compact'] .dock-tab {
-  min-height: 4.25rem;
-}
-
-.dock[data-taille='compact'] .dock-tabs-row,
-.dock[data-taille='compact'] .dock-entries {
-  align-items: flex-end;
-}
-
-/* La fiche de préparation défile en hauteur : elle garde son début en haut. */
-.dock[data-taille='compact'] .dock-tab:not([data-onglet='preparation']) {
-  justify-content: flex-end;
-}
-
-/* Onglet « Préparation » en dock compact : la fiche tient dans cette zone et défile en hauteur ; les
-   trois chiffres restent en tête, sur une ligne serrée, les options passent dessous. */
-.dock[data-taille='compact'] .dock-tab[data-onglet='preparation'] {
-  max-height: var(--dock-body);
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
-  padding: 0 var(--pad-r) 0.25rem var(--pad-l);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  pointer-events: auto;
-}
-.dock[data-taille='compact'] .dock-tab[data-onglet='preparation'] .engine-figures {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding-bottom: 0.25rem;
-  background: rgba(10, 9, 17, 0.97);
-}
-.dock[data-taille='compact'] .dock-tab[data-onglet='preparation'] .engine-figures > div {
-  gap: 0;
-  padding: 0.25rem 0.375rem;
-}
-.dock[data-taille='compact'] .dock-tab[data-onglet='preparation'] .engine-figures dt {
-  font-size: 0.6875rem;
-}
-.dock[data-taille='compact'] .dock-tab[data-onglet='preparation'] .engine-figures dd {
-  font-size: 1.125rem;
-}
-/* Le moteur d'origine et la note restent ; l'explication de chaque poste attend le dock agrandi. */
-.dock[data-taille='compact'] .dock-tab[data-onglet='preparation'] .engine-hint {
-  display: none;
-}
-
-/* ───────────── Dock agrandi : poignée, options sur plusieurs lignes ───────────── */
-
-/* Onglets et poignée sur une ligne : la poignée n'ajoute aucune hauteur au dock compact. */
-.dock-tabs-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.dock-tabs-row > .tabs {
-  flex: 1 1 auto;
-  min-width: 0;
-  /* La rangée défilante ne déborde que du côté gauche de l'écran, pas sous la poignée. */
-  margin-right: 0;
-  padding-right: 0;
-}
-
-.dock-handle {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--tap);
-  min-height: var(--tap);
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--chrome);
-  pointer-events: auto;
-}
-
-.dock-handle svg {
-  width: 1.375rem;
-  height: 1.375rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 180ms ease-out;
-}
-
-.dock[data-taille='agrandi'] .dock-handle {
-  border-color: var(--bleu);
-}
-
-.dock[data-taille='agrandi'] .dock-handle svg {
-  transform: rotate(180deg);
-}
-
-@media (hover: hover) {
-  .dock-handle:hover {
-    border-color: rgba(233, 230, 242, 0.8);
-  }
-}
+/* ───────────── Une entrée ouverte : options sur plusieurs lignes ───────────── */
 
 /* Le dock monte jusqu'à 60 % de l'écran ; au-delà, seul le contenu de l'onglet défile, en hauteur.
-   La poignée, les onglets et les actions restent en place, sous le pouce. */
+   La ligne de repère reste en place. */
 .dock[data-taille='agrandi'] {
   max-height: 60dvh;
   padding-top: 0.75rem;
@@ -1208,20 +1000,91 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
 }
 
 /* Plus de défilement en largeur : chaque rangée passe à la ligne. */
-.dock[data-taille='agrandi'] .tabs,
-.dock[data-taille='agrandi'] .dock-tab .chips {
-  flex-wrap: wrap;
-  overflow-x: visible;
-}
-
-.dock[data-taille='agrandi'] .dock-tab .chips {
-  margin: 0;
-  padding: 0.125rem 0;
-}
-
 /* Une puce plus longue que la ligne se coupe au lieu d'élargir le dock. */
 .dock[data-taille='agrandi'] .dock-tab .chip {
   max-width: 100%;
+}
+
+/* Entrées à onglets : une hauteur par entrée, la même d'un onglet à l'autre, pour que les onglets ne bougent pas sous le
+   doigt ; au-delà, le contenu défile. Téléphone debout seulement : couché, la colonne prend toute la hauteur. */
+@media not ((orientation: landscape) and (max-height: 540px)) {
+  .dock[data-taille='agrandi'] .dock-tab {
+    flex-basis: var(--socle, auto);
+  }
+
+  .dock-tab:is([data-onglet='preparation'], [data-onglet='phares']) {
+    --socle: 21.25rem;
+  }
+
+  .dock-tab[data-onglet='roues'] {
+    --socle: 22.75rem;
+  }
+
+  .dock-tab[data-onglet='interieur'] {
+    --socle: 24.25rem;
+  }
+
+  .dock-tab[data-onglet='peinture'] {
+    --socle: 27rem;
+  }
+}
+
+/* Des colonnes régulières, l'image au-dessus du mot : trois de front au téléphone (`--colonne`, réglée par chaque
+   rangée) ; deux, l'image à gauche, pour les choix qui s'expliquent (pneus, hauteur, réglages du moteur, ambiance). */
+.dock[data-taille='agrandi'] .dock-tab:not([data-onglet='sortie'], [data-onglet='vehicule']) .chips:has(> .chip) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--colonne, 5.5rem), 1fr));
+  gap: 0.375rem;
+}
+
+.dock[data-taille='agrandi'] .dock-tab:not([data-onglet='sortie'], [data-onglet='vehicule']) .chips > .chip {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  min-width: 0;
+  padding: 0.25rem;
+  clip-path: none;
+  border-radius: 0.375rem;
+  text-align: center;
+}
+
+.dock[data-taille='agrandi'] .dock-tab .chips > .chip .chip-text {
+  align-items: center;
+}
+
+.dock[data-taille='agrandi'] .dock-tab .chips > .chip :is(b, small) {
+  line-height: 1.15;
+  white-space: normal;
+  hyphens: auto;
+}
+
+.dock[data-taille='agrandi'] .dock-tab .chips > .chip b {
+  font-size: 0.8125rem;
+}
+
+.dock-tab[data-onglet='preparation'],
+.dock-tab[data-onglet='ambiance'],
+.dock-tab .chips:has(.wheels-terrain) {
+  --colonne: 9.5rem;
+}
+
+.dock[data-taille='agrandi'] .dock-tab[data-onglet='preparation'] .chips > .chip {
+  align-items: flex-start;
+  padding-inline: 0.5rem;
+  text-align: left;
+}
+
+.dock[data-taille='agrandi'] :is(.dock-tab .chips:has(.wheels-terrain), .dock-tab[data-onglet='ambiance'] .chips) > .chip {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+  text-align: left;
+}
+
+.dock[data-taille='agrandi'] :is(.dock-tab .chips:has(.wheels-terrain), .dock-tab[data-onglet='ambiance'] .chips) > .chip .chip-text {
+  align-items: flex-start;
 }
 
 /* Son sous-titre passe à la ligne, au lieu de sortir de la puce (colonne étroite, texte très grand). */
@@ -1245,6 +1108,59 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
     padding: 0 0.0625rem;
     letter-spacing: 0;
   }
+}
+
+/* ───────────── Accueil du menu : toutes les tuiles d'un coup, sans rien faire défiler ───────────── */
+
+/* Quatre de front ; trois quand le texte grandit, pour que « Échappement » reste d'un seul tenant. */
+.dock-tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(22%, 4.6rem), 1fr));
+  gap: 0.375rem;
+  pointer-events: auto;
+}
+
+.dock-tuiles button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.25rem 0.125rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--chrome);
+  font-size: clamp(0.6875rem, 3.1vw, 0.8125rem);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.dock-tuiles .icon {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.dock-tuiles .dock-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.dock-tuiles button[aria-current='true'] {
+  border-color: var(--bleu);
+}
+
+/* « Booster » : la tuile qu'il ne faut pas manquer. */
+.dock-tuiles button[data-vedette] {
+  border-color: var(--ambre);
+  background: rgba(255, 176, 32, 0.14);
+  color: var(--ambre);
 }
 
 /* ───────────── Ligne de repère du dock : Retour, fil, Fermer le menu ───────────── */
@@ -1313,13 +1229,6 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   vertical-align: bottom;
 }
 
-.dock-crumbs-path {
-  display: flex;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-}
-
 /* Fil en casse normale, serré ; faute de place, les morceaux du chemin se coupent par une ellipse. */
 .dock-crumb {
   flex: 0 1 auto;
@@ -1331,22 +1240,6 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   font-weight: 600;
   letter-spacing: 0.01em;
   text-overflow: ellipsis;
-}
-
-.dock-crumb + .dock-crumb::before {
-  content: '·';
-  margin: 0 0.3125rem;
-  color: var(--ambre);
-}
-
-/* Chemin de trois morceaux et plus (« Custom · Peinture · Toit ») : la section s'efface à l'écran,
-   pour que l'entrée et la zone restent lisibles au-dessus de l'étape. */
-.dock-crumbs-path > .dock-crumb:first-child:nth-last-child(n + 3) {
-  display: none;
-}
-
-.dock-crumbs-path > .dock-crumb:first-child:nth-last-child(n + 3) + .dock-crumb::before {
-  content: none;
 }
 
 .dock-crumb-here {
@@ -1381,10 +1274,6 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   padding: 0;
 }
 
-.dock-head[data-fil='deux-lignes'] :is(.dock-crumbs-path, .dock-garage) {
-  display: none;
-}
-
 .dock-head[data-fil='deux-lignes'] :is(.dock-crumb.dock-crumb-here, .dock-vehicle) {
   display: -webkit-box;
   overflow: hidden;
@@ -1395,12 +1284,6 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
   overflow-wrap: anywhere;
   hyphens: auto;
   line-height: 1.2;
-}
-
-.dock-head .dock-handle {
-  width: 48px;
-  min-height: 48px;
-  margin-left: auto;
 }
 
 .dock-close {
@@ -1506,86 +1389,6 @@ body:has(.drive-top:not([data-apercu])) .tuto-aide {
 /* Sections et entrées du dock : 48 px, la hauteur de cible, sans plus. */
 .dock .tabs button {
   min-height: 48px;
-}
-
-/* Sections : écarts et marges serrés pour tenir sur une ligne à 390 px, dock agrandi compris ;
-   plus étroit ou texte plus grand, la rangée défile (compact) ou passe à la ligne (agrandi). */
-.dock .dock-tabs-row > .tabs {
-  gap: 0.25rem;
-}
-
-/* Entrées d'une section (second niveau) : plus discrètes que les sections. */
-.dock .dock-entries {
-  border-top: 1px solid var(--line);
-}
-
-.dock .dock-entries button {
-  flex: none;
-  padding: 0 0.5rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  font-size: 0.8125rem;
-}
-
-/* Entrée pas encore disponible : estompée, « bientôt », sans action. */
-.dock .dock-entries .dock-soon {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* Titre d'une famille d'entrées (Couleurs, Pièces, Habitacle ; audit des menus, B9) : un mot discret, pas un bouton. */
-.dock .dock-entries .dock-famille {
-  flex: none;
-  align-self: center;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--line);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.dock .dock-entries .dock-famille:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.dock-soon small {
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ambre);
-}
-
-/* Sections et entrées : l'icône au-dessus du mot (src/data/dockMenu.ts). Elle n'élargit pas le bouton
-   (plus étroite que le mot) et tient dans la hauteur de la rangée : le menu ne bouge pas. */
-.dock .dock-sections button,
-.dock .dock-entries button {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.125rem;
-  line-height: 1.2;
-}
-
-.dock .dock-sections .icon {
-  width: 2rem;
-  height: 2rem;
-  stroke-width: 1.6;
-}
-
-.dock .dock-entries .icon {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 /* Onglet courant : son icône s'allume, halo bleu néon, au-dessus du trait bleu. */

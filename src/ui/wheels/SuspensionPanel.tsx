@@ -1,4 +1,4 @@
-// Entrée « Suspension » du dock (Custom) : l'assiette du véhicule à l'écran. Quatre préréglages
+// Volet « Hauteur » de l'entrée Roues : l'assiette du véhicule à l'écran. Quatre préréglages
 // (rehaussée, origine, rabaissée, posée au sol) et un curseur fin, en part de la descente possible : la
 // place au-dessus des roues (passage de roue, garde-boue) et sous la caisse, déclarée par le manifeste et
 // réduite par de plus grandes roues (src/data/wheels.ts) ; en dessous de l'origine, en part de la montée
@@ -15,7 +15,6 @@ import { resolveVehicle } from '../../data/vehicles.ts';
 import { RIDE_PRESETS, RIDE_RISE, resolveWheels, WHEEL_TUNE, wheelKind } from '../../data/wheels.ts';
 import { possedeDans } from '../../jeu/achats.ts';
 import { useBuilds } from '../../state/builds.ts';
-import { useDock } from '../../state/dock.ts';
 import { useJeu } from '../../state/jeu.ts';
 import { Achat } from '../jeu/Achat.tsx';
 import { dollars } from '../jeu/libelles.ts';
@@ -33,7 +32,6 @@ export function SuspensionPanel() {
   const current = useBuilds((state) => state.current);
   const builds = useBuilds((state) => state.builds);
   const setTune = useBuilds((state) => state.setTune);
-  const openEntry = useDock((state) => state.openEntry);
   const acquis = useJeu((state) => state.articles);
   const [achat, setAchat] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -148,11 +146,6 @@ export function SuspensionPanel() {
             ? 'Plus de place sous les ailes : une jante plus petite ou un flanc plus bas, et ça descend.'
             : `${monte ? `De ${cm(RIDE_RISE[wheelKind(vehicle)])} plus haut à ${cm(wheels.maxDrop)} plus bas` : `Jusqu’à ${cm(wheels.maxDrop)} plus bas`} avec ces roues ; « Origine » remet la hauteur d’usine.`}
         </span>
-        {wheels.swap && (
-          <button type="button" className="btn wheels-link" onClick={() => openEntry('roues')}>
-            Roues
-          </button>
-        )}
       </p>
     </div>
   );

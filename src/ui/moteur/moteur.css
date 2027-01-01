@@ -1,4 +1,4 @@
-/* Mécanique · Moteur (l'établi), en deux étapes : la pièce (curseur de la vue éclatée, rangée des
+/* Moteur (l'établi), en deux étapes : la pièce (curseur de la vue éclatée, rangée des
    pièces, total du moteur, « D'origine »), puis ses actions en volets (finition : traitements et
    teintes ; optimisation : niveaux et gains ; échange), cadenas et prix pour ce qui s'achète. Toute
    commande offre 48 px au doigt ; les tailles suivent le réglage du texte (rem). Les règles visent
@@ -109,12 +109,7 @@
   align-items: center;
   gap: 0.375rem;
   min-height: var(--tap);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.moteur-swatches::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
 }
 
 .moteur-swatch {
@@ -283,7 +278,7 @@
 }
 
 /* Dock compact : les indices se taisent ; le prix de ce qui s'achète reste. */
-footer.dock[data-taille='compact'] .moteur .moteur-hint {
+footer.dock .moteur .moteur-hint {
   display: none;
 }
 
@@ -317,7 +312,8 @@ footer.dock[data-taille='compact'] .moteur .moteur-hint {
 
 .perf-ligne {
   display: grid;
-  grid-template-columns: 6.7em minmax(0, 1fr);
+  grid-template-columns: 7em minmax(0, 1fr);
+  column-gap: 0.5em;
   align-items: center;
   --variation: var(--ok);
 }
@@ -422,18 +418,6 @@ footer.dock[data-taille='compact'] .moteur .moteur-hint {
   font-size: 0.875rem;
 }
 
-/* Laisser la pièce visible au-dessus de la confirmation même sur écran court et en très grand texte. */
-.dock[data-taille='compact'] .dock-tab[data-onglet='moteur'] {
-  max-height: 60dvh;
-  margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r));
-  padding-inline: var(--pad-l) var(--pad-r);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  justify-content: flex-start;
-  pointer-events: auto;
-}
-
 .dock-tab[data-onglet='moteur'] > .moteur {
   flex: none;
 }
@@ -447,4 +431,17 @@ footer.dock[data-taille='compact'] .moteur .moteur-hint {
     font-size: 0.75rem;
     padding-inline: 0.25rem;
   }
+}
+
+/* Les pièces : quatre de front, le nom sous sa pastille de matière, pour garder la place aux réglages. */
+.moteur .moteur-pieces {
+  --colonne: 4.75rem;
+}
+
+.dock[data-taille='agrandi'] .dock-tab .moteur-pieces > .chip.moteur-piece {
+  min-height: 48px;
+}
+
+.dock[data-taille='agrandi'] .dock-tab .moteur-pieces > .chip.moteur-piece b {
+  font-size: 0.6875rem;
 }

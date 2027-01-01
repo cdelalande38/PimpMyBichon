@@ -5,25 +5,13 @@ import { IDBFactory } from 'fake-indexeddb';
 import { createStore, get, set } from 'idb-keyval';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOCK_TOP_MARGIN, dockShift, easeOutCubic } from '../../src/scene/fit.ts';
-import { DEFAULT_DOCK, DOCK_KEY, dockSize, entryOf, sanitizeDock, sanitizeLevels } from '../../src/state/dock.ts';
-import { DOCK_MENU } from '../../src/data/dockMenu.ts';
+import { DEFAULT_DOCK, DOCK_KEY, sanitizeDock, sanitizeLevels } from '../../src/state/dock.ts';
 
 describe('taille du dock', () => {
-  it('part du dock compact', () => {
-    expect(DEFAULT_DOCK).toEqual({ expanded: false, closed: false });
-    expect(dockSize(DEFAULT_DOCK)).toBe('compact');
-    expect(Object.isFrozen(DEFAULT_DOCK)).toBe(true);
-  });
-
-  it('lit une sauvegarde abîmée sans casser : seul un « vrai » explicite agrandit ou ferme', () => {
-    // L'ancienne sauvegarde (`{ expanded }`, version 1) se relit telle quelle, dock ouvert.
-    expect(sanitizeDock({ expanded: true })).toEqual({ expanded: true, closed: false });
-    expect(sanitizeDock({ expanded: true, closed: true })).toEqual({ expanded: true, closed: true });
-    expect(dockSize({ expanded: true, closed: true })).toBe('ferme');
-    expect(dockSize({ expanded: true, closed: false })).toBe('agrandi');
-    for (const raw of [null, undefined, 42, 'agrandi', [], {}, { expanded: 'true' }, { expanded: 1 }, { expanded: false }, { closed: 'oui' }]) {
-      expect(sanitizeDock(raw), JSON.stringify(raw)).toEqual({ expanded: false, closed: false });
-    }
+  it('s’ouvre sur sa grille ; seul un « fermé » explicite se relit', () => {
+    expect(DEFAULT_DOCK).toEqual({ closed: false });
+    expect(sanitizeDock({ closed: true, expanded: true })).toEqual({ closed: true });
+    for (const raw of [null, undefined, 42, 'agrandi', [], {}, { expanded: true }, { closed: 'oui' }, { closed: 1 }]) expect(sanitizeDock(raw), JSON.stringify(raw)).toEqual({ closed: false });
   });
 });
 
@@ -39,85 +27,43 @@ describe('pile des niveaux du dock', () => {
     expect(sanitizeLevels('peinture', 'zone')).toEqual([]);
   });
 
-  it('« Retour » remonte d’un niveau, toujours le même chemin ; changer d’onglet repart du haut', async () => {
+  it('« Retour » ramène à la grille d’un appui ; seuls le nuancier et « Jouer » se quittent par étapes', async () => {
     vi.resetModules();
     const { useDock } = await import('../../src/state/dock.ts');
     const dock = useDock.getState;
-    // Au lancement : les sections, un seul niveau à l'écran.
-    expect(dock().menu).toBe('sections');
-    dock().setSection('custom');
-    // Custom : ses entrées seulement ; Peinture : son contenu seulement.
-    expect(dock().menu).toBe('entrees');
-    dock().setEntry('peinture');
-    expect(dock().menu).toBe('contenu');
-    expect(dock().levels).toEqual([]);
-    dock().push({ kind: 'zone', zone: 'carrosserie', step: 'couleur' });
-    dock().replace({ kind: 'zone', zone: 'carrosserie', step: 'finition' });
-    dock().push({ kind: 'nuancier', target: 'color' });
-    expect(dock().levels.map((level) => level.kind)).toEqual(['zone', 'nuancier']);
-    expect(dock().back()).toBe(true);
-    expect(dock().levels).toEqual([{ kind: 'zone', zone: 'carrosserie', step: 'finition' }]);
-    expect(dock().back()).toBe(true);
-    expect(dock().levels).toEqual([]);
-    // Puis du contenu aux entrées de Custom, et des entrées aux sections ; plus rien ensuite.
-    expect(dock().menu).toBe('contenu');
-    expect(dock().back()).toBe(true);
-    expect(dock().menu).toBe('entrees');
-    expect(dock().back()).toBe(true);
-    expect(dock().menu).toBe('sections');
+    expect(dock().menu).toBe('accueil');
     expect(dock().back()).toBe(false);
-    // La zone choisie reste pressée dans la liste.
+    // Une zone choisie n'est pas un étage de plus : un seul « Retour ».
+    dock().openEntry('peinture');
+    expect(dock().menu).toBe('contenu');
+    dock().setLevels([{ kind: 'zone', zone: 'carrosserie', step: 'finition' }]);
+    expect(dock().back()).toBe(true);
+    expect(dock().menu).toBe('accueil');
+    expect(dock().levels).toEqual([]);
     expect(dock().zone).toBe('carrosserie');
-    dock().setSection('custom');
-    dock().setEntry('peinture');
-    dock().push({ kind: 'zone', zone: 'toit', step: 'couleur' });
-    // Garage n'a plus que l'ambiance (vague X) : droit au contenu ; « Retour » remonte aux sections.
-    dock().setSection('garage');
-    expect(dock().menu).toBe('contenu');
-    expect(dock().levels).toEqual([]);
-    expect(entryOf('garage', dock().entries)).toBe('ambiance');
+    // Le nuancier, lui, rend la zone.
+    dock().openEntry('peinture', 'toit');
+    dock().push({ kind: 'nuancier', target: 'color' });
     expect(dock().back()).toBe(true);
-    expect(dock().menu).toBe('sections');
-    // L'écran « Jouer » : sa section cachée, ouverte par son bouton ; « Retour » remonte aux sections.
-    dock().openEntry('sortie');
-    expect(dock().section).toBe('jouer');
-    expect(dock().menu).toBe('contenu');
+    expect(dock().levels).toEqual([{ kind: 'zone', zone: 'toit', step: 'couleur' }]);
+    // Une pièce du moteur ou un poste de carrosserie non plus.
+    dock().openEntry('moteur');
+    dock().setLevels([{ kind: 'element', element: 'culasses', libelle: 'Culasses' }]);
+    expect(dock().levels).toHaveLength(1);
     expect(dock().back()).toBe(true);
-    expect(dock().menu).toBe('sections');
-    dock().setSection('garage');
-    dock().setEntry('ambiance');
-    // Hors de la peinture, rien ne s'empile.
-    dock().push({ kind: 'zone', zone: 'toit', step: 'couleur' });
-    expect(dock().levels).toEqual([]);
-    // Une entrée « bientôt » ne s'ouvre pas (s'il en reste une au menu ; Carrosserie ne l'est plus).
-    const bientot = DOCK_MENU.flatMap((section) => section.entries.filter((entry) => !entry.available).map((entry) => [section.id, entry.id] as const))[0];
-    if (bientot) {
-      dock().setSection(bientot[0]);
-      dock().setEntry(bientot[1]);
-      expect(entryOf(bientot[0], dock().entries)).not.toBe(bientot[1]);
-    }
-    // Ouverture de l'extérieur, sur une zone : le dock se rouvre s'il était fermé.
-    dock().setClosed(true);
-    dock().openEntry('peinture', 'jantes');
-    expect(dock().closed).toBe(false);
-    expect(dock().section).toBe('custom');
-    expect(dock().menu).toBe('contenu');
-    expect(dock().levels).toEqual([{ kind: 'zone', zone: 'jantes', step: 'couleur' }]);
-    // Fermer ramène le menu à son accueil : rouvert, il montre les sections, la section reste retenue.
-    dock().setClosed(true);
-    expect(dock().menu).toBe('sections');
-    expect(dock().levels).toEqual([]);
-    dock().setClosed(false);
-    expect(dock().menu).toBe('sections');
-    expect(dock().section).toBe('custom');
-    // On y retourne en un appui, et la suite repart de là.
-    dock().openEntry('peinture', 'jantes');
-    dock().back();
-    dock().back();
-    expect(dock().menu).toBe('entrees');
+    expect(dock().menu).toBe('accueil');
+    // Hors de la peinture, pas de zone.
     dock().openEntry('ambiance');
-    expect(dock().section).toBe('garage');
-    expect(dock().menu).toBe('contenu');
+    dock().push({ kind: 'zone', zone: 'toit', step: 'couleur' });
+    expect(dock().levels).toEqual([]);
+    // Ouverture de l'extérieur : le dock se rouvre s'il était fermé ; fermé, il repart de sa grille.
+    dock().setClosed(true);
+    expect(dock().menu).toBe('accueil');
+    dock().openEntry('peinture', 'jantes');
+    expect(dock()).toMatchObject({ closed: false, entry: 'peinture', menu: 'contenu', levels: [{ kind: 'zone', zone: 'jantes', step: 'couleur' }] });
+    dock().setClosed(true);
+    dock().setClosed(false);
+    expect(dock()).toMatchObject({ menu: 'accueil', entry: 'peinture', levels: [] });
   });
 });
 
@@ -137,32 +83,18 @@ describe('sauvegarde du dock', () => {
     globalThis.indexedDB = new IDBFactory();
   });
 
-  it('retrouve le dock agrandi au lancement suivant, sans sa mesure à l’écran', async () => {
+  it('retrouve le dock fermé au lancement suivant, sans sa mesure à l’écran', async () => {
     const first = await launch();
-    expect(first.getState().expanded).toBe(false);
-    first.getState().toggle();
+    expect(first.getState().closed).toBe(false);
     first.getState().setTop(320);
+    first.getState().setClosed(true);
     await vi.waitFor(async () => {
       const raw = await get<string>(DOCK_KEY, db());
-      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ expanded: true, closed: false });
+      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ closed: true });
     });
-
     const second = await launch();
-    expect(second.getState().expanded).toBe(true);
+    expect(second.getState().closed).toBe(true);
     expect(second.getState().top).toBeNull();
-
-    second.getState().setExpanded(false);
-    await vi.waitFor(async () => {
-      const raw = await get<string>(DOCK_KEY, db());
-      expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ expanded: false, closed: false });
-    });
-
-    // Fermé : retenu d'une ouverture à l'autre, avec la taille d'avant la fermeture.
-    second.getState().setExpanded(true);
-    second.getState().setClosed(true);
-    const third = await launch();
-    expect(third.getState().closed).toBe(true);
-    expect(third.getState().expanded).toBe(true);
   });
 
   it('lancé en paysage, le menu s’ouvre fermé sans toucher à la sauvegarde ; en portrait, rien ne change', async () => {
@@ -174,10 +106,9 @@ describe('sauvegarde du dock', () => {
       const paysage = await launch();
       expect(paysage.getState().closed).toBe(true);
       paysage.getState().setClosed(false);
-      paysage.getState().toggle();
       await vi.waitFor(async () => {
         const raw = await get<string>(DOCK_KEY, db());
-        expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ expanded: true, closed: false });
+        expect(raw ? (JSON.parse(raw) as { state: unknown }).state : null).toEqual({ closed: false });
       });
       // La séance se ferme menu fermé : la sauvegarde ne retient pas cette fermeture, un lancement en portrait rouvre le menu.
       paysage.getState().setClosed(true);
@@ -189,23 +120,13 @@ describe('sauvegarde du dock', () => {
     }
   });
 
-  it('l’ancienne sauvegarde (version 1) rouvre le dock ouvert, à sa taille', async () => {
-    await set(DOCK_KEY, JSON.stringify({ state: { expanded: true }, version: 1 }), db());
-    const useDock = await launch();
-    expect(useDock.getState().expanded).toBe(true);
-    expect(useDock.getState().closed).toBe(false);
-  });
-
-  it('une sauvegarde illisible rouvre le dock compact', async () => {
-    await set(DOCK_KEY, JSON.stringify({ state: { expanded: '<script>' }, version: 1 }), db());
-    const useDock = await launch();
-    expect(useDock.getState().expanded).toBe(false);
-  });
-
-  it('une sauvegarde d’une autre version passe par la lecture tolérante', async () => {
-    await set(DOCK_KEY, JSON.stringify({ state: { expanded: true, extra: 1 }, version: 0 }), db());
-    const useDock = await launch();
-    expect(useDock.getState().expanded).toBe(true);
+  it.each([
+    [{ expanded: true }, 1],
+    [{ expanded: '<script>' }, 1],
+    [{ expanded: true, extra: 1 }, 0],
+  ])('une sauvegarde d’avant (%j, version %i) rouvre le dock ouvert', async (state, version) => {
+    await set(DOCK_KEY, JSON.stringify({ state, version }), db());
+    expect((await launch()).getState().closed).toBe(false);
   });
 });
 

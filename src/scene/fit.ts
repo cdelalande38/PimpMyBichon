@@ -554,7 +554,7 @@ export function lookTarget(eye: Vec3, look: { yaw: number; pitch: number }): [nu
 }
 
 // ---------------------------------------------------------------------------------------------
-// Cadrage d'une zone de livrée (Custom › Stickers) : la caméra montre la zone choisie en grand dans
+// Cadrage d'une zone de livrée (Stickers) : la caméra montre la zone choisie en grand dans
 // la partie de l'écran que le panneau laisse libre, puis revient à la vue d'avant. Même orbite que
 // l'atelier (cible, azimut, élévation, distance), même décalage de vue que le dock agrandi (dockShift,
 // zoneShift) ; le cadrage vient des données (src/data/framings.ts, ZONE_FRAMINGS).

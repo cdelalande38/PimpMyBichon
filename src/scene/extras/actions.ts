@@ -10,7 +10,7 @@ export function runPieceAction(action: PieceAction): void {
   else useDock.getState().openEntry(action.entry);
 }
 
-/** Appui sur le véhicule : Custom · Peinture, sur la zone touchée. */
+/** Appui sur le véhicule : Peinture, sur la zone touchée. */
 export function openPaint(zone: string | undefined): void {
   useDock.getState().openEntry('peinture', zone);
 }

@@ -57,13 +57,13 @@ export interface ViewState {
   /** Place choisie de chaque véhicule (identifiant du véhicule → place), gardée d'une visite à l'autre. */
   places: Record<string, PlaceId>;
   /**
-   * Ancre que le regard vise en s'asseyant (Custom › Intérieur : le pommeau) ; `null` : le regard par
+   * Ancre que le regard vise en s'asseyant (Intérieur : le pommeau) ; `null` : le regard par
    * défaut de la place. Effacée par un choix de place à la main.
    */
   focus: string | null;
   /**
    * S'asseoir à `place` dans le véhicule `vehicle` (on entre si l'on était dehors). `remember` : la
-   * garder pour ce véhicule (choix à la main) ; faux pour une place choisie par l'app (Custom › Intérieur),
+   * garder pour ce véhicule (choix à la main) ; faux pour une place choisie par l'app (Intérieur),
    * qui peut viser une ancre (`focus`).
    */
   sit: (vehicle: string, place: PlaceId, remember?: boolean, focus?: string | null) => void;

@@ -58,7 +58,7 @@ test.describe('places de la vue intérieure', () => {
 
     for (const entry of CATALOG) {
       await chooseVehicle(page, entry.id);
-      // Retour aux sections : le dock à sa hauteur de repos, mesurée avant d'entrer.
+      // Retour à la grille : le dock à sa hauteur de repos, mesurée avant d'entrer.
       await backToSections(page);
       await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
       const dockBefore = await dock(page).boundingBox();
@@ -77,7 +77,7 @@ test.describe('places de la vue intérieure', () => {
         const box = (await button.boundingBox())!;
         expect(box.height, 'hauteur au doigt').toBeGreaterThanOrEqual(48);
         expect(box.width, 'largeur au doigt').toBeGreaterThanOrEqual(48);
-        expect(box.y, 'tiers bas de l’écran').toBeGreaterThanOrEqual(height * (2 / 3) - 1);
+        expect(box.y, 'moitié basse de l’écran').toBeGreaterThanOrEqual(height / 2);
         expect(overlap(box, dockBox!), 'ne recouvre pas le dock').toBe(false);
         expect(overlap(box, quickBox!), 'ne recouvre pas les raccourcis').toBe(false);
       }
@@ -146,7 +146,7 @@ test.describe('places de la vue intérieure', () => {
     await expect(stage(page)).toHaveAttribute('data-vue', 'atelier');
   });
 
-  test('Custom › Intérieur : chaque volet assoit à la place qui le montre, sans empêcher d’en changer', async ({ page }) => {
+  test('Intérieur : chaque volet assoit à la place qui le montre, sans empêcher d’en changer', async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
     await waitForScene(page);

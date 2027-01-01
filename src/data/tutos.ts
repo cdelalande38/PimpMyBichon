@@ -9,7 +9,7 @@ import type { EntryId } from './dockMenu.ts';
 
 /**
  * Écran de l'app, tel que le tutoriel le reconnaît :
- * - `accueil` : le garage à l'ouverture (dock sur « Véhicule » sans en être sorti, ou dock fermé) ;
+ * - `accueil` : le garage, menu à sa grille ou fermé ;
  * - `entree:<id>` : une entrée du dock (src/data/dockMenu.ts) ;
  * - `panneau:<nom>` : un panneau bas ouvert par l'adresse (src/app/router.ts) ;
  * - `photo` : le mode photo ; `vue:interieur` : la vue intérieure (src/state/view.ts) ;
@@ -53,14 +53,12 @@ export const TUTOS: readonly Tuto[] = [
     etapes: [
       { texte: 'Glisse un doigt sur l’image pour tourner autour du véhicule. Pince à deux doigts pour zoomer.' },
       {
-        texte: 'En bas, le menu : Véhicule, Custom, Mécanique et Garage. Touche une section pour l’ouvrir.',
-        cible: 'footer.dock nav[aria-label="Onglets de l’atelier"]',
+        texte: 'En bas, tout le menu d’un coup d’œil : touche une tuile, tu es dans son réglage. « Retour » te ramène toujours ici.',
+        cible: 'footer.dock .dock-tuiles',
       },
       {
-        // La poignée n'est pas aux sections (elle ne paraît que là où agrandir montre plus) : la
-        // croix seule est visée ici.
-        texte: 'La croix range le menu ; il revient d’une touche sur « Personnaliser ». Dans une entrée, la flèche l’agrandit s’il a plus à montrer.',
-        cible: 'footer.dock .dock-close',
+        texte: '« Booster » rend ton véhicule plus rapide : au niveau 5, même le plus lent rattrape le plus rapide du garage.',
+        cible: 'footer.dock .dock-tuiles [data-vedette]',
       },
       { texte: 'En haut à droite : atelier, photo, radio, intérieur. Perdu ? Le bouton « ? » réexplique l’écran où tu es.', cible: 'nav.quick' },
       // Vague X (G2 de l'audit des menus) : l'accueil dit où rouler. « Jouer » est toujours au bas de l'écran.
@@ -73,7 +71,7 @@ export const TUTOS: readonly Tuto[] = [
     titre: 'Choisir ton véhicule',
     but: 'Ici, tu choisis la machine que tu vas customiser.',
     etapes: [
-      { texte: 'Chaque puce est un véhicule du catalogue. Fais défiler la rangée pour tous les voir.', cible: 'footer.dock [aria-label="Véhicule"][role="group"]' },
+      { texte: 'Chaque puce est un véhicule du catalogue. Ils sont tous là.', cible: 'footer.dock [aria-label="Véhicule"][role="group"]' },
       { texte: 'Touche un véhicule : il entre au garage.' },
       { texte: 'Chacun garde ses réglages. Tu peux passer de l’un à l’autre sans rien perdre.' },
       { texte: '« Maquette » : un modèle provisoire, en attendant le vrai.' },
@@ -85,7 +83,7 @@ export const TUTOS: readonly Tuto[] = [
     titre: 'La peinture',
     but: 'Ici, tu donnes à chaque partie du véhicule sa couleur et sa finition.',
     etapes: [
-      { texte: 'Choisis d’abord une zone : la carrosserie, le toit, les jantes…', cible: 'footer.dock [aria-label="Zones"]' },
+      { texte: 'En haut, la zone à peindre : la carrosserie, le toit, les jantes… Tu peux en changer à tout moment.', cible: 'footer.dock [aria-label="Zones"]' },
       { texte: 'Touche une couleur pour l’appliquer, puis passe à la finition : brillant, mat, métallisé, nacré…' },
       { texte: 'Le nuancier ouvre toutes les teintes. La pipette reprend la couleur d’une autre zone.' },
       // La zone maîtresse change d'un véhicule à l'autre (carrosserie, réservoir… : champ « phrase »
@@ -106,50 +104,27 @@ export const TUTOS: readonly Tuto[] = [
     ],
   },
   {
-    id: 'ailerons',
-    ecrans: ['entree:ailerons'],
-    titre: 'Les ailerons',
-    but: 'Ici, tu poses un aileron sur ta voiture, du becquet discret à l’aileron démesuré.',
-    etapes: [
-      { texte: 'Fais défiler les ailerons et touche celui qui te plaît : il se pose tout de suite sur la caisse.', cible: 'footer.dock [data-testid="pieces"] .chips' },
-      { texte: 'Un cadenas et un prix : touche, puis « Acheter » avec les dollars de tes courses, et c’est posé.' },
-      { texte: 'L’aileron prend la peinture de la caisse. « Couleur propre » lui donne sa teinte et sa finition à lui.' },
-      { texte: '« D’origine » l’enlève. Sur une moto, pas d’aileron : c’est toi qui fends l’air.' },
-    ],
-  },
-  {
     id: 'carrosserie',
     ecrans: ['entree:carrosserie'],
-    titre: 'Le kit carrosserie',
-    but: 'Ici, tu habilles le bas de caisse : lame avant, jupes et diffuseur.',
+    titre: 'La carrosserie',
+    but: 'Ici, tu habilles ta voiture : aileron, lame avant, jupes, diffuseur.',
     etapes: [
-      { texte: 'Choisis d’abord un élément : la lame avant, les jupes ou le diffuseur. La caméra va le voir de près.', cible: 'footer.dock [data-testid="pieces-groupe"] .pieces-postes' },
+      { texte: 'En haut, l’élément à changer. La caméra va le voir de près, ses choix s’affichent juste dessous.', cible: 'footer.dock [data-testid="pieces-groupe"] .pieces-postes' },
       { texte: 'Touche une pièce, elle se pose tout de suite. Un cadenas et un prix : « Acheter » avec les dollars de tes courses.', cible: 'footer.dock [data-testid="pieces"] .chips' },
       { texte: 'La pièce prend la peinture de la caisse. « Couleur propre » lui donne sa teinte et sa finition à elle.' },
-      { texte: '« D’origine » enlève la pièce, « Retour » rend la liste des éléments. Sur une moto, pas de kit : pas de bas de caisse.' },
+      { texte: '« D’origine » enlève la pièce. Sur une moto, rien à poser : c’est toi qui fends l’air.' },
     ],
   },
   {
     id: 'roues',
     ecrans: ['entree:roues'],
     titre: 'Les roues',
-    but: 'Ici, tu choisis tes jantes, tes pneus et leurs cotes, et tu les vois aussitôt sur le véhicule.',
+    but: 'Ici, tu choisis tes jantes, tes pneus, leurs tailles et la hauteur de caisse.',
     etapes: [
-      { texte: 'Trois volets : Jantes pour le dessin, Pneus pour le type et sa couleur, Cotes pour les tailles.', cible: 'footer.dock .wheels-volets' },
+      { texte: 'Quatre volets : Jantes pour le dessin, Pneus pour le type et sa couleur, Tailles, et Hauteur pour rabaisser la caisse.', cible: 'footer.dock .wheels-volets' },
       { texte: 'Touche un dessin de jante pour le monter. La couleur et la finition des jantes se règlent dans Peinture.' },
       { texte: 'Dans Pneus : route, flanc blanc, lettrage ou tout-terrain. Les pastilles colorent le liseré, le flanc ou les lettres.' },
-      { texte: 'Dans Cotes : diamètre de jante, largeur et flanc. Le pneu ne dépasse jamais du passage de roue, la caisse suit.' },
-    ],
-  },
-  {
-    id: 'suspension',
-    ecrans: ['entree:suspension'],
-    titre: 'La suspension',
-    but: 'Ici, tu règles l’assiette : la hauteur de caisse, de l’origine jusqu’au ras du sol.',
-    etapes: [
-      { texte: 'Trois réglages tout prêts : origine, rabaissée, posée au sol.', cible: 'footer.dock [aria-label="Assiette"]' },
-      { texte: 'Le curseur Hauteur règle au centimètre entre les deux. Les roues restent au sol, c’est la caisse qui descend.' },
-      { texte: 'Plus les roues sont grandes, moins il reste de place sous les ailes : le curseur s’arrête avant que ça frotte.' },
+      { texte: 'Dans Tailles : diamètre de jante, largeur et flanc. Le pneu ne dépasse jamais du passage de roue, la caisse suit.' },
     ],
   },
   {
@@ -170,9 +145,9 @@ export const TUTOS: readonly Tuto[] = [
     titre: 'Les néons',
     but: 'Ici, tu allumes les néons de ton véhicule, zone par zone : dessous, dans les roues, dans l’habitacle.',
     etapes: [
-      { texte: 'Touche une zone pour la régler : allumée ou éteinte, fixe ou en respiration lente, sa couleur, son intensité.', cible: 'footer.dock .neons-zones' },
+      { texte: 'Touche une zone, ses réglages sont dessous : allumée ou éteinte, fixe ou en respiration lente, sa couleur, son intensité.', cible: 'footer.dock .neons-zones' },
       { texte: 'L’avant d’une voiture et le cadre d’une moto sont offerts. Un cadenas et un prix : touche, puis « Acheter ».' },
-      { texte: '« Tout en » met toutes les zones allumées à la même couleur ; « Tout éteindre » les coupe d’un coup.', cible: 'footer.dock .neons-tout' },
+      { texte: '« Cette couleur partout » la donne à toutes les zones allumées ; « Tout éteindre » les coupe d’un coup.', cible: 'footer.dock .neons-tout' },
       { texte: 'La lueur se voit sur le sol du garage et sur la route, la nuit ; sous la pluie, elle file sur la chaussée.' },
     ],
   },
@@ -192,14 +167,13 @@ export const TUTOS: readonly Tuto[] = [
   {
     id: 'preparation',
     ecrans: ['entree:preparation'],
-    titre: 'La préparation moteur',
-    but: 'Ici, tu gonfles le moteur et tu vois tout de suite ce que ça donne.',
+    titre: 'Booster ton véhicule',
+    but: 'Ici, tu rends ton véhicule plus rapide, jusqu’à rattraper le plus rapide du garage.',
     etapes: [
-      { texte: 'Compare la puissance de série, les chevaux gagnés et la puissance de ton montage.', cible: 'footer.dock .engine-figures' },
-      { texte: 'Fais défiler pour voir le 0 à 100 et le kilomètre départ arrêté. Le jeu les simule avec tes pièces sur piste sèche.' },
-      { texte: 'Touche une pièce verrouillée pour comparer ses chronos avec ton réglage. Tu ne paies qu’en touchant « Acheter ».' },
-      { texte: 'Le kit nitro pousse seulement quand tu déclenches le NOS. Sur la piste d’essai, les deux véhicules le lancent à la même vitesse.' },
-      { texte: 'En bas de la fiche, touche « Démarrer », puis maintiens « Coup de gaz » pour écouter ton moteur.' },
+      { texte: 'Cinq niveaux. Le gros bouton te fait passer au suivant : vitesse, accélération et tenue de route montent ensemble.', cible: 'footer.dock .booster-monter' },
+      { texte: 'Les barres montrent ce que tu gagnes. Barre pleine : tu es à hauteur du plus rapide.', cible: 'footer.dock .perf-moteur' },
+      { texte: 'Un niveau payé vaut pour tous tes véhicules. Plus ton niveau monte, plus tes rivaux et les médailles sont relevés.', cible: 'footer.dock .booster-rail' },
+      { texte: '« Réglages » et « Nitro » ajoutent ton avantage à toi. « Essai » te donne les chronos et le son du moteur.', cible: 'footer.dock .engine-volets' },
     ],
   },
   {
@@ -212,7 +186,7 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Touche une pièce dans la liste : elle s’allume en ambre et la caméra va la voir de près.', cible: 'footer.dock .moteur-pieces' },
       { texte: 'Ouvre « Finition » pour changer la couleur. Le brut et la peinture sont offerts. Le filtre à air peut aussi s’échanger.', cible: 'footer.dock .moteur-volets' },
       { texte: 'Dans « Booster », touche un niveau pour comparer les jauges avant achat. L’adhérence dépend des pneus et de la suspension.' },
-      { texte: '« Retour » rend la liste et le total du moteur. Ferme l’entrée : le moteur retourne dans le véhicule.' },
+      { texte: 'Retouche la même pièce pour revoir le moteur entier. « Retour » le range dans le véhicule.' },
     ],
   },
   {

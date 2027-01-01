@@ -1,5 +1,5 @@
 // La pièce cliquable : les pastilles des objets du décor (enceintes → radio, bloc moteur →
-// Mécanique · Préparation), l'appui court sur le véhicule (Custom · Peinture, zone touchée), et ce
+// Booster), l'appui court sur le véhicule (Peinture, zone touchée), et ce
 // qui ne doit rien déclencher : un glissement, le mode photo, un panneau ouvert.
 // Captures : captures/piece/.
 
@@ -83,7 +83,7 @@ async function ready(page: Page): Promise<void> {
 test.describe('pièce cliquable', () => {
   test.setTimeout(240_000);
 
-  test('pastilles : enceintes → radio, bloc moteur → Mécanique · Préparation ; rien sous un panneau', async ({ page }) => {
+  test('pastilles : enceintes → radio, bloc moteur → Booster ; rien sous un panneau', async ({ page }) => {
     await ready(page);
     // Repères brefs : allumés à l'arrivée, ils s'effacent seuls et laissent voir le garage.
     const overlay = page.locator('.piece-overlay');
@@ -111,17 +111,15 @@ test.describe('pièce cliquable', () => {
     await shot(page, 'pastilles-autre-cote');
     const engine = page.getByRole('button', { name: 'Préparer le moteur', exact: true });
     await tapPin(page, engine);
-    // Un seul niveau du menu : la fiche de préparation, sections et entrées masquées.
-    await expect(dock(page).locator('.dock-crumb')).toHaveText(['Mécanique', 'Préparation']);
+    await expect(dock(page).locator('.dock-crumb-here')).toHaveText('Booster');
     await expect(dock(page).locator('.dock-tab[data-onglet="preparation"]')).toBeVisible();
     await expect(tabs(page)).toHaveCount(0);
-    await expect(dock(page).getByRole('navigation', { name: /^Entrées/ })).toHaveCount(0);
   });
 
   test('appui court sur le véhicule : la peinture, sur une zone ; un glissement ne déclenche rien', async ({ page }) => {
     await ready(page);
-    const custom = tabs(page).getByRole('button', { name: 'Custom', exact: true });
-    await expect(custom).not.toHaveAttribute('aria-current', 'true');
+    const peinture = tabs(page).getByRole('button', { name: 'Peinture', exact: true });
+    await expect(peinture).not.toHaveAttribute('aria-current', 'true');
     const { x, y } = await vehiclePoint(page);
 
     // Glissement : l'orbite tourne, rien ne s'ouvre.
@@ -130,20 +128,18 @@ test.describe('pièce cliquable', () => {
     for (let i = 1; i <= 8; i += 1) await page.mouse.move(x + i * 12, y, { steps: 2 });
     await page.mouse.up();
     await waitForStill(page);
-    await expect(custom).not.toHaveAttribute('aria-current', 'true');
+    await expect(peinture).not.toHaveAttribute('aria-current', 'true');
     await expect(page).not.toHaveURL(/#\/[a-z]/);
 
     // Le glissement a tourné la vue : on revient au cadrage de départ avant de viser le véhicule.
     await reloadSaved(page);
     await ready(page);
     await page.touchscreen.tap(x, y);
-    // Custom · Peinture, sur la zone touchée : le fil le dit, sections et entrées sont masquées.
-    await expect(dock(page).locator('.dock-crumb').nth(0)).toHaveText('Custom');
-    await expect(dock(page).locator('.dock-crumb').nth(1)).toHaveText('Peinture');
+    // Peinture, sur la zone touchée : la grille est masquée.
+    await expect(dock(page).locator('.dock-crumb-here')).toHaveText('Peinture');
     await expect(dock(page).locator('.dock-tab[data-onglet="peinture"]')).toBeVisible();
     await expect(tabs(page)).toHaveCount(0);
-    await expect(dock(page).getByRole('navigation', { name: /^Entrées/ })).toHaveCount(0);
-    // Dans une zone : les étapes « Couleur » et « Finition » sont là.
+    // Les étapes « Couleur » et « Finition » sont là.
     await expect(dock(page).locator('.paint').getByRole('navigation', { name: 'Peinture' })).toBeVisible();
     await shot(page, 'apres-vehicule');
   });
@@ -164,9 +160,9 @@ test.describe('pièce cliquable', () => {
     // Panneau « Atelier » ouvert : un appui sur ce qui reste de la scène ne fait rien.
     await page.getByRole('navigation', { name: 'Raccourcis' }).getByRole('button', { name: 'Atelier', exact: true }).click();
     await expect(pins(page)).toHaveCount(0);
-    const custom = tabs(page).getByRole('button', { name: 'Custom', exact: true });
+    const peinture = tabs(page).getByRole('button', { name: 'Peinture', exact: true });
     await page.touchscreen.tap(x, 120);
     await page.waitForTimeout(400);
-    await expect(custom).not.toHaveAttribute('aria-current', 'true');
+    await expect(peinture).not.toHaveAttribute('aria-current', 'true');
   });
 });

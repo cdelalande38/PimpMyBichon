@@ -253,7 +253,7 @@ function resolvePlace(group: Object3D | null, rootName: string, view: InteriorVi
     eye = placeEye(view.seat, seats, roof) ?? eye;
   }
   if (!eye) return null;
-  // Regard visé (Custom › Intérieur : le pommeau) : droit sur l'ancre, si le modèle l'a.
+  // Regard visé (Intérieur : le pommeau) : droit sur l'ancre, si le modèle l'a.
   const aim = focus && body ? root?.getObjectByName(focus) : undefined;
   if (aim && body) {
     const at = aim.getWorldPosition(new Vector3()).applyMatrix4(body.matrixWorld.clone().invert());
@@ -295,7 +295,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
   // départ commencerait à se charger pour rien avant celui qu'on avait laissé à l'écran.
   const buildsRead = useBuilds((state) => state.hydrated);
   const present = modelPresent(vehicle);
-  // Mécanique · Moteur : le moteur sorti sur son support remplace le véhicule (coupe franche), et la
+  // Moteur : le moteur sorti sur son support remplace le véhicule (coupe franche), et la
   // caméra cadre la boîte de l'établi (catalogue des moteurs) au lieu de celle du véhicule.
   const etabli = useEtabliOuvert(vehicle);
   const framePolar = etabli ? ETABLI_POLAR : undefined;
@@ -406,7 +406,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
   const viewMode = useView((state) => state.mode);
   const setViewMode = useView((state) => state.setMode);
   // Habitacle allumé selon le build : ciel étoilé (couleur, densité, allumé ou éteint), lumière.
-  // LED d'habitacle (Custom › Néons) : la lumière d'habitacle prend leur couleur (src/data/habitacle.ts, cabinFor).
+  // LED d'habitacle (Néons) : la lumière d'habitacle prend leur couleur (src/data/habitacle.ts, cabinFor).
   const led = ledSlot(vehicle);
   const skyKey = useBuilds((state) => {
     const build = state.builds[vehicle.id];
@@ -473,7 +473,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
   // Contrôles d'orbite et vue d'atelier choisie au doigt (plus bas) : le cadrage d'une zone de stickers les lit.
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const orbit = useRef({ position: new Vector3(), target: new Vector3(), applied: new Vector3(), input: null as VehicleFrameInput | null, identity: '' });
-  // Custom › Stickers : la zone choisie, en grand au-dessus du panneau ; la rotation lente s'arrête (src/scene/useZoneFraming.ts).
+  // Stickers : la zone choisie, en grand au-dessus du panneau ; la rotation lente s'arrête (src/scene/useZoneFraming.ts).
   const zoneView = useZoneFraming({
     vehicle,
     turn,
@@ -760,7 +760,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
       invalidate();
     }
   }, [wantInside, interiorView, placeId, focus, turn, width, height, instant, getThree, target, invalidate, vehicle.id, body, seatEye]);
-  // Siège changé dans Custom › Intérieur, ou modèle arrivé après l'entrée : l'œil se repose sur le
+  // Siège changé dans Intérieur, ou modèle arrivé après l'entrée : l'œil se repose sur le
   // siège posé (vérifié à chaque image dessinée dedans, qui suit chaque pose de pièce).
   useFrame(() => {
     const rig = interior.current;
@@ -932,7 +932,7 @@ function Stage({ level, profile, mayRotate, photo, autoLevel, floatTargets, redu
           </SceneBoundary>
         )}
         {/* Ciel étoilé et lumière d'habitacle : montés avec le véhicule qui les déclare, allumés en vue
-            intérieure seulement ; couleur, densité et allumage du ciel suivent le build (Custom · Intérieur). */}
+            intérieure seulement ; couleur, densité et allumage du ciel suivent le build (Intérieur). */}
         {cabin && (
           <group position-y={body.y} rotation-z={body.pitch}>
             <CabinLights key={vehicle.id} cabin={cabin} on={!outside} />
@@ -1057,7 +1057,7 @@ export default function GarageCanvas({ paused, photo }: GarageCanvasProps) {
   // Haut du dock compact : la partie libre où le véhicule se cadre. Mesuré à l'écran (le dock vit
   // hors de la scène), gardé quand le dock est agrandi ou fermé.
   const [compactTop, setCompactTop] = useState<number | null>(null);
-  const dockExpanded = useDock((state) => state.expanded);
+  const dockMenu = useDock((state) => state.menu);
   const dockClosed = useDock((state) => state.closed);
   // Paysage : zone libre entre les boutons ronds (gauche) et le menu en colonne (droite), mesurée à
   // l'écran menu ouvert et gardée quand il se ferme (le cadrage ne change pas, seule la vue glisse).
@@ -1091,7 +1091,7 @@ export default function GarageCanvas({ paused, photo }: GarageCanvasProps) {
       for (const timer of later) window.clearTimeout(timer);
       window.removeEventListener('resize', measure);
     };
-  }, [dockExpanded, dockClosed, vehicle.id, paysage, textSize]);
+  }, [dockMenu, dockClosed, vehicle.id, paysage, textSize]);
   useEffect(() => {
     const put = (element: HTMLDivElement, key: 'coupe' | 'trame' | 'tramePret' | 'programmes', value: string | null) => {
       if (value === null) delete element.dataset[key];

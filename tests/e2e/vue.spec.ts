@@ -27,7 +27,6 @@ const dock = (page: Page) => page.locator('footer.dock');
 const stage = (page: Page) => page.locator('.stage');
 const interiorButton = (page: Page) => quick(page).getByRole('button', { name: 'Intérieur', exact: true });
 const leaveButton = (page: Page) => quick(page).getByRole('button', { name: 'Revenir à l’atelier', exact: true });
-const handle = (page: Page) => dock(page).getByRole('button', { name: /^(Agrandir|Réduire) le menu$/ });
 
 async function chooseVehicle(page: Page, id: string): Promise<void> {
   if ((await stage(page).getAttribute('data-vehicle')) === id) return;
@@ -36,7 +35,7 @@ async function chooseVehicle(page: Page, id: string): Promise<void> {
   await chip.tap();
   await expect(stage(page)).toHaveAttribute('data-vehicle', id);
   await waitForBench(page);
-  // Le catalogue s'ouvre d'office en grand : le cadrage de départ se mesure dock replié aux sections.
+  // Le catalogue s'ouvre d'office en grand : le cadrage de départ se mesure menu revenu à sa grille.
   await backToSections(page);
 }
 
@@ -75,12 +74,10 @@ async function expectFramed(page: Page, id: string): Promise<void> {
     .toBe('ok');
 }
 
-/** Dock agrandi : le véhicule glisse dans la partie libre au-dessus de lui ; fermé : il ne sort pas de l'écran. */
+/** Une entrée ouverte : le véhicule glisse dans la partie libre au-dessus de lui ; fermé : il ne sort pas de l'écran. */
 async function expectFramedWithDock(page: Page, id: string): Promise<void> {
   const { height } = page.viewportSize() ?? { width: 390, height: 844 };
-  // La poignée ne paraît que là où agrandir montre plus (jamais aux sections) : la peinture en a.
   await openEntry(page, 'Peinture');
-  await handle(page).tap();
   await expect(dock(page)).toHaveAttribute('data-taille', 'agrandi');
   const dockTop = (await dock(page).boundingBox())?.y ?? height;
   await expect
@@ -89,7 +86,7 @@ async function expectFramedWithDock(page: Page, id: string): Promise<void> {
       return frame !== null && frame.top >= height * 0.1 - 4 && frame.bottom <= dockTop + 4 ? 'ok' : `${id} : ${JSON.stringify(frame)} (dock ${Math.round(dockTop)})`;
     }, { message: `cadrage de ${id}, dock agrandi` })
     .toBe('ok');
-  await handle(page).tap();
+  await backToSections(page);
   await expect(dock(page)).toHaveAttribute('data-taille', 'compact');
 }
 

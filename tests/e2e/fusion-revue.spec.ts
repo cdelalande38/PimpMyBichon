@@ -55,8 +55,8 @@ for (const f of FORMATS) {
       await expect(dock(page).locator('.dock-vehicle')).toHaveText('Le concept');
       await waitForBench(page);
       await openEntry(page, 'Peinture');
-      await dock(page).locator('.paint-zone-pair .paint-zone').first().click();
-      await expect(dock(page).locator('.dock-crumb-here')).toHaveText('Couleur');
+      await dock(page).locator('.paint-zone').nth(1).click();
+      await expect(dock(page).locator('.dock-crumb-here')).toHaveText('Peinture');
       await photo(page, f.nom, '3-peinture-couleur');
       await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toBeInViewport({ ratio: 1 });
       await quick(page).getByRole('button', { name: 'Atelier', exact: true }).tap();

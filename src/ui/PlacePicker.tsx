@@ -17,7 +17,6 @@ const GAP = 8;
 /** Distance du bas de l'écran au haut du dock (0 sans dock), suivie quand le dock change de taille. */
 function useDockClearance(active: boolean): number {
   const [clearance, setClearance] = useState(0);
-  const expanded = useDock((state) => state.expanded);
   const closed = useDock((state) => state.closed);
   const menu = useDock((state) => state.menu);
   useLayoutEffect(() => {
@@ -35,7 +34,7 @@ function useDockClearance(active: boolean): number {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [active, expanded, closed, menu]);
+  }, [active, closed, menu]);
   return clearance;
 }
 

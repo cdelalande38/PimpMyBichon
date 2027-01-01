@@ -1,4 +1,4 @@
-// Néons du véhicule en sortie (Custom › Néons ; tubes, nappes et réglages : src/scene/vehicle/neons.ts).
+// Néons du véhicule en sortie (Néons ; tubes, nappes et réglages : src/scene/vehicle/neons.ts).
 // Les tubes et l'habitacle vivent dans la caisse, comme au garage. La lueur au sol est posée hors du
 // véhicule, à la scène, et recopie à chaque image la pose du véhicule sur le rail (cap, pente, sans le
 // roulis : elle reste à plat sur la chaussée, comme l'ombre de contact) : la sonde de réflexion, qui masque

@@ -1,14 +1,9 @@
-// Mécanique · Moteur : l'établi (§ 5.11, première partie). Ouvrir l'entrée sort le moteur du véhicule
-// sur son support (la scène, src/scene/moteur/Etabli.tsx) ; le panneau, tiré des données
-// (src/data/moteurs.ts, src/data/optimisation.ts), va en deux étapes qui se remplacent (retour du 18
-// novembre 2026 : « séparer la sélection des éléments des actions à mener dessus ») :
-// 1. « Pièce » : la vue éclatée au curseur, la liste des pièces (chacune rappelle son traitement et son
-//    niveau d'optimisation), le gain total du moteur et « D'origine » (traitements et échanges, jamais les niveaux payés) ; toucher une pièce l'allume et
-//    passe à l'étape suivante ;
-// 2. ses actions, en volets : Booster (puissance ou allègement), Finition (traitement, couleur),
-//    Échange (le filtre à air) ; la caméra cadre la pièce. « Retour » rend la liste,
-//    la pièce encore allumée. L'étape est un niveau du dock (src/state/dock.ts, `element`) : le fil dit
-//    « Mécanique · Moteur · Culasses ».
+// Entrée « Moteur » : l'établi (§ 5.11, première partie). L'ouvrir sort le moteur du véhicule sur son support (la scène,
+// src/scene/moteur/Etabli.tsx) ; le panneau est tiré des données (src/data/moteurs.ts, src/data/optimisation.ts). En haut,
+// toujours là, les pièces. Aucune choisie : la vue éclatée au curseur, le gain total du moteur et « D'origine »
+// (traitements et échanges, jamais les niveaux payés). Une pièce choisie s'allume, la caméra la cadre, et ses volets
+// s'affichent dessous : Booster (puissance ou allègement), Finition (traitement, couleur), Échange (le filtre à air). La
+// pièce est un niveau du dock (src/state/dock.ts, `element`) ; la retoucher rend le moteur entier.
 // L'origine (brut de fonderie, niveau d'origine, boîtier) et la peinture haute température sont libres ;
 // ce qui n'est pas acquis porte un cadenas et son prix, un appui ouvre le bloc d'achat partagé
 // (src/ui/jeu/Achat.tsx), et il s'applique une fois payé. Ajouter une famille, une pièce, un niveau ou
@@ -83,6 +78,9 @@ function Prix({ prix }: { prix: number }) {
   );
 }
 
+/** Écran bas (téléphone couché) : les actions de la pièce choisie remontent à l'écran, sans défiler à la main. */
+const montrerActions = (actions: HTMLElement | null) => (actions?.nextElementSibling ?? actions)?.scrollIntoView({ block: 'nearest' });
+
 export function MoteurPanel() {
   const vehicle = resolveVehicle(useBuilds((state) => state.current));
   const build = useBuilds((state) => state.builds[vehicle.id]);
@@ -121,10 +119,6 @@ export function MoteurPanel() {
   // Étape des actions : la pièce du niveau `element` du dock ; une pièce que ce moteur n'a pas rend la liste.
   const ouverte: MoteurPiece | undefined = top?.kind === 'element' ? famille?.pieces.find((item) => item.id === top.element) : undefined;
   const ouverteId = ouverte?.id ?? null;
-  const perdue = top?.kind === 'element' && !ouverte;
-  useEffect(() => {
-    if (perdue) useDock.getState().back();
-  }, [perdue]);
   // La scène cadre la pièce dont on voit les actions, et la garde allumée au retour à la liste.
   useEffect(() => {
     useEtabli.getState().setCadree(ouverteId);
@@ -149,16 +143,36 @@ export function MoteurPanel() {
   const ouvrir = (piece: MoteurPiece) => {
     setAchat(null);
     setMessage(null);
-    setVolet('optimisation');
+    // D'une pièce à l'autre, le volet reste (tout peindre d'affilée) ; depuis la liste, les améliorations d'abord.
+    if (!ouverteId) setVolet('optimisation');
     setPiece(piece.id);
-    useDock.getState().push({ kind: 'element', element: piece.id, libelle: piece.label });
+    // La même pièce retouchée : on revient au moteur entier.
+    useDock.getState().setLevels(piece.id === ouverteId ? [] : [{ kind: 'element', element: piece.id, libelle: piece.label }]);
   };
   const percent = Math.round(eclate * 100);
 
+  const rangee = (
+    <div ref={pieceRow} className="chips moteur-pieces" role="group" aria-label="Pièces du moteur">
+      {famille.pieces.map((item) => {
+        const look = resolveTraitement(item, build);
+        const niveau = resolveNiveau(item, build);
+        return (
+          <button key={item.id} type="button" className="chip moteur-piece" aria-label={[item.label, look.traitement.label, niveau?.label].filter(Boolean).join(', ')} aria-pressed={item.id === ouverteId} data-piece={item.id} data-niveau={niveau?.id} onClick={() => ouvrir(item)}>
+            <Pastille traitement={look.traitement} couleur={look.couleur} />
+            <b>{item.label}</b>
+            {niveau && <small className="moteur-piece-niveau">{effetNiveau(niveau)}</small>}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   if (!ouverte) {
-    // Étape « Pièce » : la vue éclatée, la liste, le total du moteur ; rien d'autre.
+    // Aucune pièce choisie : la liste, la vue éclatée, le total du moteur.
     return (
       <div ref={root} className="moteur" data-testid="moteur" data-etape="piece" data-famille={famille.id} data-piece={allumee ?? undefined}>
+        {rangee}
+        <p className="moteur-note">Touche une pièce pour la booster ou changer son look.</p>
         <label className="moteur-eclate">
           <span>Vue éclatée</span>
           <input
@@ -173,24 +187,6 @@ export function MoteurPanel() {
           />
           <output>{percent === 0 ? 'Assemblé' : `${percent} %`}</output>
         </label>
-
-        <div ref={pieceRow} className="chips moteur-pieces" role="group" aria-label="Pièces du moteur">
-          {famille.pieces.map((item) => {
-            const look = resolveTraitement(item, build);
-            const niveau = resolveNiveau(item, build);
-            const max = niveauxDe(item).at(-1);
-            return (
-              <button key={item.id} type="button" className="chip moteur-piece" aria-pressed={item.id === allumee} data-piece={item.id} data-niveau={niveau?.id} onClick={() => ouvrir(item)}>
-                <b>{item.label}</b>
-                <small className="moteur-piece-etat">
-                  <Pastille traitement={look.traitement} couleur={look.couleur} />
-                  {look.traitement.label}
-                </small>
-                {max && <small className="moteur-piece-niveau">{niveau ? `${niveau.label} · ${effetNiveau(niveau)}` : `Booster · ${effetNiveau(max)}`}</small>}
-              </button>
-            );
-          })}
-        </div>
 
         <Jauges vehicle={vehicle} build={build} />
         <div className="moteur-head">
@@ -300,8 +296,9 @@ export function MoteurPanel() {
       data-option={posee?.id}
       data-niveau={niveaux.length > 0 ? (niveau?.id ?? 'origine') : undefined}
     >
+      {rangee}
       {volets.length > 1 ? (
-        <div className="moteur-volets" role="group" aria-label={`${piece.label} : que faire ?`}>
+        <div ref={montrerActions} className="moteur-volets" role="group" aria-label={`${piece.label} : que faire ?`}>
           {volets.map((item) => (
             <button
               key={item.id}

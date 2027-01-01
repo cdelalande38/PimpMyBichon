@@ -83,14 +83,18 @@ test.describe('écran de chargement', () => {
 });
 
 test.describe('tutoriels', () => {
-  test('préparation sur petit écran : toutes les étapes restent accessibles au pouce', async ({ page }) => {
+  test('Booster sur petit écran : toutes les étapes restent accessibles au pouce', async ({ page }) => {
     test.setTimeout(150_000);
     await page.setViewportSize({ width: 400, height: 689 });
     await page.goto('./?tuto=1');
     await chargementParti(page);
     await page.getByRole('dialog').getByRole('button', { name: 'Passer' }).tap();
-    await openEntry(page, 'Préparation');
-    const tuto = page.getByRole('dialog', { name: 'La préparation moteur' });
+    // Le concept, au départ, est la référence : rien à booster, pas de tutoriel. La Cox, elle, en a besoin.
+    await openEntry(page, 'Véhicule');
+    await page.getByRole('dialog').getByRole('button', { name: 'Passer' }).tap();
+    await page.locator('footer.dock [data-vehicle="cox"]').tap();
+    await openEntry(page, 'Booster');
+    const tuto = page.getByRole('dialog', { name: 'Booster ton véhicule' });
     const etapes = TUTOS.find((t) => t.id === 'preparation')!.etapes;
     for (const [i, etape] of etapes.entries()) {
       await expect(tuto.getByText(etape.texte)).toBeVisible();

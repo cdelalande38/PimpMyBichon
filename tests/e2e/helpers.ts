@@ -36,55 +36,62 @@ export async function openAtelier(page: Page, rubrique: 'Réglages' | 'Sous le c
   await expect(page.getByRole('dialog', { name: rubrique })).toBeVisible();
 }
 
+/** La grille de tuiles du menu du garage (src/ui/BenchControls.tsx). */
+export function tuilesDuMenu(page: Page) {
+  return page.locator('footer.dock').getByRole('navigation', { name: 'Onglets de l’atelier' });
+}
+
 /**
- * Dock : remonte aux sections par « Retour » (un seul niveau du menu à l'écran). Jusqu'à dix niveaux :
- * le menu de la sortie en empile quatre sous son contenu (lieu, circuit, départ, réglages).
+ * Dock : revient à la grille par « Retour ». Une entrée se quitte d'un appui (deux depuis le nuancier) ; seul
+ * l'écran « Jouer » empile ses étapes (lieu, circuit, départ, réglages).
  */
 export async function backToSections(page: Page): Promise<void> {
   const dock = page.locator('footer.dock');
-  const sections = dock.getByRole('navigation', { name: 'Onglets de l’atelier' });
+  const tuiles = tuilesDuMenu(page);
   const back = dock.getByRole('button', { name: 'Retour', exact: true });
   // En paysage le menu s'ouvre fermé (décision du 22 novembre 2026) : « Personnaliser » le rouvre.
   const ouvrir = dock.getByRole('button', { name: 'Personnaliser', exact: true });
   if (await ouvrir.isVisible()) await ouvrir.tap();
-  for (let i = 0; i < 10 && !(await sections.isVisible()); i += 1) {
+  for (let i = 0; i < 10 && !(await tuiles.isVisible()); i += 1) {
     if (!(await back.isVisible())) break;
     await back.tap();
   }
-  await expect(sections).toBeVisible();
+  await expect(tuiles).toBeVisible();
 }
 
 /**
- * Libellé de l'écran « Jouer » (src/data/dockMenu.ts, entrée `sortie` de la section cachée `jouer`) : à passer
- * à `openEntry`, jamais écrit en dur dans un parcours. Depuis la vague X (21 novembre 2026), il n'est plus dans
- * le menu du bas : le bouton « Jouer » de l'en-tête du dock l'ouvre, à toute profondeur du menu.
+ * Libellé de l'écran « Jouer » (src/data/dockMenu.ts, entrée cachée `sortie`) : à passer à `openEntry`, jamais
+ * écrit en dur dans un parcours. Le bouton « Jouer » de l'en-tête du dock l'ouvre, à toute profondeur du menu.
  */
 export const ENTREE_SORTIE = 'Jouer';
 
-/**
- * Ouvre une entrée du dock par son libellé (« Peinture », « Préparation », « Ambiance »,
- * « Véhicule ») : on remonte aux sections, on touche la section qui la porte
- * (src/data/dockMenu.ts), puis l'entrée si la section en montre plusieurs. On arrive en haut de
- * l'entrée, seule à l'écran sous la ligne de repère. « Jouer » (ENTREE_SORTIE) : son bouton, aux sections.
- */
+/** Ouvre une entrée du menu par son libellé (« Peinture », « Booster », « Véhicule ») : retour à la grille, puis sa tuile. */
 export async function openEntry(page: Page, label: string): Promise<void> {
-  const section = DOCK_MENU.find((item) => item.entries.some((entry) => entry.label === label));
-  const entry = section?.entries.find((item) => item.label === label);
-  if (!section || !entry) throw new Error(`entrée inconnue : ${label}`);
+  const entry = DOCK_MENU.find((item) => item.label === label);
+  if (!entry) throw new Error(`entrée inconnue : ${label}`);
   const dock = page.locator('footer.dock');
   await backToSections(page);
-  if (section.cachee) {
-    await dock.getByRole('button', { name: 'Jouer', exact: true }).tap();
-    await expect(dock.locator(`.dock-tab[data-onglet="${entry.id}"]`)).toBeVisible();
-    return;
-  }
-  await dock.getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button', { name: section.label, exact: true }).tap();
-  const entries = dock.getByRole('navigation', { name: `Entrées · ${section.label}` });
-  const body = dock.locator(`.dock-tab[data-onglet="${entry.id}"]`);
-  await expect(entries.or(body)).toBeVisible();
-  if (await entries.isVisible()) await entries.getByRole('button', { name: label, exact: true }).tap();
-  await expect(body).toBeVisible();
-  await expect(dock.getByRole('navigation', { name: 'Onglets de l’atelier' })).toHaveCount(0);
+  await (entry.cachee ? dock : tuilesDuMenu(page)).getByRole('button', { name: label, exact: true }).tap();
+  await expect(dock.locator(`.dock-tab[data-onglet="${entry.id}"]`)).toBeVisible();
+  await expect(tuilesDuMenu(page)).toHaveCount(0);
+}
+
+/** Ouvre « Booster » sur un de ses volets. */
+export async function openBooster(page: Page, volet: 'Niveau' | 'Réglages' | 'Nitro' | 'Essai'): Promise<void> {
+  await openEntry(page, 'Booster');
+  await page.locator('footer.dock').getByRole('navigation', { name: 'Booster' }).getByRole('button', { name: volet, exact: true }).tap();
+}
+
+/** Ouvre « Roues » sur la hauteur de caisse. */
+export async function openHauteur(page: Page): Promise<void> {
+  await openEntry(page, 'Roues');
+  await page.locator('footer.dock').getByRole('group', { name: 'Volets des roues' }).getByRole('button', { name: 'Hauteur', exact: true }).tap();
+}
+
+/** Le menu ne dépasse pas 60 % de l'écran : le véhicule reste visible au-dessus. */
+export async function menuSousLeVehicule(page: Page): Promise<void> {
+  const hauteur = page.viewportSize()?.height ?? VIEWPORT.height;
+  expect((await page.locator('footer.dock').boundingBox())?.y ?? 0, 'le véhicule reste visible au-dessus du menu').toBeGreaterThanOrEqual(hauteur * 0.4 - 1);
 }
 
 export async function sceneBand(page: Page): Promise<Buffer> {

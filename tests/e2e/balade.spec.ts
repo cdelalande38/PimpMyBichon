@@ -115,13 +115,13 @@ test.describe('la course devient une balade quand le pilote automatique prend le
 test.describe('Sortie : captures de revue', () => {
   test.skip(!CAPTURES, 'captures de revue : PMB_CAPTURES_BALADE=<dossier>');
 
-  test('le menu Garage avec « Sortie », puis l’écran d’entrée', async ({ page }) => {
+  test('le menu avec « Jouer », puis l’écran d’entrée', async ({ page }) => {
     test.setTimeout(300_000);
     await openApp(page);
     await waitForScene(page);
     await backToSections(page);
-    await dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button', { name: 'Garage', exact: true }).tap();
-    // Garage n'a plus que l'ambiance (vague X) : « Jouer » reste, lui, à une touche.
+    await dock(page).getByRole('navigation', { name: 'Onglets de l’atelier' }).getByRole('button', { name: 'Ambiance', exact: true }).tap();
+    // « Jouer » reste à une touche.
     await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toBeVisible();
     await photo(page, '01-menu-garage');
     await openEntry(page, ENTREE_SORTIE);

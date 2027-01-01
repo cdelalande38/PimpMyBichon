@@ -1,4 +1,4 @@
-// Commandes du son du moteur, en tête de Mécanique · Préparation : « Démarrer », « Coup de gaz »
+// Commandes du son du moteur, dans Booster · Essai : « Démarrer », « Coup de gaz »
 // (appui maintenu : le régime monte tant qu'on appuie) et « Couper ». Hauteur fixe : l'état change,
 // le menu ne bouge pas. L'état se lit à l'écran et dans data-moteur (coupe, demarrage, ralenti,
 // charge, coupure), pour les parcours ; data-sons dit si le moteur a des sons.

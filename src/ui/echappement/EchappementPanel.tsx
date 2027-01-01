@@ -1,4 +1,4 @@
-// Mécanique · Échappement : la ligne (origine, feutrée, sport, libre), l'écoute au garage, la finition
+// Échappement : la ligne (origine, feutrée, sport, libre), l'écoute au garage, la finition
 // des sorties. Tout vient de src/data/echappement.ts ; les choix vont dans le build (`parts.echappement`,
 // `partPaints.echappement`). L'origine et le chrome sont libres ; le reste se débloque avec des dollars,
 // sur place : une puce verrouillée montre son cadenas et son prix, un appui ouvre le bloc d'achat partagé
@@ -164,7 +164,7 @@ export function EchappementPanel() {
     <div ref={root} className="echappement" data-ligne={ligne.id} data-finition={finition.id}>
       <section className="ech-bloc" aria-labelledby={ligneId}>
         <h3 id={ligneId}>Ligne</h3>
-        <div className="chips ech-chips" role="group" aria-label="Ligne d’échappement">
+        <div className="chips ech-chips ech-lignes" role="group" aria-label="Ligne d’échappement">
           {LIGNES_ECHAPPEMENT.map((choix) => {
             const article = choix.id === LIGNE_ORIGINE.id ? undefined : articleParId(articleLigne(choix.id));
             const ferme = article !== undefined && !possede(article.id);
@@ -181,7 +181,7 @@ export function EchappementPanel() {
                 onClick={() => choisirLigne(choix)}
               >
                 <b>{choix.label}</b>
-                {ferme && article ? <Verrou article={article} /> : <small>{choix.hint}</small>}
+                {ferme && article ? <Verrou article={article} /> : <small>{ligne.id === choix.id ? 'Montée' : 'À toi'}</small>}
               </button>
             );
           })}

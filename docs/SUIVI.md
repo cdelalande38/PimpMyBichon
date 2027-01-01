@@ -2,7 +2,7 @@
 
 Document de passation, tenu à jour à chaque étape. Il dit, pour quelqu'un qui arrive à froid : ce que le commanditaire a demandé (avec ses mots), ce qui est en ligne, ce qui reste faux dans ce qui est livré, et ce qui vient. Le détail technique de chaque lot est dans le message de son commit ; les règles de travail sont dans `CLAUDE.md` ; le périmètre est dans `CAHIER_DES_CHARGES.md` (§ 5.5 pour la sortie, § 11 pour ce que la publication attend) ; les substituts et ce qui manque sont dans `TODO_ASSETS.md`.
 
-Dernière mise à jour le 1er janvier 2027.
+Dernière mise à jour le 2 janvier 2027.
 
 ## 1. Où on en est
 
@@ -30,6 +30,13 @@ Dernière mise à jour le 1er janvier 2027.
 - Le [comparatif autonome](../captures/decembre/Comparatif.html#contact-concept) contient 124 chapitres, 164 vues et six films. La touche **T** ouvre la trajectoire, **R** le revêtement, **O** ouvre les ombres et les reflets, **P** la promenade, **L** les façades, **I** lance le film avec le son de la route, **S** le film à la souris, **V** celui des contacts, **0** ouvre le garage et **9** le van. Les captures restent sur le poste, hors du site et de Git. La procédure pour enrichir le même fichier figure au § 6.
 
 ## 2. Journal des demandes
+
+### 2 janvier 2027
+
+- **Booster chaque véhicule jusqu'au niveau du concept** (ses mots, le 1er janvier vers 23 h 40 : « je veux […] qu'on puisse booster les véhicules jusqu'à ce qu'ils puissent arriver aussi vite que le concept. Ainsi chaque véhicule a sa chance »). **Pas en ligne.** Cinq niveaux, un achat pour tous les véhicules (100, 200, 350, 550, 800 $) : `src/data/boost.ts`, écran `src/ui/engine/Booster.tsx`.
+  - Simulé sur route sèche, tour de Miami, de série puis au niveau 5 (concept : 141,8 s) : Cox 216,9 → 141,6 ; buggy 203,5 → 141,7 ; van 199,9 → 140,3 ; camion 198,4 → 140,4 ; 4×4 192,9 → 140,2 ; bobber 186,3 → 141,2 ; hot-rod 161,2 → 141,2 ; sportive 141,5 → 138,1. Même ordre à Monaco, au plateau et à Spa : moins de 3 % d'écart, 4 % d'avance au plus pour la sportive.
+  - Les rivaux (peloton, duel, carrière) et les temps des médailles suivent le niveau monté, pour que la course reste une course ; la préparation, elle, reste un avantage. **Les médailles de drift restent celles du véhicule de série.**
+- **Menu du garage remis à plat** (même message : « Il faut aussi retravailler l'organisation des sous menus c'est encore trop dense. Ça demande trop de navigation dans les sous menu […] il va passer a côté de tout »). **Pas en ligne.** Une grille de douze tuiles au lieu de quatre sections et de leurs entrées ; tout à un appui, « Retour » ramène toujours à la grille. Préparation devient Booster ; Suspension passe dans Roues (« Hauteur ») ; Ailerons dans Carrosserie. Dans une entrée, les choix sont en colonnes, les zones ou les pièces restent en haut ; la poignée « Agrandir » a disparu.
 
 ### 1er janvier 2027
 

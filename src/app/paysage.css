@@ -67,86 +67,16 @@
     pointer-events: none;
   }
 
-  /* Sections et entrées : une liste verticale de rangées de 48 px, l'icône devant le mot. */
-  .app > .dock .dock-tabs-row {
+  /* Accueil du menu : trois tuiles de front dans la colonne, sur toute la hauteur. */
+  .app > .dock .dock-tuiles {
     flex: 1 1 auto;
-    align-items: stretch;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     min-height: 0;
-  }
-
-  .app > .dock .dock-sections,
-  .app > .dock .dock-entries {
-    flex: 1 1 auto;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 0.25rem;
-    min-height: 0;
-    margin: 0;
-    padding: 0.25rem 0 0.25rem;
-    overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
-  .app > .dock .dock-sections button,
-  .app > .dock .dock-entries button {
-    flex: none;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 0.75rem;
-    width: 100%;
-    min-height: 48px;
-    margin: 0;
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--line);
-    border-radius: 4px;
-    background: var(--panel);
-    color: var(--chrome);
-    font-size: 0.875rem;
-    letter-spacing: 0.04em;
-    text-align: left;
-  }
-
-  .app > .dock .dock-entries button {
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-
-  .app > .dock .dock-sections button[aria-current='true'],
-  .app > .dock .dock-entries button[aria-current='true'] {
-    border-color: var(--line);
-    border-left-color: var(--bleu);
-    background: rgba(59, 123, 255, 0.14);
-  }
-
-  .app > .dock .dock-sections .icon,
-  .app > .dock .dock-entries .icon {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-
-  .app > .dock .dock-entries .dock-soon {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.75rem;
-  }
-
-  /* Les familles d'entrées : un titre au-dessus de chaque groupe de rangées. */
-  .app > .dock .dock-entries .dock-famille {
-    align-self: stretch;
-    padding: 0.25rem 0 0;
-    border-left: 0;
-  }
-
-  .app > .dock .dock-soon small {
-    margin-left: auto;
-  }
-
-  .app > .dock .dock-entries {
-    border-top: 1px solid var(--line);
+  .app > .dock .dock-tuiles button {
+    font-size: 0.75rem;
   }
 
   /* Le contenu d'une entrée prend la hauteur qui reste et défile dedans. La dernière ligne garde de
@@ -178,6 +108,11 @@
   /* Sauf la sortie, dont « Jouer » reste collé au bas du menu, sous le pouce. */
   .app > .dock .dock-tab:not([data-onglet='sortie']) {
     padding-bottom: 1.5rem;
+  }
+
+  /* Un pied collant s'arrête à la marge intérieure : il descend d'autant, jusqu'au bord. */
+  .app > .dock .dock-tab:not([data-onglet='sortie'])::after {
+    bottom: -1.5rem;
   }
 
   /* ───────────── Boutons ronds : une colonne à gauche, sous le pouce gauche ───────────── */
@@ -268,12 +203,21 @@
 
   /* Contenus du menu pensés pour la largeur d'un téléphone en portrait : ici, la colonne est plus
      étroite et haute de tout l'écran. */
-  body:has(.app > .dock) .engine-figures {
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  .app > .dock .engine-figures > div {
+    padding: 0.375rem;
   }
 
-  body:has(.app > .dock) .engine-figures dd {
-    font-size: 1.5rem;
+  .app > .dock .engine-figures dd {
+    font-size: 1.125rem;
+  }
+
+  /* Quatre volets sur deux lignes : dans la colonne, de front, ils passeraient sous 48 px. */
+  .app > .dock .wheels-volets {
+    flex-wrap: wrap;
+  }
+
+  .app > .dock .wheels-volet {
+    flex-basis: 40%;
   }
 
   body:has(.app > .dock) .paint-picker {

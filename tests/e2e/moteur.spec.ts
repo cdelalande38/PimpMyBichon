@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve as chemin } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { capture, openApp, openEntry, reloadSaved } from './helpers.ts';
+import { capture, openApp, openEntry, reloadSaved, openBooster, menuSousLeVehicule } from './helpers.ts';
 
 // Captures de revue (fiche payante) : à la demande, PMB_CAPTURES_PREPA=<dossier>.
 const CAPTURES = process.env.PMB_CAPTURES_PREPA;
@@ -59,17 +59,16 @@ async function touchable(page: Page, selector: string): Promise<number[]> {
 }
 
 test.describe('fiche moteur', () => {
-  test('dans le dock compact, le van passe de 102 ch à 175 ch au stage 3 une fois payé, et le retrouve au rechargement', async ({ page }) => {
+  test('le van passe de 102 ch à 175 ch au stage 3 une fois payé, et le retrouve au rechargement', async ({ page }) => {
     // Trois chargements de l'app en rendu logiciel : plus que le délai par défaut.
     test.setTimeout(150_000);
     await openApp(page);
     await putVanOnScreen(page, { jeu: jeu(400) });
     await reloadSaved(page);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Réglages');
 
-    // La fiche vit dans Mécanique · Préparation, seule sous la ligne de repère du dock compact.
+    // La fiche vit dans Booster, volet Réglages.
     const dock = page.locator('footer.dock');
-    await expect(dock).toHaveAttribute('data-taille', 'compact');
     const sheet = dock.locator('.dock-tab[data-onglet="preparation"]');
     const origin = sheet.getByTestId('moteur-origine');
     const gain = sheet.getByTestId('moteur-gain');
@@ -78,19 +77,14 @@ test.describe('fiche moteur', () => {
     await expect(origin).toHaveText(/^102\s*ch$/);
     await expect(gain).toHaveText(/^\+\s*0\s*ch$/);
     await expect(sheet.getByText('4 cylindres turbo diesel')).toBeVisible();
-    // En tête de fiche, les commandes du son du moteur (tests/e2e/sons.spec.ts les fait tourner).
-    await expect(sheet.locator('.engine-sound')).toHaveAttribute('data-sons', 'oui');
-    await expect(sheet.locator('.engine-sound')).toHaveAttribute('data-moteur', 'coupe');
-    // Moteur à injection : reprogrammation et nitro, pas de carburation.
+    // Moteur à injection : reprogrammation, pas de carburation.
     await expect(sheet.getByRole('heading', { name: 'Reprogrammation' })).toBeAttached();
     await expect(sheet.getByRole('heading', { name: 'Carburation' })).toHaveCount(0);
-    // Le dock compact reste dans le tiers bas.
-    const top = await dock.evaluate((footer) => footer.getBoundingClientRect().top);
-    expect(top, 'dock compact dans le tiers bas').toBeGreaterThanOrEqual((844 * 2) / 3);
+    await menuSousLeVehicule(page);
 
     // Chaque option se touche sur 44 px au moins : les chiffres collés en haut ne la recouvrent pas.
     const heights = await touchable(page, 'footer.dock .dock-tab[data-onglet="preparation"] .engine-chips button');
-    expect(heights.length).toBeGreaterThanOrEqual(8);
+    expect(heights.length, 'origine et trois stages').toBeGreaterThanOrEqual(4);
     for (const height of heights) expect(height, 'option touchable').toBeGreaterThanOrEqual(44);
 
     // Payante : aucune option n'est acquise, chacune porte son cadenas et son prix ; l'origine reste libre.
@@ -124,7 +118,10 @@ test.describe('fiche moteur', () => {
     await expect(prepared).toHaveText(/^175\s*ch$/);
     await expect(prepared).toBeInViewport();
     await expect(essai).toHaveCount(0);
+    // Les temps promis avant l'achat se retrouvent au volet Essai.
+    await openBooster(page, 'Essai');
     await expect(sheet.locator('[data-essai="montage"] tbody td:last-child')).toHaveText(projection);
+    await openBooster(page, 'Réglages');
 
     // Cibles de pouce : chaque puce et le bouton de retour font au moins 48 px.
     const buttons = sheet.locator('.engine button');
@@ -141,7 +138,7 @@ test.describe('fiche moteur', () => {
     // L'écriture dans IndexedDB est asynchrone : on lui laisse le temps de se poser.
     await page.waitForTimeout(500);
     await reloadSaved(page);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Réglages');
     await expect(sheet.getByTestId('moteur-prepare')).toHaveText(/^175\s*ch$/);
     await expect(sheet.getByRole('button', { name: /^Stage 3/ })).toHaveAttribute('aria-pressed', 'true');
     await openEntry(page, 'Véhicule');
@@ -149,7 +146,7 @@ test.describe('fiche moteur', () => {
     await expect(van.locator('.vehicule-prepa')).toHaveText('+73 ch');
     await expect(van.locator('.vehicule-vitesse')).toHaveText('194 km/h');
     await expect(page.locator('.vehicule-montage')).toContainText('175 ch');
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Réglages');
     // L'achat est gardé : l'autre option, elle, reste à payer, et le solde ne suffit plus.
     const stage1 = sheet.getByRole('button', { name: /^Stage 1/ });
     await expect(stage1).toHaveAccessibleName('Stage 1, verrouillé : 120 dollars');
@@ -161,6 +158,7 @@ test.describe('fiche moteur', () => {
     const reset = sheet.getByRole('button', { name: 'Tout remettre d’origine' });
     await reset.tap();
     await expect(sheet.getByTestId('moteur-prepare')).toHaveText(/^102\s*ch$/);
+    await openBooster(page, 'Essai');
     await expect(sheet.getByText(/pas un passage au banc/)).toBeVisible();
   });
 
@@ -169,15 +167,14 @@ test.describe('fiche moteur', () => {
     await openApp(page);
     await putVanOnScreen(page, { jeu: jeu(0), parts: { reprog: 'stage3', nitro: 'nitro-gros' } });
     await reloadSaved(page);
-    await openEntry(page, 'Préparation');
+    await openBooster(page, 'Réglages');
     const sheet = page.locator('footer.dock .dock-tab[data-onglet="preparation"]');
     // Rien n'est retiré : la puissance préparée et le nitro agissent toujours.
     await expect(sheet.getByTestId('moteur-prepare')).toHaveText(/^175\s*ch$/);
-    await expect(sheet.getByTestId('moteur-nitro')).toContainText('150');
     // Montée, pas verrouillée : la puce est enfoncée, la fiche le dit en clair ; l'achat n'est pas demandé d'office.
     const stage3 = sheet.getByRole('button', { name: /^Stage 3/ });
     await expect(stage3).toHaveAttribute('aria-pressed', 'true');
-    await expect(sheet.locator('[data-non-acquis]')).toHaveCount(2);
+    await expect(sheet.locator('[data-non-acquis]')).toHaveCount(1);
     await expect(sheet.getByRole('alert')).toHaveCount(0);
     await photo(page, 'prepa-4-heritee');
     // Seul le choix d'une autre option non payée demande l'achat ; l'origine reste libre.
@@ -187,7 +184,51 @@ test.describe('fiche moteur', () => {
     await sheet.getByRole('button', { name: 'Compris' }).tap();
     await sheet.getByRole('button', { name: /^Origine/ }).first().tap();
     await expect(sheet.getByTestId('moteur-prepare')).toHaveText(/^102\s*ch$/);
+    await expect(sheet.locator('[data-non-acquis]')).toHaveCount(0);
+    // Le nitro hérité, lui, agit toujours, dans son volet.
+    await openBooster(page, 'Nitro');
+    await expect(sheet.getByTestId('moteur-nitro')).toContainText('150');
     await expect(sheet.locator('[data-non-acquis]')).toHaveCount(1);
+  });
+});
+
+test.describe('Booster', () => {
+  test('monter un niveau : payé une fois, monté, gardé au rechargement ; le concept, référence, va droit à ses réglages', { tag: '@essentiel' }, async ({ page }) => {
+    test.setTimeout(150_000);
+    await openApp(page);
+    await openEntry(page, 'Booster');
+    const volets = page.locator('footer.dock').getByRole('navigation', { name: 'Booster' }).getByRole('button');
+    await expect(volets).toHaveText(['Réglages', 'Nitro', 'Essai']);
+
+    await putVanOnScreen(page, { jeu: jeu(150) });
+    await reloadSaved(page);
+    await openEntry(page, 'Booster');
+    await expect(volets).toHaveText(['Niveau', 'Réglages', 'Nitro', 'Essai']);
+    const booster = page.getByTestId('booster');
+    await expect(booster).toHaveAttribute('data-niveau', '0');
+    await expect(booster.locator('.booster-monter')).toBeInViewport({ ratio: 1 });
+    await menuSousLeVehicule(page);
+    await photo(page, 'booster-1-serie');
+    await booster.locator('.booster-monter').tap();
+    const achat = booster.getByRole('group', { name: /^Acheter/ });
+    await expect(achat).toContainText('Il te restera 50 $');
+    await photo(page, 'booster-2-achat');
+    await achat.getByRole('button', { name: 'Acheter', exact: true }).tap();
+    await expect(booster).toHaveAttribute('data-niveau', '1');
+    await photo(page, 'booster-3-niveau-1');
+
+    await page.waitForTimeout(500);
+    await reloadSaved(page);
+    await openEntry(page, 'Booster');
+    await expect(booster).toHaveAttribute('data-niveau', '1');
+    // Redescendre est libre, remonter aussi : le niveau est payé.
+    await booster.getByRole('button', { name: 'De série' }).tap();
+    await expect(booster).toHaveAttribute('data-niveau', '0');
+    await booster.locator('.booster-monter').tap();
+    await expect(booster).toHaveAttribute('data-niveau', '1');
+    // La fiche part de la puissance du niveau : plus que les 102 ch de série.
+    await openBooster(page, 'Réglages');
+    await expect(page.getByTestId('moteur-gain')).not.toHaveText(/^\+\s*0\s*ch$/);
   });
 });
 
@@ -201,7 +242,7 @@ test.describe('fiche moteur payante : captures de revue', () => {
       await openApp(page);
       await putVanOnScreen(page, { jeu: jeu(400) });
       await reloadSaved(page);
-      await openEntry(page, 'Préparation');
+      await openBooster(page, 'Réglages');
       const sheet = page.locator('footer.dock .dock-tab[data-onglet="preparation"]');
       const reprog = sheet.locator('.engine-slot').first();
       await reprog.scrollIntoViewIfNeeded();

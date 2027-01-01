@@ -722,7 +722,7 @@ export function VehicleModel({ vehicle, onMeasured, bodyEnv, room }: VehicleMode
   const pieces = usePieces(prepared, vehicle, invalidate, bodyEnv, { preload: true, room });
   // Finition des sorties d'échappement du build (./echappement.ts).
   useFinitionEchappement(prepared.root, vehicle, invalidate);
-  // Retour de flammes au garage, au lâcher d'un coup de gaz (Mécanique · Échappement, ligne libre).
+  // Retour de flammes au garage, au lâcher d'un coup de gaz (Échappement, ligne libre).
   useFlammesGarage(prepared.root, vehicle, invalidate);
   // Capot moteur : ouvert à la pastille, vitré ou déposé, le moteur de l'établi dedans (./capot.ts).
   const capot = useCapotScene(prepared, vehicle, invalidate, bodyEnv, { garage: true, stageClass: 'stage', pieces });
@@ -804,7 +804,7 @@ export function VehicleModel({ vehicle, onMeasured, bodyEnv, room }: VehicleMode
   const { halfLength, halfWidth, height } = prepared;
   useEffect(() => {
     onMeasured(vehicle.id, { halfLength, halfWidth, height });
-    // Gabarit publié pour les panneaux qui cadrent une partie du véhicule (Custom › Phares).
+    // Gabarit publié pour les panneaux qui cadrent une partie du véhicule (Phares).
     useGabarit.getState().poser(vehicle.id, { halfLength, halfWidth, height });
     setStatus('pret');
   }, [vehicle.id, halfLength, halfWidth, height, onMeasured, setStatus]);
