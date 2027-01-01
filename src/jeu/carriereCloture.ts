@@ -55,13 +55,13 @@ export function verdictDe(bilan: Bilan | null | undefined): VerdictRendezVous | 
 }
 
 /** Seuil de la médaille visée par un objectif pour cette course (s ; au drift, des points), véhicule et météo compris ; `null` pour « finir », « devant », une place ou sans référence. */
-export function seuilObjectif(objectif: ObjectifRendezVous, resultat: Pick<ResultatCourse, 'carte' | 'depart' | 'format' | 'vehicule' | 'meteo'>): number | null {
+export function seuilObjectif(objectif: ObjectifRendezVous, resultat: Pick<ResultatCourse, 'carte' | 'depart' | 'format' | 'vehicule' | 'meteo' | 'boost'>): number | null {
   if (objectif === 'finir' || objectif === 'devant' || objectif === 'podium' || objectif === 'premier') return null;
   if (resultat.format === 'drift') {
     const ref = scoreReference(resultat.carte, resultat.depart, resultat.meteo, resultat.vehicule);
     return ref && paliersDrift(ref)[objectif];
   }
-  return seuilsDe(resultat.carte, resultat.depart, resultat.format, resultat.vehicule, resultat.meteo)?.[objectif] ?? null;
+  return seuilsDe(resultat.carte, resultat.depart, resultat.format, resultat.vehicule, resultat.meteo, resultat.boost)?.[objectif] ?? null;
 }
 
 /** Le motif de la ligne de prime, à l'écran de fin (la saison dite à partir de la deuxième). */

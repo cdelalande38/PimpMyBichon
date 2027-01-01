@@ -419,7 +419,7 @@ export function resultatDe(course: CourseFinie, meilleurs: Readonly<Record<strin
   if (course.peloton) return { ...course, ancienRecord: null, medaille: null };
   const old = meilleurs[cleRecord(course.carte, course.depart, course.format, course.vehicule)];
   const ancienRecord = typeof old === 'number' && old > 0 ? old / 1000 : null;
-  const medaille = medailleDe(course.temps, seuilsDe(course.carte, course.depart, course.format, course.vehicule, course.meteo));
+  const medaille = medailleDe(course.temps, seuilsDe(course.carte, course.depart, course.format, course.vehicule, course.meteo, course.boost));
   return { ...course, ancienRecord, medaille };
 }
 

@@ -104,7 +104,8 @@ import { optimisationMoteur } from '../data/optimisation.ts';
 import { adherenceMeteo, DRIFT, FREINAGE, MOTRICITE, PREPARATION_ORIGINE, PRUDENCE_AUTO, SURVIRAGE, TRANSMISSION_PAR_DEFAUT, type PreparationRoute, type Transmission } from '../data/adherence.ts';
 import { boiteDuVehicule, vitesseMaxBoite } from '../data/boites.ts';
 import { DEPART_MAIN, NOS_MAIN, PASSAGE_MAIN, type NoteMain } from '../data/rodeo.ts';
-import { computePrep } from '../data/enginePrep.ts';
+import { boiteBoostee, CIBLE, partBoost, versCible } from '../data/boost.ts';
+import { computePrep, puissanceBoostee } from '../data/enginePrep.ts';
 import { preparationDe } from '../data/preparation.ts';
 import type { Build, VehicleManifest } from '../data/vehicleTypes.ts';
 import { essoufflement, etatInitial, fenetreDepart, fenetreNos, fenetrePassage, fenetrePremiere, monterALaMain, noteRegime, pasBoite, passageDuRapport, regimeRoues, zonesCadran, type SortieBoite } from './boite.ts';
@@ -305,25 +306,28 @@ export function performanceDe(
 ): PerformanceRoute {
   const kind = vehicle.kind;
   const spec = vehicle.performance;
-  const gearbox = boiteDuVehicule(vehicle);
+  const part = partBoost(build);
+  const boite = boiteDuVehicule(vehicle);
   const prep = computePrep(vehicle, build);
   const famille = familleOf(vehicle);
   const masseSerie = spec?.mass ?? DEFAULT_BODY[kind].mass;
   const allege = famille && build?.parts ? optimisationMoteur(famille, build).allege : 0;
   const hp = prep?.prepared ?? DEFAULT_BODY[kind].power;
-  const boiteMax = vitesseMaxBoite(gearbox);
-  const serie = Math.min(spec?.topKmh ?? PILOT.manual.topKmh, boiteMax / PILOT.nos.topRatio);
-  const origine = prep?.origin ?? hp;
+  // Le véhicule à son niveau (src/data/boost.ts) tient lieu de série : sa pointe, sa boîte et sa traînée partent de là.
+  const pointeSerie = Math.min(spec?.topKmh ?? PILOT.manual.topKmh, vitesseMaxBoite(boite) / PILOT.nos.topRatio);
+  const serie = versCible(pointeSerie, CIBLE.topKmh, part);
+  const gearbox = boiteBoostee(boite, serie / pointeSerie, part);
+  const origine = prep ? (part > 0 ? puissanceBoostee(vehicle, build) : prep.origin) : hp;
   // La puissance requise contre l'air croît comme le cube de la vitesse.
   // Une préparation peut exploiter la marge du dernier rapport, sans dépasser le rupteur.
-  const top = Math.min(boiteMax, serie * Math.cbrt(hp / origine));
+  const top = Math.min(vitesseMaxBoite(gearbox), serie * Math.cbrt(hp / origine));
   return {
     kind,
     mass: masseSerie - allege,
     power: hp,
     origine: { power: origine, topKmh: serie, mass: masseSerie },
     topKmh: top,
-    grip: spec?.grip ?? PILOT.manual.lateral,
+    grip: versCible(spec?.grip ?? PILOT.manual.lateral, CIBLE.grip, part),
     gearbox,
     halfWidth: PILOT.halfWidth[kind],
     halfLength: PILOT.halfLength[kind],

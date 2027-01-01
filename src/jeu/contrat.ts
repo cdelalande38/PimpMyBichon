@@ -42,6 +42,8 @@ export interface ResultatCourse {
   carte: string;
   depart: string;
   vehicule: string;
+  /** Part du boost du véhicule (`partBoost`, src/data/boost.ts) ; absente : de série. */
+  boost?: number;
   format: Exclude<FormatCourse, 'balade'>;
   meteo: MeteoCourse;
   moment: MomentCourse;

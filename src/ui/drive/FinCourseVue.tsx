@@ -85,7 +85,7 @@ export function prochaineMedaille(bilan: Bilan): string | null {
     const ref = scoreReference(r.carte, r.depart, r.meteo, r.vehicule);
     return ref === null || !visee ? null : `${POUR[visee]} : ${formatPoints(paliersDrift(ref)[visee])}.`;
   }
-  const seuils = seuilsDe(r.carte, r.depart, r.format, r.vehicule, r.meteo);
+  const seuils = seuilsDe(r.carte, r.depart, r.format, r.vehicule, r.meteo, r.boost);
   if (!seuils || !visee) return null;
   return `${POUR[visee]} : sous ${r.format === 'rodeo' ? secondesRodeo(seuils[visee]) : formatChrono(seuils[visee] * 1000)}.`;
 }

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { cleRecord, seuilsDe, toursDuFormat } from '../../../data/courses.ts';
 import { METEO_LABEL } from '../../../data/carriere.ts';
+import { partBoost } from '../../../data/boost.ts';
 import { ancienRecordDrift, cleScore, paliersDrift, scoreReference } from '../../../data/drift.ts';
 import { secondesRodeo } from '../../../data/rodeo.ts';
 import type { MapRoute, MapStart } from '../../../data/mapTypes.ts';
@@ -24,13 +25,13 @@ interface Props {
 const points = (n: number) => n.toLocaleString('fr-FR');
 
 // Reprendre les seuils du bilan de course, y compris les corrections de météo.
-function objectifOr({ route, start, format, meteo, duel }: Props, vehicule: string) {
+function objectifOr({ route, start, format, meteo, duel }: Props, vehicule: string, boost: number) {
   if (duel) return null;
   if (format === 'drift') {
     const score = scoreReference(route.id, start.id, meteo, vehicule);
     return score === null ? null : points(paliersDrift(score).or);
   }
-  const seuils = seuilsDe(route.id, start.id, format, vehicule, meteo);
+  const seuils = seuilsDe(route.id, start.id, format, vehicule, meteo, boost);
   return seuils && (format === 'rodeo' ? secondesRodeo(seuils.or) : formatChrono(seuils.or * 1000));
 }
 
@@ -47,7 +48,8 @@ export function PlanDepart(props: Props) {
   const tours = toursDuFormat(format);
   const propre = distanceArrivee(route, { at: start.at, arrivee });
   const longueur = propre || (route.loop ? Math.max(1, tours) * route.length : route.length - start.at);
-  const or = objectifOr(props, vehicule);
+  const boost = useBuilds((state) => partBoost(state.builds[vehicule]));
+  const or = objectifOr(props, vehicule, boost);
   if (!plan) return null;
   return (
     <div className="plan-depart" aria-live="polite" aria-atomic="true">

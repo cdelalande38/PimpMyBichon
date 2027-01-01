@@ -245,13 +245,27 @@ export function tempsRodeo(carte: string, depart: string, vehicule: string, mete
   return references[carte]?.rodeo?.[depart]?.[vehicule]?.[meteo] ?? null;
 }
 
-/** Seuils des médailles au temps d'une course ; `null` sans référence, en balade et en drift (au score). */
-export function seuilsDe(carte: string, depart: string, format: FormatCourse, vehicule: string, meteo: MeteoCourse): SeuilsMedailles | null {
+/**
+ * Temps d'un véhicule boosté (`part` : `partBoost`, src/data/boost.ts) : du sien au meilleur du catalogue, en proportion, comme
+ * ses performances. Simulé sur quatre cartes : à moins de 3 % du vrai temps à chaque niveau.
+ */
+function tempsBooste(serie: number, tous: readonly number[], part: number): number {
+  return serie * Math.min(1, Math.min(...tous) / serie) ** part;
+}
+
+/**
+ * Seuils des médailles au temps d'une course ; `null` sans référence, en balade et en drift (au score). `part` : le
+ * niveau du véhicule boosté ; l'or se mérite autant à chaque niveau.
+ */
+export function seuilsDe(carte: string, depart: string, format: FormatCourse, vehicule: string, meteo: MeteoCourse, part = 0): SeuilsMedailles | null {
   if (format === 'rodeo') {
-    const t = tempsRodeo(carte, depart, vehicule, meteo);
+    const serie = tempsRodeo(carte, depart, vehicule, meteo);
+    const t = serie && part ? tempsBooste(serie, Object.values(REFERENCES[carte]?.rodeo?.[depart] ?? {}).map((v) => v[meteo]), part) : serie;
     return t === null ? null : { or: t * MEDAILLES_RODEO.or, argent: t * MEDAILLES_RODEO.argent, bronze: t * MEDAILLES_RODEO.bronze };
   }
-  const reference = format === 'drift' ? null : tempsReference(carte, depart, format, vehicule);
+  const serie = format === 'drift' ? null : tempsReference(carte, depart, format, vehicule);
+  const tous = part && format !== 'balade' && format !== 'drift' ? Object.values(REFERENCES[carte]?.departs[depart]?.[format]?.vehicules ?? {}) : [];
+  const reference = serie && tous.length > 0 ? { auto: tempsBooste(serie.auto, tous.map((t) => t.auto), part), main: tempsBooste(serie.main, tous.map((t) => t.main), part) } : serie;
   return reference && seuilsMedailles(reference, indulgence(carte, meteo));
 }
 

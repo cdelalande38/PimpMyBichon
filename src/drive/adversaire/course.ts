@@ -380,15 +380,15 @@ export const performanceDansSaCaisse = (performance: PerformanceRoute, kind: 'ca
 /**
  * Le duel de la sortie qui s'ouvre, d'après le choix du menu, ou celui qu'un rendez-vous de carrière impose
  * (src/jeu/carriere.ts, `duelImpose`) : `null` sans duel choisi, en balade, ou si l'adversaire ou son véhicule
- * manquent au catalogue. `performance` : celles d'origine du véhicule du joueur, pour un adversaire nommé par un
- * rendez-vous, afin que le duel se joue avec n'importe quel véhicule.
+ * manquent au catalogue. `performance` : celles du véhicule du joueur à son niveau de boost. Un adversaire nommé par un
+ * rendez-vous (`impose`) les prend, afin que le duel se joue avec n'importe quel véhicule ; un adversaire au même véhicule aussi.
  */
-export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, rail: Rail, vehiculeJoueur: string, performance?: PerformanceRoute): DuelEnCourse | null {
+export function duelDeLaSortie(choix: { actif: boolean; adversaire: string | null; niveau: string | null }, format: FormatCourse, rail: Rail, vehiculeJoueur: string, performance?: PerformanceRoute, impose = false): DuelEnCourse | null {
   if (!choix.actif || format === 'balade' || format === 'rodeo') return null;
   const c = duelChoisi(choix, adversaireAMesure(vehiculeJoueur));
   const vehicule = c ? vehicleById(c.adversaire.vehicule) : undefined;
   if (!c || !vehicule) return null;
-  return new DuelEnCourse(c.adversaire, vehicule, rail, c.niveau, undefined, undefined, performance && performanceDansSaCaisse(performance, vehicule.kind));
+  return new DuelEnCourse(c.adversaire, vehicule, rail, c.niveau, undefined, undefined, performance && (impose || vehicule.id === vehiculeJoueur) ? performanceDansSaCaisse(performance, vehicule.kind) : undefined);
 }
 
 /** Le duel en cours, pour l'interface (position, écart, mini-carte) ; `null` hors duel. */

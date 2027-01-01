@@ -3,7 +3,9 @@
 // aucun passage au banc. Rien n'est écrit par véhicule : tout se déduit de `EngineSpec`.
 // Les choix vivent dans le build, poste par poste (`Build.parts`), sous les identifiants ci-dessous.
 
-import { coefficientPieces } from './optimisation.ts';
+import { CIBLE, partBoost, versCible } from './boost.ts';
+import { familleById } from './moteurs.ts';
+import { coefficientPieces, optimisationMoteur } from './optimisation.ts';
 import type { Build, EngineSpec, VehicleManifest } from './vehicleTypes.ts';
 
 export type Boost = EngineSpec['boost'];
@@ -165,37 +167,54 @@ function prepOf(engine: EngineSpec, kind: VehicleKind, build: Pick<Build, 'parts
   return { ratio, nitro };
 }
 
+type Moteur = Pick<VehicleManifest, 'engine' | 'kind'> & Partial<Pick<VehicleManifest, 'performance'>>;
+
+/** Puissance du véhicule à son niveau (src/data/boost.ts), sans la fiche ni l'établi, en chevaux. */
+export function puissanceBoostee(vehicle: Moteur, build: Pick<Build, 'parts'> | undefined): number {
+  const { engine, performance } = vehicle;
+  const serie = engine?.power ?? 0;
+  return performance?.mass ? versCible(serie, CIBLE.chParKg * performance.mass, partBoost(build)) : serie;
+}
+
+/**
+ * Ce que la fiche et l'établi multiplient. Un turbo y gagne deux fois plus qu'un atmosphérique : à mesure
+ * que le niveau monte, toutes les préparations complètes en viennent à valoir autant (`CIBLE.preparation`).
+ */
+function gainPreparation(engine: EngineSpec, ratio: number, build: Pick<Build, 'parts'> | undefined): number {
+  const part = partBoost(build);
+  if (part === 0 || ratio === 1) return ratio;
+  const famille = engine.model ? familleById(engine.model) : undefined;
+  const max = slotsFor(engine).reduce((total, slot) => (slot.effect === 'ratio' ? total * ratioOf(slot.options.at(-1)!, engine.boost) : total), 1) * (1 + (famille ? optimisationMoteur(famille, undefined).max : 0) / 100);
+  return ratio ** (1 + part * (Math.log(CIBLE.preparation) / Math.log(max) - 1));
+}
+
 /**
  * Chiffres de la fiche : puissance d'origine, gain, puissance préparée (arrondis au cheval) et,
- * à part, le nitro. `null` : pas de moteur déclaré. Les pièces optimisées sur l'établi (Mécanique ·
- * Moteur, src/data/optimisation.ts) multiplient la puissance préparée : gain et total les comprennent.
+ * à part, le nitro. `null` : pas de moteur déclaré. Le niveau du véhicule (src/data/boost.ts), la fiche et les
+ * pièces optimisées sur l'établi (Moteur, src/data/optimisation.ts) se multiplient : gain et total les comprennent.
  */
-export function computePrep(
-  vehicle: Pick<VehicleManifest, 'engine' | 'kind'>,
-  build: Pick<Build, 'parts'> | undefined,
-): EnginePrep | null {
+export function computePrep(vehicle: Moteur, build: Pick<Build, 'parts'> | undefined): EnginePrep | null {
   const { engine, kind } = vehicle;
   if (!engine || !Number.isFinite(engine.power) || engine.power <= 0) return null;
   const origin = Math.round(engine.power);
   const { ratio, nitro } = prepOf(engine, kind, build);
-  const prepared = Math.round(engine.power * ratio * coefficientPieces(engine, build));
+  const prepared = Math.round(puissanceBoostee(vehicle, build) * gainPreparation(engine, ratio * coefficientPieces(engine, build), build));
   return { origin, gain: prepared - origin, prepared, nitro, withNitro: prepared + nitro };
 }
 
 /**
  * Part des pièces optimisées de l'établi dans la puissance : leur gain en pour cent, la puissance sur
- * laquelle il s'applique (préparation comprise, en chevaux, non arrondie) et les chevaux qu'il apporte.
+ * laquelle il s'applique (niveau et fiche compris, en chevaux, non arrondie) et les chevaux qu'il apporte.
  * `null` : pas de moteur déclaré.
  */
-export function gainPieces(
-  vehicle: Pick<VehicleManifest, 'engine' | 'kind'>,
-  build: Pick<Build, 'parts'> | undefined,
-): { pourcent: number; base: number; chevaux: number } | null {
+export function gainPieces(vehicle: Moteur, build: Pick<Build, 'parts'> | undefined): { pourcent: number; base: number; chevaux: number } | null {
   const { engine, kind } = vehicle;
   if (!engine || !Number.isFinite(engine.power) || engine.power <= 0) return null;
-  const base = engine.power * prepOf(engine, kind, build).ratio;
-  const coefficient = coefficientPieces(engine, build);
-  return { pourcent: Math.round((coefficient - 1) * 100), base, chevaux: Math.round(base * coefficient) - Math.round(base) };
+  const { ratio } = prepOf(engine, kind, build);
+  const boostee = puissanceBoostee(vehicle, build);
+  const base = boostee * gainPreparation(engine, ratio, build);
+  const total = boostee * gainPreparation(engine, ratio * coefficientPieces(engine, build), build);
+  return { pourcent: Math.round((total / base - 1) * 100), base, chevaux: Math.round(total) - Math.round(base) };
 }
 
 /** Libellés courts du moteur, pour la ligne d'en-tête de la fiche. */

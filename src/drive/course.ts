@@ -89,6 +89,7 @@ export interface ContexteCourse {
   carte: string;
   depart: string;
   vehicule: string;
+  boost?: number;
   format: FormatCourse;
   meteo: MeteoCourse;
   moment: MomentCourse;
@@ -109,6 +110,7 @@ export function courseFinie(etat: EtatDepart, mesures: MesuresCourse, contexte: 
     carte: contexte.carte,
     depart: contexte.depart,
     vehicule: contexte.vehicule,
+    ...(contexte.boost ? { boost: contexte.boost } : {}),
     format: contexte.format,
     meteo: contexte.meteo,
     moment: contexte.moment,

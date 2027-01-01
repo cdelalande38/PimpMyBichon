@@ -1,4 +1,4 @@
-// Articles de la boutique pour l'établi moteur (Mécanique · Moteur) : ce qui se débloque avec des dollars.
+// Articles de la boutique pour l'établi moteur (Moteur) : ce qui se débloque avec des dollars.
 // Règle du commanditaire : l'origine (brut de fonderie) et la peinture haute température restent libres ;
 // chaque autre traitement est UN article, qui vaut pour toutes les pièces de tous les moteurs, sur tous
 // les véhicules ; chaque option d'échange qui n'est pas d'origine aussi (les filtres à air), quelle que
@@ -6,11 +6,12 @@
 // Repères de prix : une course d'un tour rapporte 40 $ à 125 $ (src/data/economie.ts) ; le noir satiné
 // se paie en une course, le chrome en trois à six. Les niveaux d'optimisation (prix et gains dans
 // src/data/optimisation.ts) suivent la même règle : un article par niveau, pour tous les moteurs. La fiche
-// de préparation (Mécanique · Préparation, src/data/enginePrep.ts) aussi : chaque option au-dessus de
+// de préparation (Booster, src/data/enginePrep.ts) aussi : chaque option au-dessus de
 // l'origine (reprogrammation, carburation, nitro) est un article, pour tous les véhicules.
 
 import type { ArticleBoutique } from '../boutique.ts';
 import { articleEchange, articleTraitement, traitementById, type TraitementId } from '../moteurs.ts';
+import { NIVEAUX_BOOST, POSTE_BOOST } from '../boost.ts';
 import { articlePrep, ENGINE_SLOTS } from '../enginePrep.ts';
 import { articleNiveau, OPTIMISATIONS } from '../optimisation.ts';
 
@@ -57,6 +58,14 @@ export const ARTICLES_MOTEUR: readonly ArticleBoutique[] = [
       description: `${niveau.effet} ${niveau.allege ? `− ${niveau.allege} kg` : `+ ${niveau.puissance} % de puissance`} par pièce équipée.`,
     })),
   ),
+  // Booster (src/data/boost.ts) : un article par niveau, pour tous les véhicules.
+  ...NIVEAUX_BOOST.map((niveau) => ({
+    id: articlePrep(POSTE_BOOST, niveau.id),
+    famille: 'piece' as const,
+    label: `Booster · ${niveau.nom}`,
+    prix: niveau.prix,
+    description: `${niveau.hint}. Un seul achat, et c’est monté sur tous tes véhicules.`,
+  })),
   // Fiche de préparation : chaque option d'un poste, hors origine, au prix de ses données.
   ...ENGINE_SLOTS.flatMap((slot) =>
     slot.options.map((option) => ({

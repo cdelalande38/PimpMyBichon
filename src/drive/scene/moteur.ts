@@ -29,6 +29,7 @@ import {
 import { feuxSon } from '../../audio/sfx/feux.ts';
 import { intensiteDefilement } from './defilement.ts';
 import { meteoSon } from '../../audio/sfx/meteo.ts';
+import { partBoost, seulBoost } from '../../data/boost.ts';
 import { mapById, resolveStart } from '../../data/maps.ts';
 import { CLIMATS } from '../../data/climats.ts';
 import { departsRodeo } from '../../data/rodeo.ts';
@@ -265,6 +266,8 @@ export class DriveEngine {
   /** Départs à la main déjà pris en compte (src/state/drive.ts, `course`). */
   private course = useDrive.getState().course;
   private readonly vehicleId: string;
+  /** Part du boost du joueur (src/data/boost.ts) : les médailles de la sortie s'y mesurent. */
+  private readonly boost: number;
   private readonly halfLengthHint: number;
   private readonly roles: ReturnType<typeof createRoleMaterials>;
   private readonly kit: DecorKit;
@@ -415,13 +418,15 @@ export class DriveEngine {
     // Duel choisi au menu : l'adversaire (son pilote, sa course), caché de la sonde comme le joueur.
     const drive0 = useDrive.getState();
     const rdv = rendezVousParId(drive0.rendezVous?.id);
-    // En carrière, l'adversaire est à la mesure du véhicule de série : la préparation y donne l'avantage, comme en duel.
+    // En carrière et en course à plusieurs, les rivaux sont à la mesure du véhicule à son niveau de boost (src/data/boost.ts) :
+    // le reste de la préparation donne l'avantage, comme en duel.
+    const mesureRivaux = performanceRoute(vehicle, seulBoost(useBuilds.getState().builds[vehicle.id]));
     const choix = rdv ? duelImpose(rdv) : useDuel.getState();
     if (drive0.format === 'rodeo') {
       const mesure = mesureDuRodeo(vehicle, rdv ? undefined : useBuilds.getState().builds[vehicle.id], route.id, this.departDe(drive0.start), drive0.weather);
       this.rodeo = rodeoDeLaSortie(choix, this.rail, mesure.adversaire, Math.floor(Math.random() * 1e6));
     }
-    this.duel = this.rodeo ?? duelDeLaSortie(choix, formatCouru(drive0.format, route.loop), this.rail, vehicle.id, rdv?.rivaux && performanceRoute(vehicle));
+    this.duel = this.rodeo ?? duelDeLaSortie(choix, formatCouru(drive0.format, route.loop), this.rail, vehicle.id, mesureRivaux, rdv?.rivaux !== undefined);
     this.duelRig = this.duel ? createRig(this.rig.pluie, this.uniforms) : null;
     if (this.duelRig) {
       this.duelRig.group.name = 'sortie_adversaire';
@@ -438,7 +443,7 @@ export class DriveEngine {
     if (choix.peloton && !this.duel && niveau && (format === 'tour1' || format === 'tours3')) {
       // Le plateau est tiré ici, une fois par sortie : « Revanche » garde les mêmes rivaux.
       const plateau = tirerPlateau((choix.partants ?? partantsParDefaut()) - 1, undefined, undefined, rdv?.rivaux);
-      this.peloton = new PelotonEnCourse(plateau, this.rail, niveau, performanceRoute(vehicle));
+      this.peloton = new PelotonEnCourse(plateau, this.rail, niveau, mesureRivaux);
       this.peloton.surGrille = (ligne) => this.lignes.poser(this.rail, ligne, this.rig.measure?.halfLength ?? this.halfLengthHint, this.arrivee);
       this.pelotonRigs = this.peloton.rivaux.map((rival) => {
         const rig = createRig(this.rig.pluie, this.uniforms);
@@ -453,6 +458,7 @@ export class DriveEngine {
     livePilot.current = this.pilot;
     this.director = createDirector();
     this.vehicleId = vehicle.id;
+    this.boost = partBoost(useBuilds.getState().builds[vehicle.id]);
     this.halfLengthHint = vehicle.halfLengthHint;
     this.lignes = new LignesDepart(this.uniforms);
     this.bandes = new BandesDrift(this.uniforms);
@@ -528,7 +534,7 @@ export class DriveEngine {
     this.glisse.reset();
     const drive = useDrive.getState();
     this.mission = rendezVousParId(drive.rendezVous?.id);
-    this.seuilMission = this.mission ? seuilObjectif(this.mission.objectif, { ...this.mission, vehicule: this.vehicleId }) : null;
+    this.seuilMission = this.mission ? seuilObjectif(this.mission.objectif, { ...this.mission, vehicule: this.vehicleId, boost: this.boost }) : null;
     if (drive.objectifRate) useDrive.setState({ objectifRate: null });
     const grille = this.mission?.contraintes.includes('sans-choc') ? 'sans-choc' : this.mission ? 'centre' : undefined;
     this.pilot.reset(start.at, grille);
@@ -613,7 +619,7 @@ export class DriveEngine {
     if (model) {
       rig.headLocal.copy(model.head);
       rig.headSpread = model.headSpread;
-      // Couleur de la lumière des phares sur la route (Custom › Phares).
+      // Couleur de la lumière des phares sur la route (Phares).
       this.uniforms.pmbHeadColor.value.copy(model.headColor);
       rig.measure = withWheels(model, rig, joueur);
       this.pilot.setSize?.(rig.measure.halfWidth, rig.measure.halfLength);
@@ -742,7 +748,7 @@ export class DriveEngine {
     }
     if (!arrived && depart.phase === 'arrive' && drive.map && !depart.lance) {
       const format = formatCouru(drive.format, depart.boucle);
-      const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, format, meteo: drive.weather, moment: momentCourse(drive.moment) }) : null;
+      const finie = enCourse(depart) ? courseFinie(depart, this.suivi.mesures, { carte: drive.map, depart: this.startId, vehicule: this.vehicleId, boost: this.boost, format, meteo: drive.weather, moment: momentCourse(drive.moment) }) : null;
       const verdict = this.duel?.duel.verdict;
       if (finie) {
         drive.terminerCourse({
