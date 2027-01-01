@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, cartesDuMenu, choisirMode, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapeSortie, openApp, openEntry, waitForScene } from './helpers.ts';
+import { attendreSurLaRoute, cartesDuMenu, choisirMode, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapeSortie, openApp, openEntry, waitForScene, HORS_CI } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_RODEO;
 const PAYSAGE = { width: 844, height: 390 } as const;
@@ -199,6 +199,7 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
   });
 
   test('sans passer ses rapports, parti trop tôt : perdu, et l’écran dit pourquoi ; le record reste au menu', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     await openApp(page);
     await waitForScene(page);

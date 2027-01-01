@@ -667,6 +667,7 @@ test.describe('carrière, saison 3 : drift, duel et rodéo', () => {
   });
 
   test('un drift : l’objectif en points de la fiche à la route ; arrivé sans glisse, il dit les points qui manquent', async ({ page }) => {
+    test.skip(...HORS_CI);
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
