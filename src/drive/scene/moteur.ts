@@ -66,7 +66,7 @@ import { BandesDrift } from './bandesDrift.ts';
 import { createReflets } from './reflets.ts';
 import { createSignAtlas, createSignMaterial } from './enseignes.ts';
 import type { Relief } from './relief.ts';
-import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, type NightUniforms } from './materiaux.ts';
+import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, orienterPhares, type NightUniforms } from './materiaux.ts';
 import { bordDur, Etincelles } from './etincelles.ts';
 import { Sillage } from './sillage.ts';
 import { Filets } from './filets.ts';
@@ -912,9 +912,7 @@ export class DriveEngine {
     uniforms.pmbRain.value = off?.mouille ? 0 : sky0.rain;
     uniforms.pmbSnow.value = off?.mouille ? 0 : sky0.snow;
     uniforms.pmbHeadPos.value.copy(rig.headLocal).applyMatrix4(rig.body.matrixWorld);
-    uniforms.pmbHeadDir.value.copy(rig.headDirLocal).transformDirection(rig.body.matrixWorld);
-    uniforms.pmbHeadUp.value.set(0, 1, 0).transformDirection(rig.body.matrixWorld);
-    uniforms.pmbHeadRight.value.set(0, 0, 1).transformDirection(rig.body.matrixWorld);
+    orienterPhares(uniforms, rig);
     uniforms.pmbHeadSpread.value = rig.headSpread;
     uniforms.pmbDemiCaisse.value.set(frame.halfLength, frame.halfWidth);
     // Brume au sol : plan d'eau proche sous la route, sinon les creux.

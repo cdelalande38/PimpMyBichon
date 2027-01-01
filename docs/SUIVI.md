@@ -32,6 +32,10 @@ Dernière mise à jour le 1er janvier 2027.
 
 ### 1er janvier 2027
 
+- **Phares : une zone éclairée, plus un trait** (demande du commanditaire, mot pour mot : « Un élément à ajuster c'est la sueface éclairé par les phares. Surtout en Moto où on penche ça éclair en forme de trait au lieu d'une zone »). **Prêt en local, pas publié.**
+  - Le faisceau suivait l'inclinaison de la caisse : haut de 2° environ, il se couchait avec la moto et traçait une ligne en travers de la route. Il suit maintenant la route et la plongée, pas le roulis (`orienterPhares`, `materiaux.ts`).
+  - Une nappe large éclaire le sol devant tous les véhicules (`PMB_NAPPE`), la même pour un phare bas ou haut ; panneaux et glissières ne la reçoivent pas ; elle est réduite sur la neige.
+  - Vu en image : motos droites, à 20° et à 40°, des deux côtés ; Cox, camion ; sec, pluie, neige ; ville et campagne ; portrait, vue conducteur, niveau éco. Coût sur la puce : 2 % au pire, dans la marge de mesure. Pas d'essai sur téléphone.
 - « Je viens de faire un test continue les améliorations graphique. Notamment les effets de flamme pour le nos » (31 décembre, 23 h 54). **En ligne à 1 h 26.**
   - **Flammes du NOS** : un vrai volume de feu, plus une image plate. Boule de feu orange et braises à l'envoi, puis jet de gaz bleu à cœur blanc et pointes violettes, retour à l'orange en s'éteignant. Sa lumière éclaire le bitume. La même flamme sert au retour de flammes au lever de pied, au garage et aux adversaires.
   - **Effet de vitesse du NOS** : les barres dessinées par-dessus l'écran sont retirées. Le flou, les couleurs qui se séparent vers les bords et les traits de lumière sont dans l'image, et le véhicule reste net. Rien de tout cela en « moins de mouvement », en vue embarquée ni au niveau économie.

@@ -141,7 +141,6 @@ export interface DriveRig {
   tailLight: SpotLight | null;
   /** Milieu des phares dans le repère du véhicule, direction du faisceau, demi-écart des deux phares (0 : un seul). */
   readonly headLocal: Vector3;
-  readonly headDirLocal: Vector3;
   headSpread: number;
   beamGain: { value: number };
   /** Éblouissement des phares vus de face. */
@@ -215,7 +214,6 @@ export function createRig(pluie?: { value: number }, eclairage?: NightUniforms):
     tailLight: null,
     headLocal: new Vector3(2, 0.7, 0),
     // Le faisceau est réglé sur l'horizontale du véhicule : sa coupure est dans la forme (materiaux.ts).
-    headDirLocal: new Vector3(1, 0, 0),
     headSpread: 0.65,
     beamGain: { value: 0.05 },
     glareGain: { value: 1 },

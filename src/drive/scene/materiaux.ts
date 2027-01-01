@@ -28,14 +28,15 @@ import {
   Color,
   DataTexture,
   DoubleSide,
+  type Material,
   Matrix4,
   MeshStandardMaterial,
+  type Object3D,
   ShaderChunk,
+  type Texture,
   Vector2,
   Vector3,
   Vector4,
-  type Material,
-  type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { CLIMATS } from '../../data/climats.ts';
@@ -155,6 +156,21 @@ export interface NightUniforms {
  * faisceau, teinte halogène. La forme (coupure, lobes) est dans HEAD_BEAM plus bas.
  */
 export const HEADLIGHT = { power: 17000, color: '#ffe9cc' } as const;
+
+/**
+ * Le faisceau suit la route et la plongée, pas l'inclinaison de la caisse : couchée avec une moto, la
+ * bande éclairée devenait un trait en travers de la chaussée.
+ */
+export function orienterPhares(
+  u: Pick<NightUniforms, 'pmbHeadDir' | 'pmbHeadUp' | 'pmbHeadRight'>,
+  rig: { readonly group: Object3D; readonly body: Object3D },
+): void {
+  const plongee = rig.body.rotation.z;
+  const route = rig.group.matrixWorld;
+  u.pmbHeadDir.value.set(Math.cos(plongee), Math.sin(plongee), 0).transformDirection(route);
+  u.pmbHeadUp.value.set(-Math.sin(plongee), Math.cos(plongee), 0).transformDirection(route);
+  u.pmbHeadRight.value.set(0, 0, 1).transformDirection(route);
+}
 
 /** Lune basse au sud-est (devant le véhicule sur la plus grande partie du parcours) et ciel qu'elle éclaire. */
 export const MOON = {
@@ -365,9 +381,10 @@ const VERTEX_BODY = /* glsl */ `
  * (unitaire, du phare vers le point). Coupure nette juste sous l'horizontale du véhicule à gauche,
  * relevée de 15° à droite (le bas-côté) ; point chaud juste sous la coupure, un peu à droite, qui
  * porte loin ; avant-champ faible (le sol au pied du véhicule n'est pas une flaque blanche) ; large
- * nappe latérale pour les bas-côtés. Le faisceau suit la caisse : sa portée suit la pente.
+ * nappe latérale pour les bas-côtés. Le faisceau suit la pente et la plongée, pas le roulis.
  */
 const HEAD_BEAM = /* glsl */ `
+#define PMB_NAPPE 9.0
 float pmbBeamShape( vec3 dir ) {
   float fwd = dot( dir, pmbHeadDir );
   if ( fwd <= 0.05 ) return 0.0;
@@ -402,6 +419,13 @@ vec2 pmbHeadLight( vec3 P, vec3 N, vec3 V, float shin ) {
     vec3 H = normalize( L + V );
     sum.y += I * pow( max( dot( N, H ), 0.0 ), shin ) * ( shin + 2.0 ) * 0.04;
   }
+  // Nappe au sol : la zone éclairée devant le véhicule, large et régulière, la même pour un phare bas
+  // ou haut. Le sol seul la reçoit : sur un panneau ou une glissière, elle éblouirait ;
+  // et peu sur la neige, déjà blanche.
+  float x = dot( rel, pmbHeadDir );
+  float y = dot( rel, pmbHeadRight ) / ( 1.2 + pmbHeadSpread + 0.3 * max( x, 0.0 ) );
+  sum.x += PMB_NAPPE * ( 1.0 - 0.8 * pmbSnow ) * smoothstep( 0.0, 5.0, x ) * exp( -x * x / 700.0 - y * y )
+    * smoothstep( 0.6, 0.9, dot( N, pmbHeadUp ) ) * smoothstep( 0.0, 0.3, -dot( rel, pmbHeadUp ) );
   return sum * pmbHeadOn;
 }
 vec3 pmbSky( vec3 R ) {
