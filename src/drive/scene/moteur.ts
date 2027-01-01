@@ -68,6 +68,7 @@ import { createSignAtlas, createSignMaterial } from './enseignes.ts';
 import type { Relief } from './relief.ts';
 import { createNightUniforms, createRoleMaterials, LAMP_FADE, MAX_LAMPS, MAX_NEONS, REAL_LAMPS, orienterPhares, type NightUniforms } from './materiaux.ts';
 import { bordDur, Etincelles } from './etincelles.ts';
+import { plancheDe } from './feuillage.ts';
 import { Sillage } from './sillage.ts';
 import { Filets } from './filets.ts';
 import { Glisse, Glisseur } from './glisse.ts';
@@ -394,7 +395,7 @@ export class DriveEngine {
     this.uniforms = createNightUniforms();
     this.lacs = route.climat !== undefined && CLIMATS[route.climat].montagne === true;
     this.roles = createRoleMaterials(this.uniforms, route.terrasses || route.pelouses, (route.fleuve !== undefined || this.lacs) && this.profile.reflection > 0, route);
-    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles, route.climat);
+    this.kit = new DecorKit(this.uniforms, this.profile.fogFar, !!route.promenade?.port, route.modeles, route.climat, plancheDe(route));
     this.decor = new Decor(base, route, this.roles, this.kit, this.profile);
     this.rain = createRain(this.profile.rainDrops, this.uniforms);
     // La pluie ne va ni dans la sonde ni dans le reflet : calque de l'atmosphère.

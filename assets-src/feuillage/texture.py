@@ -4,11 +4,11 @@ from PIL import Image
 d, sortie = sys.argv[1:3]
 def lire(n):  # PNG 16 bits RGBA : Pillow le ramène à 8 bits, ImageMagick non.
     b = subprocess.run(['convert', f'{d}/{n}.png', '-depth', '16', '-endian', 'LSB', 'RGBA:-'], capture_output=True, check=True).stdout
-    return np.frombuffer(b, '<u2').reshape(512, 1024, 4).astype(float) / 65535
+    return np.frombuffer(b, '<u2').reshape(-1, 1024, 4).astype(float) / 65535  # planches de 1024 de large
 l, r = lire('lumiere'), lire('relief')
 a = l[..., 3]; v = l[..., 0]
 lo, hi = np.percentile(v[a > .9], [1, 99]); v = np.clip((v - lo) / (hi - lo), 0, 1)
-print('lumière', lo, hi, 'moyenne', v[a > .9].mean(), 'couverture', (a[:, :512] > .5).mean(), (a[:, 512:] > .5).mean())
+print('lumière', lo, hi, 'moyenne', v[a > .9].mean(), 'couverture', (a[:, :512] > .5).mean(), (a[:, 512:] > .5).mean(), 'bords', a[:, 511:513].max(), a[0].max(), a[-1].max())
 img = np.dstack([r[..., 0], r[..., 1], v]); plein = a > .5
 img[~plein] = 0; c = img.copy(); p = plein.astype(float)
 for _ in range(24):  # étale de 24 pixels

@@ -52,14 +52,14 @@ import { ATMOSPHERE_LAYER, NO_MIRROR_LAYER } from '../../render/layers.ts';
 import { createPose } from '../rail.ts';
 import { cyclistes, surPiste } from './cyclistes.ts';
 import { promenade } from './littoral.ts';
-import { barqueGeometry, borneGeometry, botteGeometry, bouleauGeometry, lavoirGeometry, panneauVirageGeometry, pontonGeometry, poteauBoisGeometry, relier, rocheGeometry, roseauGeometry } from './alpage.ts';
+import { barqueGeometry, borneGeometry, botteGeometry, bouleauGeometry, futBouleau, lavoirGeometry, panneauVirageGeometry, pontonGeometry, poteauBoisGeometry, relier, rocheGeometry, roseauGeometry } from './alpage.ts';
 import { ajouterCorniches } from './corniches.ts';
 import { SKY } from './ciel.ts';
 import { DECOR_SIGN_CELLS, formSignCells, placeSigns, shopSignCell, SIGN_ATLAS, SIGN_SIZE, type PlacedSigns, type SignSpot } from './enseignes.ts';
 import { createLandmarkMaterial, BRUIT_DECOR, MAX_VOILIERS, emitAttribute, isNoMirror, patchNight, usesRoadAttribute, type NightUniforms } from './materiaux.ts';
 import { facadeAttribute, roadAttribute, tunnelLamps, tunnelSpans, type Span } from './abri.ts';
 import { blocGeometry, eucalyptusGeometry, fougereGeometry, jeteeGeometry, kangourouGeometry, panneauLosangeGeometry, parasolGeometry, planchesGeometry, portiqueGeometry } from './cotier.ts';
-import { chargerFeuillage, plataneFeuilluGeometry } from './feuillage.ts';
+import { bouleauFeuilluGeometry, chargerFeuillage, epiceaGeometry, hetreGeometry, pinParasolGeometry, plataneFeuilluGeometry, type PlancheId } from './feuillage.ts';
 import { etalGeometry, globesGeometry, LANTERNE, lanterneGeometry, plataneGeometry } from './quais.ts';
 import { chargerAtlasNeon } from './villeNeon.ts';
 import { cactusGeometry, cedreGeometry, distributeurGeometry, fouleGeometry, LANTERNE_PAPIER, lampionGeometry, lanterneDePierreGeometry, lanternePapierGeometry, LUEURS, miroirGeometry, parapluiesGeometry, poteauGeometry, rocherGeometry, yuccaGeometry } from './mobilier.ts';
@@ -610,25 +610,27 @@ export class DecorKit {
   /** Uniformes de la sortie (l'ombre du décor les lit et les pose). */
   readonly uniforms: NightUniforms;
   private readonly fogFar: number;
+  private readonly planche: PlancheId | null;
+  private readonly libererPlanche: () => void;
   private readonly reperes = new Map<string, MeshStandardMaterial>();
 
-  constructor(uniforms: NightUniforms, fogFar: number, quai = false, modeles: MapRoute['modeles'] = {}, climat?: MapRoute['climat']) {
+  constructor(uniforms: NightUniforms, fogFar: number, quai = false, modeles: MapRoute['modeles'] = {}, climat?: MapRoute['climat'], planche: PlancheId | null = null) {
     const aride = climat !== undefined && CLIMATS[climat].aride === true;
     const automne = climat !== undefined && CLIMATS[climat].automne === true;
     const gres = climat !== undefined && CLIMATS[climat].gres === true;
     const montagne = climat !== undefined && CLIMATS[climat].montagne === true;
     const hiver = climat !== undefined && CLIMATS[climat].hiver === true;
-    const bouquets = modeles.arbre === 'platane' && !hiver;
-    if (bouquets) chargerFeuillage();
-    this.tree = bouquets ? plataneFeuilluGeometry(fogFar >= 600) : modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : modeles.arbre === 'feuillu' ? feuilluGeometry() : modeles.arbre === 'eucalyptus' ? eucalyptusGeometry() : treeGeometry();
+    this.planche = planche;
+    this.libererPlanche = planche ? chargerFeuillage(planche) : () => undefined;
+    this.tree = planche === 'montagne' ? epiceaGeometry() : planche === 'platane' ? plataneFeuilluGeometry(fogFar >= 600) : modeles.arbre === 'platane' ? plataneGeometry(fogFar >= 600) : modeles.arbre === 'cedre' ? cedreGeometry() : modeles.arbre === 'yucca' ? yuccaGeometry() : modeles.arbre === 'feuillu' ? feuilluGeometry() : modeles.arbre === 'eucalyptus' ? eucalyptusGeometry() : treeGeometry();
     this.lamp = modeles.lampadaire === 'lanterne' ? lanterneGeometry() : modeles.lampadaire === 'papier' ? lanternePapierGeometry() : modeles.lampadaire === 'globes' ? globesGeometry() : lampGeometry();
     this.papier = modeles.lampadaire === 'papier';
-    this.maritime = treeGeometry(true, fogFar >= 600);
+    this.maritime = planche === 'riviera' ? pinParasolGeometry(fogFar >= 600) : treeGeometry(true, fogFar >= 600);
     this.palm = palmGeometry(fogFar >= 600);
     this.uniforms = uniforms;
     this.fogFar = fogFar;
     this.pole.setAttribute('pmbEmit', emitAttribute(this.pole.getAttribute('position').count, Infinity));
-    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, bouquets, aride, automne, hiver, gres: gres ? 0 : undefined, palmes: modeles.bati === 'deco', montagne });
+    this.treeMaterial = patchNight(new MeshStandardMaterial({ color: '#294034', roughness: 1, envMapIntensity: 0, side: DoubleSide }), uniforms, { snow: 0.05, foliage: true, planche: planche ?? undefined, aride, automne, hiver, gres: gres ? 0 : undefined, palmes: modeles.bati === 'deco', montagne });
     this.treeMaterial.name = 'nuit_arbre';
     this.beachMaterial = patchNight(new MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0, side: DoubleSide }), uniforms, { emit: true, quai, snow: 0.55, lamps: { diffuse: 1.8, spec: 0 }, head: gres ? { diffuse: 0.35, spec: 1 } : undefined });
     // Les lampadaires peuvent disparaître au premier plan. Les feux
@@ -784,13 +786,13 @@ export class DecorKit {
   /** Feuillu d'une forêt mêlée : la même silhouette que le platane des quais, sous la matière des arbres. */
   feuillu(): BufferGeometry {
     let g = this.objets.get('hetre');
-    if (!g) this.objets.set('hetre', (g = plataneGeometry(this.fogFar >= 600)));
+    if (!g) this.objets.set('hetre', (g = (this.planche === 'montagne' ? hetreGeometry : plataneGeometry)(this.fogFar >= 600)));
     return g;
   }
 
   essence(nature: keyof typeof ESSENCES): BufferGeometry {
     let g = this.objets.get(nature);
-    if (!g) this.objets.set(nature, (g = ESSENCES[nature]()));
+    if (!g) this.objets.set(nature, (g = nature === 'bouleau' && this.planche === 'montagne' ? bouleauFeuilluGeometry(futBouleau(), this.fogFar >= 600) : ESSENCES[nature]()));
     return g;
   }
 
@@ -805,6 +807,7 @@ export class DecorKit {
   dispose(): void {
     for (const m of this.reperes.values()) m.dispose();
     for (const g of this.objets.values()) g.dispose();
+    this.libererPlanche();
     for (const g of [this.tree, this.maritime, this.lamp, this.etal, this.balise, ...this.panneaux, this.palm, this.shrub, this.feu, this.lens, this.halo, this.pole, this.signBox]) g.dispose();
     for (const m of [this.treeMaterial, this.beachMaterial, this.lampMaterial, this.poleMaterial, this.baliseMaterial, this.lensMaterial, this.haloMaterial, this.farMaterial, this.signDayMaterial]) m.dispose();
   }

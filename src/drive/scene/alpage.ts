@@ -11,12 +11,17 @@ const tirage = (k: number) => {
 };
 const boite = (w: number, h: number, d: number, x: number, y: number, z: number, teinte: string) => teinter(new BoxGeometry(w, h, d).translate(x, y, z), teinte);
 
-/** Bouleau, 9 m : fût blanc et mince (UV au-delà de 8), houppier étroit et clair (UV de 0 à 1). */
-export function bouleauGeometry(): BufferGeometry {
+/** Fût de bouleau, blanc et mince (UV au-delà de 8). */
+export function futBouleau(): BufferGeometry {
   const fut = new CylinderGeometry(0.06, 0.15, 7.4, 5, 1, true).translate(0, 3.2, 0);
   const uv = fut.getAttribute('uv');
   for (let i = 0; i < uv.count; i += 1) uv.setX(i, 8 + uv.getX(i));
-  const parts = [bois(fut, true)];
+  return bois(fut, true);
+}
+
+/** Bouleau, 9 m : houppier étroit et clair (UV de 0 à 1). */
+export function bouleauGeometry(): BufferGeometry {
+  const parts = [futBouleau()];
   for (let k = 0; k < 3; k += 1) parts.push(bois(new CircleGeometry(1, 6, k).scale(1.75, 3.3, 1).translate(0, 6, 0).rotateY((k * Math.PI) / 3), false));
   return fondre(parts);
 }

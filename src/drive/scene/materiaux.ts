@@ -22,7 +22,7 @@
 // remise à jour face par face, elle faisait varier l'éclairage de tout le décor par à-coups. Le ciel
 // réfléchi y est calculé (pmbSky).
 
-import { BOUQUET, BOUQUET_JOUR, BOUQUET_NORMAL, BOUQUET_SOLEIL, FEUILLAGE_UNIFORMS } from './feuillage.ts';
+import { BOUQUET, BOUQUET_JOUR, BOUQUET_NORMAL, BOUQUET_SOLEIL, FEUILLAGE_UNIFORMS, PLANCHES, type PlancheId } from './feuillage.ts';
 import { conditionPaves, RAMURE_NUE } from './hiver.ts';
 import {
   BufferAttribute,
@@ -974,7 +974,7 @@ if ( pmbJour > 0.0 ) {
   vec3 day;
   if ( vPmbTrunk > 0.5 ) {
     day = mix( vec3( 0.07, 0.045, 0.026 ), vec3( 0.23, 0.2, 0.15 ), hs2 ) * ( 0.82 + 0.18 * step( 0.5, fract( vPmbTree.z * 2.5 ) ) );
-  } else {
+  } else ${BOUQUET_JOUR}{
     vec3 wp = vPmbWorld;
     float tuft = pmbNoise( vec2( wp.x + wp.y * 0.7, wp.z - wp.y * 0.6 ) * 1.6 ) * 0.6 + pmbNoise( vec2( wp.x - wp.y, wp.z + wp.y * 0.8 ) * 4.1 ) * 0.4;
     vec3 tint = mix( vec3( 0.78, 1.0, 1.08 ), vec3( 1.28, 1.12, 0.66 ), hs ) * ( 0.72 + 0.56 * hs2 );
@@ -991,7 +991,6 @@ if ( pmbJour > 0.0 ) {
     #else
     day = diffuseColor.rgb * tint * ( 0.62 + 0.76 * tuft ) * ( 0.55 + 0.45 * smoothstep( 1.0, 9.5, vPmbTree.z ) );
     #endif
-    ${BOUQUET_JOUR}
   }
   if ( pmbEcorce > 0.5 ) day = pmbPlaques;
   #ifdef PMB_MONTAGNE
@@ -1011,7 +1010,7 @@ if ( pmbSnowL > 0.001 ) {
   #endif
   #ifdef PMB_BOUQUET
   // La neige tient sur les feuilles claires, tournées vers le ciel.
-  if ( pmbFeuille3.z >= 0.0 ) up = 1.1 * ( pmbFeuille3.z - 0.55 );
+  if ( pmbFeuille3.z >= 0.0 ) up = 1.1 * ( pmbFeuille3.z - ( pmbEspece == 4 ? 0.3 : 0.5 ) );
   #endif
   float n = pmbNoise( vPmbWorld.xz * 0.8 ) - 0.5;
   pmbSnowCover = pmbSnowL * smoothstep( PMB_SNOW, PMB_SNOW + 0.22, up + 0.25 * n );
@@ -1823,8 +1822,8 @@ export interface NightPatch {
   gazon?: boolean;
   /** Arbres et palmiers (attribut `pmbTrunk`) : teinte par arbre, touffes et écorce, de jour. */
   foliage?: boolean;
-  /** Bouquets de vraies feuilles (feuillage.ts) pour les houppiers à UV négatifs. */
-  bouquets?: boolean;
+  /** Planche de vraies feuilles (feuillage.ts) pour les houppiers à UV négatifs. */
+  planche?: PlancheId;
   /** Pays sec (src/data/climats.ts) : sable et roche rouge, plantes sans fleurs, horizon de poussière. */
   aride?: boolean;
   /** Forêt d'automne (src/data/climats.ts) : houppiers ronds d'or et de rouge entre les pins. */
@@ -1863,7 +1862,7 @@ export interface NightPatch {
  */
 const FOLIAGE_NORMAL = /* glsl */ `
 #ifdef PMB_FOLIAGE
-if ( vPmbTrunk < 0.5 ) {
+${BOUQUET_NORMAL}if ( vPmbTrunk < 0.5 ) {
   vec3 pmbFw = vPmbWorld * 1.7;
   vec3 pmbFd = vec3( pmbNoise( pmbFw.xy ) - 0.5, pmbNoise( pmbFw.yz + 3.1 ) - 0.5, pmbNoise( pmbFw.zx + 7.3 ) - 0.5 );
   // Normale de la masse de feuillage, indépendante de la face qui porte le dessin.
@@ -1871,7 +1870,6 @@ if ( vPmbTrunk < 0.5 ) {
   vec3 mass = normalize( dir ) + pmbFd * 0.95;
   normal = normalize( normal * (vPmbBranch.x < 1.5 ? 0.06 : 0.32) + ( viewMatrix * vec4( mass, 0.0 ) ).xyz );
 }
-${BOUQUET_NORMAL}
 #endif
 `;
 
@@ -1925,7 +1923,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
   if (patch.ouvrage) defines.PMB_OUVRAGE = '';
   if (patch.grass) defines.PMB_GRASS = '';
   if (patch.foliage) defines.PMB_FOLIAGE = '';
-  if (patch.bouquets) defines.PMB_BOUQUET = '';
+  if (patch.planche) defines.PMB_BOUQUET = `${PLANCHES[patch.planche]}`;
   if (patch.palmes) defines.PMB_PALMES = '';
   if (patch.aride) defines.PMB_ARIDE = '';
   if (patch.automne) defines.PMB_AUTOMNE = '';
@@ -1960,7 +1958,7 @@ export function patchNight<T extends MeshStandardMaterial>(material: T, uniforms
     .join(',')}`;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
-    Object.assign(shader.uniforms, uniforms, SOL_UNIFORMS, patch.neon ? NEON_UNIFORMS : null, patch.bouquets ? FEUILLAGE_UNIFORMS : null, patch.portee === undefined ? null : { pmbPortee: { value: patch.portee } });
+    Object.assign(shader.uniforms, uniforms, SOL_UNIFORMS, patch.neon ? NEON_UNIFORMS : null, patch.planche ? FEUILLAGE_UNIFORMS : null, patch.portee === undefined ? null : { pmbPortee: { value: patch.portee } });
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <project_vertex>', VERTEX_BODY);
     shader.fragmentShader =
       FRAGMENT_HEAD +
