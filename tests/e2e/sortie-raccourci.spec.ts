@@ -43,10 +43,10 @@ test('« Jouer », à côté de « Personnaliser », ouvre le menu de la sortie,
   await page.screenshot({ path: 'test-results/jouer-menu-replie.png' });
 
   await jouer.tap();
-  await expect(dock.locator('.dock-crumb-here')).toHaveText(ENTREE_SORTIE);
+  await expect(dock.locator('.dock-crumb-here')).toHaveText('Choisis ta course');
   // Le menu s'ouvre sur sa première étape, le mode (vague U : une étape à la fois).
   await expect(dock.getByRole('group', { name: 'Mode' })).toBeVisible();
-  // « Jouer » n'apparaît qu'aux réglages, une carte choisie.
+  // « Jouer » n'apparaît qu'à la dernière étape, la météo.
   await expect(dock.getByRole('button', { name: 'Jouer', exact: true })).toHaveCount(0);
   await pickMap(page);
   await expect(dock.getByRole('button', { name: 'Jouer', exact: true })).toBeVisible();
