@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { allerALaCarte, backToSections, cartesDuMenu, ENTREE_SORTIE, openApp, openEntry, waitForScene } from './helpers.ts';
+import { allerAEtape, allerALaCarte, backToSections, cartesDuMenu, ENTREE_SORTIE, openApp, openEntry, waitForScene } from './helpers.ts';
 
 // Le garage couché, au pire des cas (740 × 330, barres du navigateur visibles, texte très grand) : rien ne se
 // recouvre ni ne déborde, là où cela s'est produit (retour du 23 décembre 2026). La route a son parcours :
@@ -36,15 +36,14 @@ test('garage couché : modes, départ choisi, intérieur, photo et aide ne se re
   await openEntry(page, ENTREE_SORTIE);
   expect.soft(await defauts(page, '.jouer-modes > *'), 'les cartes des modes').toEqual([]);
 
-  // Le dernier départ choisi est à l'écran quand on revient aux réglages.
+  // Le dernier départ choisi est à l'écran quand on revient aux sections.
   const carte = cartesDuMenu()[0]!;
   await allerALaCarte(page, carte);
-  const departs = dock.getByRole('group', { name: 'Départ' }).getByRole('button');
-  await departs.last().tap();
-  await dock.getByRole('button', { name: 'Retour', exact: true }).tap();
-  await allerALaCarte(page, carte);
+  await allerAEtape(page, 'section');
+  await dock.getByRole('group', { name: 'Section' }).getByRole('button').last().tap();
+  await allerAEtape(page, 'section');
   await expect.poll(() => dock.locator('.entree-corps').evaluate((corps) => {
-    const choisi = corps.querySelector('.entree-departs [aria-pressed="true"]')!.getBoundingClientRect();
+    const choisi = corps.querySelector('[aria-pressed="true"]')!.getBoundingClientRect();
     return Math.round(choisi.bottom - corps.getBoundingClientRect().bottom);
   }), { message: 'le départ choisi est visible' }).toBeLessThanOrEqual(1);
 

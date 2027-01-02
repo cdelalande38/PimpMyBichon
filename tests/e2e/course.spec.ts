@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, auSec, cartesDuMenu, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, pickMap, reglerSortie, waitForScene } from './helpers.ts';
+import { allerAEtape, attendreSurLaRoute, auSec, cartesDuMenu, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, pickMap, reglerSortie, waitForScene } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_COURSE;
 const PAYSAGE = { width: 844, height: 390 } as const;
@@ -23,7 +23,7 @@ async function photo(page: Page, nom: string): Promise<void> {
   await page.screenshot({ path: resolve(CAPTURES, `${nom}.png`) });
 }
 
-/** Le menu, aux réglages de la course sur la première carte, au sec ; ses départs posés `avant` m avant le bout. */
+/** Le menu, à la météo de la course sur la première carte, au sec ; ses départs posés `avant` m avant le bout. */
 async function menuCourse(page: Page, avant: number): Promise<void> {
   const carte = cartesDuMenu()[0]!;
   await page.route(`**/assets/maps/${carte.id}/route.json`, async (route) => {
@@ -44,10 +44,12 @@ async function menuCourse(page: Page, avant: number): Promise<void> {
 }
 
 const choisir = async (page: Page, partants: number, niveau: string) => {
+  await allerAEtape(page, 'regles');
   for (const bouton of [dock(page).getByRole('group', { name: 'Au départ' }).locator(`[data-partants="${partants}"]`), dock(page).getByRole('group', { name: 'Difficulté' }).locator(`[data-niveau="${niveau}"]`)]) {
     await bouton.tap();
     await expect(bouton).toHaveAttribute('aria-pressed', 'true');
   }
+  await allerAEtape(page, 'meteo');
 };
 
 test.describe('course à plusieurs', () => {
@@ -58,13 +60,14 @@ test.describe('course à plusieurs', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await menuCourse(page, 160);
     const partants = dock(page).getByRole('group', { name: 'Au départ' });
-    await expect(partants.getByRole('button')).toHaveCount(2);
-    await expect(dock(page).getByRole('group', { name: 'Adversaire' })).toHaveCount(0);
     await expect(jouer(page)).toHaveAttribute('data-mode', 'course');
     for (const [n, niveau] of [[6, 'difficile'], [3, 'facile']] as const) {
       await choisir(page, n, niveau);
       await expect(jouer(page)).toContainText(`Course à ${n}, ${niveau}`);
     }
+    await allerAEtape(page, 'regles');
+    await expect(partants.getByRole('button')).toHaveCount(2);
+    await expect(dock(page).getByRole('group', { name: 'Adversaire' })).toHaveCount(0);
     for (const taille of [PORTRAIT, PAYSAGE]) {
       await page.setViewportSize(taille);
       for (const bouton of await partants.getByRole('button').all()) {

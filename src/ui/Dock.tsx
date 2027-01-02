@@ -3,7 +3,7 @@
 // (src/data/dockMenu.ts). Fermé, le dock se réduit à une pastille « Personnaliser ». La radio, la photo et l'atelier
 // vivent dans la colonne de boutons ronds du haut de l'écran (src/ui/Hud.tsx). Dans une entrée, le dock prend la
 // hauteur de son contenu (60 % de l'écran au plus), les rangées passent à la ligne et la scène recadre le véhicule
-// au-dessus. Échap ramène à la grille, puis ferme le menu.
+// au-dessus. « Jouer », lui, prend tout l'écran (`data-plein`). Échap ramène à la grille, puis ferme le menu.
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { usePaysage } from '../app/paysage.ts';
@@ -37,6 +37,12 @@ export function useMenuNommeLeVehicule(): boolean {
   const closed = useDock((state) => state.closed);
   const entry = useEntreeOuverte();
   return !closed && (!entry || entry.id === 'vehicule');
+}
+
+/** « Jouer » est à l'écran : il couvre tout, le garage passe derrière (src/app/App.tsx). */
+export function useJouerOuvert(): boolean {
+  const closed = useDock((state) => state.closed);
+  return useEntreeOuverte()?.id === 'sortie' && !closed;
 }
 
 /**
@@ -232,6 +238,7 @@ export function Dock({ sceneFailed, covered = false }: DockProps) {
   const depth = useDock((state) => state.levels.length);
   const paysage = usePaysage();
   const size = closed ? 'ferme' : entry ? 'agrandi' : 'compact';
+  const plein = useJouerOuvert();
 
   // Une entrée ouverte : le bord haut du dock, mesuré à l'écran, sert à la scène pour recadrer le véhicule
   // au-dessus. Il bouge avec le contenu, la taille du texte et celle de l'écran. Fermé ou à l'accueil : le cadrage d'origine.
@@ -239,7 +246,7 @@ export function Dock({ sceneFailed, covered = false }: DockProps) {
   useKeepFocus(footer, `${size}/${entry?.id}/${depth}`);
   useLayoutEffect(() => {
     const element = footer.current;
-    if (size !== 'agrandi' || !element || paysage) {
+    if (size !== 'agrandi' || !element || paysage || plein) {
       setTop(null);
       return;
     }
@@ -252,7 +259,7 @@ export function Dock({ sceneFailed, covered = false }: DockProps) {
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [size, setTop, paysage]);
+  }, [size, setTop, paysage, plein]);
 
   // Clavier au garage (audit des menus, P1) : Échap remonte d'un niveau, puis ferme le menu ; Entrée lance
   // « Jouer » ; 1 à 9 ouvrent les premières tuiles ; Tab, depuis la page, tombe d'abord sur le menu. Un panneau
@@ -350,7 +357,7 @@ export function Dock({ sceneFailed, covered = false }: DockProps) {
   }
 
   return (
-    <footer ref={footer} className="dock" data-taille={size} inert={settling || covered} aria-hidden={covered || undefined}>
+    <footer ref={footer} className="dock" data-taille={size} data-plein={plein || undefined} inert={settling || covered} aria-hidden={covered || undefined}>
       <DockHeader vehicle={vehicle} />
       {banners}
       <BenchControls />

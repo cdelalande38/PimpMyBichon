@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, cartesDuMenu, choisirMode, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapeSortie, openApp, openEntry, waitForScene, HORS_CI } from './helpers.ts';
+import { allerAEtape, attendreSurLaRoute, cartesDuMenu, choisirMode, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, etapeSortie, openApp, openEntry, waitForScene, HORS_CI } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_RODEO;
 const PAYSAGE = { width: 844, height: 390 } as const;
@@ -109,11 +109,13 @@ async function robot(page: Page): Promise<void> {
 
 /** Aux réglages : l'adversaire, la difficulté. */
 async function contre(page: Page, adversaire: string, niveau: string): Promise<void> {
+  await allerAEtape(page, 'regles');
   for (const [groupe, choix] of [['Adversaire', `[data-adversaire="${adversaire}"]`], ['Difficulté', `[data-niveau="${niveau}"]`]] as const) {
     const bouton = dock(page).getByRole('group', { name: groupe }).locator(choix);
     await bouton.tap();
     await expect(bouton).toHaveAttribute('aria-pressed', 'true');
   }
+  await allerAEtape(page, 'meteo');
 }
 
 async function partir(page: Page): Promise<void> {
@@ -136,21 +138,20 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
     await choisirMode(page, 'rodeo');
-    // Écran 2 : les lieux qui ont une ligne droite, et eux seuls. Une carte par lieu : l'écran 3 est le dernier.
+    // Écran 2 : les lieux qui ont une ligne droite, et eux seuls. Écran 3 : ses lignes droites.
     const lieux = lieuxDeRodeo();
     const boutons = dock(page).getByRole('group', { name: 'Lieu' }).getByRole('button');
     await expect(boutons).toHaveCount(lieux.length);
     expect(lieux.length).toBeLessThan(new Set(cartesDuMenu().map((c) => c.zone)).size);
     await dock(page).locator('[data-zone="miami"]').tap();
-    expect(await etapeSortie(page)).toBe('reglages');
-    await expect(dock(page).getByRole('group', { name: 'Format' })).toHaveCount(0);
-    const departs = dock(page).getByRole('group', { name: 'Départ' }).getByRole('button');
+    expect(await etapeSortie(page)).toBe('section');
+    const departs = dock(page).getByRole('group', { name: 'Section' }).getByRole('button');
     await expect(departs).toHaveCount(2);
     await expect(departs.nth(0)).toContainText('400 m');
     await expect(departs.nth(1)).toContainText(`${(1000).toLocaleString('fr-FR')} m`);
-    // Le sec d'origine, pas la pluie des autres modes.
-    await expect(dock(page).locator('.entree-ciel-resume')).toContainText('Sec');
     await contre(page, 'dede', 'facile');
+    // Le sec d'origine, pas la pluie des autres modes.
+    await expect(dock(page).locator('[data-ciel="sec"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(dock(page).locator('#sortie-go-format')).toContainText('Rodéo contre Dédé Pépère, facile : 400 m');
     await photo(page, '01-menu-portrait');
     await page.setViewportSize(PAYSAGE);
@@ -231,8 +232,9 @@ test.describe('rodéo : une ligne droite, côte à côte, boîte à la main', ()
     await expect(dock(page).locator('.plan-record')).toContainText(/Ton record\d+,\d\d s/);
     // Dans un autre mode, ni ligne droite ni sec : ses départs et sa pluie à lui.
     await choisirCarte(page, /Miami/, 'chrono');
-    await expect(entreeSortie(page).getByRole('group', { name: 'Départ' })).not.toContainText('400 m');
-    await expect(dock(page).locator('.entree-ciel-resume')).toContainText('Pluie');
+    await expect(dock(page).locator('[data-ciel="pluie"]')).toHaveAttribute('aria-pressed', 'true');
+    await allerAEtape(page, 'section');
+    await expect(dock(page).getByRole('group', { name: 'Section' })).not.toContainText('400 m');
   });
 
   // Sur demande (PMB_CAPTURES_RODEO) : le départ, le passage, le NOS et l'arrivée, couché et debout, avec le mouvement.

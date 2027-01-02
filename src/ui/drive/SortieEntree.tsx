@@ -1,29 +1,31 @@
-// L'écran « Jouer » (vague X, 21 novembre 2026 ; il remplace le menu « Sortie » de la section Garage), ouvert
-// par le bouton « Jouer » du garage (src/ui/Dock.tsx), toujours visible. Il vit dans le dock, en entrée de la
-// section cachée « Jouer » (src/data/dockMenu.ts), une étape à la fois, chacune remplace la précédente :
-// 1. les modes, en grandes cartes (src/ui/drive/entree/Modes.tsx) : Continuer, Carrière, Course, Duel, Drift,
-//    Balade ; la carrière a son panneau (src/ui/carriere/), les autres suivent ;
-// 2. le lieu (lu dans les manifestes des cartes, champ `zone`) ; un lieu à un seul circuit passe à la suite ;
-// 3. le circuit du lieu, avec sa miniature ;
-// 4. les réglages de ce mode : format, adversaire, départ, moment et météo (repliés), crédits (repliés), puis
-//    « Jouer », entier, sur toute la largeur du menu, collé en bas. En portrait, le dock monte de lui-même à
-//    chaque étape (src/ui/Dock.tsx) : tout se lit sans défiler, et la
-//    scène recadre le véhicule au-dessus.
-// Les étapes sont des niveaux du dock (src/state/dock.ts) : « Retour » et Échap remontent d'une étape ; l'en-tête
-// du dock dit le titre de l'étape (src/ui/drive/entree/etapes.ts). Aucun lieu ni aucune carte n'est écrit ici.
+// L'écran « Jouer », plein écran (demande du 2 janvier 2027 : « que ça prenne tout l'écran et on choisit en plusieurs
+// step »), ouvert par le bouton « Jouer » du garage (src/ui/Dock.tsx), toujours visible. Il vit dans le dock, en entrée de
+// la section cachée « Jouer » (src/data/dockMenu.ts), une question à la fois, chacune remplace la précédente :
+// 1. le type de course, en grandes cartes (src/ui/drive/entree/Modes.tsx) ; la carrière a son panneau (src/ui/carriere/) ;
+// 2. le lieu (lu dans les manifestes des cartes, champ `zone`), puis son circuit s'il en a plusieurs ;
+// 3. la section de route, puis, selon le mode, les pilotes ou le nombre de tours ;
+// 4. la météo et le moment, et « Jouer » (src/ui/drive/entree/EtapesCourse.tsx).
+// Le fil en tête (src/ui/drive/entree/Fil.tsx) dit où l'on en est et ramène à une étape passée. Les étapes sont des niveaux
+// du dock (src/state/dock.ts) : « Retour » et Échap remontent d'une étape. Aucun lieu ni aucune carte n'est écrit ici.
 
 import { useEffect } from 'react';
 import { MAPS } from '../../data/maps.ts';
+import { modeDe } from '../../data/modes.ts';
 import { useDock } from '../../state/dock.ts';
+import { useDrive } from '../../state/drive.ts';
 import { CarrierePanneau } from '../carriere/CarrierePanneau.tsx';
+import { useDuelChoisi } from './Duel.tsx';
 import { etapeDe } from './entree/etapes.ts';
-import { EtapeReglages } from './entree/EtapeReglages.tsx';
 import { EtapeCircuit, EtapeLieu } from './entree/Etapes.tsx';
+import { EtapeMeteo, EtapeRegles, EtapeSection } from './entree/EtapesCourse.tsx';
+import { Fil } from './entree/Fil.tsx';
 import { EtapeMode } from './entree/Modes.tsx';
+import { useSortie } from './entree/useSortie.ts';
+import { usePelotonChoisi } from './Peloton.tsx';
 import './drive.css';
 
 /**
- * « Entrée » lance (vague X) : « Continuer » aux modes, « Jouer » aux réglages et sur la fiche de la carrière.
+ * « Entrée » lance (vague X) : « Continuer » aux modes, « Suivant », « Jouer » à la météo et sur la fiche de la carrière.
  * Seulement quand Entrée n'a rien d'autre à faire : sur un bouton, il l'active (un choix déjà allumé met à
  * part : Entrée y lance, il n'y aurait rien à changer).
  */
@@ -54,6 +56,8 @@ export function SortieEntree() {
   const levels = useDock((state) => state.levels);
   const etape = etapeDe(levels);
   const top = levels.at(-1);
+  const sortie = useSortie(etape === 'section' || etape === 'regles' || etape === 'meteo');
+  const mode = modeDe(useDrive((state) => state.format), useDuelChoisi(), usePelotonChoisi());
   useEntreeLance();
 
   if (MAPS.length === 0) {
@@ -62,6 +66,7 @@ export function SortieEntree() {
 
   return (
     <div className="drive-entry" data-etape={etape}>
+      {etape !== 'carriere' && <Fil etape={etape} sortie={sortie} />}
       {etape === 'mode' && <EtapeMode />}
       {/* La carrière : la fiche défile dans le panneau, « Jouer » reste dessous, hors de ce qui défile
           (retour du 18 novembre 2026 : la fiche passait derrière le bouton, et le menu était trop bas). */}
@@ -70,9 +75,11 @@ export function SortieEntree() {
           <CarrierePanneau />
         </div>
       )}
-      {etape === 'zone' && <EtapeLieu />}
-      {etape === 'circuit' && top?.kind === 'sortie' && <EtapeCircuit lieu={top.lieu ?? ''} />}
-      {etape === 'reglages' && <EtapeReglages />}
+      {etape === 'zone' && <EtapeLieu mode={mode} />}
+      {etape === 'circuit' && top?.kind === 'sortie' && <EtapeCircuit lieu={top.lieu ?? ''} mode={mode} />}
+      {sortie && etape === 'section' && <EtapeSection sortie={sortie} />}
+      {sortie && etape === 'regles' && <EtapeRegles sortie={sortie} />}
+      {sortie && etape === 'meteo' && <EtapeMeteo sortie={sortie} />}
     </div>
   );
 }

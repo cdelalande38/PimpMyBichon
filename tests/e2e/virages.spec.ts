@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreApercu, commencerCourse, ouvrirReglages, preferBalade, reglagesSortie } from './helpers.ts';
+import { attendreApercu, commencerCourse, DELAI_ROUTE, ouvrirReglages, preferBalade, reglagesSortie } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const carte = (page: Page) => page.locator('.minicarte');
@@ -61,12 +61,12 @@ test.describe('annonce des virages', () => {
             for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 0) pixels += 1;
             return pixels;
           }),
-        { message: 'le tracé est dessiné', timeout: 30_000 },
+        { message: 'le tracé est dessiné', timeout: DELAI_ROUTE },
       )
       .toBeGreaterThan(300);
 
     // Le prochain virage : sens et distance (arrondie à 10 m), ou « aucun ».
-    await expect(carte(page)).toHaveAttribute('data-virage', /^(gauche|droite):\d+$/, { timeout: 30_000 });
+    await expect(carte(page)).toHaveAttribute('data-virage', /^(gauche|droite):\d+$/, { timeout: DELAI_ROUTE });
     const premier = await carte(page).getAttribute('data-virage-index');
     const sens = (await carte(page).getAttribute('data-virage'))?.split(':')[0];
     expect(['gauche', 'droite']).toContain(sens);

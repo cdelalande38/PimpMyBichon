@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { SOURIS } from '../../src/ui/drive/manche.ts';
-import { attendreApercu, attendreRoute, attendreSurLaRoute, capture, choisirCamera, commencerCourse, ENTREE_SORTIE, entreeSortie, etapeSortie, fermerReglages, openApp, openEntry, ouvrirCiel, ouvrirReglages, rentrerAuGarage, waitForScene } from './helpers.ts';
+import { attendreApercu, attendreRoute, attendreSurLaRoute, capture, choisirCamera, commencerCourse, ENTREE_SORTIE, entreeSortie, etapeSortie, fermerReglages, openApp, openEntry, ouvrirReglages, rentrerAuGarage, tuilesDuMenu, waitForScene } from './helpers.ts';
 
 // Sortie de nuit, lot 1 (§ 5.5) : on entre par le menu (Garage · Sortie), on roule, on change
 // de caméra, on passe à la main, on rentre au garage. Le parcours ne lit que les attributs que la
@@ -21,14 +21,14 @@ test.describe('sortie de nuit', () => {
     await openApp(page);
     await waitForScene(page);
 
-    // L'écran « Jouer », par étapes (vague X) : le mode, le lieu (lu dans le catalogue), son circuit, puis les
-    // réglages : départ, crédits, météo, « Jouer ». Chaque étape remplace la précédente. La balade garde l'aperçu.
+    // L'écran « Jouer », par étapes (vague X) : le mode, le lieu (lu dans le catalogue), son circuit, sa section,
+    // puis la météo, les crédits et « Jouer ». Chaque étape remplace la précédente. La balade garde l'aperçu.
     await openEntry(page, ENTREE_SORTIE);
     const dock = page.locator('footer.dock');
     // Rien n'est choisi à l'ouverture : le mode seul ; ni lieux, ni départs, ni météo, ni « Jouer ».
     await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'mode');
     const lieux = dock.getByRole('group', { name: 'Lieu' });
-    const starts = dock.getByRole('group', { name: 'Départ' });
+    const starts = dock.getByRole('group', { name: 'Section' });
     await expect(lieux).toHaveCount(0);
     await expect(starts).toHaveCount(0);
     await expect(dock.getByRole('group', { name: 'Météo' })).toHaveCount(0);
@@ -43,10 +43,9 @@ test.describe('sortie de nuit', () => {
     await expect(starts.getByRole('button').first()).toBeVisible();
     const second = ((await starts.getByRole('button').nth(1).locator('b').textContent()) ?? '').trim();
     await starts.getByRole('button').nth(1).tap();
-    await expect(starts.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'meteo');
     await expect(entreeSortie(page).locator('.entree-rappel')).toContainText(second);
     await expect(dock.locator('.drive-credits')).toContainText('Licence Ouverte');
-    await ouvrirCiel(page);
     await dock.getByRole('group', { name: 'Météo' }).getByRole('button', { name: 'Pluie' }).tap();
     await capture(page, 'sortie-menu');
     await dock.getByRole('button', { name: 'Jouer', exact: true }).tap();
@@ -115,12 +114,13 @@ test.describe('sortie de nuit', () => {
     await page.mouse.up();
 
     // Rentrer au garage en deux gestes à la main (la languette rappelle la barre) : l'atelier revient
-    // tel qu'on l'avait laissé.
+    // à l'accueil du menu, le garage bien visible, sans l'écran « Jouer » par-dessus.
     await rentrerAuGarage(page);
     await expect(page).not.toHaveURL(/#\/sortie/);
     await expect(stage(page)).toHaveCount(0);
     await expect(page.locator('footer.dock')).toBeVisible();
-    await expect(page.locator('footer.dock .dock-tab[data-onglet="sortie"]')).toBeVisible();
+    await expect(tuilesDuMenu(page)).toBeVisible();
+    await expect(entreeSortie(page)).toHaveCount(0);
     await waitForScene(page);
   });
 

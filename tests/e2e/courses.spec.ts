@@ -18,12 +18,12 @@ import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
-import { attendreSurLaRoute, auSec, backToSections, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, reglerSortie, reloadSaved, rentrerAuGarage, waitForScene } from './helpers.ts';
+import { allerAEtape, attendreSurLaRoute, auSec, backToSections, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, reglerSortie, reloadSaved, rentrerAuGarage, waitForScene, entreeSortie } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const dock = (page: Page) => page.locator('footer.dock');
-const formats = (page: Page) => dock(page).getByRole('group', { name: 'Format' });
-const format = (page: Page, nom: string) => formats(page).getByRole('button', { name: new RegExp(`^${nom}`) });
+const jouer = (page: Page) => dock(page).getByRole('button', { name: 'Jouer', exact: true });
+const format = (page: Page, nom: string) => dock(page).getByRole('group', { name: 'Nombre de tours' }).getByRole('button', { name: new RegExp(`^${nom}`) });
 
 async function shot(page: Page, name: string): Promise<void> {
   const path = resolve('captures', 'vague-s-courses', `${name}.png`);
@@ -31,58 +31,49 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path });
 }
 
-/** Choisit la carte par les étapes du menu (lieu, circuit, départ) : on arrive à ses réglages. */
+/** Choisit la carte par les étapes du menu (lieu, circuit, section) : on arrive à la météo. */
 async function carte(page: Page, nom: string): Promise<void> {
   await choisirCarte(page, nom);
 }
 
 test.describe('courses : format, tours, écran de fin', () => {
-  test('le format se choisit au menu après le départ, 3 tours grisés hors circuit, choix gardé', async ({ page }) => {
-    // Le menu par étapes (vague U) : quatre étapes par carte, trois cartes et un rechargement.
+  test('le nombre de tours se choisit sur un circuit seulement, et se garde', async ({ page }) => {
     test.setTimeout(180_000);
     await openApp(page);
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
+    // Route ouverte : rien à demander, c'est une course d'un tour ; le fil ne compte pas l'étape.
     await carte(page, 'Miami Beach');
-    // Route ouverte : la course d'un tour par défaut (vague U), 3 tours grisés ; la raison est sur la case (vague X).
-    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
-    await expect(format(page, '3 tours')).toBeDisabled();
-    await expect(format(page, '3 tours')).toContainText('Sur un circuit fermé seulement');
-    await expect(format(page, '1 tour')).not.toContainText('circuit fermé');
-    await format(page, '1 tour').tap();
-    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
-    // Le circuit : 3 tours possibles.
+    await expect(dock(page).locator('[data-pas="regles"]')).toHaveCount(0);
+    await expect(jouer(page)).toContainText('Contre la montre, 1 tour');
+    // Le circuit : 1 ou 3 tours, un appui passe à la météo.
     await carte(page, 'Monaco, le circuit');
-    await expect(formats(page)).toHaveAttribute('data-boucle', 'oui');
     const distance = dock(page).locator('.plan-depart span b').first();
     const objectif = dock(page).locator('.plan-or b');
     const unTour = parseFloat((await distance.innerText()).replace(',', '.'));
     const chrono = await objectif.innerText();
-    await format(page, '3 tours').tap();
-    // L'écran arrondit les deux distances au dixième de km.
-    expect(Math.abs(parseFloat((await distance.innerText()).replace(',', '.')) - 3 * unTour)).toBeLessThan(0.21);
-    await expect(objectif).not.toHaveText(chrono);
-    await expect(format(page, '3 tours')).toHaveAttribute('aria-pressed', 'true');
-    await expect(format(page, '3 tours')).not.toContainText('circuit fermé');
-    // Chaque format offre 48 px au doigt.
+    await allerAEtape(page, 'regles');
+    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
     for (const nom of ['1 tour', '3 tours']) {
       const box = await format(page, nom).boundingBox();
       expect(box?.height ?? 0, nom).toBeGreaterThanOrEqual(48);
     }
-    await shot(page, '01-format-menu');
-    // Retour sur une route ouverte : le choix gardé est grisé, on y courrait 1 tour.
+    await shot(page, '01-tours-menu');
+    await format(page, '3 tours').tap();
+    await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'meteo');
+    await expect(jouer(page)).toContainText('Contre la montre, 3 tours');
+    // L'écran arrondit les deux distances au dixième de km.
+    expect(Math.abs(parseFloat((await distance.innerText()).replace(',', '.')) - 3 * unTour)).toBeLessThan(0.21);
+    await expect(objectif).not.toHaveText(chrono);
+    // Retour sur une route ouverte : on y court 1 tour, le choix reste gardé, même au rechargement.
     await carte(page, 'Miami Beach');
-    await expect(format(page, '1 tour')).toHaveAttribute('aria-pressed', 'true');
-    await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toContainText('Contre la montre, 1 tour');
-    await format(page, '3 tours').scrollIntoViewIfNeeded();
-    await shot(page, '02-format-route-ouverte');
-    // Gardé au rechargement.
+    await expect(jouer(page)).toContainText('Contre la montre, 1 tour');
     await reloadSaved(page);
     await waitForScene(page);
     await backToSections(page);
     await openEntry(page, ENTREE_SORTIE);
     await carte(page, 'Monaco, le circuit');
-    await expect(format(page, '3 tours')).toHaveAttribute('aria-pressed', 'true');
+    await expect(jouer(page)).toContainText('Contre la montre, 3 tours');
   });
 
   test('course en 3 tours sur le circuit : « Tour 1/3 » près du chrono', async ({ page }) => {
@@ -93,6 +84,7 @@ test.describe('courses : format, tours, écran de fin', () => {
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
     await carte(page, 'Monaco, le circuit');
+    await allerAEtape(page, 'regles');
     await format(page, '3 tours').tap();
     await auSec(page);
     await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
@@ -129,7 +121,6 @@ test.describe('courses : format, tours, écran de fin', () => {
       await openEntry(page, ENTREE_SORTIE);
       await carte(page, 'Miami Beach');
       await choisirDepart(page, /Vers la 41e rue/);
-      await format(page, '1 tour').tap();
       await auSec(page);
       await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
       await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });
@@ -213,7 +204,6 @@ test.describe('courses : format, tours, écran de fin', () => {
       await carte(page, 'Miami Beach');
       await choisirDepart(page, /Vers la 41e rue/);
       await expect(dock(page).locator('.plan-depart')).toContainText('0,2 km');
-      await format(page, '1 tour').tap();
       await auSec(page);
       await dock(page).getByRole('button', { name: 'Jouer', exact: true }).tap();
       await expect(stage(page)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });

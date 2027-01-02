@@ -33,6 +33,10 @@ Dernière mise à jour le 2 janvier 2027.
 
 ### 2 janvier 2027
 
+- **Écran « Jouer » en plein écran et par étapes** (ses mots, vers 10 h 50 : « Optimise aussi l'écran de choix des courses pour que ça prenne tout l'écran et on choisit en plusieurs step on affiche pas tout d'un coup : on choisi le type de course puis le lieux puis la section puis la météo »). **Prêt sur le poste, pas en ligne.**
+  - Une question par écran : le type, le lieu (et son circuit s'il en a plusieurs), la section avec son tracé, la météo et le moment, « Jouer ». L'ancien écran des réglages (23 boutons à Tokyo, qui défilaient) a disparu.
+  - Une étape de plus, entre la section et la météo, là où il reste un choix : pilotes et difficulté (course, duel, rodéo), 1 ou 3 tours (sur un circuit). Une course demande donc six appuis au moins, au lieu de quatre ; « Continuer » mène droit au dernier écran.
+  - Un fil d'étapes ramène en arrière d'un appui (`src/ui/drive/entree/Fil.tsx`). La carrière profite aussi du plein écran. En quittant la route, on revient au garage et non plus à « Jouer ».
 - **Booster chaque véhicule jusqu'au niveau du concept** (ses mots, le 1er janvier vers 23 h 40 : « je veux […] qu'on puisse booster les véhicules jusqu'à ce qu'ils puissent arriver aussi vite que le concept. Ainsi chaque véhicule a sa chance »). **En ligne** (`b0139c0`, le 2 janvier à 9 h 54). Cinq niveaux, un achat pour tous les véhicules (100, 200, 350, 550, 800 $) : `src/data/boost.ts`, écran `src/ui/engine/Booster.tsx`.
   - Simulé sur route sèche, tour de Miami, de série puis au niveau 5 (concept : 141,8 s) : Cox 216,9 → 141,6 ; buggy 203,5 → 141,7 ; van 199,9 → 140,3 ; camion 198,4 → 140,4 ; 4×4 192,9 → 140,2 ; bobber 186,3 → 141,2 ; hot-rod 161,2 → 141,2 ; sportive 141,5 → 138,1. Même ordre à Monaco, au plateau et à Spa : moins de 3 % d'écart, 4 % d'avance au plus pour la sportive.
   - Les rivaux (peloton, duel, carrière) et les temps des médailles suivent le niveau monté, pour que la course reste une course ; la préparation, elle, reste un avantage. **Les médailles de drift restent celles du véhicule de série.**

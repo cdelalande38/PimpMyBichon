@@ -14,7 +14,7 @@ import type { EntryId } from './dockMenu.ts';
  * - `panneau:<nom>` : un panneau bas ouvert par l'adresse (src/app/router.ts) ;
  * - `photo` : le mode photo ; `vue:interieur` : la vue intérieure (src/state/view.ts) ;
  * - `sortie` : l'écran de la sortie de nuit, sur la route (§ 5.5) ; `sortie:rodeo` : le même en mode Rodéo ;
- * - `jouer:<étape>` : dans « Jouer », la carrière (fiche du rendez-vous), les réglages d'une course, d'un duel ou d'un drift.
+ * - `jouer:<étape>` : dans « Jouer », la carrière (fiche du rendez-vous), les pilotes d'une course ou d'un duel, les sections d'un drift.
  */
 export type EcranKey =
   | 'accueil'
@@ -266,8 +266,8 @@ export const TUTOS: readonly Tuto[] = [
     but: 'Ici, tu choisis comment rouler : course, contre la montre, duel, rodéo, drift, balade ou carrière, sur une vraie route.',
     etapes: [
       { texte: 'Une carte par mode. « Carrière » : des épreuves par saisons, avec des primes. « Continuer » reprend là où tu t’es arrêté.', cible: 'footer.dock [aria-label="Mode"][role="group"]' },
-      { texte: 'Les autres modes : le lieu, puis le circuit. « Retour » ou Échap remonte d’une étape.', cible: 'footer.dock .dock-back' },
-      { texte: 'Dernière étape : le départ, 1 ou 3 tours sur un circuit, et le moment et la météo d’une touche. La balade ne rapporte rien ; le reste, oui.' },
+      { texte: 'Ensuite, une question par écran : le lieu, la section de route, la météo. Touche une étape passée, en haut, pour y revenir.', cible: 'footer.dock .jouer-fil' },
+      { texte: 'Face à des pilotes, tu les choisis avant la météo ; sur un circuit, tu choisis 1 ou 3 tours. La balade ne rapporte rien ; le reste, oui.' },
       { texte: '« Drift » : braque à l’entrée du virage et tiens DRIFT, ça glisse et ça marque. « Duel » : un adversaire part avec toi aux feux.', cible: 'footer.dock [data-mode="drift"]' },
       { texte: 'Touche « Jouer » : tu pars droit sur la grille, feux au rouge. En balade, la route défile d’abord : touche l’écran pour commencer.' },
     ],
@@ -293,7 +293,7 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Trois ou six au départ, toi compris. Tu pars au milieu de la grille : il y a du monde à doubler.', cible: '.peloton-partants' },
       { texte: 'Tes rivaux ont un moteur à la mesure du tien, d’origine. En Difficile, prépare ton véhicule ou garde du NOS pour gagner.', cible: '.duel-niveaux' },
       { texte: 'Pour doubler, passe du côté libre : pousser devant toi te ralentit. Ta place et l’écart s’affichent sous le chrono.' },
-      { texte: 'Finir bien placé rapporte des dollars. « Revanche » relance les mêmes rivaux ; revenir au menu en tire d’autres.', cible: 'footer.dock .drive-go' },
+      { texte: 'Finir bien placé rapporte des dollars. « Revanche » relance les mêmes rivaux ; revenir au menu en tire d’autres.' },
     ],
   },
   {
@@ -305,7 +305,7 @@ export const TUTOS: readonly Tuto[] = [
       { texte: 'Choisis ton adversaire. Sous son nom : son véhicule, à ta mesure, plus vif ou moins vif que le tien.', cible: '.duel-adversaires' },
       { texte: 'Puis la difficulté. En Facile, il court sans forcer ; plus haut, il freine tard et relance au NOS.', cible: '.duel-niveaux' },
       { texte: 'Gagner rapporte des dollars en plus, davantage si c’est dur, et une prime à ta première victoire de chaque niveau.' },
-      { texte: '« Jouer » t’envoie sur la grille. En course, ta position et l’écart s’affichent sous le chrono.', cible: 'footer.dock .drive-go' },
+      { texte: 'Après la météo, « Jouer » t’envoie sur la grille. En course, ta position et l’écart s’affichent sous le chrono.' },
     ],
   },
   {

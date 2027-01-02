@@ -35,6 +35,22 @@ function objectifOr({ route, start, format, meteo, duel }: Props, vehicule: stri
   return seuils && (format === 'rodeo' ? secondesRodeo(seuils.or) : formatChrono(seuils.or * 1000));
 }
 
+/** Le tracé d'une section : toute la route en gris, ce qu'on court en clair, le départ et l'arrivée. */
+export function Trace({ plan }: { plan: NonNullable<ReturnType<typeof traceDepart>> }) {
+  return (
+    <svg viewBox={plan.cadre} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points={plan.entier} stroke="#807c94" strokeWidth="2" />
+      <polyline className="plan-course" points={plan.course} stroke="var(--ambre)" strokeWidth="2.5" />
+      {plan.autres.map((p) => (
+        <circle key={p.id} cx={p.x} cy={p.y} r="2" fill="white" />
+      ))}
+      {plan.arrivee && <rect x={plan.arrivee.x - 3} y={plan.arrivee.y - 3} width="6" height="6" fill="white" />}
+      <circle cx={plan.depart.x} cy={plan.depart.y} r="4.25" fill="var(--ok)" stroke="#0a0911" strokeWidth="2" />
+      <circle cx={plan.depart.x} cy={plan.depart.y} r="5.25" stroke="white" />
+    </svg>
+  );
+}
+
 export function PlanDepart(props: Props) {
   const { route, start, format, meteo } = props;
   const { id: vehicule, name } = useBuilds((state) => resolveVehicle(state.current));
@@ -53,16 +69,7 @@ export function PlanDepart(props: Props) {
   if (!plan) return null;
   return (
     <div className="plan-depart" aria-live="polite" aria-atomic="true">
-      <svg viewBox="0 0 124 56" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points={plan.entier} stroke="#807c94" strokeWidth="2" />
-        <polyline className="plan-course" points={plan.course} stroke="var(--ambre)" strokeWidth="2.5" />
-        {plan.autres.map((p) => (
-          <circle key={p.id} cx={p.x} cy={p.y} r="2" fill="white" />
-        ))}
-        {plan.arrivee && <rect x={plan.arrivee.x - 3} y={plan.arrivee.y - 3} width="6" height="6" fill="white" />}
-        <circle cx={plan.depart.x} cy={plan.depart.y} r="4.25" fill="var(--ok)" stroke="#0a0911" strokeWidth="2" />
-        <circle cx={plan.depart.x} cy={plan.depart.y} r="5.25" stroke="white" />
-      </svg>
+      <Trace plan={plan} />
       <span>
         {route.loop && !propre ? (tours === 0 ? 'Par tour' : 'Distance') : 'Jusqu’à l’arrivée'}
         <b>{kilometres(longueur)}</b>

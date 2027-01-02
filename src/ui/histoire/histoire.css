@@ -186,7 +186,7 @@
 
 @media (orientation: portrait) {
   .carriere[data-vue='accueil'] .carriere-affiche {
-    min-height: 5rem;
+    min-height: 18dvh;
   }
 
   .carriere[data-vue='accueil'] .carriere-fiche-numero {
@@ -202,82 +202,17 @@
   }
 
   .carriere-jalons[data-enseigne] {
-    padding: 0.125rem 0 0.25rem;
+    padding: 0;
+  }
+
+  .carriere-jalons[data-enseigne] li[data-etat] {
+    font-size: 1.625rem;
   }
 
   .carriere .carriere-fiche > .bulle {
     padding: 0.375rem 0.5rem;
   }
 
-  /* Côte à côte dans la colonne étroite, le mot sur deux lignes. */
-  .carriere .carriere-revoirs .carriere-revoir {
-    flex: 1 1 0;
-    padding-inline: 0.375rem;
-    font-size: 0.8125rem;
-    line-height: 1.15;
-    white-space: normal;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 400px) {
-  .carriere .carriere-fiche .carriere-fiche-titre {
-    max-width: 100%;
-    margin-bottom: 2px;
-    font-size: 0.75rem;
-    letter-spacing: 0;
-  }
-
-  .carriere .carriere-fiche .carriere-fiche-lieu .picto {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-
-  .carriere .carriere-fiche .carriere-fiche-lieu-texte b {
-    font-size: 0.75rem;
-  }
-
-  .carriere .carriere-fiche .carriere-affiche {
-    min-height: 4rem;
-    padding-block: 4px;
-  }
-
-  .carriere .carriere-fiche .carriere-fiche-conditions .drive-icon {
-    display: none;
-  }
-
-  .carriere .carriere-fiche .carriere-fiche-conditions li {
-    min-height: 22px;
-    padding: 1px 4px;
-    font-size: 0.6875rem;
-  }
-
-  .carriere-sortir small {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 375px) {
-  .carriere .carriere-fiche .carriere-fiche-enjeu dt,
-  .carriere .carriere-fiche .carriere-fiche-depart {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-
-  .carriere .carriere-fiche .carriere-fiche-enjeu {
-    padding-bottom: 2px;
-  }
-
-  .carriere .carriere-fiche .carriere-affiche {
-    min-height: 3.125rem;
-  }
-
-  .carriere .carriere-fiche .carriere-fiche-lieu-texte b {
-    font-size: 0.6875rem;
-    white-space: nowrap;
-  }
 }
 
 .carriere-revoirs {
@@ -287,8 +222,12 @@
 }
 
 .carriere .carriere-revoir {
-  flex: 1 1 auto;
+  flex: none;
   color: var(--ambre);
+}
+
+.carriere .carriere-revoirs .carriere-revoir {
+  flex: 1 1 auto;
 }
 
 /* ───────────── Écran de fin ───────────── */

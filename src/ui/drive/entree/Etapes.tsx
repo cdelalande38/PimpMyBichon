@@ -1,17 +1,16 @@
-// Étapes de choix de l'écran « Jouer » après le mode : le lieu et le circuit du lieu (le départ se choisit aux
-// réglages, src/ui/drive/entree/EtapeReglages.tsx). Une seule à l'écran ; chacune remplace la précédente
-// (src/ui/drive/entree/etapes.ts). En tête de chaque étape, une ligne relit ce qui est déjà choisi et dit ce
-// qu’on attend. Tous les lieux restent visibles ensemble, avec leur tracé jusqu’à six (src/ui/drive/drive.css).
+// Étapes de choix de l'écran « Jouer » après le mode : le lieu et le circuit du lieu, en affiches qui se partagent tout
+// l'écran (la suite : src/ui/drive/entree/EtapesCourse.tsx). Une seule à l'écran ; chacune remplace la précédente
+// (src/ui/drive/entree/etapes.ts). En tête de chaque étape, une ligne relit ce qui est déjà choisi.
 
 import { cartesDuFormat, circuitLabel, mapById, zoneById, zoneOf, zonesOf } from '../../../data/maps.ts';
 import { useDock } from '../../../state/dock.ts';
 import { useDrive } from '../../../state/drive.ts';
 import { PictoCarte } from '../../pictos/Pictos.tsx';
 import { Apercu } from '../../catalogue/Apercu.tsx';
-import { apresCircuit, apresLieu } from './etapes.ts';
+import { apresCircuit, apresLieu, nomMode, type ModeSortie } from './etapes.ts';
 
 /** Ligne de tête d'une étape : ce qui est déjà choisi (en clair), puis ce qu'on attend. */
-function Rappel({ choisi, consigne }: { choisi?: string; consigne: string }) {
+export function Rappel({ choisi, consigne }: { choisi?: string; consigne: string }) {
   return (
     <p className="entree-rappel">
       {choisi && <b>{choisi}</b>}
@@ -21,10 +20,8 @@ function Rappel({ choisi, consigne }: { choisi?: string; consigne: string }) {
   );
 }
 
-/** Le lieu (plateau matheysin, Monaco, Miami…) : un lieu à un seul circuit mène droit aux réglages. */
-export function EtapeLieu() {
-  // Le nom du mode choisi : le libellé du premier niveau de la pile.
-  const mode = useDock((state) => (state.levels[0]?.kind === 'sortie' ? state.levels[0].libelle : undefined));
+/** Le lieu (plateau matheysin, Monaco, Miami…) : un lieu à un seul circuit mène droit à la suite. */
+export function EtapeLieu({ mode }: { mode: ModeSortie }) {
   const zones = zonesOf(cartesDuFormat(useDrive((state) => state.format)));
   const chosen = useDrive((state) => state.choice.map);
   const chooseMap = useDrive((state) => state.chooseMap);
@@ -33,7 +30,7 @@ export function EtapeLieu() {
   const pressed = current ? zoneOf(current).id : null;
   return (
     <div className="entree-corps">
-      <Rappel choisi={mode} consigne={`${zones.length} lieux`} />
+      <Rappel choisi={nomMode(mode)} consigne={`${zones.length} lieux`} />
       <div className="parcours-liste" role="group" aria-label="Lieu">
         {zones.map((zone) => {
           const first = zone.maps.find((map) => map.kind === 'circuit') ?? zone.maps[0];
@@ -45,7 +42,7 @@ export function EtapeLieu() {
               data-zone={zone.id}
               aria-pressed={zone.id === pressed}
               onClick={() => {
-                const { niveau, carte } = apresLieu(zone);
+                const { niveau, carte } = apresLieu(zone, mode);
                 if (carte) chooseMap(carte.id);
                 push(niveau);
               }}
@@ -65,7 +62,7 @@ export function EtapeLieu() {
 }
 
 /** Les circuits du lieu choisi, et seulement eux, avec leur miniature. */
-export function EtapeCircuit({ lieu }: { lieu: string }) {
+export function EtapeCircuit({ lieu, mode }: { lieu: string; mode: ModeSortie }) {
   const zone = zoneById(lieu, cartesDuFormat(useDrive((state) => state.format)));
   const chosen = useDrive((state) => state.choice.map);
   const chooseMap = useDrive((state) => state.chooseMap);
@@ -84,7 +81,7 @@ export function EtapeCircuit({ lieu }: { lieu: string }) {
             aria-pressed={map.id === chosen}
             onClick={() => {
               chooseMap(map.id);
-              push(apresCircuit(map));
+              push(apresCircuit(map, mode));
             }}
           >
             <Apercu type="lieu" id={map.id} />

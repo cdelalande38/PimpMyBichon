@@ -9,9 +9,11 @@ import { mapById } from '../data/maps.ts';
 import { resolveVehicle } from '../data/vehicles.ts';
 import { useBench } from '../state/bench.ts';
 import { useBuilds } from '../state/builds.ts';
+import { useDock } from '../state/dock.ts';
+import { useHistoire } from '../state/histoire.ts';
 import { useDrive } from '../state/drive.ts';
 import { useSettings } from '../state/store.ts';
-import { Dock, useMenuNommeLeVehicule } from '../ui/Dock.tsx';
+import { Dock, useJouerOuvert, useMenuNommeLeVehicule } from '../ui/Dock.tsx';
 import { DriveScreen } from '../ui/drive/DriveScreen.tsx';
 import { QuitterSortie } from '../ui/drive/QuitterSortie.tsx';
 import { Hud } from '../ui/Hud.tsx';
@@ -55,14 +57,21 @@ export function App() {
   const driveMap = mapById(useDrive((state) => state.map));
   const driveAttempt = useDrive((state) => state.attempt);
   const menuNommeLeVehicule = useMenuNommeLeVehicule();
+  // Un panneau, ou « Jouer » qui prend tout l'écran : le garage passe derrière.
+  const jouer = useJouerOuvert();
+  const couvert = isSheetRoute(route) || jouer;
+  const scene = useHistoire((state) => state.scene !== null);
 
   // L'adresse décide : « #/sortie » entre en sortie (carte et départ choisis dans le menu, sinon la
   // première carte), toute autre adresse rentre au garage (bouton, geste retour d'Android).
   useEffect(() => {
     // L’entrée initialise le pilotage avec le format et la direction relus depuis IndexedDB.
     if (!driveHydrated) return;
-    if (sortie) useDrive.getState().enter();
-    else useDrive.getState().leave();
+    if (sortie) {
+      useDrive.getState().enter();
+      // « Rentrer au garage » montre le garage, pas l'écran « Jouer » resté ouvert par-dessus.
+      useDock.setState({ menu: 'accueil', levels: [] });
+    } else useDrive.getState().leave();
   }, [sortie, driveHydrated]);
 
   // La taille du texte s'applique à la racine : toute l'interface est dimensionnée en rem.
@@ -82,7 +91,7 @@ export function App() {
         ) : (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
             <Suspense fallback={<p className="stage-wait">Ouverture du garage…</p>}>
-              <GarageCanvas paused={isSheetRoute(route)} photo={photo} />
+              <GarageCanvas paused={couvert && !scene} photo={photo} />
             </Suspense>
           </SceneBoundary>
         )}
@@ -103,9 +112,9 @@ export function App() {
         ) : (
           <>
             {/* Panneau ouvert : le haut de l'écran et le dock passent derrière, hors d'atteinte. */}
-            <Hud sceneFailed={sceneFailed} covered={isSheetRoute(route)} />
+            <Hud sceneFailed={sceneFailed} covered={couvert} />
             {/* Ce qui se pose sur l'image sans toucher à ce fichier (pastilles de la pièce). */}
-            {!sceneFailed && <SceneOverlay covered={isSheetRoute(route) || benchStatus === 'erreur'} />}
+            {!sceneFailed && <SceneOverlay covered={couvert || benchStatus === 'erreur'} />}
 
             <div className="mid">
               {/* Où l'on est et le véhicule à l'écran, puis son chargement. Le mot « substitut » n'y est

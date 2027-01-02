@@ -1,11 +1,43 @@
 /* Sortie de nuit (§ 5.5) : l'entrée du menu et l'écran de la route. Mêmes jetons que l'atelier
    (src/app/styles.css) ; toute commande offre 48 px au doigt. */
 
-/* ───────────── Entrée « Sortie » du menu ───────────── */
+/* ───────────── Écran « Jouer », plein écran ───────────── */
 
-/* Une étape à la fois (src/ui/drive/SortieEntree.tsx). L'onglet ne défile pas d'un bloc : le corps de
-   l'étape défile dans la hauteur qui reste, et « Sortir », dessous, est toujours entier, sur toute la
-   largeur du menu, collé en bas, sous le pouce (portrait comme paysage, texte grand compris). */
+/* Il couvre le garage (`data-plein`, src/ui/Dock.tsx) : en tête Retour, la question et la croix, puis le fil des étapes
+   et l'étape, seule (src/ui/drive/SortieEntree.tsx). Son corps se partage la hauteur ; il ne défile que si l'écran est
+   trop petit pour lui. « Suivant » et « Jouer », dessous, sont toujours entiers, sous le pouce. */
+.app > .dock[data-plein]:not(.photo-bar) {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: auto;
+  max-height: none;
+  /* Grand écran : une colonne lisible au milieu. */
+  --pad-l: calc(max(0px, (100vw - 72rem) / 2) + var(--gutter) + var(--safe-l));
+  --pad-r: calc(max(0px, (100vw - 72rem) / 2) + var(--gutter) + var(--safe-r));
+  padding: calc(0.5rem + var(--safe-t)) var(--pad-r) calc(var(--gutter) + var(--safe-b)) var(--pad-l);
+  border: 0;
+  background: radial-gradient(120% 60% at 50% 0, #241a35, var(--night) 70%) var(--night);
+}
+
+/* Le « ? » de l'aide prend place dans la ligne de tête, avant la croix. */
+.dock[data-plein] .dock-close {
+  margin-left: calc(48px + 0.25rem);
+}
+
+body:has(.app > .dock[data-plein]) .tuto-aide {
+  top: calc(0.5rem + var(--safe-t));
+  right: calc(max(0px, (100vw - 72rem) / 2) + var(--gutter) + var(--safe-r) + 48px + 0.5rem);
+  left: auto;
+  z-index: 4;
+  width: 48px;
+  height: 48px;
+}
+
+.dock[data-plein] .dock-crumb-here {
+  font: 400 1.0625rem/1.15 var(--display);
+}
+
 .dock[data-taille] .dock-tab[data-onglet='sortie'] {
   overflow: hidden;
 }
@@ -14,7 +46,7 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-height: 0;
 }
 
@@ -22,18 +54,12 @@
   flex: none;
 }
 
-/* Corps de l'étape : il défile en hauteur, déborde jusqu'aux bords de l'écran comme ses rangées. Son
-   bas s'estompe sur une marge vide : ce qui continue dessous se devine, et la fin se lit en entier. */
 .drive-entry > .entree-corps {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-height: 0;
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
-  padding: 0 var(--pad-r) 0.875rem var(--pad-l);
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 0.875rem), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 0.875rem), transparent);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -44,7 +70,54 @@
   flex: none;
 }
 
-/* Ligne de tête : ce qui est déjà choisi, en clair, puis ce qu'on attend. Elle passe à la ligne. */
+/* Le fil : une case par étape, la passée se touche, la suivante attend. */
+.jouer-fil {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jouer-fil li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.jouer-fil button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  min-height: 48px;
+  padding: 2px;
+  border: 0;
+  border-top: 3px solid var(--ok);
+  background: none;
+  color: var(--chrome);
+  font-size: 0.75rem;
+  line-height: 1.15;
+}
+
+.jouer-fil button:disabled {
+  border-color: var(--line);
+  color: var(--mute);
+}
+
+.jouer-fil button[aria-current] {
+  border-color: var(--ambre);
+  color: var(--ambre);
+  font-weight: 700;
+}
+
+.jouer-fil i {
+  font: 400 1rem/1.1 var(--display);
+}
+
+/* Ligne de tête : ce qui est déjà choisi, en clair. Elle passe à la ligne. */
 .entree-rappel {
   margin: 0;
   color: var(--mute);
@@ -57,39 +130,23 @@
   font-weight: 700;
 }
 
-/* Aux réglages : le rappel et « Changer » sur une rangée ; le rappel passe à la ligne à côté. */
-.entree-rappel-reglages {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.entree-rappel-reglages > p {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.dock .btn.entree-changer {
-  flex: none;
-  padding: 0 0.625rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
-}
-
-/* Moment et météo, deux groupes sur une rangée qui passe à la ligne. */
-.entree-ciel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 0.75rem;
-}
-
 .drive-credits {
   margin: 0;
   color: var(--mute);
   font-size: 0.6875rem;
   line-height: 1.35;
+}
+
+/* Crédits des données de la carte : repliés, une ligne de 48 px au doigt les ouvre. */
+.drive-credits summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.drive-credits p {
+  margin: 0 0 0.5rem;
 }
 
 .drive-note,
@@ -100,41 +157,7 @@
   font-size: 0.8125rem;
 }
 
-/* Format de la sortie (src/data/courses.ts) : le format qui ne se court pas ici reste visible, grisé,
-   avec sa phrase dessous. */
-.drive-formats .chip:disabled,
-.entree-departs .chip:disabled {
-  border-style: dashed;
-  opacity: 0.68;
-}
-
-.drive-format-phrase {
-  align-self: stretch;
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
-.drive-weather {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-.drive-weather-btn {
-  flex: none;
-  gap: 0.25rem;
-  min-width: var(--tap);
-  padding: 0 0.5rem;
-  font-size: 0.75rem;
-}
-
-.drive-weather-btn[aria-pressed='true'] {
-  border-color: var(--chrome);
-  background: var(--chrome);
-  color: var(--night);
-}
-
-/* « Sortir » : sur toute la largeur, jamais dans une rangée, jamais coupé ; le format choisi dessous. */
+/* « Suivant », « Jouer » : sur toute la largeur, jamais coupé ; ce que rapporte la course dessous. */
 .dock .btn.drive-go {
   flex: none;
   flex-direction: column;
@@ -148,7 +171,6 @@
   pointer-events: auto;
 }
 
-/* Le format choisi et ce qu'il rapporte, sous « Sortir » (src/data/courses.ts) : il passe à la ligne. */
 .drive-go-format {
   font-family: var(--body);
   font-size: 0.75rem;
@@ -158,15 +180,12 @@
   opacity: 0.9;
 }
 
-/* Écran Jouer. La carrière illustre le prochain rendez-vous, les six modes libres
-   gardent chacun leur couleur, sur deux colonnes debout et trois couché. */
+/* Les types de course. La carrière illustre le prochain rendez-vous, les modes libres gardent chacun leur couleur. */
 .drive-entry > .jouer-modes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Jamais de rangée plus basse que son texte (texte très grand, couché) : le menu défile. */
-  grid-auto-rows: min-content;
-  gap: 8px;
-  align-content: start;
+  /* Jamais de rangée plus basse que son texte (texte très grand, couché) : l'étape défile. */
+  grid-auto-rows: minmax(min-content, 1fr);
 }
 
 .jouer-carte {
@@ -175,10 +194,10 @@
   isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
   min-width: 0;
-  min-height: clamp(4.25rem, 9dvh, 6.25rem);
-  padding: 0.5rem;
+  min-height: var(--tap);
+  padding: 0.5rem 0.625rem;
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   border-radius: 5px;
@@ -201,7 +220,6 @@
 }
 
 .jouer-carte[data-mode='carriere'] {
-  min-height: clamp(6rem, 12dvh, 9.25rem);
   padding-inline: 0.875rem;
   border-color: #ffb22499;
   text-shadow: 0 1px 5px #000;
@@ -228,11 +246,6 @@
   background: linear-gradient(90deg, #0b0815f5, #0b0815ad 52%, #0b081514 80%), linear-gradient(0deg,#07051299,transparent 65%);
 }
 
-.jouer-carte[data-mode='carriere'] .jouer-picto {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-
 .jouer-carte[data-mode='carriere'] .jouer-texte b {
   font-size: 1.25rem;
 }
@@ -241,21 +254,18 @@
   color: var(--chrome);
 }
 
-.jouer-carte:active,
-.parcours-carte:active {
+:is(.jouer-carte, .parcours-carte, .section-carte, .ciel-carte):active {
   filter: brightness(1.25);
 }
 
 @media (hover: hover) {
-  .jouer-carte:hover,
-  .parcours-carte:hover {
+  :is(.jouer-carte, .parcours-carte, .section-carte, .ciel-carte):not(:disabled):hover {
     border-color: var(--accent, var(--ambre));
     filter: brightness(1.15);
   }
 }
 
 .jouer-continuer {
-  min-height: var(--tap);
   border-color: var(--rouge);
   background: var(--rouge);
   color: var(--night);
@@ -264,8 +274,8 @@
 .jouer-picto {
   flex: none;
   color: var(--accent);
-  width: 1.75rem;
-  height: 1.75rem;
+  width: min(2.125rem, 9vw);
+  height: min(2.125rem, 9vw);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -288,7 +298,8 @@
 
 .jouer-texte b {
   font-family: var(--display);
-  font-size: 1rem;
+  /* Plafonné à la largeur : en texte très grand, aucun mot coupé. */
+  font-size: min(1.0625rem, 4.6vw);
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 0.06em;
@@ -297,7 +308,7 @@
 
 .jouer-texte small {
   color: var(--mute);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.3;
 }
 
@@ -322,43 +333,35 @@
   height: 1.125rem;
 }
 
-.entree-ciel-resume b {
-  font-size: 0.875rem;
-}
-
-.entree-ciel[hidden] {
-  display: none;
-}
-
-/* Crédits des données de la carte : repliés, une ligne de 48 px au doigt les ouvre. */
-.drive-credits summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap);
-  cursor: pointer;
-}
-
-.drive-credits p {
-  margin: 0 0 0.5rem;
-}
-
-/* Lieux et circuits. Tracé issu de la carte, à côté du nom, sans couvrir le véhicule. */
-.parcours-liste {
+/* Lieux et circuits : des affiches qui se partagent l'écran, le nom en bas, le tracé dans le coin. */
+.parcours-liste,
+.sections-liste {
   display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
   gap: 8px;
-  grid-auto-rows: 1fr;
+}
+
+/* Autant de colonnes que la largeur en porte, sans trou ; deux choix seuls passent l'un sous l'autre, debout. */
+.sections-liste {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.parcours-liste:has(> [data-carte]),
+.sections-liste:not(:has(> :nth-child(3))) {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
 .parcours-carte {
   position: relative;
   isolation: isolate;
   display: flex;
-  gap: 0.625rem;
-  align-items: center;
-  min-height: clamp(5rem, 12dvh, 7rem);
-  padding: 0.625rem;
-  border-radius: 5px;
+  align-items: flex-end;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.625rem;
   border: 1px solid var(--edge);
+  border-radius: 5px;
   background: var(--sheet);
   text-align: left;
   text-shadow: 0 1px 4px #070510;
@@ -366,28 +369,42 @@
   pointer-events: auto;
 }
 
-.parcours-carte[aria-pressed='true'] {
+.parcours-carte::before {
+  background: linear-gradient(0deg, #090613 2%, #090613cc 34%, transparent 75%);
+}
+
+.parcours-carte .apercu {
+  object-position: 70% center;
+}
+
+:is(.parcours-carte, .section-carte, .ciel-carte)[aria-pressed='true'] {
   border-color: var(--ambre);
-  box-shadow: inset 3px 0 var(--ambre);
+  box-shadow: inset 0 0 0 1px var(--ambre);
 }
 
 .parcours-carte .picto-carte {
-  flex: none;
-  width: 3.125rem;
-  height: 3.125rem;
+  position: absolute;
+  top: 0.375rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
   color: var(--ambre);
   filter: drop-shadow(0 1px 3px #000);
+}
+
+.parcours-carte[data-carte] .picto-carte {
+  width: 3.125rem;
+  height: 3.125rem;
 }
 
 .parcours-texte {
   display: grid;
   gap: 3px;
-  max-width: 53%;
   overflow-wrap: anywhere;
 }
 
 .parcours-texte b {
-  font: 400 1rem/1.1 var(--display);
+  font: 400 min(1.0625rem, 4.4vw)/1.1 var(--display);
 }
 
 .parcours-texte small {
@@ -395,235 +412,173 @@
   line-height: 1.25;
 }
 
-.parcours-carte[data-carte] {
-  min-height: clamp(7rem, 16dvh, 9rem);
-}
-
-/* Quatre lieux ou plus : des affiches sur deux colonnes, toutes visibles sans défiler. */
-.parcours-liste:has(> :nth-child(4)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.parcours-liste:has(> :nth-child(4)) > .parcours-carte {
+/* Les sections : leur tracé sur fond quadrillé, comme la carte en course, le nom, la longueur. */
+.section-carte {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-end;
-  min-height: clamp(7rem, 17dvh, 9rem);
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: #1b192a;
+  color: var(--chrome);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
-/* Cinq lieux ou plus : une rangée de plus, des affiches moins hautes, le tracé réduit dans le coin. */
-.parcours-liste:has(> :nth-child(5)) > .parcours-carte {
-  min-height: clamp(6rem, 13dvh, 7.5rem);
+
+.section-carte:disabled {
+  border-style: dashed;
+  opacity: 0.6;
 }
-.parcours-liste:has(> :nth-child(5)) .picto-carte {
-  position: absolute;
-  top: 0.375rem;
-  right: 0.5rem;
-  width: 2.25rem;
-  height: 2.25rem;
+
+.section-carte svg {
+  flex: 1 1 3.5rem;
+  width: 100%;
+  min-height: 2.5rem;
+  max-height: 6.5rem;
 }
-.parcours-liste:has(> :nth-child(4)) > .parcours-carte::before {
-  background: linear-gradient(0deg, #090613 2%, #090613cc 34%, transparent 75%);
+
+.section-carte b {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-wrap: balance;
 }
-.parcours-liste:has(> :nth-child(4)) .apercu {
-  object-position: 70% center;
+
+.section-carte small {
+  color: var(--mute);
+  font-size: 0.8125rem;
 }
-.parcours-liste:has(> :nth-child(4)) .parcours-texte {
+
+.section-carte .section-note {
+  color: var(--ambre);
+}
+
+.section-carte,
+.plan-depart {
+  background-image: linear-gradient(90deg, #ffffff08 1px, transparent 1px), linear-gradient(#ffffff08 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+/* Les règles et le ciel : chaque question en titre de sa rangée (le nom du groupe), ses réponses de front. */
+.drive-entry .entree-corps > :is(.chips, .entree-ciel) {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: auto / repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: 8px;
+  max-height: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.drive-entry .entree-corps > :is(.chips, .entree-ciel)::before {
+  content: attr(aria-label) / '';
+  grid-column: 1 / -1;
+  color: var(--chrome);
+  font: 400 1.0625rem/1.2 var(--display);
+}
+
+.drive-entry .entree-corps > .chips:not(:has(> :nth-child(3))) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.drive-entry .entree-corps > .chips > .chip {
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
   max-width: none;
-}
-/* Sept lieux ou plus : trois colonnes, la photo et le nom ; douze affiches tiennent sans défiler. */
-.parcours-liste:has(> :nth-child(7)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.parcours-liste:has(> :nth-child(7)) > .parcours-carte {
-  min-height: clamp(4.5rem, 10dvh, 7.5rem);
-  padding: 0.5rem;
-}
-.parcours-liste:has(> :nth-child(7)) :is(.picto-carte, small) {
-  display: none;
+  min-height: var(--tap-chip);
+  padding: 0.375rem;
+  border-radius: 5px;
+  clip-path: none;
+  text-align: center;
 }
 
-/* Trois circuits dans un lieu : les trois affiches entières, sans défiler. */
-@media (max-width: 699px) {
-  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) > .parcours-carte {
-    min-height: clamp(6rem, 14dvh, 8rem);
-  }
+.drive-entry .entree-corps > .chips > .chip :is(b, small) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-@media (min-width: 700px) and (min-height: 541px) {
-  .parcours-liste,
-  .parcours-liste:has(> :nth-child(4)) {
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  }
-  .parcours-liste .parcours-carte {
-    align-items: flex-end;
-    min-height: clamp(11rem, 29dvh, 17rem);
-    padding: 0.875rem;
-  }
-  .parcours-carte::before {
-    background: linear-gradient(0deg,#090613 2%,#090613cc 24%,transparent 55%);
-  }
-  .parcours-carte .apercu {
-    object-position: 70% center;
-  }
-  .parcours-texte {
-    max-width: none;
-  }
-  .drive-entry > .jouer-modes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .jouer-carte {
-    padding: 0.875rem;
-  }
-  .jouer-carte[data-mode='carriere'] {
-    min-height: clamp(9rem, 23dvh, 13rem);
-    padding-inline: 1.5rem;
-  }
-  .jouer-carte[data-mode='carriere'] .jouer-texte b {
-    font-size: 1.625rem;
-  }
+.drive-entry .entree-corps > .chips > .chip b {
+  font-size: 1rem;
 }
 
-@media (orientation: landscape) and (max-height: 540px) {
-  .drive-entry > .jouer-modes,
-  .parcours-liste {
-    gap: 6px;
-  }
-  .jouer-carte {
-    min-height: var(--tap);
-    gap: 4px;
-    padding: 0.375rem;
-  }
-  .jouer-carte:not([data-mode='carriere'], .jouer-continuer) {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-content: center;
-  }
-  .jouer-carte:not([data-mode='carriere'], .jouer-continuer) .jouer-texte {
-    display: contents;
-  }
-  .jouer-carte .jouer-texte small {
-    grid-column: 1 / -1;
-  }
-  .jouer-texte b {
-    font-size: 0.875rem;
-  }
-  .jouer-carte[data-mode='carriere'] {
-    min-height: 4rem;
-    padding: 0.25rem 0.375rem;
-  }
-  /* Les huit cartes tiennent sans défiler : tout se serre, Carrière garde l'essentiel (le rendez-vous). */
-  .drive-entry > .jouer-modes {
-    gap: 5px 6px;
-    padding-bottom: 6px;
-  }
-  .jouer-modes .jouer-continuer {
-    min-height: 3rem;
-    padding-block: 0;
-  }
-  .jouer-carte[data-mode='carriere'] .jouer-texte b {
-    font-size: 1rem;
-  }
-  .jouer-modes:has(.jouer-continuer) .jouer-carte[data-mode='carriere'] small {
-    display: none;
-  }
-  .jouer-carte:not([data-mode='carriere'], .jouer-continuer) {
-    row-gap: 1px;
-    padding-block: 0.1875rem;
-  }
-  .jouer-carte:not([data-mode='carriere'], .jouer-continuer) small {
-    font-size: 0.6875rem;
-    line-height: 1.2;
-  }
-  .jouer-picto {
-    height: 1.375rem;
-    width: 1.375rem;
-  }
-  .parcours-carte {
-    min-height: clamp(3.5rem, 20dvh, 5.25rem);
-    padding: 6px;
-    gap: 6px;
-  }
-  .parcours-carte .picto-carte {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-  .parcours-carte[data-carte] {
-    min-height: 6rem;
-  }
-  /* Trois rangées de lieux entières, dès 330 px de haut. */
-  .parcours-liste:has(> :nth-child(5)) > .parcours-carte {
-    min-height: 20dvh;
-  }
-  .parcours-liste:has(> :nth-child(5)) .picto-carte {
-    width: 1.75rem;
-    height: 1.75rem;
-  }
-  .parcours-liste:has(> :nth-child(5)) .parcours-texte b {
-    font-size: 0.875rem;
-  }
-  .parcours-liste:has(> :nth-child(7)) > .parcours-carte {
-    min-height: 15dvh;
-    padding-inline: 5px;
-  }
-  /* « matheysin » tient en un mot sur un tiers du volet. */
-  .parcours-liste:has(> :nth-child(7)) .parcours-texte b {
-    font-size: clamp(0.6875rem, 1.54vw, 0.8125rem);
-  }
-  .parcours-carte[data-carte] .parcours-texte {
-    max-width: 72%;
-  }
-  /* Le tracé passe dans le coin : un titre long tient sur une ligne, les trois affiches à l'écran. */
-  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) > .parcours-carte {
-    min-height: min(6rem, 20dvh);
-  }
-  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .picto-carte {
-    position: absolute;
-    top: 0.25rem;
-    right: 0.375rem;
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .parcours-texte {
-    max-width: none;
-  }
-  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) .parcours-texte b {
-    padding-right: 1.5rem;
-    font-size: 0.875rem;
-  }
-  .parcours-liste:has(> [data-carte]:nth-child(3):last-child) small {
-    font-size: 0.75rem;
-    line-height: 1.15;
-  }
+.drive-entry .entree-corps > .chips > .chip[aria-pressed='true'] {
+  border-color: var(--ambre);
+  background: #32251e;
+  box-shadow: inset 0 0 0 1px var(--ambre);
+  color: var(--ambre);
 }
 
-/* La ligne claire est le trajet à parcourir. Fond quadrillé comme la carte en course. */
+.drive-entry .entree-corps > .chips > .chip[aria-pressed='true'] small {
+  color: var(--chrome);
+}
+
+/* Neuf adversaires, sur trois rangées. */
+.drive-entry .entree-corps > .duel-adversaires {
+  flex-grow: 3;
+  max-height: 32rem;
+}
+
+.ciel-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: var(--tap-chip);
+  padding: 0.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #000a;
+}
+
+.ciel-carte .drive-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.ciel-carte[data-ciel='sec'] { background: linear-gradient(#26324f, #59431f); }
+.ciel-carte[data-ciel='pluie'] { background: linear-gradient(#26324a, #31506b); }
+.ciel-carte[data-ciel='neige'] { background: linear-gradient(#43546e, #7f93a8); }
+.ciel-carte[data-ciel='nuit'] { background: linear-gradient(#0b0c24, #2b1c55); }
+.ciel-carte[data-ciel='jour'] { background: linear-gradient(#2a66ab, #7098b8); }
+.ciel-carte[data-ciel='aurore'] { background: linear-gradient(#4a3a78, #b8603f); }
+
+/* Le résumé de la course, à la météo : la ligne claire est le trajet à parcourir. */
 .plan-depart {
   display: flex;
   align-items: center;
   justify-content: space-around;
   gap: 6px;
-  padding-inline: 5px;
+  margin: 0;
+  padding: 0.5rem;
   border: 1px solid var(--line);
   border-radius: 5px;
   color: var(--mute);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   background-color: #1b192a;
-  background-image: linear-gradient(90deg, #ffffff08 1px, transparent 1px), linear-gradient(#ffffff08 1px, transparent 1px);
-  background-size: 12px 12px;
 }
 
 .plan-depart svg {
-  flex: 0 1 124px;
+  flex: 0 1 11rem;
   min-width: 62px;
-  height: 56px;
+  height: clamp(48px, 11dvh, 6rem);
 }
 
 .plan-attente {
-  min-height: 58px;
-}
-
-/* La route se lit encore : le rappel et l'attente seulement, les choix arrivent ensemble. */
-.entree-corps[data-attente] > :not(.entree-rappel, .plan-attente) {
-  display: none;
+  min-height: 4rem;
 }
 
 .plan-depart b {
@@ -644,133 +599,83 @@
   display: block;
 }
 
-/* Deux départs par rangée au téléphone, quatre sur grand écran. */
-.entree-departs {
-  display: grid;
-  gap: 6px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-/* Un nom long passe à la ligne : il ne déborde pas de sa case. */
-.entree-departs .chip b {
-  white-space: normal;
-  text-wrap: balance;
-}
-
-@media (min-width: 700px) and (min-height: 541px) {
-  .entree-departs {
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+/* Grand écran, et couché : plus de colonnes, des rangées plus basses. */
+@media (min-width: 700px) {
+  .drive-entry > .jouer-modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .parcours-liste:not(:has(> [data-carte])) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.dock[data-taille='agrandi'] .drive-entry .chip :is(small, b) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.dock[data-taille='agrandi'] .drive-formats .chip {
-  flex: 1 1 0;
-  align-items: center;
-  text-align: center;
-}
-
-.drive-entry :is(.drive-formats, .entree-departs) .chip,
-.drive-entry .entree-ciel-resume {
-  min-height: 48px;
-  min-width: 0;
-  padding: 4px 8px;
-  border-radius: 4px;
-  line-height: 1.2;
-  clip-path: none;
-}
-
-.drive-entry :is(.drive-formats, .entree-departs) .chip[aria-pressed='true'] {
-  background: #32251e;
-  color: var(--ambre);
-  border-color: var(--ambre);
-}
-
-.drive-entry .entree-departs .chip[aria-pressed='true'] small {
-  color: var(--chrome);
-}
-
-.entree-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.drive-entry .entree-ciel-resume {
-  flex: 1 1 auto;
-  width: auto;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-
-.entree-ciel-resume span {
-  margin-left: auto;
-  font-size: 1.25rem;
-}
-
-.entree-options .drive-credits {
-  flex: 1 1 auto;
-}
-
-.entree-options .drive-credits summary {
-  justify-content: center;
-  min-height: 48px;
-  border-bottom: 1px solid var(--line);
-}
-
-.entree-options .entree-ciel,
-.entree-options .drive-credits[open] {
-  flex-basis: 100%;
-}
-
+/* Couché, au téléphone : le fil passe en colonne à gauche, l'étape garde toute la hauteur. */
 @media (orientation: landscape) and (max-height: 540px) {
-  .dock .drive-entry .entree-ciel {
-    column-gap: 6px;
+  .drive-entry {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr);
+    gap: 6px 10px;
   }
-
-  .dock .drive-entry .drive-weather {
-    gap: 4px;
+  .drive-entry > .entree-corps {
+    gap: 6px;
   }
-
-  .dock .drive-entry .drive-weather-btn {
+  .drive-entry .entree-corps > .chips > .chip,
+  .ciel-carte,
+  .dock .btn.drive-go {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  .drive-entry > .entree-carriere {
+    grid-column: 1 / -1;
+  }
+  .drive-entry > .jouer-fil {
+    grid-row: 1 / -1;
     flex-direction: column;
-    gap: 0;
-    min-width: 48px;
-    padding: 0 0.25rem;
-    font-size: 0.625rem;
-    letter-spacing: 0.02em;
   }
-
-  .dock .drive-entry .drive-weather-btn .drive-icon {
-    width: 1.25rem;
-    height: 1.25rem;
+  .jouer-fil button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0 0.625rem;
+    border-top: 0;
+    border-left: 3px solid var(--ok);
   }
-
-  .entree-options .entree-ciel-resume {
-    gap: 3px;
+  .jouer-fil button:disabled {
+    border-color: var(--line);
   }
-}
-
-/* Quand on descend choisir le dernier départ, garder le tracé et le chrono en vue.
-   Réserver cette hauteur au focus clavier. Laisser tout défiler sur les plus petits écrans. */
-@media (orientation: landscape) and (min-height: 370px) and (max-height: 540px) {
-  .drive-entry[data-etape='reglages'] > .entree-corps {
-    scroll-padding-top: 64px;
+  .jouer-fil button[aria-current] {
+    border-color: var(--ambre);
+  }
+  .jouer-fil i {
+    min-width: 0.75rem;
+  }
+  .parcours-carte {
+    min-height: 3.25rem;
   }
   .plan-depart {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    box-shadow: 0 3px 0 var(--night);
+    padding-block: 2px;
   }
-  .plan-depart svg {
-    height: 48px;
-    flex-basis: 100px;
+  /* La question à gauche de ses réponses : les rangées tiennent à l'écran. */
+  .drive-entry .entree-corps > :is(.chips, .entree-ciel) {
+    grid-template-columns: 6.5rem repeat(3, minmax(0, 1fr));
+  }
+  .drive-entry .entree-corps > .chips:not(:has(> :nth-child(3))) {
+    grid-template-columns: 6.5rem repeat(2, minmax(0, 1fr));
+  }
+  .drive-entry .entree-corps > :is(.chips, .entree-ciel)::before {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+    align-self: center;
+  }
+  .drive-entry .entree-corps > :is(.chips, .entree-ciel):not(.duel-adversaires)::before {
+    grid-row: 1;
+  }
+  .ciel-carte {
+    flex-direction: row;
+  }
+  .ciel-carte .drive-icon {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 }
 

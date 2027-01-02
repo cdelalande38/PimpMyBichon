@@ -1,7 +1,7 @@
 // L'écran « Jouer » (vague X, 21 novembre 2026 ; avant : le menu « Sortie » des vagues U et V) : les modes en
-// cartes, puis le lieu, le circuit du lieu et les réglages de ce mode, une étape à la fois ; le titre d'étape
-// remplace le fil ; « Retour » et Échap remontent d'UNE étape ; « Jouer » (le bouton du garage) est visible à
-// toute profondeur du menu ; « Jouer » (aux réglages) est toujours entier, à 48 px au moins, sous le pouce, en
+// cartes, puis le lieu, son circuit, la section, les règles du mode et la météo, une étape à la fois, en plein écran
+// (2 janvier 2027) ; le fil ramène à une étape passée ; « Retour » et Échap remontent d'UNE étape ; « Jouer » (le bouton du garage) est visible à
+// toute profondeur du menu ; « Jouer » (à la météo) est toujours entier, à 48 px au moins, sous le pouce, en
 // portrait comme en paysage, en texte grand et très grand, et redit le mode choisi. « Continuer » reprend la
 // dernière sortie. Captures de revue (chaque étape, 390 × 844, 844 × 390 et 1366 × 768) : PMB_CAPTURES_ENTREE=1,
 // dans captures/vague-x-jouer/.
@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { attendreRoute, backToSections, cartesDuMenu, choisirMode, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapePrecedente, openApp, openEntry, ouvrirCiel, pickMap, poserJeu, quick, reloadSaved, waitForScene } from './helpers.ts';
+import { allerAEtape, attendreRoute, backToSections, cartesDuMenu, choisirMode, DELAI_ROUTE, ENTREE_SORTIE, entreeSortie, etapePrecedente, etapeSortie, openApp, openEntry, pickMap, poserJeu, quick, reloadSaved, waitForScene } from './helpers.ts';
 
 const CAPTURES = Boolean(process.env.PMB_CAPTURES_ENTREE);
 const dock = (page: Page) => page.locator('footer.dock');
@@ -83,6 +83,13 @@ async function sortirEntier(page: Page, quoi: string): Promise<void> {
   expect(libre.coupe, `${quoi} : le mot n'est pas coupé`).toBe(false);
 }
 
+/** L'écran « Jouer » couvre tout, sauf l'aide : le garage n'est plus visible ni touchable. */
+async function pleinEcran(page: Page): Promise<void> {
+  const vue = page.viewportSize()!;
+  expect(await dock(page).boundingBox()).toEqual({ x: 0, y: 0, ...vue });
+  await expect(quick(page).getByRole('button')).toHaveCount(0);
+}
+
 /** Toute commande visible du menu offre 48 px au doigt. */
 async function commandesA48(page: Page, quoi: string): Promise<void> {
   const petites = await page.evaluate(() => {
@@ -137,7 +144,8 @@ test.describe('écran Jouer', () => {
 
     // 1. Les modes, seuls : une carte chacun, pas de « Continuer » sur une sauvegarde neuve.
     await expect(entree).toHaveAttribute('data-etape', 'mode');
-    await expect(ici(page)).toHaveText('Jouer');
+    await expect(ici(page)).toHaveText('Choisis ta course');
+    await pleinEcran(page);
     await expect(dock(page).getByRole('group', { name: 'Mode' }).locator('[data-mode]')).toHaveCount(7);
     for (const id of ['carriere', 'course', 'chrono', 'duel', 'drift', 'rodeo', 'balade']) await expect(mode(page, id)).toBeVisible();
     await expect(mode(page, 'continuer')).toHaveCount(0);
@@ -164,7 +172,6 @@ test.describe('écran Jouer', () => {
     await expect(lieuxDuMenu.getByRole('button')).toHaveCount(new Set(cartesDuMenu().map((carte) => carte.zone)).size);
     await expect(entree.locator('.entree-rappel')).toContainText('Contre la montre');
     await lieuxEntiers(page, 'portrait');
-    await expect.poll(() => page.locator('.stage').evaluate((el) => Number(el.getAttribute('data-decalage')))).toBeGreaterThan(0);
     await commandesA48(page, 'lieu');
     await shot(page, 'portrait-2-lieu');
 
@@ -186,46 +193,42 @@ test.describe('écran Jouer', () => {
     await lieuxDuMenu.locator(`[data-zone="${multi.zone}"]`).tap();
     await circuits.locator(`[data-carte="${multi.id}"]`).tap();
 
-    // 4. Les réglages de la course, droit après le circuit (plus d'étape des départs) : le rappel en une ligne,
-    // le format, le départ (la route en a plusieurs), moment et météo repliés, crédits repliés, « Jouer ».
-    await expect(entree).toHaveAttribute('data-etape', 'reglages');
-    await expect(ici(page)).toHaveText('Prépare ton départ');
+    // 4. La section : chaque morceau de route, son tracé et sa longueur ; un appui passe à la suite.
+    await expect(entree).toHaveAttribute('data-etape', 'section');
+    await expect(ici(page)).toHaveText('Choisis ta section');
     await expect(dock(page).getByRole('group', { name: 'Circuit' })).toHaveCount(0);
-    const departs = dock(page).getByRole('group', { name: 'Départ' });
-    await expect(departs.getByRole('button').nth(1)).toBeVisible({ timeout: 30_000 });
-    const plan = entree.locator('.plan-depart');
-    await expect(plan).toContainText('km');
-    const repere = plan.locator('circle').last();
-    const position = await repere.evaluate((el) => [el.getAttribute('cx'), el.getAttribute('cy')]);
-    const nomDepart = ((await departs.getByRole('button').nth(1).locator('b').textContent()) ?? '').trim();
-    await departs.getByRole('button').nth(1).tap();
-    await expect(departs.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => repere.evaluate((el) => [el.getAttribute('cx'), el.getAttribute('cy')])).not.toEqual(position);
-    await expect(entree.locator('.entree-rappel')).toContainText(`${multi.lieu} › ${multi.circuit} › ${nomDepart}`);
-    const formats = dock(page).getByRole('group', { name: 'Format' });
-    await expect(formats.getByRole('button')).toHaveCount(2);
-    await expect(formats.getByRole('button', { name: /^1 tour/ })).toHaveAttribute('aria-pressed', 'true');
-    // Moment et météo : une ligne (« Nuit · Pluie »), qui s'ouvre d'un appui.
-    const resume = entree.locator('.entree-ciel-resume');
-    await expect(resume).toContainText(/(Nuit|Jour) · (Sec|Pluie|Neige)/);
-    await expect(dock(page).getByRole('group', { name: 'Météo' })).toBeHidden();
-    await ouvrirCiel(page);
-    await expect(dock(page).getByRole('group', { name: 'Moment' })).toBeVisible();
-    await resume.tap();
-    await expect(dock(page).getByRole('group', { name: 'Météo' })).toBeHidden();
+    await expect(sortir(page)).toHaveCount(0);
+    const sections = dock(page).getByRole('group', { name: 'Section' }).getByRole('button');
+    await expect(sections.nth(1)).toBeVisible({ timeout: 30_000 });
+    await expect(sections.locator('svg')).toHaveCount(await sections.count());
+    await expect(sections.nth(1)).toContainText('km');
+    const nomSection = ((await sections.nth(1).locator('b').textContent()) ?? '').trim();
+    await commandesA48(page, 'section');
+    await shot(page, 'portrait-4-section');
+    await sections.nth(1).tap();
+
+    // 5. La météo et le moment, le résumé de la course, « Jouer » qui redit le mode et ce qu'il rapporte.
+    await allerAEtape(page, 'meteo');
+    await expect(ici(page)).toHaveText('Choisis la météo');
+    await expect(entree.locator('.entree-rappel')).toContainText(`${multi.lieu} › ${multi.circuit} › ${nomSection}`);
+    await expect(entree.locator('.plan-depart')).toContainText('km');
+    for (const nom of ['Météo', 'Moment']) await expect(dock(page).getByRole('group', { name: nom }).getByRole('button')).toHaveCount(3);
     await expect(dock(page).locator(`.drive-credits[data-credits="${multi.id}"]`)).toContainText('Licence');
-    // « Jouer » redit le mode et ce qu'il rapporte.
     await expect(sortir(page)).toContainText('Contre la montre, 1 tour');
     await expect(sortir(page)).toContainText('dollars');
     await sortirEntier(page, 'portrait');
-    await commandesA48(page, 'réglages');
-    await shot(page, 'portrait-4-reglages');
+    await commandesA48(page, 'météo');
+    await shot(page, 'portrait-5-meteo');
 
-    // Les réglages suivent le mode : la balade, le duel et le drift n'ont pas la rangée des formats.
-    await etapePrecedente(page);
-    await etapePrecedente(page);
-    await etapePrecedente(page);
+    // Le fil : revenir à la section d'un appui la montre pressée ; une étape à venir ne se touche pas.
+    await entree.locator('[data-pas="section"]').tap();
+    await expect(entree).toHaveAttribute('data-etape', 'section');
+    await expect(sections.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(entree.locator('[data-pas="meteo"]')).toBeDisabled();
+    await entree.locator('[data-pas="mode"]').tap();
     await expect(entree).toHaveAttribute('data-etape', 'mode');
+
+    // Les règles suivent le mode : l'étape des pilotes en duel seulement ; un lieu à un seul circuit saute l'étape du circuit.
     for (const [id, dit] of [
       ['balade', 'sans gain'],
       ['drift', 'Drift'],
@@ -233,33 +236,40 @@ test.describe('écran Jouer', () => {
     ] as const) {
       await choisirMode(page, id);
       await dock(page).getByRole('group', { name: 'Lieu' }).locator(`[data-zone="${seul[0]!.zone}"]`).tap();
-      await expect(entree).toHaveAttribute('data-etape', 'reglages');
-      await expect(dock(page).getByRole('group', { name: 'Format' })).toHaveCount(0);
+      await expect(entree).toHaveAttribute('data-etape', 'section');
+      await expect(entree.locator('[data-pas="regles"]')).toHaveCount(id === 'duel' ? 1 : 0);
+      if (id === 'duel') {
+        await allerAEtape(page, 'regles');
+        await expect(ici(page)).toHaveText('Choisis ton adversaire');
+        await expect(dock(page).getByRole('group', { name: 'Adversaire' })).toBeVisible();
+        await commandesA48(page, 'pilotes');
+      }
+      await allerAEtape(page, 'meteo');
       await expect(sortir(page)).toContainText(dit);
-      if (id === 'duel') await expect(dock(page).getByRole('group', { name: 'Adversaire' })).toBeVisible();
-      else await expect(dock(page).getByRole('group', { name: 'Adversaire' })).toHaveCount(0);
       await sortirEntier(page, `portrait ${id}`);
     }
 
-    // Un lieu à un seul circuit passe droit aux réglages.
-    await expect(dock(page).getByRole('group', { name: 'Circuit' })).toHaveCount(0);
-    await etapePrecedente(page);
-    await expect(entree).toHaveAttribute('data-etape', 'zone');
+    // « Retour » remonte une étape à la fois.
+    for (const etape of ['regles', 'section', 'zone']) {
+      await etapePrecedente(page);
+      await expect(entree).toHaveAttribute('data-etape', etape);
+    }
 
     // Échap remonte d'une étape, comme « Retour ».
     await page.keyboard.press('Escape');
     await expect(entree).toHaveAttribute('data-etape', 'mode');
 
-    // « Continuer » : la dernière sortie, un appui, droit aux réglages ; « Retour » remonte étape par étape.
+    // « Continuer » : la dernière sortie, un appui, droit à la météo ; « Retour » remonte étape par étape.
     await pickMap(page, cartesDuMenu().findIndex((carte) => carte.id === multi.id));
     await backToSections(page);
     await openEntry(page, ENTREE_SORTIE);
     await expect(entree).toHaveAttribute('data-etape', 'mode');
     await expect(mode(page, 'continuer')).toContainText(`${multi.lieu} › ${multi.circuit}`);
-    await shot(page, 'portrait-5-continuer');
+    await shot(page, 'portrait-6-continuer');
     await mode(page, 'continuer').tap();
-    await expect(entree).toHaveAttribute('data-etape', 'reglages');
+    await expect(entree).toHaveAttribute('data-etape', 'meteo');
     await expect(dock(page).locator(`.drive-credits[data-credits="${multi.id}"]`)).toBeAttached();
+    await entree.locator('[data-pas="section"]').tap();
     await etapePrecedente(page);
     await expect(entree).toHaveAttribute('data-etape', 'circuit');
     await etapePrecedente(page);
@@ -304,7 +314,7 @@ test.describe('écran Jouer', () => {
     await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toBeVisible();
   });
 
-  test('une première course libre : quatre ou cinq appuis, et la grille tout de suite (plus d’aperçu)', { tag: '@essentiel' }, async ({ page }) => {
+  test('une première course libre : sept appuis au plus, et la grille tout de suite (plus d’aperçu)', { tag: '@essentiel' }, async ({ page }) => {
     test.setTimeout(360_000);
     const carte = cartesDuMenu()[0]!;
     const plusieurs = cartesDuMenu().filter((autre) => autre.zone === carte.zone).length > 1;
@@ -321,10 +331,17 @@ test.describe('écran Jouer', () => {
       await dock(page).getByRole('group', { name: 'Circuit' }).locator(`[data-carte="${carte.id}"]`).tap();
       appuis += 1;
     }
+    // La section, puis le nombre de tours si elle se court en boucle.
+    while ((await etapeSortie(page)) !== 'meteo') {
+      const ici = await etapeSortie(page);
+      await entreeSortie(page).locator('.section-carte[aria-pressed="true"], .drive-formats [aria-pressed="true"]').tap();
+      await expect(entreeSortie(page)).not.toHaveAttribute('data-etape', ici);
+      appuis += 1;
+    }
     await sortir(page).tap();
     appuis += 1;
     test.info().annotations.push({ type: 'appuis', description: `${appuis} appuis avant les feux (le rapport en comptait jusqu'à 7)` });
-    expect(appuis).toBeLessThanOrEqual(5);
+    expect(appuis).toBeLessThanOrEqual(7);
     await attendreRoute(page);
     // Pas d'aperçu : la conduite est déjà à la main, aux feux.
     await expect(page.locator('.drive-invite')).toHaveCount(0);
@@ -343,7 +360,7 @@ test.describe('écran Jouer', () => {
     await expect(page.locator('.drive-mid')).toHaveAttribute('data-conduite', 'auto');
   });
 
-  test('« Entrée » lance depuis les réglages', async ({ page }) => {
+  test('« Entrée » lance depuis la météo', async ({ page }) => {
     test.setTimeout(360_000);
     await openApp(page);
     await waitForScene(page);
@@ -353,7 +370,7 @@ test.describe('écran Jouer', () => {
     await expect(page.locator('.drive-stage')).toBeVisible({ timeout: DELAI_ROUTE });
   });
 
-  test('la dernière sortie est gardée : « Continuer » reprend ses réglages', async ({ page }) => {
+  test('la dernière sortie est gardée : « Continuer » la reprend', async ({ page }) => {
     const cartes = cartesDuMenu();
     const derniere = cartes[cartes.length - 1]!;
     await openApp(page);
@@ -376,10 +393,10 @@ test.describe('écran Jouer', () => {
     await reloadSaved(page);
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
-    // L'écran s'ouvre sur les modes (plus de saut aux réglages) ; « Continuer » y mène d'un appui.
+    // L'écran s'ouvre sur les modes ; « Continuer » y mène d'un appui.
     await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'mode');
     await mode(page, 'continuer').tap();
-    await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'reglages');
+    await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'meteo');
     await expect(dock(page).locator(`.drive-credits[data-credits="${derniere.id}"]`)).toBeAttached();
     // Un choix fait exprès en version 2 (la balade) est respecté.
     await expect(sortir(page)).toContainText('Balade');
@@ -399,24 +416,20 @@ test.describe('écran Jouer', () => {
       });
       await openApp(page);
       await openEntry(page, ENTREE_SORTIE);
-      const arrivee = pickMap(page);
-      const plan = dock(page).locator('.plan-depart');
-      const jouer = dock(page).locator('.drive-go');
-      await expect(plan).toHaveText('Le circuit arrive…');
-      await expect(dock(page).locator('.entree-corps .chip:visible')).toHaveCount(0);
-      const avant = await jouer.boundingBox();
+      const carte = cartesDuMenu()[0]!;
+      await choisirMode(page, 'chrono');
+      await dock(page).getByRole('group', { name: 'Lieu' }).locator(`[data-zone="${carte.zone}"]`).tap();
+      if ((await etapeSortie(page)) === 'circuit') await dock(page).locator(`[data-carte="${carte.id}"]`).tap();
+      await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'section');
+      await expect(dock(page).locator('.plan-attente')).toHaveText('Le circuit arrive…');
+      await expect(dock(page).locator('.section-carte')).toHaveCount(0);
       servir();
-      await arrivee;
-      await expect(plan.locator('svg')).toBeVisible();
-      await expect(dock(page).getByRole('group', { name: 'Format' })).toBeVisible();
-      const apres = await jouer.boundingBox();
-      expect(Math.abs(apres!.y - avant!.y)).toBeLessThanOrEqual(1);
-      await dock(page).locator('.entree-ciel-resume').tap();
-      await expect(dock(page).getByRole('group', { name: 'Météo' })).toBeVisible();
+      await expect(dock(page).locator('.section-carte svg').first()).toBeVisible();
+      await expect(dock(page).locator('.plan-attente')).toHaveCount(0);
     });
   });
 
-  test.describe('dix départs sur une carte', () => {
+  test.describe('dix sections sur une carte', () => {
     // La route servie par le parcours doit passer par le réseau de la page, pas par le service worker.
     test.use({ serviceWorkers: 'block' });
 
@@ -436,26 +449,25 @@ test.describe('écran Jouer', () => {
       await waitForScene(page);
       await openEntry(page, ENTREE_SORTIE);
       await pickMap(page);
-      const departs = dock(page).getByRole('group', { name: 'Départ' }).getByRole('button');
-      await expect(departs).toHaveCount(10);
+      const sections = dock(page).getByRole('group', { name: 'Section' }).getByRole('button');
       for (const vue of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
-        const nom = `dix-departs-${vue.width}x${vue.height}`;
+        const nom = `dix-sections-${vue.width}x${vue.height}`;
         await page.setViewportSize(vue);
-        await departs.first().tap();
-        await sortirEntier(page, nom);
+        await allerAEtape(page, 'section');
+        await expect(sections).toHaveCount(10);
         await shot(page, `${nom}-haut`);
-        for (const bouton of await departs.all()) {
+        for (const bouton of await sections.all()) {
           await bouton.scrollIntoViewIfNeeded();
           const quoi = `${nom} ${(await bouton.textContent()) ?? ''}`;
           expect((await bouton.boundingBox())?.height ?? 0, quoi).toBeGreaterThanOrEqual(47.5);
-          const coupes = await bouton.evaluate((el) => [...el.querySelectorAll('b, small')].filter((t) => t.scrollWidth > t.clientWidth + 1).length);
+          const coupes = await bouton.evaluate((el) => [...el.querySelectorAll('b, small')].filter((t) => t.scrollWidth > t.clientWidth + 1).length + Number(el.scrollHeight > el.clientHeight + 1));
           expect(coupes, `${quoi} : nom et distance entiers`).toBe(0);
         }
-        await departs.last().tap();
-        await expect(departs.last()).toHaveAttribute('aria-pressed', 'true');
-        await expect(dock(page).locator('.plan-depart')).toContainText('1,8 km');
-        await sortirEntier(page, `${nom} dernier`);
         await shot(page, `${nom}-bas`);
+        await sections.last().tap();
+        await allerAEtape(page, 'meteo');
+        await expect(dock(page).locator('.plan-depart')).toContainText('1,8 km');
+        await sortirEntier(page, nom);
       }
     });
   });
@@ -467,7 +479,7 @@ test.describe('écran Jouer', () => {
     test.describe(`paysage ${vue.width} × ${vue.height}`, () => {
       test.use({ viewport: vue });
 
-      test('chaque étape seule dans la colonne ; « Jouer » entier en texte normal, grand et très grand', { tag: '@essentiel' }, async ({ page }) => {
+      test('chaque étape seule à l’écran ; « Jouer » entier en texte normal, grand et très grand', { tag: '@essentiel' }, async ({ page }) => {
         test.setTimeout(360_000);
         const { plusieurs } = lieux();
         const multi = plusieurs[plusieurs.length - 1]!;
@@ -489,23 +501,29 @@ test.describe('écran Jouer', () => {
         await expect(dock(page).getByRole('group', { name: 'Lieu' })).toHaveCount(0);
         if (vue.width === 844) await shot(page, `${nom}-3-circuit`);
         await dock(page).getByRole('group', { name: 'Circuit' }).locator(`[data-carte="${multi.id}"]`).tap();
-        await expect(entree).toHaveAttribute('data-etape', 'reglages');
-        await expect(dock(page).getByRole('group', { name: 'Départ' }).getByRole('button').first()).toBeVisible({ timeout: 30_000 });
+        await expect(entree).toHaveAttribute('data-etape', 'section');
+        await expect(dock(page).getByRole('group', { name: 'Section' }).getByRole('button').first()).toBeVisible({ timeout: 30_000 });
+        await commandesA48(page, `${nom} section`);
+        await shot(page, `${nom}-4-section`);
+        await allerAEtape(page, 'meteo');
         await sortirEntier(page, `${nom} texte normal`);
-        await commandesA48(page, `${nom} réglages`);
-        await shot(page, `${nom}-4-reglages`);
+        await commandesA48(page, `${nom} météo`);
+        await shot(page, `${nom}-5-meteo`);
         for (const size of ['Grand', 'Très grand'] as const) {
+          await backToSections(page);
           await setTextSize(page, size);
-          await expect(entree).toHaveAttribute('data-etape', 'reglages');
+          await openEntry(page, ENTREE_SORTIE);
+          await mode(page, 'continuer').tap();
+          await expect(entree).toHaveAttribute('data-etape', 'meteo');
           await sortirEntier(page, `${nom} texte ${size}`);
           await expect(sortir(page)).toContainText('Contre la montre, 1 tour');
-          if (size === 'Très grand') await shot(page, `${nom}-5-reglages-tres-grand`);
+          if (size === 'Très grand') await shot(page, `${nom}-6-meteo-tres-grand`);
         }
       });
     });
   }
 
-  test('portrait, texte très grand : « Jouer » entier aux réglages', async ({ page }) => {
+  test('portrait, texte très grand : « Jouer » entier à la météo', async ({ page }) => {
     await openApp(page);
     await waitForScene(page);
     await setTextSize(page, 'Très grand');
@@ -513,6 +531,6 @@ test.describe('écran Jouer', () => {
     await pickMap(page);
     await sortirEntier(page, 'portrait très grand');
     await commandesA48(page, 'portrait très grand');
-    await shot(page, 'portrait-5-reglages-tres-grand');
+    await shot(page, 'portrait-7-meteo-tres-grand');
   });
 });

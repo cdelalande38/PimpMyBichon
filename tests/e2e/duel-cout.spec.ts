@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { auSec, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, ouvrirCiel, pickMap, rentrerAuGarage, waitForScene } from './helpers.ts';
+import { allerAEtape, auSec, commencerCourse, DELAI_ROUTE, ENTREE_SORTIE, openApp, openEntry, pickMap, rentrerAuGarage, waitForScene } from './helpers.ts';
 
 const SORTIE = process.env.PMB_MESURE_DUEL;
 const PLUIE = process.env.PMB_MESURE_DUEL_METEO === 'pluie';
@@ -39,15 +39,16 @@ async function relever(page: Page, images: number): Promise<{ calls: number; tri
 async function sortieEnFeux(page: Page, duel: boolean): Promise<void> {
   await openEntry(page, ENTREE_SORTIE);
   await pickMap(page, 0, duel ? 'duel' : 'chrono');
-  await ouvrirCiel(page);
   if (PLUIE) {
     const pluie = page.locator('footer.dock').getByRole('group', { name: 'Météo' }).getByRole('button', { name: 'Pluie', exact: true });
     await pluie.tap();
     await expect(pluie).toHaveAttribute('aria-pressed', 'true');
   } else await auSec(page);
   if (duel) {
+    await allerAEtape(page, 'regles');
     await page.locator('footer.dock').getByRole('group', { name: 'Adversaire' }).locator('[data-adversaire="comete"]').tap();
     await page.locator('footer.dock').getByRole('group', { name: 'Difficulté' }).locator('[data-niveau="difficile"]').tap();
+    await allerAEtape(page, 'meteo');
   }
   await page.locator('footer.dock').getByRole('button', { name: 'Jouer', exact: true }).tap();
   await expect(page.locator(`.${DRIVE_STAGE_CLASS}`)).toHaveAttribute('data-sortie', 'prete', { timeout: DELAI_ROUTE });

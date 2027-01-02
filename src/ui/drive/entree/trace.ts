@@ -45,7 +45,10 @@ export function traceDepart(route: Pick<MapRoute, 'rail' | 'step' | 'loop' | 'st
         return p.x + ',' + p.y;
       })
       .join(' ');
+  const l = largeur * echelle;
   return {
+    /** Cadre serré sur le tracé : un circuit tout en hauteur remplit sa case. */
+    cadre: `${(55 - l / 2).toFixed(1)} 0 ${(l + 14).toFixed(1)} 56`,
     entier: chemin(0),
     // Sur une boucle, l'arrivée peut être après la fermeture : deux bouts, le dernier point du rail est aussi le premier.
     course: arrivee === undefined ? chemin(loop ? 0 : debut) : fin > debut ? chemin(debut, fin) : `${chemin(debut)} ${chemin(0, fin)}`,

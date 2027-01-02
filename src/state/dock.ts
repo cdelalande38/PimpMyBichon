@@ -27,7 +27,7 @@ export type MenuLevel = 'accueil' | 'contenu';
 export type PickerTarget = 'color' | 'color2';
 
 /** Étapes de la sortie sous son mode (le mode est l'étape de départ, sans niveau). */
-export const ETAPES_SORTIE = ['carriere', 'zone', 'circuit', 'reglages'] as const;
+export const ETAPES_SORTIE = ['carriere', 'zone', 'circuit', 'section', 'regles', 'meteo'] as const;
 export type EtapeSortie = (typeof ETAPES_SORTIE)[number];
 
 /** Un niveau sous l'onglet. */
@@ -37,8 +37,8 @@ export type DockLevel =
   /** Peinture : le nuancier, pour la couleur ou la seconde teinte de la zone. */
   | { kind: 'nuancier'; target: PickerTarget }
   /**
-   * Sortie : une étape, avec le libellé du choix qui y a mené (« Libre », « Monaco », « Le circuit »…),
-   * lu par le fil ; `lieu` : le lieu dont l'étape « circuit » montre les cartes.
+   * Sortie : une étape, avec son libellé (le mode ou le lieu choisi, puis le titre de l'étape) ; `lieu` : le lieu dont
+   * l'étape « circuit » montre les cartes.
    */
   | { kind: 'sortie'; etape: EtapeSortie; libelle: string; lieu?: string }
   /** L'élément choisi dans l'entrée (pièce du moteur, poste du kit, zone des néons, saison de la carrière). */
@@ -66,11 +66,11 @@ function sanitizeSortieLevel(level: Record<string, unknown>): DockLevel | null {
   return { kind: 'sortie', etape, libelle: level.libelle };
 }
 
-/** Une pile de la sortie n'est valable que dans l'ordre des étapes : carrière (puis sa saison et son rendez-vous), ou zone, circuit, réglages (sauts permis). */
+/** Une pile de la sortie n'est valable que dans l'ordre des étapes : carrière (puis sa saison et son rendez-vous), ou zone, circuit, section, règles, météo (sauts permis). */
 function sanitizeSortieLevels(raw: readonly unknown[]): DockLevel[] {
   const levels: DockLevel[] = [];
   let rank = -1;
-  for (const item of raw.slice(0, 4)) {
+  for (const item of raw.slice(0, 5)) {
     if (typeof item !== 'object' || item === null || (item as Record<string, unknown>).kind !== 'sortie') break;
     const level = sanitizeSortieLevel(item as Record<string, unknown>);
     if (!level || level.kind !== 'sortie') break;
@@ -146,7 +146,7 @@ export interface DockState extends DockChoices {
   setClosed: (closed: boolean) => void;
   /** Descend d'un niveau. */
   push: (level: DockLevel) => void;
-  /** Remplace toute la pile sous le contenu (la sortie rouvre sur les réglages de la dernière sortie). */
+  /** Remplace toute la pile sous le contenu (« Continuer » et le fil de « Jouer »). */
   setLevels: (levels: readonly DockLevel[]) => void;
   /** Revient à l'accueil du menu (nuancier, « Jouer » : d'un niveau) ; rend faux si l'on y était déjà. */
   back: () => boolean;

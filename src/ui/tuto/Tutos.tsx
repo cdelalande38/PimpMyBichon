@@ -36,7 +36,7 @@ function useEcran(): EcranKey | null {
   const duel = useDuelChoisi();
   const course = usePelotonChoisi();
   const drift = useDrive((state) => state.format === 'drift');
-  const jouer = etape === 'carriere' ? 'carriere' : etape !== 'reglages' ? undefined : duel ? 'duel' : drift ? 'drift' : course ? 'course' : undefined;
+  const jouer = etape === 'carriere' ? 'carriere' : etape === 'section' && drift ? 'drift' : etape !== 'regles' ? undefined : duel ? 'duel' : course ? 'course' : undefined;
   const vehicule = resolveVehicle(useBuilds((state) => state.current));
   const hasEngine = vehicule.engine !== undefined;
 

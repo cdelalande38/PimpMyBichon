@@ -13,7 +13,7 @@ import { useDrive } from '../../../state/drive.ts';
 import { DriveIcon } from '../icones.tsx';
 import { iconeMeteo } from '../../carriere/FicheRendezVous.tsx';
 import { useCarriere } from '../../carriere/useCarriere.ts';
-import { niveauCarriere, niveauLieu, pileReprise, rappel } from './etapes.ts';
+import { niveauCarriere, niveauLieu, pileJusqua, rappel } from './etapes.ts';
 import { Apercu } from '../../catalogue/Apercu.tsx';
 import { PictoMode } from './PictosModes.tsx';
 
@@ -63,7 +63,7 @@ export function EtapeMode() {
     const drive = useDrive.getState();
     drive.chooseMap(carteReprise.id);
     drive.chooseStart(memo.start);
-    setLevels(pileReprise(carteReprise, MODES_JEU.find((mode) => mode.id === dernierMode)?.label ?? '', cartesDuFormat(format)));
+    setLevels(pileJusqua('meteo', carteReprise, dernierMode, false, cartesDuFormat(format)));
   };
 
   return (

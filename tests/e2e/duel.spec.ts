@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
-import { attendreSurLaRoute, auSec, cartesDuMenu, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, pickMap, reglerSortie, reloadSaved, tempsDeRoute, waitForBench, waitForScene } from './helpers.ts';
+import { allerAEtape, attendreSurLaRoute, auSec, cartesDuMenu, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, openApp, openEntry, pickMap, reglerSortie, reloadSaved, tempsDeRoute, waitForBench, waitForScene } from './helpers.ts';
 
 const CAPTURES = process.env.PMB_CAPTURES_DUEL;
 const PAYSAGE = { width: 844, height: 390 } as const;
@@ -68,11 +68,12 @@ async function tenirLeGaz(page: Page): Promise<() => Promise<void>> {
 test.describe('duel contre un adversaire piloté par le jeu', () => {
   test.use({ serviceWorkers: 'block' });
 
-  /** Le mode « Duel » choisi (réglages à l'écran) : l'adversaire `adversaire`, le `niveau`. */
+  /** Le mode « Duel » et sa carte choisis : l'adversaire `adversaire`, le `niveau`. */
   async function choisirDuel(page: Page, adversaire: string, niveau: string): Promise<void> {
     const dock = page.locator('footer.dock');
-    // Le mode « Duel » est choisi sur l'écran « Jouer » (vague X) : pas de rangée de formats, l'adversaire à la place.
-    await expect(dock.getByRole('group', { name: 'Format' })).toHaveCount(0);
+    // Le mode « Duel » a son étape : l'adversaire et la difficulté, pas de nombre de tours.
+    await allerAEtape(page, 'regles');
+    await expect(dock.getByRole('group', { name: 'Nombre de tours' })).toHaveCount(0);
     await expect(dock.getByRole('group', { name: 'Adversaire' })).toBeVisible();
     const choix = dock.getByRole('group', { name: 'Adversaire' }).locator(`[data-adversaire="${adversaire}"]`);
     await choix.tap();
@@ -80,6 +81,7 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
     const difficulte = dock.getByRole('group', { name: 'Difficulté' }).locator(`[data-niveau="${niveau}"]`);
     await difficulte.tap();
     await expect(difficulte).toHaveAttribute('aria-pressed', 'true');
+    await allerAEtape(page, 'meteo');
   }
 
   /** Route servie avec les départs près du bout, menu de la sortie sur la première carte, au sec, « Duel », l'adversaire et le niveau. */
@@ -99,7 +101,6 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
     await waitForScene(page);
     await openEntry(page, ENTREE_SORTIE);
     await pickMap(page, 0, 'duel');
-    // La route interceptée arrive après les crédits. Son plan déplace le bouton Météo.
     await expect(page.locator('footer.dock .plan-depart')).toBeVisible();
     await auSec(page);
     await choisirDuel(page, adversaire, niveau);
@@ -123,12 +124,13 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
     const dock = page.locator('footer.dock');
     const adversaires = dock.getByRole('group', { name: 'Adversaire' });
     const niveaux = dock.getByRole('group', { name: 'Difficulté' });
-    await expect(adversaires.getByRole('button')).toHaveCount(9);
-    await expect(niveaux.getByRole('button')).toHaveCount(3);
-    await expect(adversaires.locator('small', { hasText: 'à ta mesure' })).toHaveCount(1);
     const sortir = dock.getByRole('button', { name: 'Jouer', exact: true });
     await expect(sortir).toHaveAttribute('data-format', 'duel');
     await expect(dock.locator('#sortie-go-format')).toContainText('Duel contre Dédé Pépère, facile');
+    await allerAEtape(page, 'regles');
+    await expect(adversaires.getByRole('button')).toHaveCount(9);
+    await expect(niveaux.getByRole('button')).toHaveCount(3);
+    await expect(adversaires.locator('small', { hasText: 'à ta mesure' })).toHaveCount(1);
     // 48 px au doigt et rien ne déborde, en portrait puis en paysage.
     for (const taille of [PORTRAIT, PAYSAGE]) {
       await page.setViewportSize(taille);
@@ -142,6 +144,7 @@ test.describe('duel contre un adversaire piloté par le jeu', () => {
       await photo(page, taille === PORTRAIT ? '01-menu-portrait' : '02-menu-paysage');
     }
     await page.setViewportSize(PORTRAIT);
+    await allerAEtape(page, 'meteo');
 
     await sortirEnDuel(page);
     // Départ aux feux, à deux : l'adversaire est sur la ligne (sa position est publiée), la course n'est pas partie.

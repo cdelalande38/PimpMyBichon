@@ -452,22 +452,12 @@ export async function attendreSurLaRoute<T>(
 }
 
 /**
- * Écran « Jouer », aux réglages : ouvre « Moment et météo » (repliés sur une ligne, « Nuit · Pluie ») ; sans effet
- * s'ils sont déjà ouverts.
- */
-export async function ouvrirCiel(page: Page): Promise<void> {
-  const resume = page.locator('footer.dock .entree-ciel-resume');
-  if ((await resume.getAttribute('aria-expanded')) !== 'true') await resume.tap();
-  await expect(page.locator('footer.dock').getByRole('group', { name: 'Météo' })).toBeVisible();
-}
-
-/**
  * Écran « Jouer », carte touchée : met la météo au sec. Pour les parcours qui ne parlent pas de
  * météo : la pluie (réglage par défaut) allonge les accélérations à la main d'un quart et ralentit le
  * pilote automatique en courbe (src/data/adherence.ts).
  */
 export async function auSec(page: Page): Promise<void> {
-  await ouvrirCiel(page);
+  await allerAEtape(page, 'meteo');
   const sec = page.locator('footer.dock').getByRole('group', { name: 'Météo' }).getByRole('button', { name: 'Sec', exact: true });
   await sec.tap();
   await expect(sec).toHaveAttribute('aria-pressed', 'true');
@@ -498,7 +488,7 @@ export function cartesDuMenu(): CarteDuMenu[] {
     .sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-/** L'écran « Jouer » à l'écran (son étape dans data-etape : mode, zone, circuit, reglages, carriere). */
+/** L'écran « Jouer » à l'écran (son étape dans data-etape : mode, zone, circuit, section, regles, meteo, carriere). */
 export function entreeSortie(page: Page) {
   return page.locator('footer.dock .drive-entry');
 }
@@ -528,28 +518,49 @@ export async function choisirMode(page: Page, mode: ModeJeu): Promise<void> {
   await expect(entree).toHaveAttribute('data-etape', 'zone');
 }
 
+/** Étapes qui suivent la carte, dans l'ordre (src/ui/drive/entree/etapes.ts). */
+const ETAPES_COURSE = ['section', 'regles', 'meteo'] as const;
+export type EtapeCourse = (typeof ETAPES_COURSE)[number];
+
 /**
- * Écran « Jouer » ouvert, à n'importe quelle étape : mène aux réglages de la carte donnée par les étapes
- * (le mode `mode`, « contre la montre » par défaut, puis le lieu, le circuit du lieu s'il en a plusieurs), en touchant le
- * départ `depart` s'il est donné (la route en a plusieurs), sinon celui déjà choisi (le premier par défaut).
- * Sans dépendre de l'ordre des étapes à l'écran.
+ * Écran « Jouer », une carte choisie : va à l'étape `etape`. En arrière par le fil des étapes ; en avant en gardant ce
+ * qui est déjà choisi (la section pressée, « Suivant », le nombre de tours pressé).
+ */
+export async function allerAEtape(page: Page, etape: EtapeCourse): Promise<void> {
+  const entree = entreeSortie(page);
+  await expect(entree).toHaveAttribute('data-etape', /^(section|regles|meteo)$/);
+  for (let i = 0; i < 3; i += 1) {
+    const ici = (await etapeSortie(page)) as EtapeCourse;
+    if (ici === etape) return;
+    if (ETAPES_COURSE.indexOf(ici) > ETAPES_COURSE.indexOf(etape)) await entree.locator(`[data-pas="${etape}"]`).tap();
+    else if (ici === 'section') await entree.locator('.section-carte[aria-pressed="true"]').tap();
+    else await entree.locator('.drive-go, .drive-formats [aria-pressed="true"]').first().tap();
+    await expect(entree).not.toHaveAttribute('data-etape', ici);
+  }
+  await expect(entree).toHaveAttribute('data-etape', etape);
+}
+
+/**
+ * Écran « Jouer » ouvert, à n'importe quelle étape : mène à la dernière étape (la météo, « Jouer » à l'écran) sur la
+ * carte donnée, par les étapes (le mode `mode`, « contre la montre » par défaut, puis le lieu, le circuit du lieu s'il en
+ * a plusieurs), en touchant la section `depart` si elle est donnée, sinon celle déjà choisie (la première par défaut).
  */
 export async function allerALaCarte(page: Page, carte: CarteDuMenu, { depart, mode = 'chrono' }: { depart?: string | RegExp; mode?: ModeJeu } = {}): Promise<void> {
   const dock = page.locator('footer.dock');
   const entree = entreeSortie(page);
   await choisirMode(page, mode);
   await dock.getByRole('group', { name: 'Lieu' }).locator(`[data-zone="${carte.zone}"]`).tap();
-  await expect(entree).toHaveAttribute('data-etape', /^(circuit|reglages)$/);
+  await expect(entree).toHaveAttribute('data-etape', /^(circuit|section|regles|meteo)$/);
   if ((await etapeSortie(page)) === 'circuit') await dock.getByRole('group', { name: 'Circuit' }).locator(`[data-carte="${carte.id}"]`).tap();
-  await expect(entree).toHaveAttribute('data-etape', 'reglages');
-  await expect(dock.locator(`.drive-credits[data-credits="${carte.id}"]`)).toBeVisible();
   if (depart !== undefined) await choisirDepart(page, depart);
+  await allerAEtape(page, 'meteo');
+  await expect(dock.locator(`.drive-credits[data-credits="${carte.id}"]`)).toBeVisible();
 }
 
 /**
  * Écran « Jouer » : choisit une carte (la première du catalogue par défaut ; `index` : son rang dans
- * l'ordre du catalogue) par les étapes, dans le mode `mode` (« contre la montre » par défaut), et arrive à ses réglages :
- * « Jouer » est à l'écran. Le départ est celui déjà choisi, le premier par défaut (voir choisirDepart).
+ * l'ordre du catalogue) par les étapes, dans le mode `mode` (« contre la montre » par défaut), et arrive à la météo :
+ * « Jouer » est à l'écran. La section est celle déjà choisie, la première par défaut (voir choisirDepart).
  */
 export async function pickMap(page: Page, index = 0, mode: ModeJeu = 'chrono'): Promise<void> {
   const carte = cartesDuMenu()[index];
@@ -557,23 +568,19 @@ export async function pickMap(page: Page, index = 0, mode: ModeJeu = 'chrono'): 
   await allerALaCarte(page, carte, { mode });
 }
 
-/** Écran « Jouer » : choisit la carte dont le nom (« Monaco, le circuit ») répond à `nom`, jusqu'à ses réglages. */
+/** Écran « Jouer » : choisit la carte dont le nom (« Monaco, le circuit ») répond à `nom`, jusqu'à la météo. */
 export async function choisirCarte(page: Page, nom: string | RegExp, mode: ModeJeu = 'chrono'): Promise<void> {
   const carte = cartesDuMenu().find((item) => (typeof nom === 'string' ? item.name.includes(nom) : nom.test(item.name)));
   if (!carte) throw new Error(`pas de carte nommée ${String(nom)}`);
   await allerALaCarte(page, carte, { mode });
 }
 
-/**
- * Écran « Jouer », aux réglages d'une carte (la route chargée) : touche le départ `nom`. Le départ est une
- * rangée des réglages, sans étape à part ; une carte à un seul départ n'a pas cette rangée.
- */
+/** Écran « Jouer », une carte choisie : touche la section `nom`, puis revient à la météo. */
 export async function choisirDepart(page: Page, nom: string | RegExp): Promise<void> {
-  const dock = page.locator('footer.dock');
-  await expect(entreeSortie(page)).toHaveAttribute('data-etape', 'reglages');
-  const bouton = dock.getByRole('group', { name: 'Départ' }).getByRole('button', { name: nom });
-  await bouton.tap();
-  await expect(bouton).toHaveAttribute('aria-pressed', 'true');
+  await allerAEtape(page, 'section');
+  await page.locator('footer.dock').getByRole('group', { name: 'Section' }).getByRole('button', { name: nom }).tap();
+  await expect(entreeSortie(page)).not.toHaveAttribute('data-etape', 'section');
+  await allerAEtape(page, 'meteo');
 }
 
 /**

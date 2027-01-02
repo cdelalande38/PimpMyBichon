@@ -72,6 +72,8 @@ async function expectVehicleAboveDock(page: Page): Promise<void> {
 
 /** Les douze tuiles : à l'écran d'un coup, mot entier, 48 px. */
 async function grilleEntiere(page: Page, label: string): Promise<void> {
+  // Mesurer avec la vraie police : sur une machine lente, celle de secours, plus large, est encore à l'écran.
+  await page.evaluate(() => Promise.all([...document.fonts].map((police) => police.load())));
   const boutons = tuilesDuMenu(page).getByRole('button');
   await expect(boutons).toHaveText(ENTREES.map((entry) => entry.label));
   for (const [i, bouton] of (await boutons.all()).entries()) {

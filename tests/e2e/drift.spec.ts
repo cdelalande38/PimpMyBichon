@@ -21,7 +21,7 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { axeManche, MANCHE, MANCHE_DRIFT } from '../../src/ui/drive/manche.ts';
 import { DRIVE_STAGE_CLASS } from '../../src/drive/contrat.ts';
 import { boutonsDeFin, finEnDeuxColonnes, finEnPortrait } from './fin-course.ts';
-import { attendreSurLaRoute, auSec, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reloadSaved, waitForScene } from './helpers.ts';
+import { allerAEtape, attendreSurLaRoute, auSec, choisirCarte, choisirDepart, commencerCourse, DELAI_ROUTE, HORS_CI, ENTREE_SORTIE, fermerReglages, openApp, openEntry, ouvrirReglages, reloadSaved, waitForScene } from './helpers.ts';
 
 const stage = (page: Page) => page.locator(`.${DRIVE_STAGE_CLASS}`);
 const dock = (page: Page) => page.locator('footer.dock');
@@ -244,12 +244,13 @@ test.describe('format « Drift »', () => {
     await openEntry(page, ENTREE_SORTIE);
     await choisirCarte(page, 'Miami Beach', 'drift');
     // Trop peu de virages : grisé en drift, avec la raison.
-    const frontDeMer = dock(page).getByRole('group', { name: 'Départ' }).getByRole('button', { name: /Front de mer/ });
+    await allerAEtape(page, 'section');
+    const frontDeMer = dock(page).getByRole('group', { name: 'Section' }).getByRole('button', { name: /Front de mer/ });
     await expect(frontDeMer).toBeDisabled();
     await expect(frontDeMer).toContainText('Pas assez de virages');
     await choisirDepart(page, /Vers la 41e rue/);
-    // Le mode « Drift », une carte de l'écran « Jouer » (vague X) : pas de rangée de formats, « Jouer » le redit.
-    await expect(dock(page).getByRole('group', { name: 'Format' })).toHaveCount(0);
+    // Le mode « Drift », une carte de l'écran « Jouer » (vague X) : pas de nombre de tours, « Jouer » le redit.
+    await expect(dock(page).getByRole('group', { name: 'Nombre de tours' })).toHaveCount(0);
     expect((await dock(page).getByRole('button', { name: 'Jouer', exact: true }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
     await expect(dock(page).getByRole('button', { name: 'Jouer', exact: true })).toContainText('Drift');
     await shot(page, '01-menu-format-drift-390x844');

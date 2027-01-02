@@ -54,27 +54,7 @@
   }
 }
 
-/* Au menu, une fois « Duel » choisi : deux rangées, les adversaires puis la difficulté. */
-.drive-entry .duel-adversaires,
-.drive-entry .duel-niveaux {
-  margin-top: 0.25rem;
-}
-
-.drive-entry .duel-adversaires .chip.duel-adversaire,
-.drive-entry .duel-niveaux .chip.duel-niveau {
-  flex: 1 1 0;
-  min-width: 6.5rem;
-  min-height: 3rem;
-  max-width: 100%;
-}
-
-/* Noms, véhicules et phrases passent à la ligne plutôt que de déborder d'une puce étroite. */
-.drive-entry .duel-adversaires .chip.duel-adversaire > *,
-.drive-entry .duel-niveaux .chip.duel-niveau > * {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
+/* Au menu : la couleur de l'adversaire devant son nom. */
 .drive-entry .duel-adversaire i {
   display: inline-block;
   width: 0.75rem;

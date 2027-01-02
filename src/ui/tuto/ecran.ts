@@ -11,7 +11,7 @@ export interface EcranFaits {
   route: Route;
   vue: ViewMode;
   dock: { closed: boolean; entry: EntryId; menu: MenuLevel };
-  /** Étape de « Jouer » qui a son tutoriel à elle (la carrière, les réglages d'une course, d'un duel ou d'un drift). */
+  /** Étape de « Jouer » qui a son tutoriel à elle (la carrière, les pilotes d'une course ou d'un duel, les sections d'un drift). */
   jouer?: 'carriere' | 'course' | 'duel' | 'drift';
   /** La sortie se court en rodéo : ses commandes ont leur tutoriel. */
   rodeo?: boolean;

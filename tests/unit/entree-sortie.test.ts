@@ -10,9 +10,10 @@ import { AIDES_FORMAT, FORMAT_PAR_DEFAUT } from '../../src/data/courses.ts';
 import { buildMapCatalog, circuitLabel, MAPS, validateMapManifest, zoneOf, zonesOf } from '../../src/data/maps.ts';
 import type { MapManifest } from '../../src/data/mapTypes.ts';
 import { formatDuMode, MODES_JEU, modeDe } from '../../src/data/modes.ts';
+import { departsRodeo } from '../../src/data/rodeo.ts';
 import { sanitizeLevels, type DockLevel } from '../../src/state/dock.ts';
 import { AUTO_INPUT, debutDeSortie, DEFAULT_DRIVE_PREFS, DRIVE_KEY, DRIVE_VERSION, migrerDrivePrefs, sanitizeDerniere } from '../../src/state/drive.ts';
-import { apresCircuit, apresLieu, etapeDe, niveauCarriere, niveauLieu, pileReprise, rappel, titreEtape } from '../../src/ui/drive/entree/etapes.ts';
+import { apresCircuit, apresLieu, etapeDe, etapesCourse, niveauCarriere, niveauCourse, niveauLieu, pileJusqua, rappel, titreEtape } from '../../src/ui/drive/entree/etapes.ts';
 
 const BASE = {
   name: 'Route d’essai',
@@ -74,11 +75,21 @@ describe('lieu des cartes (champ zone des manifestes)', () => {
 });
 
 describe('étapes de l’écran Jouer', () => {
-  it('un lieu à un seul circuit va droit aux réglages ; plusieurs : l’étape du circuit', () => {
+  it('un lieu à un seul circuit va droit à la section ; plusieurs : l’étape du circuit', () => {
     const [plateau, port] = zonesOf(CATALOGUE);
-    expect(apresLieu(plateau!)).toEqual({ niveau: { kind: 'sortie', etape: 'reglages', libelle: 'Les lacs' }, carte: SEULE });
-    expect(apresLieu(port!)).toEqual({ niveau: { kind: 'sortie', etape: 'circuit', libelle: 'Le port', lieu: 'port' }, carte: null });
-    expect(apresCircuit(CIRCUIT)).toEqual({ kind: 'sortie', etape: 'reglages', libelle: 'Le circuit' });
+    expect(apresLieu(plateau!, 'course')).toEqual({ niveau: { kind: 'sortie', etape: 'section', libelle: 'Choisis ta section' }, carte: SEULE });
+    expect(apresLieu(port!, 'course')).toEqual({ niveau: { kind: 'sortie', etape: 'circuit', libelle: 'Le port', lieu: 'port' }, carte: null });
+    expect(apresCircuit(CIRCUIT, 'course')).toEqual({ kind: 'sortie', etape: 'section', libelle: 'Choisis ta section' });
+  });
+
+  it('après la carte : la section, les règles des modes qui en ont, la météo', () => {
+    for (const mode of ['course', 'duel', 'rodeo'] as const) expect(etapesCourse(CIRCUIT, mode), mode).toEqual(['section', 'regles', 'meteo']);
+    for (const mode of ['drift', 'balade'] as const) expect(etapesCourse(CIRCUIT, mode, true), mode).toEqual(['section', 'meteo']);
+    // Contre la montre : le nombre de tours, sur une boucle seulement.
+    expect(etapesCourse(CIRCUIT, 'chrono')).toEqual(['section', 'meteo']);
+    expect(etapesCourse(CIRCUIT, 'chrono', true)).toEqual(['section', 'regles', 'meteo']);
+    // Rodéo : une seule ligne droite ne se choisit pas.
+    for (const map of MAPS) expect(etapesCourse(map, 'rodeo').includes('section'), map.id).toBe(departsRodeo(map).length !== 1);
   });
 
   it('étape à l’écran : les modes sans niveau, puis le haut de la pile', () => {
@@ -90,28 +101,31 @@ describe('étapes de l’écran Jouer', () => {
 
   it('le titre d’étape remplace le fil : ce qu’on attend, en toutes lettres', () => {
     const [, port] = zonesOf(CATALOGUE);
-    expect(titreEtape([])).toBe('Jouer');
+    expect(titreEtape([])).toBe('Choisis ta course');
     expect(titreEtape([niveauLieu('Course')])).toBe('Choisis ton lieu');
-    expect(titreEtape([niveauLieu('Course'), apresLieu(port!).niveau])).toBe('Choisis ton circuit');
-    expect(titreEtape(pileReprise(CIRCUIT, 'Duel', CATALOGUE))).toBe('Prépare ton départ');
+    expect(titreEtape([niveauLieu('Course'), apresLieu(port!, 'course').niveau])).toBe('Choisis ton circuit');
+    expect(titreEtape(pileJusqua('regles', CIRCUIT, 'duel', false, CATALOGUE))).toBe('Choisis ton adversaire');
+    expect(titreEtape(pileJusqua('meteo', CIRCUIT, 'duel', false, CATALOGUE))).toBe('Choisis la météo');
     expect(titreEtape([niveauCarriere()])).toBe('Carrière');
     expect(titreEtape([niveauCarriere(), { kind: 'element', element: 'saison-1', libelle: 'Saison 1' }])).toBe('Saison 1');
   });
 
-  it('pile de « Continuer » : droit aux réglages, « Retour » remonte étape par étape', () => {
-    expect(sortie(pileReprise(CIRCUIT, 'Course', CATALOGUE))).toEqual(['zone', 'circuit', 'reglages']);
-    expect(sortie(pileReprise(SEULE, 'Course', CATALOGUE))).toEqual(['zone', 'reglages']);
-    expect(pileReprise(CIRCUIT, 'Drift', CATALOGUE).map((level) => (level.kind === 'sortie' ? level.libelle : ''))).toEqual(['Drift', 'Le port', 'Le circuit']);
+  it('pile de « Continuer » et du fil : jusqu’à l’étape voulue, « Retour » remonte étape par étape', () => {
+    expect(sortie(pileJusqua('meteo', CIRCUIT, 'course', false, CATALOGUE))).toEqual(['zone', 'circuit', 'section', 'regles', 'meteo']);
+    expect(sortie(pileJusqua('meteo', SEULE, 'drift', false, CATALOGUE))).toEqual(['zone', 'section', 'meteo']);
+    expect(sortie(pileJusqua('section', CIRCUIT, 'course', false, CATALOGUE))).toEqual(['zone', 'circuit', 'section']);
+    const pile = pileJusqua('meteo', CIRCUIT, 'course', false, CATALOGUE);
+    expect(pile.slice(0, 2).map((level) => (level.kind === 'sortie' ? level.libelle : ''))).toEqual(['Course', 'Le port']);
     // La pile passe la validation du dock telle quelle.
-    expect(sanitizeLevels('sortie', pileReprise(CIRCUIT, 'Course', CATALOGUE))).toEqual(pileReprise(CIRCUIT, 'Course', CATALOGUE));
+    expect(sanitizeLevels('sortie', pile)).toEqual(pile);
   });
 
   it('le dock ne garde une pile de la sortie que dans l’ordre des étapes', () => {
     const lieu = niveauLieu('Course');
-    const circuit = apresLieu(zonesOf(CATALOGUE)[1]!).niveau;
+    const circuit = apresLieu(zonesOf(CATALOGUE)[1]!, 'course').niveau;
     expect(sanitizeLevels('sortie', [lieu, circuit])).toEqual([lieu, circuit]);
     expect(sanitizeLevels('sortie', [circuit])).toEqual([]);
-    expect(sanitizeLevels('sortie', [lieu, apresCircuit(CIRCUIT), circuit])).toEqual([lieu, apresCircuit(CIRCUIT)]);
+    expect(sanitizeLevels('sortie', [lieu, niveauCourse('meteo', 'course'), circuit])).toEqual([lieu, niveauCourse('meteo', 'course')]);
     expect(sanitizeLevels('sortie', [lieu, { kind: 'sortie', etape: 'depart', libelle: 'x' }])).toEqual([lieu]);
     expect(sanitizeLevels('sortie', [niveauCarriere(), lieu])).toEqual([niveauCarriere()]);
     expect(sanitizeLevels('sortie', [lieu, { kind: 'sortie', etape: 'circuit', libelle: 'x', lieu: '<b>' }])).toEqual([lieu]);
